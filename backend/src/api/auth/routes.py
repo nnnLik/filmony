@@ -21,7 +21,9 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 
 
 def _session_cookie_samesite() -> str:
-    return 'none' if settings.app.is_prod else 'lax'
+    # Frontend and API share the same site (subdomains of one eTLD+1), so Lax still
+    # sends the cookie on same-site XHR/fetch while blocking cross-site form POSTs.
+    return 'lax'
 
 
 def _set_session_cookie(response: Response, token: str) -> None:
@@ -34,6 +36,12 @@ def _set_session_cookie(response: Response, token: str) -> None:
         samesite=_session_cookie_samesite(),
         path='/',
     )
+    _set_no_store(response)
+
+
+def _set_no_store(response: Response) -> None:
+    response.headers['Cache-Control'] = 'no-store'
+    response.headers['Pragma'] = 'no-cache'
 
 
 def _clear_session_cookie(response: Response) -> None:
@@ -98,4 +106,5 @@ async def auth_telegram_widget(
 @router.post('/logout')
 async def auth_logout(response: Response) -> dict[str, str]:
     _clear_session_cookie(response)
+    _set_no_store(response)
     return {'status': 'ok'}

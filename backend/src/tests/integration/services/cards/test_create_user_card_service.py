@@ -609,12 +609,12 @@ async def test_create_catalog_game_item_with_display_title(async_client: AsyncCl
             _base_payload(
                 catalog_item_id=ci.id,
                 display_title='Indie Game',
-                display_cover_url='https://example.com/cover.jpg',
+                display_cover_url='https://image.tmdb.org/t/p/w500/cover.jpg',
                 display_summary='Summary text',
             ),
         )
         assert card.display_title == 'Indie Game'
-        assert card.display_cover_url == 'https://example.com/cover.jpg'
+        assert card.display_cover_url == 'https://image.tmdb.org/t/p/w500/cover.jpg'
 
 
 @pytest.mark.asyncio

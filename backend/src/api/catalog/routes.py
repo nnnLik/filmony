@@ -290,6 +290,7 @@ async def search_catalog_candidates(
         str,
         Query(
             min_length=1,
+            max_length=128,
             alias='q',
             description='Поисковая строка; после нормализации ≥3 для kinopoisk, ≥4 для rawg',
         ),
@@ -317,6 +318,7 @@ async def search_catalog(
         str,
         Query(
             min_length=1,
+            max_length=128,
             alias='q',
             description='Поисковая строка: после нормализации (trim, пробелы, lower) ≥ 3 для kinopoisk, ≥ 4 для rawg',
         ),

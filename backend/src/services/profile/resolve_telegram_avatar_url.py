@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
+import httpx
+
 from conf import settings
 from integrations.telegram.bot_api_client import TelegramBotApiClient
 from utils.avatar_photo_url import telegram_avatar_proxy_path, telegram_userpic_url
@@ -65,7 +67,7 @@ class ResolveTelegramAvatarUrlService:
             return None
         try:
             listed = await self._bot.get_user_profile_photos(telegram_user_id)
-        except OSError:
+        except (OSError, httpx.HTTPError):
             logger.warning('telegram profile photo lookup failed user_id=%s', user_id)
             return None
         if not listed.ok or profile_photo_file_id(listed.payload) is None:

@@ -7,6 +7,7 @@ class TelegramAuthRequest(BaseModel):
     init_data: str = Field(
         validation_alias=AliasChoices('initData', 'init_data'),
         serialization_alias='initData',
+        max_length=8192,
     )
 
     model_config = {'populate_by_name': True}
@@ -15,11 +16,11 @@ class TelegramAuthRequest(BaseModel):
 class TelegramWidgetAuthRequest(BaseModel):
     id: int
     auth_date: int
-    hash: str
-    first_name: str | None = None
-    last_name: str | None = None
-    username: str | None = None
-    photo_url: str | None = None
+    hash: str = Field(max_length=128)
+    first_name: str | None = Field(default=None, max_length=256)
+    last_name: str | None = Field(default=None, max_length=256)
+    username: str | None = Field(default=None, max_length=256)
+    photo_url: str | None = Field(default=None, max_length=2048)
 
 
 class UserResponse(BaseModel):

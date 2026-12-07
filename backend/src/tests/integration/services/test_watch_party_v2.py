@@ -14,6 +14,7 @@ from conf import settings
 from core.database import get_session_factory
 from models.film import Film
 from models.user import User
+from models.user_subscription import UserSubscription
 from models.watch_party import WatchParty, WatchPartyWatchSessionLink
 from models.watch_party_enums import WatchPartyStatus
 from models.watch_session import WatchSession
@@ -77,6 +78,7 @@ async def test_batch_watching_after_heartbeat(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     host = await _create_user(telegram_user_id=922002, slug='wp-watch-host')
+    viewer = await _create_user(telegram_user_id=922003, slug='wp-watch-viewer')
     film = await _create_film(kinopoisk_id=260002, title='Watching Film')
     _patch_playback(monkeypatch, film)
     party_id = await _create_party(async_client, host, film)
@@ -84,6 +86,17 @@ async def test_batch_watching_after_heartbeat(
     heartbeat = await async_client.post(f'/api/watch-parties/{party_id}/heartbeat')
     assert heartbeat.status_code == 204
 
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        session.add_all(
+            [
+                UserSubscription(follower_user_id=viewer.id, following_user_id=host.id),
+                UserSubscription(follower_user_id=host.id, following_user_id=viewer.id),
+            ]
+        )
+        await session.commit()
+
+    await _login(async_client, viewer.telegram_user_id)
     batch = await async_client.post(
         '/api/watch-parties/watching/batch',
         json={'user_ids': [str(host.id)]},

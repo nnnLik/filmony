@@ -135,12 +135,12 @@ async def test_feed_post_create_image_only(async_client: AsyncClient) -> None:
     await _login(async_client, telegram_user_id=702)
     r = await async_client.post(
         '/api/feed-posts',
-        json={'body': '', 'image_url': 'https://cdn.example.com/x.png'},
+        json={'body': '', 'image_url': 'https://image.tmdb.org/t/p/w500/x.png'},
     )
     assert r.status_code == 200
     data = r.json()
     assert data['body'] == ''
-    assert data['image_url'] == 'https://cdn.example.com/x.png'
+    assert data['image_url'] == 'https://image.tmdb.org/t/p/w500/x.png'
 
 
 @pytest.mark.asyncio

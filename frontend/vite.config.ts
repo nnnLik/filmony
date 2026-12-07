@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => {
       proxy,
       host: true,
       port: 5176,
-      allowedHosts: true
+      allowedHosts: ['localhost', '127.0.0.1', 'filmony.localhost']
     },
     preview: { proxy },
   };

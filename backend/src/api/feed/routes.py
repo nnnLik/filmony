@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,7 @@ from services.feed.global_feed_head_broker import (
     iter_global_feed_head_sse,
 )
 from services.feed.list_global_feed import GlobalFeedKind, ListGlobalFeedService
+from utils.sse_limits import SseLimitExceeded, sse_connection_slot
 
 router = APIRouter(prefix='/feed', tags=['feed'])
 
@@ -97,10 +98,19 @@ async def list_global_feed(
     summary='SSE: версия головы глобальной ленты',
     response_class=StreamingResponse,
 )
-async def global_feed_events(_: CurrentUser) -> StreamingResponse:
+async def global_feed_events(user: CurrentUser) -> StreamingResponse:
+    try:
+        slot = sse_connection_slot(user.id)
+        await slot.__aenter__()
+    except SseLimitExceeded:
+        raise HTTPException(status_code=429, detail='too many event streams') from None
+
     async def gen():
-        async for chunk in iter_global_feed_head_sse():
-            yield chunk
+        try:
+            async for chunk in iter_global_feed_head_sse():
+                yield chunk
+        finally:
+            await slot.__aexit__(None, None, None)
 
     return StreamingResponse(
         gen(),

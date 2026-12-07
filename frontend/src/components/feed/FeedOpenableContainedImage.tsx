@@ -39,6 +39,7 @@ export function FeedContainedImageBackdrop({
         className="pointer-events-none absolute inset-0 z-0 size-full origin-center scale-110 transform-gpu object-cover opacity-50 blur-2xl"
         loading={loading}
         draggable={false}
+        referrerPolicy="no-referrer"
       />
       <img
         src={trimmed}
@@ -46,6 +47,7 @@ export function FeedContainedImageBackdrop({
         className={[foregroundClassName, 'z-[1]'].filter(Boolean).join(' ')}
         loading={loading}
         draggable={false}
+        referrerPolicy="no-referrer"
       />
     </div>
   )
@@ -107,7 +109,7 @@ function FeedOpenableContainedImageInner({
         loading={loading}
       />
     ) : (
-      <img src={trimmed} alt={alt || ''} className={imgClassName} loading={loading} draggable={false} />
+      <img src={trimmed} alt={alt || ''} className={imgClassName} loading={loading} draggable={false} referrerPolicy="no-referrer" />
     )
 
   return (

@@ -75,6 +75,6 @@ class FeedPostCommentUpdateRequest(BaseModel):
 
 
 class FeedPostUpdateRequest(BaseModel):
-    body: str = Field(..., min_length=0)
+    body: str = Field(..., min_length=0, max_length=100_000)
 
     model_config = ConfigDict(extra='forbid')

@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from models.card_enums import CardCompany
+from utils.provider_meta import validate_provider_meta
 
 
 class WatchTag(StrEnum):
@@ -18,7 +19,7 @@ class WatchlistEntryCreate(BaseModel):
     watch_tag: WatchTag
     company: CardCompany = CardCompany.alone
     category_id: int | None = Field(default=None, ge=1)
-    watch_note: str = Field(default='')
+    watch_note: str = Field(default='', max_length=2000)
     watch_with_user_id: UUID | None = None
     watch_with_user_ids: list[UUID] = Field(default_factory=list, max_length=20)
 
@@ -30,6 +31,11 @@ class WatchlistEntryCreate(BaseModel):
         if len(value) > 20:
             raise ValueError('max 20 watch partners allowed')
         return value
+
+    @field_validator('provider_meta')
+    @classmethod
+    def _validate_provider_meta(cls, value: dict) -> dict:
+        return validate_provider_meta(value) or {}
 
 
 class WatchlistEntryUpdate(BaseModel):

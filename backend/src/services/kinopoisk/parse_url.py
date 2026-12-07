@@ -9,6 +9,7 @@ class KinopoiskUrlParseError(Exception):
 
 
 _KP_TITLE_ID_PATTERN = re.compile(r'/(?:film|series)/(\d+)(?:/|$)')
+_KP_ALLOWED_HOSTS = frozenset({'kinopoisk.ru', 'www.kinopoisk.ru', 'm.kinopoisk.ru'})
 
 
 def parse_kinopoisk_film_id(url: str) -> int:
@@ -18,7 +19,7 @@ def parse_kinopoisk_film_id(url: str) -> int:
 
     parsed = urlparse(value)
     host = parsed.netloc.lower()
-    if not host.endswith('kinopoisk.ru'):
+    if host not in _KP_ALLOWED_HOSTS:
         raise KinopoiskUrlParseError('url must be from kinopoisk.ru')
 
     match = _KP_TITLE_ID_PATTERN.search(parsed.path)

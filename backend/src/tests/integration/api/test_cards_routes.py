@@ -753,8 +753,33 @@ async def test_patch_card_watch_note_accepts_over_1000_chars(async_client: Async
     card_id = created.json()['id']
     long_note = 'y' * 5000
     patched = await async_client.patch(f'/api/cards/{card_id}', json={'watch_note': long_note})
+    assert patched.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_patch_card_watch_note_accepts_up_to_limit(async_client: AsyncClient) -> None:
+    await _login(async_client, telegram_user_id=6294)
+    film = await _create_film(kinopoisk_id=1006294)
+    created = await async_client.post(
+        '/api/cards',
+        json={
+            'film_id': film.id,
+            'kinopoisk_id': film.kinopoisk_id,
+            'genres': [],
+            'rating': 8.0,
+            'company': 'alone',
+            'mood_before': 'relax',
+            'mood_after': 'enjoyed',
+            'custom_tags': [],
+            'watch_note': 'short',
+        },
+    )
+    assert created.status_code == 200
+    card_id = created.json()['id']
+    note = 'y' * 2000
+    patched = await async_client.patch(f'/api/cards/{card_id}', json={'watch_note': note})
     assert patched.status_code == 200
-    assert patched.json()['watch_note'] == long_note
+    assert patched.json()['watch_note'] == note
 
 
 @pytest.mark.asyncio

@@ -209,6 +209,7 @@ async def test_knowledge_batch_omits_zero_attempts(async_client: AsyncClient) ->
     guesser_id = UUID(str(guesser['id']))
     stranger_id = UUID(str(stranger['id']))
     await add_follow(follower_user_id=guesser_id, following_user_id=owner_id)
+    await add_follow(follower_user_id=owner_id, following_user_id=guesser_id)
     await seed_rated_cards_for_owner(owner_user_id=owner_id, count=10, kinopoisk_id_base=920_800)
 
     await _login(async_client, telegram_user_id=920072)
@@ -287,6 +288,7 @@ async def test_knowledge_batch_as_guesser_omits_zero_attempts_and_self(
     guesser_id = UUID(str(guesser['id']))
     stranger_id = UUID(str(stranger['id']))
     await add_follow(follower_user_id=guesser_id, following_user_id=owner_id)
+    await add_follow(follower_user_id=owner_id, following_user_id=guesser_id)
     await seed_rated_cards_for_owner(owner_user_id=owner_id, count=10, kinopoisk_id_base=920_850)
 
     await _login(async_client, telegram_user_id=920077)

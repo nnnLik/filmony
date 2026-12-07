@@ -12,10 +12,16 @@ import httpx
 
 from conf import settings
 from integrations.telegram.bot_api_client import TelegramBotApiClient, TelegramSendMessageResult
+from utils.outbound_url import (
+    ALLOWED_POSTER_HOSTS,
+    UnsafeOutboundUrlError,
+    assert_safe_outbound_url,
+)
 
 logger = logging.getLogger(__name__)
 
 _MAX_TELEGRAM_PHOTO_BYTES = 10 * 1024 * 1024
+_MAX_POSTER_REDIRECTS = 2
 
 # Некоторые CDN отдают постеры только «браузерному» UA; Telegram при URL-sendPhoto ходит со своего IP.
 _POSTER_FETCH_USER_AGENT = (
@@ -48,19 +54,45 @@ def _safe_photo_filename(url_path_tail: str) -> str:
     return base
 
 
+async def _fetch_poster_response(url: str) -> httpx.Response | None:
+    """GET a poster URL with SSRF protection and manual, re-validated redirects."""
+    current = url
+    try:
+        async with httpx.AsyncClient(
+            timeout=35.0,
+            follow_redirects=False,
+            trust_env=False,
+        ) as client:
+            for _ in range(_MAX_POSTER_REDIRECTS + 1):
+                await assert_safe_outbound_url(current, ALLOWED_POSTER_HOSTS)
+                response = await client.get(
+                    current,
+                    headers={
+                        'User-Agent': _POSTER_FETCH_USER_AGENT,
+                        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+                    },
+                )
+                if response.is_redirect:
+                    location = response.headers.get('location')
+                    if not location:
+                        return None
+                    current = str(response.url.join(location))
+                    continue
+                return response
+    except UnsafeOutboundUrlError as exc:
+        logger.warning('poster download blocked host=%s reason=%s', urlparse(url).netloc, exc)
+        return None
+    except Exception as exc:
+        logger.warning('poster download failed host=%s err=%s', urlparse(url).netloc, exc)
+        return None
+    logger.warning('poster download too many redirects host=%s', urlparse(url).netloc)
+    return None
+
+
 async def _download_poster_bytes(url: str) -> tuple[bytes, str, str, str] | None:
     host = urlparse(url).netloc
-    try:
-        async with httpx.AsyncClient(timeout=35.0, follow_redirects=True) as client:
-            response = await client.get(
-                url,
-                headers={
-                    'User-Agent': _POSTER_FETCH_USER_AGENT,
-                    'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-                },
-            )
-    except Exception as exc:
-        logger.warning('poster download failed host=%s err=%s', host, exc)
+    response = await _fetch_poster_response(url)
+    if response is None:
         return None
     final_url = str(response.url)
     if urlparse(final_url).netloc != host:

@@ -1,11 +1,20 @@
 /** Opens an https URL in the Telegram client when embedded, otherwise in a new tab. */
 export function openExternalUrl(url: string): void {
-  const wa = window.Telegram?.WebApp
-  if (wa?.openLink) {
-    wa.openLink(url)
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
     return
   }
-  window.open(url, '_blank', 'noopener,noreferrer')
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return
+  }
+  const wa = window.Telegram?.WebApp
+  if (wa?.openLink) {
+    wa.openLink(parsed.toString())
+    return
+  }
+  window.open(parsed.toString(), '_blank', 'noopener,noreferrer')
 }
 
 export function kinopoiskTitleUrl(kinopoiskId: number): string {

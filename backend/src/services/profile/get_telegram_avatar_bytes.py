@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,7 +53,7 @@ class GetTelegramAvatarBytesService:
             raise self.NotFound
         try:
             listed = await self._bot.get_user_profile_photos(user.telegram_user_id)
-        except OSError as exc:
+        except (OSError, httpx.HTTPError) as exc:
             logger.warning('telegram profile photo list failed user_id=%s', user_id)
             raise self.NotFound from exc
         file_id = profile_photo_file_id(listed.payload) if listed.ok else None
@@ -60,7 +61,7 @@ class GetTelegramAvatarBytesService:
             raise self.NotFound
         try:
             described = await self._bot.get_file(file_id)
-        except OSError as exc:
+        except (OSError, httpx.HTTPError) as exc:
             logger.warning('telegram getFile failed user_id=%s', user_id)
             raise self.NotFound from exc
         file_path = _file_path(described.payload) if described.ok else None
@@ -68,7 +69,7 @@ class GetTelegramAvatarBytesService:
             raise self.NotFound
         try:
             body = await self._bot.download_file(file_path)
-        except OSError as exc:
+        except (OSError, httpx.HTTPError) as exc:
             logger.warning('telegram file download failed user_id=%s', user_id)
             raise self.NotFound from exc
         if body is None:

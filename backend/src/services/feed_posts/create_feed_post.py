@@ -14,6 +14,7 @@ from services.feed_posts.validate_feed_post_body import (
     FeedPostBodyValidationError,
     validate_feed_post_body,
 )
+from utils.safe_url import UnsafeUrlError, normalize_image_url
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,9 +55,10 @@ def _normalize_image_url(raw: str | None) -> str | None:
     s = raw.strip()
     if s == '':
         return None
-    if len(s) > 2048:
-        raise FeedPostValidationError('image_url max length is 2048')
-    return s
+    try:
+        return normalize_image_url(s)
+    except UnsafeUrlError as e:
+        raise FeedPostValidationError(str(e)) from e
 
 
 class CreateFeedPostService:
@@ -93,7 +95,8 @@ class CreateFeedPostService:
                 raise FeedPostValidationError('referenced user card id does not match comment card')
             ref_card_id = comment.card_id
             # Одна картинка на пост: при конвертации из комментария берём изображение комментария.
-            image_url = _normalize_image_url(comment.image_url)
+            # Уже сохранённое значение было валидировано при создании комментария.
+            image_url = comment.image_url
         else:
             image_url = _normalize_image_url(payload.image_url)
 

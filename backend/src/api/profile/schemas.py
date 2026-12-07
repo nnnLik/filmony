@@ -29,6 +29,7 @@ from services.watchlist.list_watchlist_overlaps import (
     WatchlistOverlapPartner,
 )
 from services.watchlist.pick_evening_for_two_film import EveningForTwoPick
+from utils.provider_meta import validate_provider_meta
 
 
 class MyUserCardCategoryResponse(BaseModel):
@@ -72,7 +73,7 @@ class WatchlistFilmCreateRequest(BaseModel):
     watch_tag: WatchTag = WatchTag.watch_later
     company: CardCompany = CardCompany.alone
     category_id: int | None = Field(default=None, ge=1)
-    watch_note: str = Field(default='')
+    watch_note: str = Field(default='', max_length=2000)
     watch_with_user_id: UUID | None = None
     watch_with_user_ids: list[UUID] = Field(default_factory=list, max_length=20)
 
@@ -85,11 +86,16 @@ class WatchlistFilmCreateRequest(BaseModel):
             raise ValueError('max 20 watch partners allowed')
         return value
 
+    @field_validator('provider_meta')
+    @classmethod
+    def _validate_provider_meta(cls, value: dict | None) -> dict | None:
+        return validate_provider_meta(value)
+
 
 class WatchlistEntryUpdateRequest(BaseModel):
     company: CardCompany = CardCompany.alone
     category_id: int | None = Field(default=None, ge=1)
-    watch_note: str = Field(default='')
+    watch_note: str = Field(default='', max_length=2000)
     watch_with_user_id: UUID | None = None
     watch_with_user_ids: list[UUID] = Field(default_factory=list, max_length=20)
 

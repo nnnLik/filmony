@@ -29,6 +29,7 @@ from api.watch_parties.schemas import (
 )
 from core.database import get_db
 from deps.auth import CurrentUser
+from services.subscriptions.filter_mutual_partner_ids import FilterMutualPartnerIdsService
 from services.watch_parties.batch_user_watching import BatchUserWatchingService
 from services.watch_parties.bridge_watch_party_to_watch_session import (
     BridgeWatchPartyToWatchSessionService,
@@ -54,6 +55,7 @@ from services.watch_parties.watch_party_messages import (
     DeleteWatchPartyMessageService,
     ListWatchPartyMessagesService,
 )
+from utils.sse_limits import SseLimitExceeded, sse_connection_slot
 
 router = APIRouter(prefix='/watch-parties', tags=['watch-parties'])
 
@@ -127,9 +129,13 @@ async def create_watch_party(
 async def batch_user_watching(
     body: WatchPartyWatchingBatchRequest,
     user: CurrentUser,
+    db: AsyncSession = Depends(get_db),
 ) -> WatchPartyWatchingBatchResponse:
-    _ = user
-    items = await BatchUserWatchingService.build().execute(list(body.user_ids))
+    allowed = await FilterMutualPartnerIdsService.build(db).execute(
+        viewer_user_id=user.id,
+        candidate_ids=list(body.user_ids),
+    )
+    items = await BatchUserWatchingService.build().execute(list(allowed))
     return WatchPartyWatchingBatchResponse(
         items={
             str(user_id): WatchPartyWatchingItemResponse(
@@ -528,13 +534,22 @@ async def watch_party_events(
     except GetWatchPartyService.NotMember:
         raise HTTPException(status_code=403, detail='not_member') from None
 
+    try:
+        slot = sse_connection_slot(user.id)
+        await slot.__aenter__()
+    except SseLimitExceeded:
+        raise HTTPException(status_code=429, detail='too many event streams') from None
+
     async def gen():
-        async for chunk in iter_watch_party_sse(
-            party_id,
-            snapshot_payload=snapshot,
-            since_seq=since_seq,
-        ):
-            yield chunk
+        try:
+            async for chunk in iter_watch_party_sse(
+                party_id,
+                snapshot_payload=snapshot,
+                since_seq=since_seq,
+            ):
+                yield chunk
+        finally:
+            await slot.__aexit__(None, None, None)
 
     return StreamingResponse(
         gen(),

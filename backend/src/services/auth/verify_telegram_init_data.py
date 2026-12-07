@@ -14,7 +14,7 @@ from services.auth.errors import TelegramInitDataInvalidError
 class VerifyTelegramInitDataService:
     """Verify Telegram Mini App initData per https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app"""
 
-    def __init__(self, *, bot_token: str, max_age_seconds: int = 86400) -> None:
+    def __init__(self, *, bot_token: str, max_age_seconds: int = 900) -> None:
         self._bot_token = bot_token
         self._max_age_seconds = max_age_seconds
 

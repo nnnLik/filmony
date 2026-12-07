@@ -25,6 +25,18 @@ def _safe_export_filename_slug(profile_slug: str) -> str:
     return s
 
 
+_CSV_FORMULA_PREFIXES = ('=', '+', '-', '@', '\t', '\r')
+
+
+def _csv_safe(value: object) -> object:
+    """Neutralize spreadsheet formula injection for user-controlled text cells."""
+    if not isinstance(value, str):
+        return value
+    if value[:1] in _CSV_FORMULA_PREFIXES:
+        return "'" + value
+    return value
+
+
 def _movie_cards_to_csv_bytes(items: list[UserCardListItem]) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf)
@@ -56,15 +68,15 @@ def _movie_cards_to_csv_bytes(items: list[UserCardListItem]) -> bytes:
                 item.film_kinopoisk_id,
                 item.provider.value,
                 '' if item.external_id is None else item.external_id,
-                item.film_title,
+                _csv_safe(item.film_title),
                 '' if item.film_year is None else item.film_year,
-                '|'.join(item.film_genres),
+                _csv_safe('|'.join(item.film_genres)),
                 item.rating,
                 item.company,
                 item.mood_before,
                 item.mood_after,
-                ';'.join(item.custom_tags),
-                item.watch_note.replace('\r\n', '\n').replace('\n', ' '),
+                _csv_safe(';'.join(item.custom_tags)),
+                _csv_safe(item.watch_note.replace('\r\n', '\n').replace('\n', ' ')),
                 item.film_poster_url or '',
                 item.updated_at.isoformat(),
             ]

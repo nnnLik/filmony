@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from api.health.schemas import LivenessResponse, ReadinessResponse
+from conf import settings
 from services.health.check_backend_readiness import (
     CheckBackendReadinessService,
     ReadinessResult,
@@ -32,6 +33,11 @@ def health_liveness() -> dict[str, str]:
 )
 async def health_readiness() -> JSONResponse | dict[str, object]:
     result = await CheckBackendReadinessService.build().execute()
+    if settings.app.is_prod:
+        # Do not disclose infrastructure composition on the public endpoint.
+        if not result.is_ready:
+            return JSONResponse(status_code=503, content={'status': 'unavailable'})
+        return {'status': result.status}
     payload = _readiness_payload(result)
     if not result.is_ready:
         return JSONResponse(status_code=503, content=payload)

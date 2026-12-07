@@ -36,6 +36,7 @@ from services.user_card_categories.resolve_user_card_category_id_for_owner impor
     ResolveUserCardCategoryIdForOwnerService,
 )
 from services.watch_sessions.record_watch_session_rating import RecordWatchSessionRatingService
+from utils.safe_url import UnsafeUrlError, normalize_image_url, normalize_source_url
 
 
 def _completion_now() -> dt.datetime:
@@ -180,7 +181,12 @@ def _normalize_optional_url(raw: str | None, *, field: str) -> str | None:
         return None
     if len(s) > 2048:
         raise UserCardValidationError(f'{field} max length is 2048')
-    return s
+    try:
+        if field == 'source_url':
+            return normalize_source_url(s)
+        return normalize_image_url(s)
+    except UnsafeUrlError as e:
+        raise UserCardValidationError(f'{field}: {e}') from e
 
 
 def _apply_display_from_film(entity: UserCard, film: Film) -> None:

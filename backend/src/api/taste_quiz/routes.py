@@ -27,6 +27,7 @@ from api.taste_quiz.schemas import (
 from celery_app import app as celery_application
 from core.database import get_db
 from deps.auth import CurrentUser
+from services.subscriptions.filter_mutual_partner_ids import FilterMutualPartnerIdsService
 from services.taste_quiz.abandon_session import AbandonTasteQuizSessionService
 from services.taste_quiz.batch_knowledge import BatchTasteQuizKnowledgeService
 from services.taste_quiz.batch_knowledge_as_guesser import BatchTasteQuizKnowledgeAsGuesserService
@@ -262,10 +263,13 @@ async def batch_knowledge(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TasteQuizKnowledgeBatchResponse:
-    _ = user
+    allowed = await FilterMutualPartnerIdsService.build(db).execute(
+        viewer_user_id=user.id,
+        candidate_ids=list(body.guesser_user_ids),
+    )
     items = await BatchTasteQuizKnowledgeService.build(db).execute(
         owner_user_id=body.owner_id,
-        guesser_user_ids=list(body.guesser_user_ids),
+        guesser_user_ids=list(allowed),
     )
     return TasteQuizKnowledgeBatchResponse(
         items={
@@ -285,9 +289,13 @@ async def batch_knowledge_as_guesser(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> TasteQuizKnowledgeBatchResponse:
+    allowed = await FilterMutualPartnerIdsService.build(db).execute(
+        viewer_user_id=user.id,
+        candidate_ids=list(body.owner_user_ids),
+    )
     items = await BatchTasteQuizKnowledgeAsGuesserService.build(db).execute(
         guesser_user_id=user.id,
-        owner_user_ids=list(body.owner_user_ids),
+        owner_user_ids=list(allowed),
     )
     return TasteQuizKnowledgeBatchResponse(
         items={

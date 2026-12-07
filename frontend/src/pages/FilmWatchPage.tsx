@@ -726,6 +726,7 @@ export function FilmWatchPage() {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
             referrerPolicy="no-referrer-when-downgrade"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
           />
           {isGuest && syncHintOpen ? (
             <div className="absolute inset-x-4 bottom-4 rounded-lg bg-black/85 p-3 text-sm">

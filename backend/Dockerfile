@@ -38,7 +38,12 @@ FROM builder AS prod
 COPY --from=builder $VENV_PATH $VENV_PATH
 COPY . ${APP_PATH}
 
+RUN useradd --create-home --uid 10001 appuser && \
+	chown -R appuser:appuser ${APP_PATH}
+
 WORKDIR ${APP_PATH}
+
+USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 	CMD curl -fsS "http://127.0.0.1:$${PORT:-8000}/health/ready" || exit 1

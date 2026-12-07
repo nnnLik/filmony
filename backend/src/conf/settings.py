@@ -49,6 +49,8 @@ class AppSettings(BaseSettings):
 
     @property
     def openapi_config(self) -> dict[str, str | None]:
+        if self.is_prod:
+            return {'openapi_url': None, 'docs_url': None, 'redoc_url': None}
         return {
             'openapi_url': '/openapi.json',
             'docs_url': '/docs/swagger',
@@ -79,7 +81,16 @@ class TelegramAuthSettings(BaseSettings):
 class AuthJwtSettings(BaseSettings):
     jwt_secret: str = Field('development-only-change-me-32chars!!', alias='AUTH_JWT_SECRET')
     session_cookie_name: str = Field('filmony_session', alias='SESSION_COOKIE_NAME')
-    session_max_age_seconds: int = Field(604_800, alias='SESSION_MAX_AGE_SECONDS')
+    session_max_age_seconds: int = Field(86_400, alias='SESSION_MAX_AGE_SECONDS')
+
+    def validate_for_env(self, *, is_prod: bool) -> None:
+        """Fail fast when a production deploy forgot a real, long enough secret."""
+        if not is_prod:
+            return
+        if self.jwt_secret.startswith('development-only') or len(self.jwt_secret) < 32:
+            raise RuntimeError(
+                'AUTH_JWT_SECRET must be set to a non-default value of at least 32 chars in production',
+            )
 
 
 class KinopoiskSettings(BaseSettings):
@@ -161,11 +172,14 @@ class Settings:
 
     @classmethod
     def build(cls) -> Self:
+        app = AppSettings()
+        auth_jwt = AuthJwtSettings()
+        auth_jwt.validate_for_env(is_prod=app.is_prod)
         return cls(
-            app=AppSettings(),
+            app=app,
             database=DatabaseSettings(),
             telegram=TelegramAuthSettings(),
-            auth_jwt=AuthJwtSettings(),
+            auth_jwt=auth_jwt,
             kinopoisk=KinopoiskSettings(),
             tmdb=TmdbSettings(),
             rawg=RawgSettings(),

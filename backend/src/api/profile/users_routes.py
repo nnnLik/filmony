@@ -143,6 +143,7 @@ async def get_user_avatar_media(media_key: str) -> Response:
 )
 async def get_user_telegram_avatar(
     user_id: UUID,
+    _viewer: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
     try:
@@ -152,7 +153,10 @@ async def get_user_telegram_avatar(
     return Response(
         content=photo.body,
         media_type=photo.content_type,
-        headers={'Cache-Control': 'public, max-age=300'},
+        headers={
+            'Cache-Control': 'public, max-age=300',
+            'X-Content-Type-Options': 'nosniff',
+        },
     )
 
 
