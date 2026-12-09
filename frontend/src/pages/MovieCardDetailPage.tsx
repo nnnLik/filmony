@@ -1,5 +1,5 @@
 import { Avatar, Button, IconButton, Title } from '@telegram-apps/telegram-ui'
-import { CopyPlus, Link2, Share2 } from 'lucide-react'
+import { BookmarkPlus, Link2, Share2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import {
   useCallback,
@@ -28,6 +28,7 @@ import {
 import { uploadMovieCardCommentImage } from '../api/movieCardCommentImageApi'
 import type { WatchedInlinePickerItem } from '../api/watchedInlinePickerTypes'
 import { getUserSubscriptions } from '../api/profileApi'
+import { deleteMyWatchlistEntry, getMyWatchlistPresence, getUserWatchlist } from '../api/profileApi'
 import type { ReactionCatalogItem, SubscriptionListItem } from '../api/profileTypes'
 import { ApiError, formatApiDetail } from '../api/client'
 import { useAuthStatus } from '../auth/useAuthStatus'
@@ -81,6 +82,7 @@ import { CommentBodyWithReactionTokens } from '../components/comments/CommentBod
 import { CommentThreadSection } from '../components/comments/CommentThreadSection'
 import { ReactionStrip } from '../components/reactions/ReactionStrip'
 import { FavoriteCardHeartButton } from '../components/cards/FavoriteCardHeartButton'
+import { CardSaveIntentSheet } from '../components/cards/CardSaveIntentSheet'
 import { PlannedCardBadge } from '../components/cards/PlannedCardBadge'
 import { PlannedWatchPartnersList } from '../components/cards/PlannedWatchPartnersList'
 import { ContrarianBadge } from '../components/gamification/ContrarianBadge'
@@ -106,6 +108,7 @@ import {
 } from '../lib/followingRatingsDisplay'
 import { FilmSynopsisBlock } from '../components/films/FilmSynopsisBlock'
 import { useRemoveMovieCard } from '../hooks/useRemoveMovieCard'
+import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { usePaginatedComments } from '../hooks/usePaginatedComments'
 import { useCommentScrollHighlight } from '../hooks/useCommentScrollHighlight'
 import { useCommentJumpToParent } from '../hooks/useCommentJumpToParent'
@@ -117,6 +120,8 @@ import type { OpenComposeFeedPostPayload } from '../compose/feedComposeTypes'
 import { useComposeFeedPost } from '../compose/useComposeFeedPost'
 import { useFullscreenImageActivator } from '../hooks/useFullscreenImageActivator'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
+import { watchlistBindingFromMovieCard } from '../lib/watchlistBinding'
+import { MicroFunToast } from '../components/ui/MicroFunToast'
 
 const COMPANY_LABELS: Record<CardCompany, string> = {
   alone: 'Один',
@@ -142,6 +147,12 @@ const MOOD_AFTER_LABELS: Record<CardMoodAfter, string> = {
 
 function plannedCardRateHref(card: MovieCard): string {
   return `/cards/new?fromCard=${encodeURIComponent(String(card.id))}&intent=rate`
+}
+
+async function findWatchlistEntryId(cardId: string): Promise<number | null> {
+  const me = await getMyProfile()
+  const page = await getUserWatchlist(me.id, { limit: 50 })
+  return page.items.find((row) => row.card_id === cardId)?.entry_id ?? null
 }
 
 function movieCardAuthorOrNull(value: MovieCard): MovieCardCommentAuthor | null {
@@ -902,16 +913,10 @@ function MovieCardDetailLoadedBody({
   }, [])
   const { openCompose } = useComposeFeedPost()
   const navigate = useNavigate()
-  const location = useLocation()
   const primaryTitle = movieCardPrimaryTitle(card)
   const primaryPoster = movieCardPrimaryPoster(card)
   const synopsisShort = movieCardPrimarySummary(card)
   const showKinopoiskLink = movieCardHasKinopoiskLink(card)
-  const fromFeed =
-    typeof location.state === 'object' &&
-    location.state !== null &&
-    'fromFeed' in location.state &&
-    Boolean((location.state as { fromFeed?: boolean }).fromFeed)
   const detailCardAuthor = movieCardAuthorOrNull(card)
   const oscarBadge = useMemo(
     () => primaryFilmAwardBadge(card.award_badges),
@@ -955,6 +960,127 @@ function MovieCardDetailLoadedBody({
   })
   const filmPassport = filmPassportQuery.data ?? null
 
+  const quickAdd = useWatchlistQuickAdd()
+  const [saveSheetOpen, setSaveSheetOpen] = useState(false)
+  const [inWatchlist, setInWatchlist] = useState(false)
+  const [plannedCardId, setPlannedCardId] = useState<number | null>(null)
+  const [saveBusy, setSaveBusy] = useState(false)
+  const [saveToast, setSaveToast] = useState<string | null>(null)
+  const [saveToastActions, setSaveToastActions] = useState<
+    Array<{ label: string; onClick: () => void }> | undefined
+  >(undefined)
+
+  const watchlistCardId = useMemo(() => {
+    if (card.film_kinopoisk_id != null && card.film_kinopoisk_id > 0) {
+      return `kp:${card.film_kinopoisk_id}`
+    }
+    if (card.external_id != null && card.external_id.trim() !== '') {
+      return `${card.provider}:${card.external_id.trim()}`
+    }
+    return null
+  }, [card.external_id, card.film_kinopoisk_id, card.provider])
+
+  useEffect(() => {
+    if (auth.kind !== 'ready' || watchlistCardId == null) {
+      queueMicrotask(() => {
+        setInWatchlist(false)
+        setPlannedCardId(null)
+      })
+      return
+    }
+    let alive = true
+    void getMyWatchlistPresence(watchlistCardId)
+      .then((m) => {
+        if (!alive) return
+        setInWatchlist(m.in_watchlist)
+      })
+      .catch(() => {
+        if (!alive) return
+        setInWatchlist(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [auth.kind, watchlistCardId])
+
+  const dismissSaveToast = useCallback(() => {
+    setSaveToast(null)
+    setSaveToastActions(undefined)
+  }, [])
+
+  const handleWatchLater = useCallback(async () => {
+    const binding = await watchlistBindingFromMovieCard(card)
+    if (binding == null) {
+      setSaveToast('Не удалось подготовить запись')
+      setSaveToastActions(undefined)
+      return
+    }
+    const result = await quickAdd.add(binding)
+    if (!result.ok) {
+      setSaveToast(result.error)
+      setSaveToastActions(undefined)
+      return
+    }
+    setInWatchlist(true)
+    const plannedId = result.entry.planned_user_card_id ?? null
+    setPlannedCardId(plannedId)
+    setSaveSheetOpen(false)
+    setSaveToast('Добавлено в «Позже»')
+    setSaveToastActions([
+      ...(plannedId != null
+        ? [
+            {
+              label: 'Настроить',
+              onClick: () => {
+                dismissSaveToast()
+                void navigate(`/cards/${plannedId}/edit-planned`)
+              },
+            },
+          ]
+        : []),
+      {
+        label: 'Отменить',
+        onClick: () => {
+          dismissSaveToast()
+          void (async () => {
+            try {
+              await deleteMyWatchlistEntry(result.entry.entry_id)
+              setInWatchlist(false)
+              setPlannedCardId(null)
+            } catch {
+              setSaveToast('Не удалось убрать из «Позже»')
+              setSaveToastActions(undefined)
+            }
+          })()
+        },
+      },
+    ])
+  }, [card, dismissSaveToast, navigate, quickAdd])
+
+  const handleRemoveFromWatchlist = useCallback(async () => {
+    if (watchlistCardId == null) return
+    setSaveBusy(true)
+    try {
+      const presence = await getMyWatchlistPresence(watchlistCardId)
+      if (presence.in_watchlist) {
+        const entryId = await findWatchlistEntryId(watchlistCardId)
+        if (entryId != null) {
+          await deleteMyWatchlistEntry(entryId)
+        }
+      }
+      setInWatchlist(false)
+      setPlannedCardId(null)
+      setSaveSheetOpen(false)
+      setSaveToast('Убрано из «Позже»')
+      setSaveToastActions(undefined)
+    } catch {
+      setSaveToast('Не удалось убрать из «Позже»')
+      setSaveToastActions(undefined)
+    } finally {
+      setSaveBusy(false)
+    }
+  }, [watchlistCardId])
+
   const posterFs = useFullscreenImageActivator({
     enabled: Boolean(primaryPoster),
     imageSrc: primaryPoster ?? '',
@@ -964,6 +1090,42 @@ function MovieCardDetailLoadedBody({
 
   return (
     <>
+      {saveSheetOpen ? (
+        <CardSaveIntentSheet
+          title={primaryTitle}
+          posterUrl={primaryPoster}
+          hasRatedCard={showCardRating}
+          inWatchlist={inWatchlist}
+          busy={quickAdd.busy || saveBusy}
+          onClose={() => setSaveSheetOpen(false)}
+          onRate={() => {
+            setSaveSheetOpen(false)
+            void navigate(plannedCardRateHref(card))
+          }}
+          onWatchLater={() => {
+            void handleWatchLater()
+          }}
+          onOpenPlanned={
+            plannedCardId != null
+              ? () => {
+                  setSaveSheetOpen(false)
+                  void navigate(`/cards/${plannedCardId}`)
+                }
+              : undefined
+          }
+          onRemoveFromWatchlist={() => {
+            void handleRemoveFromWatchlist()
+          }}
+        />
+      ) : null}
+
+      <MicroFunToast
+        message={saveToast}
+        onDismiss={dismissSaveToast}
+        durationMs={saveToastActions != null ? 6000 : 3000}
+        actions={saveToastActions}
+      />
+
       <div className="space-y-3">
             <div className="filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint]">
               {isPlannedCard ? (
@@ -1197,14 +1359,10 @@ function MovieCardDetailLoadedBody({
                         type="button"
                         size="s"
                         mode="gray"
-                        aria-label="Взять за основу — создать свою карточку с этой же темой"
-                        onClick={() => {
-                          const qs = new URLSearchParams({ fromCard: String(card.id) })
-                          if (fromFeed) qs.set('returnTo', 'feed')
-                          void navigate(`/cards/new?${qs.toString()}`)
-                        }}
+                        aria-label="Оценить или сохранить в «Позже»"
+                        onClick={() => setSaveSheetOpen(true)}
                       >
-                        <CopyPlus className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
+                        <BookmarkPlus className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
                       </IconButton>
                     ) : null}
                   </div>

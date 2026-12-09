@@ -30,6 +30,8 @@ import {
   type FollowingRatingRow,
 } from '../lib/followingRatingsDisplay'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
+import { MicroFunToast } from '../components/ui/MicroFunToast'
+import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
@@ -37,6 +39,7 @@ import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myPr
 import { onWatchCtaClick } from '../lib/openFilmWatchInBrowser'
 import { formatRating } from '../components/feed/feedCardUtils'
 import { filmRateCardPath } from '../lib/watchLeaveRatePrompt'
+import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
@@ -52,6 +55,11 @@ export function FilmDetailPage() {
   const [plannedUserCardId, setPlannedUserCardId] = useState<number | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [watchlistActionErr, setWatchlistActionErr] = useState<string | null>(null)
+  const [watchlistToast, setWatchlistToast] = useState<string | null>(null)
+  const [watchlistToastActions, setWatchlistToastActions] = useState<
+    Array<{ label: string; onClick: () => void }> | undefined
+  >(undefined)
+  const quickAdd = useWatchlistQuickAdd()
 
   const [community, setCommunity] = useState<FilmCommunityCardItem[]>([])
   const [communityNext, setCommunityNext] = useState<string | null>(null)
@@ -256,10 +264,50 @@ export function FilmDetailPage() {
     film.my_card_id > 0 &&
     (plannedUserCardId == null || plannedUserCardId !== film.my_card_id)
 
-  const onAddToWatchlist = useCallback(() => {
+  const onAddToWatchlist = useCallback(async () => {
     if (filmId < 1 || film == null) return
-    void navigate(`/watchlist/new?filmId=${encodeURIComponent(String(film.id))}`)
-  }, [film, filmId, navigate])
+    const result = await quickAdd.add(await watchlistBindingFromFilmId(film.id))
+    if (!result.ok) {
+      setWatchlistActionErr(result.error)
+      return
+    }
+    setWatchlistActionErr(null)
+    setInWatchlist(true)
+    const plannedId = result.entry.planned_user_card_id ?? null
+    setPlannedUserCardId(plannedId)
+    setWatchlistToast('Добавлено в «Позже»')
+    setWatchlistToastActions([
+      ...(plannedId != null
+        ? [
+            {
+              label: 'Настроить',
+              onClick: () => {
+                setWatchlistToast(null)
+                setWatchlistToastActions(undefined)
+                void navigate(`/cards/${plannedId}/edit-planned`)
+              },
+            },
+          ]
+        : []),
+      {
+        label: 'Отменить',
+        onClick: () => {
+          setWatchlistToast(null)
+          setWatchlistToastActions(undefined)
+          void (async () => {
+            try {
+              await deleteMyWatchlistFilm(film.id)
+              setInWatchlist(false)
+              setPlannedUserCardId(null)
+              clearMyProfileBundleCache()
+            } catch {
+              setWatchlistActionErr('Не удалось убрать из списка')
+            }
+          })()
+        },
+      },
+    ])
+  }, [film, filmId, navigate, quickAdd])
 
   const onRemoveFromWatchlist = useCallback(async () => {
     if (filmId < 1) return
@@ -392,9 +440,16 @@ export function FilmDetailPage() {
               <Button stretched>Добавить карточку с оценкой</Button>
             </Link>
             {inWatchlist === false ? (
-              <Button mode="gray" stretched onClick={onAddToWatchlist}>
-                В список «Позже»
+              <Button mode="gray" stretched disabled={quickAdd.busy} onClick={() => void onAddToWatchlist()}>
+                {quickAdd.busy ? 'Добавляем…' : 'Посмотреть позже'}
               </Button>
+            ) : null}
+            {inWatchlist === false ? (
+              <Link to={`/watchlist/new?filmId=${encodeURIComponent(String(film.id))}`} className="no-underline">
+                <Button mode="plain" stretched>
+                  Добавить с деталями
+                </Button>
+              </Link>
             ) : null}
             {inWatchlist === true ? (
               <>
@@ -460,6 +515,16 @@ export function FilmDetailPage() {
       }
       ready={film != null}
     />
+
+      <MicroFunToast
+        message={watchlistToast}
+        onDismiss={() => {
+          setWatchlistToast(null)
+          setWatchlistToastActions(undefined)
+        }}
+        durationMs={watchlistToastActions != null ? 6000 : 3000}
+        actions={watchlistToastActions}
+      />
     </>
   )
 }

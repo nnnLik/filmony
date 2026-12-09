@@ -16,7 +16,8 @@ type ProfileWatchlistPanelProps = {
   isFetchingNextPage: boolean
   loadMoreRef: RefObject<HTMLDivElement | null>
   showOverlapSection?: boolean
-  showAddWhenEmpty?: boolean
+  /** Own profile only: shows the «+ Добавить» entry point above the grid. */
+  showAdd?: boolean
   errorClassName?: string
   emptyClassName?: string
   gridClassName?: string
@@ -31,12 +32,14 @@ export function ProfileWatchlistPanel({
   isFetchingNextPage,
   loadMoreRef,
   showOverlapSection = false,
-  showAddWhenEmpty = false,
+  showAdd = false,
   errorClassName = 'filmony-text-panel mb-2 text-center text-sm text-(--tgui--destructive_text_color)',
   emptyClassName,
   gridClassName = 'px-1',
   loadMoreClassName,
 }: ProfileWatchlistPanelProps) {
+  const isEmpty = watchlist != null && watchlist.items.length === 0
+
   return (
     <>
       {showOverlapSection ? (
@@ -47,11 +50,20 @@ export function ProfileWatchlistPanel({
       ) : null}
       {error != null ? <p className={errorClassName}>{error}</p> : null}
       {loading ? <ProfileTabSkeleton /> : null}
-      {!loading && watchlist != null && watchlist.items.length === 0 ? (
-        showAddWhenEmpty ? (
+      {!loading && showAdd && !isEmpty ? (
+        <div className="mb-3 flex justify-end px-1">
+          <Link to="/watchlist/new" className="no-underline">
+            <Button size="s" mode="gray">
+              + Добавить
+            </Button>
+          </Link>
+        </div>
+      ) : null}
+      {!loading && isEmpty ? (
+        showAdd ? (
           <div className={`filmony-text-panel flex flex-col items-center gap-4 py-8 text-center ${emptyClassName ?? ''}`}>
             <p className="text-sm text-(--tgui--hint_color)">В списке «Позже» пока пусто</p>
-            <Link to="/cards/new" className="w-full max-w-xs no-underline">
+            <Link to="/watchlist/new" className="w-full max-w-xs no-underline">
               <Button stretched>Добавить в список</Button>
             </Link>
           </div>

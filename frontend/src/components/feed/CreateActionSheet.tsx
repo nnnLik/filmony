@@ -21,11 +21,6 @@ export function CreateActionSheet({ onClose, onOpenCompose }: CreateActionSheetP
     onOpenCompose()
   }
 
-  const handleWatchlist = () => {
-    onClose()
-    void navigate('/watchlist/new')
-  }
-
   return createPortal(
     <div
       className="filmony-theme fixed inset-0 z-50 flex flex-col justify-end text-(--tgui--text_color) pointer-events-auto"
@@ -68,12 +63,6 @@ export function CreateActionSheet({ onClose, onOpenCompose }: CreateActionSheetP
           </Button>
           <p className="px-1 text-xs text-(--tgui--hint_color)">
             Короткая запись в ленту — мысль, ссылка, без карточки
-          </p>
-          <Button mode="gray" stretched onClick={handleWatchlist}>
-            Позже
-          </Button>
-          <p className="px-1 text-xs text-(--tgui--hint_color)">
-            Сохранить в watchlist без оценки
           </p>
         </div>
       </div>

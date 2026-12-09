@@ -14,9 +14,11 @@ import {
 } from '../api/profileApi'
 import { CommunityRatingsList } from '../components/catalog/CommunityRatingsList'
 import { TitleCommunityDetailLayout } from '../components/catalog/TitleCommunityDetailLayout'
+import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
+import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import {
   buildFollowingRatingDisplayRows,
   type FollowingRatingRow,
@@ -27,6 +29,7 @@ import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUs
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { readMyProfileBundleCache, clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { watchlistBindingFromCatalogItemId } from '../lib/watchlistBinding'
 
 function catalogWatchlistCardId(item: CatalogItemDetail): string {
   return item.provider === 'kinopoisk'
@@ -56,7 +59,12 @@ export function CatalogDetailPage() {
   const [plannedUserCardId, setPlannedUserCardId] = useState<number | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [watchlistActionErr, setWatchlistActionErr] = useState<string | null>(null)
+  const [watchlistToast, setWatchlistToast] = useState<string | null>(null)
+  const [watchlistToastActions, setWatchlistToastActions] = useState<
+    Array<{ label: string; onClick: () => void }> | undefined
+  >(undefined)
   const [viewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
+  const quickAdd = useWatchlistQuickAdd()
 
   const communityAuthorIds = useMemo(
     () => community.map((row) => row.author.id),
@@ -223,10 +231,50 @@ export function CatalogDetailPage() {
     }
   }, [auth.kind, item])
 
-  const onAddToWatchlist = useCallback(() => {
+  const onAddToWatchlist = useCallback(async () => {
     if (item == null) return
-    void navigate(`/watchlist/new?catalogItemId=${encodeURIComponent(String(item.catalog_item_id))}`)
-  }, [item, navigate])
+    const result = await quickAdd.add(watchlistBindingFromCatalogItemId(item.catalog_item_id))
+    if (!result.ok) {
+      setWatchlistActionErr(result.error)
+      return
+    }
+    setWatchlistActionErr(null)
+    setInWatchlist(true)
+    const plannedId = result.entry.planned_user_card_id ?? null
+    setPlannedUserCardId(plannedId)
+    setWatchlistToast('Добавлено в «Позже»')
+    setWatchlistToastActions([
+      ...(plannedId != null
+        ? [
+            {
+              label: 'Настроить',
+              onClick: () => {
+                setWatchlistToast(null)
+                setWatchlistToastActions(undefined)
+                void navigate(`/cards/${plannedId}/edit-planned`)
+              },
+            },
+          ]
+        : []),
+      {
+        label: 'Отменить',
+        onClick: () => {
+          setWatchlistToast(null)
+          setWatchlistToastActions(undefined)
+          void (async () => {
+            try {
+              await deleteMyWatchlistEntry(result.entry.entry_id)
+              setInWatchlist(false)
+              setPlannedUserCardId(null)
+              clearMyProfileBundleCache()
+            } catch {
+              setWatchlistActionErr('Не удалось убрать из списка')
+            }
+          })()
+        },
+      },
+    ])
+  }, [item, navigate, quickAdd])
 
   const onRemoveFromWatchlist = useCallback(async () => {
     if (item == null) return
@@ -332,9 +380,19 @@ export function CatalogDetailPage() {
               <Button stretched>Добавить карточку с оценкой</Button>
             </Link>
             {inWatchlist === false ? (
-              <Button mode="gray" stretched onClick={onAddToWatchlist}>
-                В список «Позже»
+              <Button mode="gray" stretched disabled={quickAdd.busy} onClick={() => void onAddToWatchlist()}>
+                {quickAdd.busy ? 'Добавляем…' : 'Посмотреть позже'}
               </Button>
+            ) : null}
+            {inWatchlist === false ? (
+              <Link
+                to={`/watchlist/new?catalogItemId=${encodeURIComponent(String(item.catalog_item_id))}`}
+                className="no-underline"
+              >
+                <Button mode="plain" stretched>
+                  Добавить с деталями
+                </Button>
+              </Link>
             ) : null}
             {inWatchlist === true ? (
               <>
@@ -357,7 +415,8 @@ export function CatalogDetailPage() {
     ) : null
 
   return (
-    <TitleCommunityDetailLayout
+    <>
+      <TitleCommunityDetailLayout
       headerLabel={headerLabel}
       loading={loading}
       error={error}
@@ -393,5 +452,16 @@ export function CatalogDetailPage() {
       }
       ready={item != null}
     />
+
+      <MicroFunToast
+        message={watchlistToast}
+        onDismiss={() => {
+          setWatchlistToast(null)
+          setWatchlistToastActions(undefined)
+        }}
+        durationMs={watchlistToastActions != null ? 6000 : 3000}
+        actions={watchlistToastActions}
+      />
+    </>
   )
 }

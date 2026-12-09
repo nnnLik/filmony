@@ -493,7 +493,7 @@ export function ProfilePage() {
                 isFetchingNextPage={watchlistQuery.isFetchingNextPage}
                 loadMoreRef={watchlistLoadMoreRef}
                 showOverlapSection
-                showAddWhenEmpty
+                showAdd
               />
             )}
           </div>
