@@ -66,6 +66,9 @@ export function ProfileWatchlistPanel({
             <Link to="/watchlist/new" className="w-full max-w-xs no-underline">
               <Button stretched>Добавить в список</Button>
             </Link>
+            <p className="max-w-xs text-xs leading-snug text-(--tgui--hint_color)">
+              Или откройте любой фильм и нажмите «Посмотреть позже»
+            </p>
           </div>
         ) : (
           <p
