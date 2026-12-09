@@ -16,6 +16,7 @@ from api.collections.routes import (
     router as collections_router,
 )
 from api.controversy.routes import router as controversy_router
+from api.developer.routes import router as developer_router
 from api.directors.routes import router as directors_router
 from api.feed.routes import router as feed_router
 from api.feed_posts.routes import router as feed_posts_router
@@ -63,6 +64,7 @@ router.include_router(genres_router)
 router.include_router(collections_router)
 router.include_router(collection_pins_router)
 router.include_router(profile_collections_router)
+router.include_router(developer_router)
 
 
 @router.get('/hello')

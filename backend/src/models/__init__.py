@@ -30,6 +30,7 @@ from .user_card import UserCard
 from .user_card_category import UserCardCategory
 from .user_collection_pin import UserCollectionPin
 from .user_collection_progress import UserCollectionProgress
+from .user_developer_mode import UserDeveloperMode
 from .user_reaction import UserReaction
 from .user_subscription import UserSubscription
 from .watch_party import WatchParty, WatchPartyMember, WatchPartyWatchSessionLink
@@ -77,6 +78,7 @@ __all__ = (
     'UserCardCategory',
     'UserCollectionPin',
     'UserCollectionProgress',
+    'UserDeveloperMode',
     'UserReaction',
     'UserSubscription',
     'WatchParty',

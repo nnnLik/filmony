@@ -155,6 +155,17 @@ class WatchPartySettings(BaseSettings):
     typing_ttl_seconds: int = Field(3, alias='WATCH_PARTY_TYPING_TTL_SECONDS')
 
 
+class FeatureFlagSettings(BaseSettings):
+    """Global feature flag values; developer mode can bypass them."""
+
+    year_recap_enabled: bool = Field(False, alias='YEAR_RECAP_ENABLED')
+    year_recap_public_enabled: bool = Field(False, alias='YEAR_RECAP_PUBLIC_ENABLED')
+    year_recap_music_enabled: bool = Field(True, alias='YEAR_RECAP_MUSIC_ENABLED')
+    year_recap_details_enabled: bool = Field(False, alias='YEAR_RECAP_DETAILS_ENABLED')
+    year_recap_share_enabled: bool = Field(True, alias='YEAR_RECAP_SHARE_ENABLED')
+    year_recap_telegram_enabled: bool = Field(False, alias='YEAR_RECAP_TELEGRAM_ENABLED')
+
+
 @dataclass
 class Settings:
     app: AppSettings
@@ -169,6 +180,7 @@ class Settings:
     catalog_cache: CatalogCacheSettings
     playback: PlaybackSettings
     watch_party: WatchPartySettings
+    feature_flags: FeatureFlagSettings
 
     @classmethod
     def build(cls) -> Self:
@@ -188,6 +200,7 @@ class Settings:
             catalog_cache=CatalogCacheSettings(),
             playback=PlaybackSettings(),
             watch_party=WatchPartySettings(),
+            feature_flags=FeatureFlagSettings(),
         )
 
 
