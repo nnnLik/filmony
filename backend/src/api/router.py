@@ -33,6 +33,8 @@ from api.streaks.routes import me_streak_router, streaks_router
 from api.taste_quiz.routes import router as taste_quiz_router
 from api.watch_parties.routes import router as watch_parties_router
 from api.watchlist.routes import router as watchlist_router
+from api.year_recap.routes import public_router as year_recap_public_router
+from api.year_recap.routes import router as year_recap_router
 from deps.auth import CurrentUser
 from models.user import User
 
@@ -65,6 +67,8 @@ router.include_router(collections_router)
 router.include_router(collection_pins_router)
 router.include_router(profile_collections_router)
 router.include_router(developer_router)
+router.include_router(year_recap_router)
+router.include_router(year_recap_public_router)
 
 
 @router.get('/hello')

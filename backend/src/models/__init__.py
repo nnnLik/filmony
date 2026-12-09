@@ -39,6 +39,8 @@ from .watch_session import WatchSession
 from .watch_session_enums import WatchSessionStatus
 from .watchlist_entry import WatchlistEntry
 from .weekly_controversy_state import WeeklyControversyState
+from .year_recap_delivery_state import YearRecapDeliveryState
+from .year_recap_snapshot import YearRecapSnapshot
 
 __all__ = (
     'Achievement',
@@ -91,4 +93,6 @@ __all__ = (
     'WatchSessionStatus',
     'WatchlistEntry',
     'WeeklyControversyState',
+    'YearRecapDeliveryState',
+    'YearRecapSnapshot',
 )
