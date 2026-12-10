@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useMyYearRecapBannersQuery } from '../../hooks/useYearRecapQueries'
+import {
+  useFeatureFlagsQuery,
+  useMyYearRecapBannersQuery,
+} from '../../hooks/useYearRecapQueries'
 
 type YearRecapBannerProps = {
   /** Own profile or another user's profile. */
@@ -14,7 +17,11 @@ const DISMISS_PREFIX = 'year_recap_dismissed_'
 
 export function YearRecapBanner({ variant, userId, className }: YearRecapBannerProps) {
   const navigate = useNavigate()
-  const bannersQuery = useMyYearRecapBannersQuery({ enabled: variant === 'own' })
+  const featureFlagsQuery = useFeatureFlagsQuery()
+  const yearRecapEnabled = featureFlagsQuery.data?.flags.year_recap_enabled === true
+  const bannersQuery = useMyYearRecapBannersQuery({
+    enabled: variant === 'own' && yearRecapEnabled,
+  })
   const banner = bannersQuery.data?.items[0]
 
   const dismissed = useMemo(() => {
@@ -45,7 +52,7 @@ export function YearRecapBanner({ variant, userId, className }: YearRecapBannerP
     void bannersQuery.refetch()
   }, [banner, bannersQuery])
 
-  if (variant === 'own' && (banner == null || dismissed)) {
+  if (variant === 'own' && (!yearRecapEnabled || banner == null || dismissed)) {
     return null
   }
 
