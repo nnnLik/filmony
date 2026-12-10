@@ -84,6 +84,19 @@ async def test_developer_can_open_own_year_recap(async_client: AsyncClient) -> N
 
 
 @pytest.mark.asyncio
+async def test_developer_can_open_own_latest_year_recap(async_client: AsyncClient) -> None:
+    await _enable_developer(async_client)
+    me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
+    await _seed_year_cards(UUID(str(me['id'])))
+    await async_client.get('/api/me/year-recap/2026')
+
+    r = await async_client.get('/api/me/year-recap/latest')
+
+    assert r.status_code == 200
+    assert r.json()['year'] == 2026
+
+
+@pytest.mark.asyncio
 async def test_year_recap_is_persisted(async_client: AsyncClient) -> None:
     await _enable_developer(async_client)
     me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
@@ -147,6 +160,35 @@ async def test_developer_can_read_other_user_recap(async_client: AsyncClient) ->
     me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
     await _seed_year_cards(UUID(str(me['id'])))
     await async_client.get('/api/me/year-recap/2026')
+
+    r = await async_client.get(f'/api/users/{me["id"]}/year-recap/2026')
+
+    assert r.status_code == 200
+    assert r.json()['payload']['archetype']['title']
+
+
+@pytest.mark.asyncio
+async def test_developer_can_read_other_user_latest_recap(
+    async_client: AsyncClient,
+) -> None:
+    await _enable_developer(async_client)
+    me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
+    await _seed_year_cards(UUID(str(me['id'])))
+
+    # No prior /year-recap call: the public latest endpoint builds the snapshot.
+    r = await async_client.get(f'/api/users/{me["id"]}/year-recap/latest')
+
+    assert r.status_code == 200
+    assert r.json()['payload']['archetype']['title']
+
+
+@pytest.mark.asyncio
+async def test_developer_reads_other_user_recap_without_snapshot(
+    async_client: AsyncClient,
+) -> None:
+    await _enable_developer(async_client)
+    me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
+    await _seed_year_cards(UUID(str(me['id'])))
 
     r = await async_client.get(f'/api/users/{me["id"]}/year-recap/2026')
 

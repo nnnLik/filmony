@@ -82,6 +82,22 @@ async def get_my_year_recap_banners(
 
 
 @router.get(
+    '/latest',
+    response_model=YearRecapResponse,
+    dependencies=[Depends(require_feature(FeatureFlag.YEAR_RECAP_ENABLED))],
+    summary='My latest year recap',
+)
+async def get_my_latest_year_recap(
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> YearRecapResponse:
+    snapshot = await GetYearRecapSnapshotService.build(db).latest(user.id)
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail='year recap not found')
+    return _snapshot_response(snapshot)
+
+
+@router.get(
     '/{year}',
     response_model=YearRecapResponse,
     dependencies=[Depends(require_feature(FeatureFlag.YEAR_RECAP_ENABLED))],
@@ -96,22 +112,6 @@ async def get_my_year_recap(
         snapshot = await GetOrBuildYearRecapService.build(db).execute(user.id, year=year)
     except BuildYearRecapService.RecapNotFound:
         raise HTTPException(status_code=404, detail='year recap not found') from None
-    return _snapshot_response(snapshot)
-
-
-@router.get(
-    '/latest',
-    response_model=YearRecapResponse,
-    dependencies=[Depends(require_feature(FeatureFlag.YEAR_RECAP_ENABLED))],
-    summary='My latest year recap',
-)
-async def get_my_latest_year_recap(
-    user: CurrentUser,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> YearRecapResponse:
-    snapshot = await GetYearRecapSnapshotService.build(db).latest(user.id)
-    if snapshot is None:
-        raise HTTPException(status_code=404, detail='year recap not found')
     return _snapshot_response(snapshot)
 
 
@@ -148,6 +148,36 @@ async def _viewer_can_read_public_recap(
 
 
 @public_router.get(
+    '/{user_id}/year-recap/latest',
+    response_model=YearRecapResponse,
+    summary='Latest public year recap of a user',
+)
+async def get_user_latest_year_recap(
+    user_id: UUID,
+    viewer: OptionalUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> YearRecapResponse:
+    if not await _viewer_can_read_public_recap(db, viewer):
+        raise HTTPException(status_code=404, detail='not found')
+    target = await GetPublicUserByIdService(db).execute(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail='user not found')
+    snapshot = await GetYearRecapSnapshotService.build(db).latest_visible(target.id)
+    if snapshot is None:
+        # First visit: build the current year so a developer can review any user.
+        try:
+            snapshot = await GetOrBuildYearRecapService.build(db).execute(
+                target.id,
+                year=dt.datetime.now(dt.UTC).year,
+            )
+        except BuildYearRecapService.RecapNotFound:
+            raise HTTPException(status_code=404, detail='year recap not found') from None
+        if snapshot.is_hidden:
+            raise HTTPException(status_code=404, detail='year recap not found')
+    return _snapshot_response(snapshot)
+
+
+@public_router.get(
     '/{user_id}/year-recap/{year}',
     response_model=YearRecapResponse,
     summary='Public year recap of a user',
@@ -164,27 +194,12 @@ async def get_user_year_recap(
     if target is None:
         raise HTTPException(status_code=404, detail='user not found')
     snapshot = await GetYearRecapSnapshotService.build(db).execute(target.id, year=year)
-    if snapshot is None or snapshot.is_hidden:
-        raise HTTPException(status_code=404, detail='year recap not found')
-    return _snapshot_response(snapshot)
-
-
-@public_router.get(
-    '/{user_id}/year-recap/latest',
-    response_model=YearRecapResponse,
-    summary='Latest public year recap of a user',
-)
-async def get_user_latest_year_recap(
-    user_id: UUID,
-    viewer: OptionalUser,
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> YearRecapResponse:
-    if not await _viewer_can_read_public_recap(db, viewer):
-        raise HTTPException(status_code=404, detail='not found')
-    target = await GetPublicUserByIdService(db).execute(user_id)
-    if target is None:
-        raise HTTPException(status_code=404, detail='user not found')
-    snapshot = await GetYearRecapSnapshotService.build(db).latest(target.id)
-    if snapshot is None or snapshot.is_hidden:
+    if snapshot is None:
+        # First visit: build the snapshot so a developer can review any user.
+        try:
+            snapshot = await GetOrBuildYearRecapService.build(db).execute(target.id, year=year)
+        except BuildYearRecapService.RecapNotFound:
+            raise HTTPException(status_code=404, detail='year recap not found') from None
+    if snapshot.is_hidden:
         raise HTTPException(status_code=404, detail='year recap not found')
     return _snapshot_response(snapshot)

@@ -2,13 +2,11 @@ import { useCallback } from 'react'
 
 import {
   useDeveloperModeQuery,
-  useFeatureFlagsQuery,
   useSetDeveloperModeMutation,
 } from '../../hooks/useYearRecapQueries'
 
 export function DeveloperSettingsSection() {
   const developerModeQuery = useDeveloperModeQuery()
-  const featureFlagsQuery = useFeatureFlagsQuery()
   const mutation = useSetDeveloperModeMutation()
 
   const isDeveloper = developerModeQuery.data?.is_developer === true
@@ -45,19 +43,6 @@ export function DeveloperSettingsSection() {
         <span>{enabled ? 'Включён' : 'Выключен'}</span>
         <span aria-hidden>{enabled ? '●' : '○'}</span>
       </button>
-
-      {featureFlagsQuery.data != null ? (
-        <ul className="mt-3 space-y-1 text-[11px] text-(--tgui--hint_color)">
-          {Object.entries(featureFlagsQuery.data.flags).map(([flag, value]) => (
-            <li key={flag} className="flex justify-between gap-2">
-              <span className="truncate">{flag}</span>
-              <span className={value ? 'text-(--tgui--link_color)' : ''}>
-                {value ? 'on' : 'off'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
 
       {mutation.error != null ? (
         <p className="mt-2 text-xs text-(--tgui--destructive_text_color)">
