@@ -498,7 +498,8 @@ Year recap не реализует собственный admin-слой. Он �
 - [ ] Колода рендерит 17 слайдов (условные скрываются при отсутствии данных).
 - [ ] Swipe/tap/keyboard/progress bars работают; `prefers-reduced-motion` отключает анимации.
 - [ ] Share-ссылка открывает публичную колоду; Telegram deep link `yr{year}` ведёт в свою колоду.
-- [ ] Музыка: трек стартует по первому жесту, mute toggle работает, preference сохраняется, пауза при hidden.
+- [x] Музыка (v1.5): фоновый трек стартует после первого жеста и не выключается; пауза при hidden. Короткий UI-stinger на cover / графике месяца / жанре. Mute toggle убран.
+- [x] Visual polish v1.5: коллаж cover из `mosaic_posters` (до 12, shuffle при rebuild), `PAYLOAD_VERSION=2`, слайд достижений убран, «десятки» вместо одного фильма года, портрет режиссёра, donut с барами, Unbounded для крупных цифр, параллакс (гироскоп TMA / orientation / pointer), haptic на смене слайда и на окончании анимации графика.
 - [ ] Если трек недоступен — колода работает без музыки.
 - [ ] Celery `precompute_year_recaps` и `send_year_recap_nudges` зарегистрированы; crontab в docstring.
 - [ ] Telegram-пуш идемпотентен через `year_recap_delivery_state`.
@@ -514,8 +515,8 @@ Year recap не реализует собственный admin-слой. Он �
 - **Нет `watched_at` в v1:** не обещаем «просмотры 2026»; только «добавил/оценил».
 - **Celery:** без Beat в репозитории; crontab в docstring задачи.
 - **Тесты:** Docker-first (`make backend-test`, `make backend-test-one target=…`).
-- **Frontend:** без новой animation-зависимости; CSS transitions + Tailwind. Пиксельный шрифт — локальный asset, не внешний CDN.
-- **Аудио:** только лицензированные/CC0 loops; autoplay только по первому жесту; старт с явной кнопкой звука, mute preference в `localStorage`.
+- **Frontend:** без новой animation-зависимости; CSS transitions + Tailwind. Крупные цифры колоды — Unbounded (Google Fonts, `display=swap`), только внутри `.year-recap-deck`.
+- **Аудио:** лицензированные loops плюс собственный короткий stinger; автозапуск только после первого жеста; выключить музыку нельзя.
 - **Приватность:** публично по умолчанию, но с `is_hidden`; публичный serializer вырезает личные поля.
 - **Производительность:** precompute snapshot; публичная страница читает snapshot, не считает на лету.
 - **Developer mode:** реализуется в отдельной фиче `developer-mode`; year-recap только использует `require_feature` и флаги `YEAR_RECAP_*`.

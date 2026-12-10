@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { YearRecapPayload, YearRecapSlide } from '../../api/yearRecapTypes'
+import { useYearRecapParallax } from '../../hooks/useYearRecapParallax'
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
+import { safeHapticImpact } from '../../lib/safeHaptic'
 
+import { YearRecapAmbientBackground } from './YearRecapAmbientBackground'
 import { YearRecapAudio } from './YearRecapAudio'
 import { YearRecapSlideView } from './YearRecapSlideView'
 
@@ -15,34 +18,38 @@ type YearRecapDeckProps = {
 }
 
 const SWIPE_THRESHOLD_PX = 48
+const STINGER_KINDS = new Set(['cover', 'hero_number', 'donut'])
+const STINGER_SRC = '/audio/year-recap/ui/slide-reveal.mp3'
 
 export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: YearRecapDeckProps) {
   const slides = payload.slides
   const [index, setIndex] = useState(0)
-  const [soundOn, setSoundOn] = useState(false)
+  const [audioArmed, setAudioArmed] = useState(false)
   const touchStartX = useRef<number | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const revealGuard = useRef<number | null>(null)
 
   const themeVars = useMemo(() => yearRecapThemeVars(payload.theme), [payload.theme])
   const reducedMotion = useMemo(() => prefersReducedMotion(), [])
+  useYearRecapParallax(rootRef, !reducedMotion)
+
+  const armAudio = useCallback(() => {
+    setAudioArmed(true)
+  }, [])
 
   const goTo = useCallback(
     (next: number) => {
+      armAudio()
       setIndex((current) => {
         const clamped = Math.max(0, Math.min(slides.length - 1, next))
         if (clamped !== current) {
-          void import('@telegram-apps/sdk').then((sdk) => {
-            try {
-              sdk.hapticFeedback.impactOccurred('light')
-            } catch {
-              // haptics are best-effort
-            }
-          })
+          safeHapticImpact('light')
         }
         return clamped
       })
     },
-    [slides.length],
+    [armAudio, slides.length],
   )
 
   const next = useCallback(() => goTo(index + 1), [goTo, index])
@@ -57,6 +64,24 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [next, prev, onExit])
+
+  const slide: YearRecapSlide | undefined = slides[index]
+
+  useEffect(() => {
+    if (!audioArmed || slide == null || !STINGER_KINDS.has(slide.kind)) return
+    const stinger = new Audio(STINGER_SRC)
+    stinger.volume = 0.25
+    void stinger.play().catch(() => undefined)
+    return () => {
+      stinger.pause()
+    }
+  }, [audioArmed, index, slide])
+
+  const onChartReveal = useCallback(() => {
+    if (revealGuard.current === index) return
+    revealGuard.current = index
+    safeHapticImpact('medium')
+  }, [index])
 
   const handleTouchStart = (event: React.TouchEvent) => {
     touchStartX.current = event.touches[0]?.clientX ?? null
@@ -80,16 +105,19 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
     else next()
   }
 
-  const slide: YearRecapSlide | undefined = slides[index]
   const isLast = index === slides.length - 1
 
   return (
     <div
-      className="relative flex min-h-dvh flex-col overflow-hidden bg-(--filmony-void) text-(--filmony-text)"
+      ref={rootRef}
+      className="year-recap-deck relative flex min-h-dvh flex-col overflow-hidden bg-(--filmony-void) text-(--filmony-text)"
       style={themeVars}
     >
+      {slide != null ? (
+        <YearRecapAmbientBackground slide={slide} reducedMotion={reducedMotion} />
+      ) : null}
       <div
-        className="pointer-events-none absolute inset-0 opacity-40"
+        className="pointer-events-none absolute inset-0 opacity-35"
         style={{ backgroundImage: 'var(--yr-texture)', backgroundSize: 'var(--yr-texture-size)' }}
         aria-hidden
       />
@@ -97,7 +125,7 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--yr-accent) 22%, transparent) 0%, transparent 55%)',
+            'radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, var(--yr-accent) 18%, transparent) 0%, transparent 50%)',
         }}
         aria-hidden
       />
@@ -125,11 +153,7 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
             />
           ))}
         </div>
-        <YearRecapAudio
-          soundtrack={payload.soundtrack}
-          enabled={soundOn}
-          onToggle={() => setSoundOn((prev) => !prev)}
-        />
+        <YearRecapAudio soundtrack={payload.soundtrack} armed={audioArmed} />
       </header>
 
       <div
@@ -148,6 +172,7 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
             readOnly={readOnly}
             onShare={onShare}
             onExit={onExit}
+            onChartReveal={onChartReveal}
           />
         ) : null}
       </div>

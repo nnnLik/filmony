@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import random
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any, Self
@@ -55,7 +56,7 @@ from services.year_recap.dto import (
 from services.year_recap.feature_percentiles import FeatureDistribution
 from services.year_recap.select_archetype import select_year_recap_archetype
 
-PAYLOAD_VERSION = 1
+PAYLOAD_VERSION = 2
 BURST_DAY_THRESHOLD = 5
 NIGHT_START_HOUR = 22
 NIGHT_END_HOUR = 5
@@ -124,6 +125,76 @@ def _to_film_item(row: _CardRow) -> YearRecapFilmItem:
         rating=row.rating,
         year=row.year,
     )
+
+
+def _rating_sort_key(row: _CardRow) -> tuple[float, float, int]:
+    return (-row.rating, -row.completed_at.timestamp(), -row.card_id)
+
+
+def _mosaic_posters(rows: list[_CardRow], *, limit: int = 8) -> list[str]:
+    """Up to ``limit`` unique poster URLs; prefers rated films and genre variety."""
+    rated = [row for row in rows if row.film_id is not None and row.poster_url and row.rating > 0]
+    rated.sort(key=_rating_sort_key)
+
+    urls: list[str] = []
+    seen: set[str] = set()
+    used_genres: set[str] = set()
+
+    for row in rated:
+        genre = row.genres[0] if row.genres else ''
+        if genre in used_genres:
+            continue
+        used_genres.add(genre)
+        poster = row.poster_url
+        if poster is None or poster in seen:
+            continue
+        seen.add(poster)
+        urls.append(poster)
+        if len(urls) >= limit:
+            break
+
+    if len(urls) < limit:
+        for row in rated:
+            poster = row.poster_url
+            if poster is None or poster in seen:
+                continue
+            seen.add(poster)
+            urls.append(poster)
+            if len(urls) >= limit:
+                break
+
+    if len(urls) < limit:
+        for row in rows:
+            if row.film_id is None:
+                continue
+            poster = row.poster_url
+            if poster is None or poster in seen:
+                continue
+            seen.add(poster)
+            urls.append(poster)
+            if len(urls) >= limit:
+                break
+
+    random.shuffle(urls)
+    return urls
+
+
+def _genre_poster_urls(rows: list[_CardRow], genre: str, *, limit: int = 6) -> list[str]:
+    film_rows = [
+        row for row in rows if row.film_id is not None and row.poster_url and genre in row.genres
+    ]
+    film_rows.sort(key=_rating_sort_key)
+    urls: list[str] = []
+    seen: set[str] = set()
+    for row in film_rows:
+        poster = row.poster_url
+        if poster is None or poster in seen:
+            continue
+        seen.add(poster)
+        urls.append(poster)
+        if len(urls) >= limit:
+            break
+    return urls
 
 
 def _max_consecutive_days(days: set[dt.date]) -> int:
@@ -246,8 +317,9 @@ class BuildYearRecapService:
             contrast=contrast,
             top=top,
             firsts=firsts,
-            achievements=achievements,
             archetype_title=selection.title,
+            rows=rows,
+            year_rows=year_rows,
         )
 
         return YearRecapPayload(
@@ -635,8 +707,9 @@ class BuildYearRecapService:
         countries = {c for row in film_rows for c in row.countries}
         decades = {(row.year // 10) * 10 for row in film_rows if row.year}
 
-        oldest = min(film_rows, key=lambda r: r.year) if years else None
-        newest = max(film_rows, key=lambda r: r.year) if years else None
+        dated_films = [row for row in film_rows if row.year is not None]
+        oldest = min(dated_films, key=lambda r: r.year) if dated_films else None
+        newest = max(dated_films, key=lambda r: r.year) if dated_films else None
 
         return YearRecapArchive(
             total_cards=len(rows),
@@ -728,9 +801,28 @@ class BuildYearRecapService:
             )
         ).all()
 
+        director_ids = list(director_counter.keys())
+        director_posters: dict[int, str | None] = {}
+        if director_ids:
+            poster_rows = (
+                await self._session.execute(
+                    select(Person.kinopoisk_id, Person.poster_url).where(
+                        Person.kinopoisk_id.in_(director_ids)
+                    )
+                )
+            ).all()
+            director_posters = {
+                int(kinopoisk_id): poster_url for kinopoisk_id, poster_url in poster_rows
+            }
+
         return YearRecapPeople(
             director_breakdown=[
-                YearRecapPersonItem(kinopoisk_id=director_id, label=name, count=count)
+                YearRecapPersonItem(
+                    kinopoisk_id=director_id,
+                    label=name,
+                    count=count,
+                    poster_url=director_posters.get(director_id),
+                )
                 for director_id, (name, count) in sorted(
                     director_counter.items(),
                     key=lambda item: (-item[1][1], item[1][0]),
@@ -775,7 +867,7 @@ class BuildYearRecapService:
 
     def _build_top(self, rows: list[_CardRow], year_rows: list[_CardRow]) -> YearRecapTop:
         def by_rating(items: list[_CardRow]) -> list[YearRecapFilmItem]:
-            ordered = sorted(items, key=lambda row: (-row.rating, -row.card_id))
+            ordered = sorted(items, key=_rating_sort_key)
             return [_to_film_item(row) for row in ordered[:TOP_LIMIT]]
 
         return YearRecapTop(
@@ -964,10 +1056,14 @@ class BuildYearRecapService:
         contrast: YearRecapContrast,
         top: YearRecapTop,
         firsts: YearRecapFirsts,
-        achievements: YearRecapAchievements,
         archetype_title: str,
+        rows: list[_CardRow],
+        year_rows: list[_CardRow],
     ) -> list[YearRecapSlide]:
         slides: list[YearRecapSlide] = []
+        all_film_rows = [row for row in rows if row.film_id is not None]
+        year_film_rows = [row for row in year_rows if row.film_id is not None]
+        cover_mosaic = _mosaic_posters(all_film_rows, limit=12)
 
         slides.append(
             YearRecapSlide(
@@ -976,7 +1072,11 @@ class BuildYearRecapService:
                 big_value=str(archive.total_cards),
                 headline='карточек в твоём дневнике',
                 twist='Первый год. Ты собрал не список — ты собрал историю.',
-                data={'is_final': is_final},
+                data={
+                    'is_final': is_final,
+                    'mosaic_posters': cover_mosaic,
+                    'total_film_cards': archive.film_cards,
+                },
             )
         )
 
@@ -1025,6 +1125,7 @@ class BuildYearRecapService:
                         'newest': dataclasses.asdict(archive.newest_film)
                         if archive.newest_film
                         else None,
+                        'mosaic_posters': _mosaic_posters(all_film_rows, limit=8),
                     },
                 )
             )
@@ -1042,11 +1143,17 @@ class BuildYearRecapService:
                         'genres': [dataclasses.asdict(item) for item in taste.genre_breakdown],
                         'decades': [dataclasses.asdict(item) for item in taste.decade_breakdown],
                         'countries': [dataclasses.asdict(item) for item in taste.country_breakdown],
+                        'genre_posters': _genre_poster_urls(
+                            all_film_rows,
+                            top_genre.label,
+                            limit=6,
+                        ),
                     },
                 )
             )
 
         if people.director_breakdown or people.actor_breakdown:
+            top_director = people.director_breakdown[0] if people.director_breakdown else None
             slides.append(
                 YearRecapSlide(
                     kind='people',
@@ -1070,6 +1177,9 @@ class BuildYearRecapService:
                         'franchises': [
                             dataclasses.asdict(item) for item in people.franchise_breakdown
                         ],
+                        'hero_director_poster_url': (
+                            top_director.poster_url if top_director is not None else None
+                        ),
                     },
                 )
             )
@@ -1091,16 +1201,34 @@ class BuildYearRecapService:
                 )
             )
 
-        if top.top_films_year:
-            best = top.top_films_year[0]
+        if top.top_films_year and year_film_rows:
+            max_rating = max(row.rating for row in year_film_rows)
+            perfect_count = sum(1 for row in year_film_rows if row.rating == max_rating)
+            rating_label = (
+                str(int(max_rating)) if max_rating == int(max_rating) else str(max_rating)
+            )
+            mod100 = perfect_count % 100
+            mod10 = perfect_count % 10
+            if 11 <= mod100 <= 14:
+                film_word = 'фильмов'
+            elif mod10 == 1:
+                film_word = 'фильм'
+            elif 2 <= mod10 <= 4:
+                film_word = 'фильма'
+            else:
+                film_word = 'фильмов'
             slides.append(
                 YearRecapSlide(
                     kind='top_list',
-                    eyebrow='ФИЛЬМ ГОДА',
-                    big_value=best.title,
-                    headline=f'Ты поставил {best.rating:.0f}',
-                    twist='Это твой главный кадр года.',
-                    data={'items': [dataclasses.asdict(item) for item in top.top_films_year]},
+                    eyebrow='ТВОИ ДЕСЯТКИ',
+                    big_value=str(perfect_count),
+                    headline=f'{film_word} с оценкой {rating_label} за {year}',
+                    twist='При равной оценке выше тот, что ты оценил позже.',
+                    data={
+                        'items': [dataclasses.asdict(item) for item in top.top_films_year],
+                        'perfect_count': perfect_count,
+                        'max_rating': max_rating,
+                    },
                 )
             )
 
@@ -1127,21 +1255,6 @@ class BuildYearRecapService:
                 },
             )
         )
-
-        if achievements.marathons or achievements.stamps:
-            slides.append(
-                YearRecapSlide(
-                    kind='achievements',
-                    eyebrow='ДОСТИЖЕНИЯ',
-                    big_value=str(len(achievements.marathons) + len(achievements.stamps)),
-                    headline='наград в этом году',
-                    twist='Ты не просто смотрел — ты дошёл до конца.',
-                    data={
-                        'marathons': achievements.marathons,
-                        'stamps': achievements.stamps,
-                    },
-                )
-            )
 
         if archive.game_cards or archive.youtube_cards or archive.manual_cards:
             slides.append(

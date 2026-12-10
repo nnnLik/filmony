@@ -31,6 +31,7 @@ import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActi
 import { AchievementCompareModal } from '../components/profile/AchievementCompareModal'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
+import { YearRecapBanner } from '../components/yearRecap/YearRecapBanner'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
@@ -360,6 +361,8 @@ export function PublicProfilePage() {
         ) : null}
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
+
+        <YearRecapBanner variant="public" userId={profile.id} className="mb-4" />
 
         <PublicProfilePinnedAchievements
           items={profile.pinned_achievements ?? []}

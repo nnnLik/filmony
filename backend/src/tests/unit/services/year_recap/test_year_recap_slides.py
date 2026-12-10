@@ -1,0 +1,215 @@
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+
+from services.year_recap.build_year_recap import (
+    PAYLOAD_VERSION,
+    BuildYearRecapService,
+    _CardRow,
+    _mosaic_posters,
+)
+from services.year_recap.dto import (
+    YearRecapActivity,
+    YearRecapArchive,
+    YearRecapContrast,
+    YearRecapFilmItem,
+    YearRecapFirsts,
+    YearRecapMonthBar,
+    YearRecapPeople,
+    YearRecapTaste,
+    YearRecapTop,
+)
+
+
+def _card_row(
+    *,
+    card_id: int,
+    rating: float,
+    completed_at: dt.datetime,
+    genres: tuple[str, ...] = ('драма',),
+    poster_url: str | None = None,
+) -> _CardRow:
+    return _CardRow(
+        card_id=card_id,
+        film_id=card_id,
+        catalog_item_id=None,
+        game_id=None,
+        provider='kinopoisk',
+        title=f'Film {card_id}',
+        poster_url=poster_url or f'https://example.com/poster-{card_id}.jpg',
+        rating=rating,
+        year=2026,
+        genres=genres,
+        countries=('Россия',),
+        director_id=None,
+        director_name=None,
+        franchise_key=None,
+        company='alone',
+        mood_after='enjoyed',
+        created_at=completed_at,
+        completed_at=completed_at,
+        rating_kinopoisk=None,
+        rating_imdb=None,
+        film_length=None,
+    )
+
+
+def _minimal_slide_fixtures() -> tuple[
+    YearRecapActivity,
+    YearRecapArchive,
+    YearRecapTaste,
+    YearRecapPeople,
+    YearRecapContrast,
+    YearRecapTop,
+    YearRecapFirsts,
+]:
+    activity = YearRecapActivity(
+        cards_year=3,
+        ratings_year=3,
+        comments_year=0,
+        reactions_year=0,
+        posts_year=0,
+        coview_year=0,
+        quiz_sessions_year=0,
+        active_months=2,
+        monthly_bars=[YearRecapMonthBar(month=m, count=0) for m in range(1, 13)],
+        peak_month=6,
+        max_day_cards=2,
+        burst_days=0,
+        backfill_share=0.0,
+        night_share=0.0,
+        weekend_share=0.0,
+        longest_streak=1,
+    )
+    archive = YearRecapArchive(
+        total_cards=5,
+        film_cards=3,
+        game_cards=0,
+        youtube_cards=0,
+        manual_cards=0,
+        archive_min_year=2020,
+        archive_max_year=2026,
+        decade_count=2,
+        country_count=1,
+        oldest_film=None,
+        newest_film=None,
+    )
+    taste = YearRecapTaste(
+        genre_breakdown=[],
+        decade_breakdown=[],
+        country_breakdown=[],
+        tag_breakdown=[],
+        mood_breakdown=[],
+        company_breakdown=[],
+    )
+    people = YearRecapPeople(
+        director_breakdown=[],
+        actor_breakdown=[],
+        franchise_breakdown=[],
+    )
+    contrast = YearRecapContrast(
+        avg_user_rating=8.0,
+        avg_kinopoisk=None,
+        avg_imdb=None,
+        delta_kinopoisk=None,
+        delta_imdb=None,
+        most_underrated=None,
+        most_overrated=None,
+    )
+    top = YearRecapTop(
+        top_films_year=[],
+        top_films_all_time=[],
+        top_games=[],
+        top_youtube=[],
+    )
+    firsts = YearRecapFirsts(
+        first_card_ever=None,
+        first_card_year=None,
+        first_rating_10=None,
+        first_rating_1=None,
+        first_country=None,
+        first_director=None,
+        first_game=None,
+        first_youtube=None,
+    )
+    return activity, archive, taste, people, contrast, top, firsts
+
+
+def test_payload_version_is_two() -> None:
+    assert PAYLOAD_VERSION == 2
+
+
+def test_build_slides_cover_and_top_list_data() -> None:
+    when = dt.datetime(2026, 3, 1, tzinfo=dt.UTC)
+    rows = [
+        _card_row(card_id=1, rating=10.0, completed_at=when),
+        _card_row(card_id=2, rating=10.0, completed_at=when),
+        _card_row(card_id=3, rating=8.0, completed_at=when),
+    ]
+    activity, archive, taste, people, contrast, top, firsts = _minimal_slide_fixtures()
+    service = BuildYearRecapService(_session=None)  # type: ignore[arg-type]
+    top = service._build_top(rows, rows)
+
+    slides = service._build_slides(
+        year=2026,
+        is_final=True,
+        activity=activity,
+        archive=archive,
+        taste=taste,
+        people=people,
+        contrast=contrast,
+        top=top,
+        firsts=firsts,
+        archetype_title='Тест',
+        rows=rows,
+        year_rows=rows,
+    )
+
+    assert all(slide.kind != 'achievements' for slide in slides)
+
+    cover = next(slide for slide in slides if slide.kind == 'cover')
+    assert 'mosaic_posters' in cover.data
+    assert isinstance(cover.data['mosaic_posters'], list)
+    assert len(cover.data['mosaic_posters']) <= 12
+    assert cover.data['total_film_cards'] == archive.film_cards
+
+    top_list = next(slide for slide in slides if slide.kind == 'top_list')
+    assert top_list.data['perfect_count'] == 2
+    assert top_list.data['max_rating'] == 10.0
+
+
+def test_mosaic_posters_shuffles_after_collection(monkeypatch: pytest.MonkeyPatch) -> None:
+    when = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
+    rows = [
+        _card_row(
+            card_id=i,
+            rating=float(10 - i),
+            completed_at=when,
+            genres=(f'genre-{i}',),
+            poster_url=f'https://example.com/p-{i}.jpg',
+        )
+        for i in range(1, 6)
+    ]
+
+    monkeypatch.setattr(
+        'services.year_recap.build_year_recap.random.shuffle',
+        lambda _lst: None,
+    )
+    baseline = _mosaic_posters(rows, limit=5)
+
+    monkeypatch.setattr(
+        'services.year_recap.build_year_recap.random.shuffle',
+        lambda lst: lst.reverse(),
+    )
+    shuffled = _mosaic_posters(rows, limit=5)
+
+    assert baseline == [
+        'https://example.com/p-1.jpg',
+        'https://example.com/p-2.jpg',
+        'https://example.com/p-3.jpg',
+        'https://example.com/p-4.jpg',
+        'https://example.com/p-5.jpg',
+    ]
+    assert shuffled == list(reversed(baseline))

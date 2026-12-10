@@ -19,6 +19,8 @@ export function YearRecapBanner({ variant, userId, className }: YearRecapBannerP
   const navigate = useNavigate()
   const featureFlagsQuery = useFeatureFlagsQuery()
   const yearRecapEnabled = featureFlagsQuery.data?.flags.year_recap_enabled === true
+  const yearRecapPublicEnabled =
+    featureFlagsQuery.data?.flags.year_recap_public_enabled === true
   const bannersQuery = useMyYearRecapBannersQuery({
     enabled: variant === 'own' && yearRecapEnabled,
   })
@@ -53,6 +55,10 @@ export function YearRecapBanner({ variant, userId, className }: YearRecapBannerP
   }, [banner, bannersQuery])
 
   if (variant === 'own' && (!yearRecapEnabled || banner == null || dismissed)) {
+    return null
+  }
+
+  if (variant === 'public' && !yearRecapPublicEnabled) {
     return null
   }
 

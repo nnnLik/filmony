@@ -19,6 +19,8 @@ from core.database import get_db
 from deps.auth import CurrentUser, OptionalUser
 from deps.feature_flags import require_feature
 from models.year_recap_snapshot import YearRecapSnapshot
+from services.developer.get_developer_mode import GetDeveloperModeService
+from services.developer.is_developer import IsDeveloperService
 from services.feature_flags.resolve_feature_flags import ResolveFeatureFlagsService
 from services.profile.get_public_user_by_id import GetPublicUserByIdService
 from services.year_recap.build_year_recap import BuildYearRecapService
@@ -147,6 +149,20 @@ async def _viewer_can_read_public_recap(
     return flags[FeatureFlag.YEAR_RECAP_PUBLIC_ENABLED]
 
 
+async def _viewer_developer_preview(db: AsyncSession, viewer) -> bool:
+    """Developer with server-side dev mode can preview hidden recaps."""
+    if viewer is None:
+        return False
+    if not IsDeveloperService.build().execute(viewer):
+        return False
+    return await GetDeveloperModeService.build(db).execute(viewer.id)
+
+
+def _reject_hidden_snapshot(snapshot: YearRecapSnapshot, *, allow_hidden: bool) -> None:
+    if snapshot.is_hidden and not allow_hidden:
+        raise HTTPException(status_code=404, detail='year recap not found')
+
+
 @public_router.get(
     '/{user_id}/year-recap/latest',
     response_model=YearRecapResponse,
@@ -159,10 +175,16 @@ async def get_user_latest_year_recap(
 ) -> YearRecapResponse:
     if not await _viewer_can_read_public_recap(db, viewer):
         raise HTTPException(status_code=404, detail='not found')
+    allow_hidden = await _viewer_developer_preview(db, viewer)
     target = await GetPublicUserByIdService(db).execute(user_id)
     if target is None:
         raise HTTPException(status_code=404, detail='user not found')
-    snapshot = await GetYearRecapSnapshotService.build(db).latest_visible(target.id)
+    snapshot_service = GetYearRecapSnapshotService.build(db)
+    snapshot = (
+        await snapshot_service.latest(target.id)
+        if allow_hidden
+        else await snapshot_service.latest_visible(target.id)
+    )
     if snapshot is None:
         # First visit: build the current year so a developer can review any user.
         try:
@@ -172,8 +194,7 @@ async def get_user_latest_year_recap(
             )
         except BuildYearRecapService.RecapNotFound:
             raise HTTPException(status_code=404, detail='year recap not found') from None
-        if snapshot.is_hidden:
-            raise HTTPException(status_code=404, detail='year recap not found')
+    _reject_hidden_snapshot(snapshot, allow_hidden=allow_hidden)
     return _snapshot_response(snapshot)
 
 
@@ -190,6 +211,7 @@ async def get_user_year_recap(
 ) -> YearRecapResponse:
     if not await _viewer_can_read_public_recap(db, viewer):
         raise HTTPException(status_code=404, detail='not found')
+    allow_hidden = await _viewer_developer_preview(db, viewer)
     target = await GetPublicUserByIdService(db).execute(user_id)
     if target is None:
         raise HTTPException(status_code=404, detail='user not found')
@@ -200,6 +222,5 @@ async def get_user_year_recap(
             snapshot = await GetOrBuildYearRecapService.build(db).execute(target.id, year=year)
         except BuildYearRecapService.RecapNotFound:
             raise HTTPException(status_code=404, detail='year recap not found') from None
-    if snapshot.is_hidden:
-        raise HTTPException(status_code=404, detail='year recap not found')
+    _reject_hidden_snapshot(snapshot, allow_hidden=allow_hidden)
     return _snapshot_response(snapshot)

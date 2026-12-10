@@ -41,6 +41,7 @@ class YearRecapPersonItem:
     kinopoisk_id: int
     label: str
     count: int
+    poster_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

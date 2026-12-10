@@ -23,6 +23,7 @@ export type YearRecapPersonItem = {
   kinopoisk_id: number
   label: string
   count: number
+  poster_url?: string | null
 }
 
 export type YearRecapFranchiseItem = {
