@@ -117,6 +117,14 @@ const MonthlyRecapPage = lazy(async () => {
   const m = await import('./pages/MonthlyRecapPage')
   return { default: m.MonthlyRecapPage }
 })
+const YearRecapPage = lazy(async () => {
+  const m = await import('./pages/YearRecapPage')
+  return { default: m.YearRecapPage }
+})
+const PublicYearRecapPage = lazy(async () => {
+  const m = await import('./pages/PublicYearRecapPage')
+  return { default: m.PublicYearRecapPage }
+})
 const WeeklyDigestPage = lazy(async () => {
   const m = await import('./pages/WeeklyDigestPage')
   return { default: m.WeeklyDigestPage }
@@ -152,6 +160,7 @@ export function AppRoutes() {
         </Route>
         <Route path="/u/:userId" element={<PublicProfilePage />} />
         <Route path="/u/:userId/subscriptions" element={<RequireAuth><SubscriptionsPage /></RequireAuth>} />
+        <Route path="/u/:userId/year/:year" element={<PublicYearRecapPage />} />
         <Route path="/films/:filmId" element={<FilmDetailPage />} />
         <Route path="/films/:filmId/watch" element={<RequireAuth><FilmWatchPage /></RequireAuth>} />
         <Route path="/watch-party/:inviteSlug" element={<RequireAuth><WatchPartyRedirectPage /></RequireAuth>} />
@@ -178,6 +187,8 @@ export function AppRoutes() {
         <Route path="/me/digest/month/latest" element={<RequireAuth><MonthlyRecapPage /></RequireAuth>} />
         <Route path="/me/digest/week/:periodKey" element={<RequireAuth><WeeklyDigestPage /></RequireAuth>} />
         <Route path="/me/digest/week/latest" element={<RequireAuth><WeeklyDigestPage /></RequireAuth>} />
+        <Route path="/me/year/:year" element={<RequireAuth><YearRecapPage /></RequireAuth>} />
+        <Route path="/me/year/latest" element={<RequireAuth><YearRecapPage /></RequireAuth>} />
       </Routes>
     </Suspense>
   )

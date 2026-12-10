@@ -13,6 +13,7 @@ import type {
 } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
+import { YearRecapBanner } from '../components/yearRecap/YearRecapBanner'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
@@ -447,6 +448,8 @@ export function ProfilePage() {
             {exportGenericErr}
           </p>
         ) : null}
+
+        <YearRecapBanner variant="own" className="mt-4" />
 
         <ProfileActivityHeatmapSection
           userId={profile.id}

@@ -7,6 +7,7 @@ import { postNotificationPing } from '../api/notificationApi'
 import { getMyProfile, patchMyProfile } from '../api/profileApi'
 import type { MyProfile, PublicProfile } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
+import { DeveloperSettingsSection } from '../components/profile/DeveloperSettingsSection'
 import { OwnProfileAvatar } from '../components/profile/OwnProfileAvatar'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
@@ -270,6 +271,8 @@ export function ProfileEditPage() {
             </Button>
           </div>
         </Section>
+
+        <DeveloperSettingsSection />
       </main>
     </div>
   )

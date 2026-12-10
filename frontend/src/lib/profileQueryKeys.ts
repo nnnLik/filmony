@@ -27,6 +27,21 @@ export const userMovieCardStatsQueryKey = (
 export const myLatestMonthlyRecapQueryKey = () =>
   [...profileQueryRootKey, 'monthlyRecap'] as const
 
+export const myYearRecapQueryKey = (year: number | 'latest') =>
+  [...profileQueryRootKey, 'yearRecap', year] as const
+
+export const userYearRecapQueryKey = (userId: string, year: number | 'latest') =>
+  [...profileQueryRootKey, 'yearRecap', 'user', userId, year] as const
+
+export const myYearRecapBannersQueryKey = () =>
+  [...profileQueryRootKey, 'yearRecapBanners'] as const
+
+export const myDeveloperModeQueryKey = () =>
+  [...profileQueryRootKey, 'developerMode'] as const
+
+export const myFeatureFlagsQueryKey = () =>
+  [...profileQueryRootKey, 'featureFlags'] as const
+
 export const profileStatsFilteredRankingsQueryKey = (userId: string, ratedQueryKey: string) =>
   [...profileQueryRootKey, 'statsFilteredRankings', userId, ratedQueryKey] as const
 
