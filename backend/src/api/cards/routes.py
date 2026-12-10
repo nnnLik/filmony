@@ -26,6 +26,7 @@ from api.cards.schemas import (
     PlannedWatchPartnerResponse,
     ShareCardRequest,
     ShareCardResponse,
+    UnlockedAchievementResponse,
     UserCardAudioTelegramResponse,
     UserCardCategorySnippet,
     UserCardCommentAuthorResponse,
@@ -64,6 +65,7 @@ from models.card_tag import CardTag
 from models.user import User
 from models.user_card import UserCard
 from models.user_card_category import UserCardCategory
+from services.achievements.evaluate_achievements import UnlockedAchievement
 from services.cards.attach_user_card_audio import (
     AttachUserCardAudioService,
 )
@@ -207,8 +209,40 @@ from utils.user_card_media_key import is_safe_user_card_media_key
 router = APIRouter(prefix='/cards', tags=['cards'])
 
 
+def _unlocked_achievements_to_response(
+    unlocked: list[UnlockedAchievement],
+) -> list[UnlockedAchievementResponse]:
+    return [
+        UnlockedAchievementResponse(
+            slug=item.slug,
+            kind=str(item.kind),
+            title=item.title,
+            description=item.description,
+            icon_key=item.icon_key,
+            tier=item.tier,
+            family_slug=item.family_slug,
+            target_value=item.target_value,
+            unlock_context=item.unlock_context,
+        )
+        for item in unlocked
+    ]
+
+
+def _enqueue_achievement_notifications(user_id: UUID, unlocked: list[UnlockedAchievement]) -> None:
+    if not unlocked:
+        return
+    celery_application.tasks['tasks.achievements.notify_unlocked'].delay(
+        user_id=str(user_id),
+        achievement_slugs_json=orjson.dumps([item.slug for item in unlocked]).decode(),
+    )
+
+
 async def _card_response_from_user_card(
-    db: AsyncSession, card: UserCard, tags: list[str]
+    db: AsyncSession,
+    card: UserCard,
+    tags: list[str],
+    *,
+    newly_unlocked: list[UnlockedAchievement] | None = None,
 ) -> CardResponse:
     title = (card.display_title or '').strip() or 'Untitled'
     cat = (
@@ -232,6 +266,7 @@ async def _card_response_from_user_card(
         category=UserCardCategorySnippet(id=cat.id, name=cat.name),
         is_favorite=bool(card.is_favorite),
         audio_url=card.audio_url,
+        newly_unlocked_achievements=_unlocked_achievements_to_response(list(newly_unlocked or [])),
     )
 
 
@@ -437,8 +472,9 @@ async def create_card(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> CardResponse:
+    create_service = CreateUserCardService(db)
     try:
-        card = await CreateUserCardService(db).execute(
+        card = await create_service.execute(
             user.id,
             CreateUserCardInput(
                 film_id=body.film_id,
@@ -486,7 +522,14 @@ async def create_card(
             card_id=card.id,
             recipient_user_ids_json=orjson.dumps([str(x) for x in follower_ids]).decode(),
         )
-    return await _card_response_from_user_card(db, card, list(tags))
+    newly_unlocked = create_service.newly_unlocked_achievements
+    _enqueue_achievement_notifications(user.id, newly_unlocked)
+    return await _card_response_from_user_card(
+        db,
+        card,
+        list(tags),
+        newly_unlocked=newly_unlocked,
+    )
 
 
 @router.get('/feed', response_model=UserCardFeedPageResponse, summary='Лента карточек')
@@ -738,8 +781,9 @@ async def patch_card(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> CardResponse:
+    update_service = UpdateUserCardService(db)
     try:
-        card = await UpdateUserCardService(db).execute(
+        card = await update_service.execute(
             card_id=card_id,
             viewer_user_id=user.id,
             payload=UpdateUserCardInput(
@@ -769,7 +813,14 @@ async def patch_card(
         .scalars()
         .all()
     )
-    return await _card_response_from_user_card(db, card, list(tags))
+    newly_unlocked = update_service.newly_unlocked_achievements
+    _enqueue_achievement_notifications(user.id, newly_unlocked)
+    return await _card_response_from_user_card(
+        db,
+        card,
+        list(tags),
+        newly_unlocked=newly_unlocked,
+    )
 
 
 @router.delete(

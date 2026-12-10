@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.gamification.schemas import (
     GamificationResponse,
-    MarathonAchievementResponse,
     PassportResponse,
     PassportStampResponse,
     PublicPassportResponse,
@@ -20,7 +19,6 @@ from api.gamification.schemas import (
 )
 from core.database import get_db
 from deps.auth import CurrentUser
-from services.gamification.compute_marathon_achievements import ComputeMarathonAchievementsService
 from services.gamification.compute_passport_stamps import (
     ComputePassportStampsService,
     PassportStampDTO,
@@ -54,24 +52,13 @@ async def get_my_gamification(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> GamificationResponse:
     passport = await ComputePassportStampsService.build(db).execute(user.id)
-    marathons = await ComputeMarathonAchievementsService.build(db).execute(user.id)
     shelf = await ComputeShelfPhysicsService.build(db).execute(user.id)
     return GamificationResponse(
         passport=PassportResponse(
             stamps=[_stamp_to_response(stamp) for stamp in passport.stamps],
             unlocked_count=passport.unlocked_count,
         ),
-        marathons=[
-            MarathonAchievementResponse(
-                kind=item.kind,
-                key=item.key,
-                label=item.label,
-                count=item.count,
-                unlocked_at=item.unlocked_at,
-                sample_poster_urls=list(item.sample_poster_urls),
-            )
-            for item in marathons
-        ],
+        marathons=[],
         shelf_physics=ShelfPhysicsResponse(
             mode=shelf.mode,
             streak_length=shelf.streak_length,

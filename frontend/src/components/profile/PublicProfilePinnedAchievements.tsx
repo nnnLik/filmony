@@ -2,7 +2,7 @@ import { Section } from '@telegram-apps/telegram-ui'
 import { Link } from 'react-router'
 
 import type { PinnedAchievement } from '../../api/achievementsTypes'
-import { formatAchievementRarity } from '../../lib/achievementDisplay'
+import { RARITY_TIER_CLASSES, RARITY_TIER_LABELS, formatAchievementRarity } from '../../lib/achievementDisplay'
 
 type PublicProfilePinnedAchievementsProps = {
   items: PinnedAchievement[]
@@ -28,16 +28,31 @@ export function PublicProfilePinnedAchievements({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-(--tgui--text_color)">{item.title}</p>
-                  <Link
-                    to={`/collections/${encodeURIComponent(item.collection_slug)}`}
-                    className="mt-1 inline-block text-xs text-(--tgui--link_color) no-underline"
-                  >
-                    Коллекция
-                  </Link>
+                  {item.collection_slug ? (
+                    <Link
+                      to={`/collections/${encodeURIComponent(item.collection_slug)}`}
+                      className="mt-1 inline-block text-xs text-(--tgui--link_color) no-underline"
+                    >
+                      Коллекция
+                    </Link>
+                  ) : null}
                 </div>
-                <p className="shrink-0 text-xs font-medium tabular-nums text-(--tgui--link_color)">
-                  {formatAchievementRarity(item)}
-                </p>
+                <div className="shrink-0 text-right">
+                  <p
+                    className={`text-xs font-medium tabular-nums ${
+                      item.rarity_tier != null
+                        ? RARITY_TIER_CLASSES[item.rarity_tier]
+                        : 'text-(--tgui--link_color)'
+                    }`}
+                  >
+                    {formatAchievementRarity(item)}
+                  </p>
+                  {item.rarity_tier != null ? (
+                    <p className="mt-0.5 text-[10px] uppercase tracking-wide text-(--tgui--hint_color)">
+                      {RARITY_TIER_LABELS[item.rarity_tier]}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </li>
           ))}

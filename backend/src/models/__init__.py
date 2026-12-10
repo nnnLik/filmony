@@ -1,4 +1,4 @@
-from .achievement import Achievement
+from .achievement import Achievement, AchievementKind
 from .base import Base
 from .card_comment import CardComment
 from .card_enums import CardCompany, CardMoodAfter, CardMoodBefore
@@ -44,6 +44,7 @@ from .year_recap_snapshot import YearRecapSnapshot
 
 __all__ = (
     'Achievement',
+    'AchievementKind',
     'Base',
     'CardComment',
     'CardCompany',

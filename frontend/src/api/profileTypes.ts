@@ -2,7 +2,11 @@ import type {
   ReferencedInlineMovieCardSnippet,
   ReferencedMentionSnippet,
 } from './inlineReferenceSnippetTypes'
-import type { PinnedAchievement } from './achievementsTypes'
+import type {
+  PinnedAchievement,
+  RarestAchievement,
+  UnlockedAchievement,
+} from './achievementsTypes'
 
 export type {
   ReferencedInlineMovieCardSnippet,
@@ -53,6 +57,7 @@ export type PublicProfile = {
   followers_count: number
   following_count: number
   pinned_achievements?: PinnedAchievement[]
+  rarest_achievement?: RarestAchievement | null
 }
 
 export type SubscriptionListType = 'followers' | 'following' | 'both'
@@ -287,6 +292,8 @@ export type MovieCard = {
   is_contrarian?: boolean
   /** Oscar Best Picture nominee/winner badges for the film (feed + card detail). */
   award_badges?: FilmAwardBadge[]
+  /** Achievements unlocked by the create/update request that produced this card. */
+  newly_unlocked_achievements?: UnlockedAchievement[]
 }
 
 export type MyUserCardCategory = {

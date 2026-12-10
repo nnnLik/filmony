@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.user_card import UserCard
+from services.achievements.evaluate_achievements import EvaluateAchievementsService
 from services.collections.meaningful_rated_card import is_meaningful_rated_card
 from services.collections.refresh_progress_for_film import RefreshProgressForFilmService
 
@@ -38,4 +39,10 @@ class DeleteUserCardService:
             await RefreshProgressForFilmService.build(self._session).execute(
                 viewer_user_id,
                 film_id,
+                unlock_achievements=False,
             )
+        # Unlocks are sticky: evaluation only adds rows, so deleting a rating never revokes one.
+        await EvaluateAchievementsService.build(self._session).execute(
+            viewer_user_id,
+            trigger='card_deleted',
+        )

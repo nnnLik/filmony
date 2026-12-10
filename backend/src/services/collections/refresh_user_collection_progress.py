@@ -59,7 +59,13 @@ class RefreshUserCollectionProgressService:
             _complete_collection_service=CompleteCollectionService.build(session),
         )
 
-    async def execute(self, user_id: UUID, collection_id: int) -> UserCollectionProgress:
+    async def execute(
+        self,
+        user_id: UUID,
+        collection_id: int,
+        *,
+        unlock_achievements: bool = True,
+    ) -> UserCollectionProgress:
         total_count = await self._count_total(collection_id)
         rated_count = await self._count_rated(user_id, collection_id)
 
@@ -82,7 +88,7 @@ class RefreshUserCollectionProgressService:
             completed_at=completed_at,
         )
 
-        if newly_completed:
+        if newly_completed and unlock_achievements:
             await self._complete_collection_service.execute(user_id, collection_id)
 
         await self._session.commit()

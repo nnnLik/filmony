@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.achievement import Achievement, AchievementKind
 from models.card_comment import CardComment
 from models.card_tag import CardTag
 from models.catalog_item import CatalogItem
@@ -24,6 +25,7 @@ from models.reaction_target_kind import ReactionTargetKind
 from models.taste_quiz_enums import TasteQuizSessionStatus
 from models.taste_quiz_session import TasteQuizSession
 from models.user import User
+from models.user_achievement import UserAchievement
 from models.user_card import UserCard
 from models.user_reaction import UserReaction
 from services.year_recap.dto import (
@@ -822,22 +824,36 @@ class BuildYearRecapService:
         year_start: dt.datetime,
         year_end: dt.datetime,
     ) -> YearRecapAchievements:
-        from services.gamification.compute_marathon_achievements import (
-            ComputeMarathonAchievementsService,
-        )
         from services.gamification.compute_passport_stamps import ComputePassportStampsService
 
-        marathons = await ComputeMarathonAchievementsService.build(self._session).execute(user_id)
+        marathon_rows = (
+            await self._session.execute(
+                select(
+                    Achievement.slug,
+                    Achievement.title,
+                    UserAchievement.unlock_context,
+                    UserAchievement.unlocked_at,
+                )
+                .select_from(UserAchievement)
+                .join(Achievement, Achievement.id == UserAchievement.achievement_id)
+                .where(
+                    UserAchievement.user_id == user_id,
+                    Achievement.kind == AchievementKind.marathon,
+                    UserAchievement.unlocked_at >= year_start,
+                    UserAchievement.unlocked_at < year_end,
+                )
+                .order_by(UserAchievement.unlocked_at.asc())
+            )
+        ).all()
         marathon_items = [
             {
-                'kind': item.kind,
-                'key': item.key,
-                'label': item.label,
-                'count': item.count,
-                'unlocked_at': item.unlocked_at.isoformat(),
+                'kind': 'marathon',
+                'key': str(slug),
+                'label': str(title),
+                'count': 0,
+                'unlocked_at': _as_utc(unlocked_at).isoformat(),
             }
-            for item in marathons
-            if year_start <= _as_utc(item.unlocked_at) < year_end
+            for slug, title, _context, unlocked_at in marathon_rows
         ]
 
         stamps_result = await ComputePassportStampsService.build(self._session).execute(user_id)

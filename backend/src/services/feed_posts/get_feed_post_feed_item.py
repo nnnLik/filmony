@@ -89,6 +89,26 @@ class GetFeedPostFeedItemService:
             photo_url=author_user.photo_url,
             display_name=author_user.display_name,
         )
+        achievement_meta: tuple[str, str, float | None] | None = None
+        if fp.achievement_id is not None:
+            from models.achievement import Achievement
+
+            arow = (
+                await self._session.execute(
+                    select(
+                        Achievement.slug,
+                        Achievement.title,
+                        Achievement.rarity_percent,
+                    ).where(Achievement.id == int(fp.achievement_id))
+                )
+            ).one_or_none()
+            if arow is not None:
+                achievement_meta = (
+                    str(arow[0]),
+                    str(arow[1]),
+                    float(arow[2]) if arow[2] is not None else None,
+                )
+
         base = FeedPostFeedItem(
             id=int(fp.id),
             user_id=fp.user_id,
@@ -102,6 +122,9 @@ class GetFeedPostFeedItemService:
             created_at=fp.created_at,
             feed_source='feed_posts',
             referenced_card=ref_snippet,
+            achievement_slug=achievement_meta[0] if achievement_meta else None,
+            achievement_title=achievement_meta[1] if achievement_meta else None,
+            achievement_rarity_percent=achievement_meta[2] if achievement_meta else None,
         )
         enriched = await attach_feed_post_list_engagement(self._session, viewer_user_id, [base])
         return enriched[0]

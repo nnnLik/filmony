@@ -284,6 +284,7 @@ async def create_feed_post(
                 image_url=payload.image_url,
                 referenced_user_card_id=payload.referenced_movie_card_id,
                 source_comment_id=payload.source_comment_id,
+                achievement_id=payload.achievement_id,
             ),
         )
     except FeedPostValidationError as e:

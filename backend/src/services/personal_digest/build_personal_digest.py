@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.achievement import Achievement
+from models.achievement import Achievement, AchievementKind
 from models.collection import Collection
 from models.collection_film import CollectionFilm
 from models.film import Film
@@ -22,7 +22,6 @@ from models.user_card import UserCard
 from services.controversy.compute_weekly_controversy import ComputeWeeklyControversyService
 from services.controversy.constants import MIN_SPREAD_FOR_TELEGRAM_DIGEST
 from services.franchises.franchise_label import resolve_franchise_label
-from services.gamification.compute_marathon_achievements import ComputeMarathonAchievementsService
 from services.gamification.compute_passport_stamps import ComputePassportStampsService
 from services.personal_digest.build_personal_digest_friends_section import (
     BuildPersonalDigestFriendsSectionService,
@@ -698,23 +697,43 @@ class BuildPersonalDigestService:
         window_start: dt.datetime,
         window_end: dt.datetime,
     ) -> list[MonthlyRecapMarathonItem]:
-        achievements = await ComputeMarathonAchievementsService.build(self._session).execute(
-            user_id
-        )
+        rows = (
+            await self._session.execute(
+                select(
+                    Achievement.slug,
+                    Achievement.title,
+                    UserAchievement.unlock_context,
+                    UserAchievement.unlocked_at,
+                )
+                .select_from(UserAchievement)
+                .join(Achievement, Achievement.id == UserAchievement.achievement_id)
+                .where(
+                    UserAchievement.user_id == user_id,
+                    Achievement.kind == AchievementKind.marathon,
+                    UserAchievement.unlocked_at >= window_start,
+                    UserAchievement.unlocked_at < window_end,
+                )
+                .order_by(UserAchievement.unlocked_at.asc())
+            )
+        ).all()
         items: list[MonthlyRecapMarathonItem] = []
-        for achievement in achievements:
-            unlocked_at = achievement.unlocked_at
+        for slug, title, context, raw_unlocked_at in rows:
+            unlocked_at = raw_unlocked_at
             if unlocked_at.tzinfo is None:
                 unlocked_at = unlocked_at.replace(tzinfo=dt.UTC)
-            if window_start <= unlocked_at < window_end:
-                items.append(
-                    MonthlyRecapMarathonItem(
-                        kind=achievement.kind,
-                        key=achievement.key,
-                        label=achievement.label,
-                        unlocked_at=unlocked_at,
-                    )
+            label = str(title)
+            if isinstance(context, dict):
+                director = context.get('director_name')
+                if director:
+                    label = f'{title}: {director}'
+            items.append(
+                MonthlyRecapMarathonItem(
+                    kind='marathon',
+                    key=str(slug),
+                    label=label,
+                    unlocked_at=unlocked_at,
                 )
+            )
         items.sort(key=lambda item: item.unlocked_at)
         return items
 

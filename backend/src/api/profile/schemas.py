@@ -5,12 +5,18 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from api.achievements.schemas import PinnedAchievementResponse, build_pinned_achievement_response
+from api.achievements.schemas import (
+    PinnedAchievementResponse,
+    RarestAchievementResponse,
+    build_pinned_achievement_response,
+    build_rarest_achievement_response,
+)
 from api.cards.schemas import UserCardCategorySnippet
 from api.watchlist.schemas import WatchTag
 from models.card_enums import CardCompany
 from models.catalog_item import CatalogProvider
 from models.user import User
+from services.achievements.get_rarest_achievement import RarestAchievementDTO
 from services.achievements.list_pinned_achievements import PinnedAchievementDTO
 from services.profile.get_user_card_stats import UserCardStats
 from services.profile.get_user_profile_counts import UserProfileCounts
@@ -263,6 +269,7 @@ class PublicProfileResponse(BaseModel):
     followers_count: int = 0
     following_count: int = 0
     pinned_achievements: list[PinnedAchievementResponse] = Field(default_factory=list)
+    rarest_achievement: RarestAchievementResponse | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -627,6 +634,7 @@ def build_public_profile_response(
     counts: UserProfileCounts,
     *,
     pinned_achievements: list[PinnedAchievementDTO] | None = None,
+    rarest_achievement: RarestAchievementDTO | None = None,
 ) -> PublicProfileResponse:
     pinned = pinned_achievements or []
     return PublicProfileResponse(
@@ -645,6 +653,11 @@ def build_public_profile_response(
         followers_count=counts.followers_count,
         following_count=counts.following_count,
         pinned_achievements=[build_pinned_achievement_response(item) for item in pinned],
+        rarest_achievement=(
+            build_rarest_achievement_response(rarest_achievement)
+            if rarest_achievement is not None
+            else None
+        ),
     )
 
 

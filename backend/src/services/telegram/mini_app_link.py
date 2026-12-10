@@ -43,6 +43,21 @@ def telegram_mini_app_film_url(film_id: int) -> str | None:
     return f'{base}?startapp=f{film_id}'
 
 
+def telegram_mini_app_achievement_url(achievement_slug: str) -> str | None:
+    """Deep link into the rewards tab focused on one achievement (start_param ``a{slug}``)."""
+    raw = settings.telegram.bot_username
+    if raw is None:
+        return None
+    name = raw.strip().lstrip('@')
+    if not name:
+        return None
+    slug = achievement_slug.strip()
+    if not slug:
+        return None
+    base = f'https://t.me/{name}/{_DIRECT_LINK_SEGMENT}'
+    return f'{base}?startapp=a{slug}'
+
+
 def telegram_mini_app_taste_quiz_url(invite_token: str) -> str | None:
     raw = settings.telegram.bot_username
     if raw is None:
@@ -154,6 +169,19 @@ def html_watch_party_deep_link_block(invite_slug: str, *, link_text: str | None 
         return '📱 Откройте приложение Filmony из Telegram'
     esc_url = html.escape(url, quote=True)
     label = html.escape(link_text or 'Открыть watch party')
+    return f'🔗 <a href="{esc_url}">{label}</a>'
+
+
+def html_achievement_deep_link_block(
+    achievement_slug: str,
+    *,
+    link_text: str | None = None,
+) -> str:
+    url = telegram_mini_app_achievement_url(achievement_slug)
+    if url is None:
+        return '📱 Откройте приложение Filmony из Telegram'
+    esc_url = html.escape(url, quote=True)
+    label = html.escape(link_text or 'Посмотреть достижение')
     return f'🔗 <a href="{esc_url}">{label}</a>'
 
 

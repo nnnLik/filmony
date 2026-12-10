@@ -8,7 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.collection import Collection
-from services.achievements.grant_collection_achievement import GrantCollectionAchievementService
+from services.achievements.evaluate_achievements import (
+    EvaluateAchievementsService,
+    UnlockedAchievement,
+)
 
 
 @dataclass
@@ -16,7 +19,7 @@ class CompleteCollectionService:
     """Idempotently records collection completion and triggers achievement grant."""
 
     _session: AsyncSession
-    _grant_achievement_service: GrantCollectionAchievementService
+    _evaluate_achievements_service: EvaluateAchievementsService
 
     class CollectionNotFoundError(Exception):
         pass
@@ -25,14 +28,17 @@ class CompleteCollectionService:
     def build(cls, session: AsyncSession) -> Self:
         return cls(
             _session=session,
-            _grant_achievement_service=GrantCollectionAchievementService.build(session),
+            _evaluate_achievements_service=EvaluateAchievementsService.build(session),
         )
 
-    async def execute(self, user_id: UUID, collection_id: int) -> None:
+    async def execute(self, user_id: UUID, collection_id: int) -> list[UnlockedAchievement]:
         collection = (
             await self._session.execute(select(Collection).where(Collection.id == collection_id))
         ).scalar_one_or_none()
         if collection is None:
             raise self.CollectionNotFoundError
 
-        await self._grant_achievement_service.execute(user_id, collection.slug)
+        return await self._evaluate_achievements_service.execute(
+            user_id,
+            trigger='collection_completed',
+        )

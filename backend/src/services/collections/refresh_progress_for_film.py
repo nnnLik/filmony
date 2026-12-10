@@ -27,7 +27,13 @@ class RefreshProgressForFilmService:
             _refresh_progress_service=RefreshUserCollectionProgressService.build(session),
         )
 
-    async def execute(self, user_id: UUID, film_id: int) -> None:
+    async def execute(
+        self,
+        user_id: UUID,
+        film_id: int,
+        *,
+        unlock_achievements: bool = True,
+    ) -> None:
         collection_ids = (
             (
                 await self._session.execute(
@@ -39,4 +45,8 @@ class RefreshProgressForFilmService:
         )
 
         for collection_id in collection_ids:
-            await self._refresh_progress_service.execute(user_id, int(collection_id))
+            await self._refresh_progress_service.execute(
+                user_id,
+                int(collection_id),
+                unlock_achievements=unlock_achievements,
+            )

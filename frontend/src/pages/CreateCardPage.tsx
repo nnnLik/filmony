@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
+import type { UnlockedAchievement } from '../api/achievementsTypes'
 import { ApiError, formatApiDetail } from '../api/client'
 import { isLikelyUrl } from '../api/catalogApi'
 import { createMovieCard, getFilmById, getMovieCardById } from '../api/cardApi'
@@ -23,6 +24,7 @@ import type {
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { CatalogCandidatesList } from '../components/create/CatalogCandidatesList'
 import { RatedCardScrollForm } from '../components/create/RatedCardScrollForm'
+import { AchievementUnlockToast } from '../components/ui/AchievementUnlockToast'
 import { InlineLoadingState } from '../components/ui/InlineLoadingState'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import {
@@ -132,6 +134,7 @@ export function CreateCardPage() {
   const [createShelfBusy, setCreateShelfBusy] = useState(false)
   const [submitLoading, setSubmitLoading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [unlockedAchievements, setUnlockedAchievements] = useState<UnlockedAchievement[]>([])
 
   const viewerUserId = readMyProfileBundleCache()?.profile.id ?? null
 
@@ -572,6 +575,11 @@ export function CreateCardPage() {
         })
       }
 
+      const unlocked = newCard.newly_unlocked_achievements ?? []
+      if (unlocked.length > 0) {
+        setUnlockedAchievements(unlocked)
+      }
+
       const returnToFeed = searchParams.get('returnTo') === 'feed'
       if (returnToFeed) {
         void navigate('/', { replace: true, state: { restoreFeedScroll: true } })
@@ -620,6 +628,10 @@ export function CreateCardPage() {
   if (!fromCardPrefillDone || bootstrapBusy) {
     return (
       <div className="min-h-full">
+        <AchievementUnlockToast
+          items={unlockedAchievements}
+          onDismiss={() => setUnlockedAchievements([])}
+        />
         <header className="sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md">
           <div className="flex items-center justify-between px-4 pb-3 pt-3">
             <button

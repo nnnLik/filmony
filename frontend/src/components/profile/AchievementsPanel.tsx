@@ -3,11 +3,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
-import { fetchMyAchievements, updateAchievementPins } from '../../api/achievementsApi'
+import {
+  fetchMyAchievements,
+  shareAchievement,
+  updateAchievementPins,
+} from '../../api/achievementsApi'
 import type { AchievementItem, MyAchievementsListResponse } from '../../api/achievementsTypes'
 import { ApiError, formatApiDetail } from '../../api/client'
 import {
+  RARITY_TIER_CLASSES,
+  RARITY_TIER_LABELS,
+  formatAchievementProgress,
   formatAchievementRarity,
+  groupAchievementsByFamily,
+  isSoonToUnlock,
   pinnedSlugsFromAchievements,
   sortedAchievements,
 } from '../../lib/achievementDisplay'
@@ -19,7 +28,32 @@ import { AchievementPinPicker } from './AchievementPinPicker'
 
 const achievementsQueryKey = ['me', 'achievements'] as const
 
-function AchievementRow({ item }: { item: AchievementItem }) {
+function RarityBadge({ item }: { item: AchievementItem }) {
+  const tier = item.rarity_tier
+  const className = tier != null ? RARITY_TIER_CLASSES[tier] : 'text-(--tgui--link_color)'
+  return (
+    <p className={`text-xs font-medium tabular-nums ${className}`}>
+      {formatAchievementRarity(item)}
+      {tier != null ? (
+        <span className="ml-1 text-[10px] uppercase tracking-wide">
+          {RARITY_TIER_LABELS[tier]}
+        </span>
+      ) : null}
+    </p>
+  )
+}
+
+function AchievementRow({
+  item,
+  onShare,
+  shareBusy,
+}: {
+  item: AchievementItem
+  onShare: (slug: string) => void
+  shareBusy: boolean
+}) {
+  const progress = formatAchievementProgress(item)
+  const soon = isSoonToUnlock(item)
   return (
     <li className="px-4 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -28,19 +62,40 @@ function AchievementRow({ item }: { item: AchievementItem }) {
           {item.description ? (
             <p className="mt-1 text-xs text-(--tgui--hint_color)">{item.description}</p>
           ) : null}
-          <Link
-            to={`/collections/${encodeURIComponent(item.collection_slug)}`}
-            className="mt-1 inline-block text-xs text-(--tgui--link_color) no-underline"
-          >
-            Открыть коллекцию
-          </Link>
+          {!item.unlocked && progress != null ? (
+            <div className="mt-1.5 flex items-center gap-2">
+              <div className="h-1 w-24 overflow-hidden rounded-full bg-(--tgui--divider_color)">
+                <div
+                  className="h-full rounded-full bg-(--tgui--link_color)"
+                  style={{ width: `${Math.min(item.progress_percent ?? 0, 100)}%` }}
+                />
+              </div>
+              <span className="text-[11px] tabular-nums text-(--tgui--hint_color)">{progress}</span>
+            </div>
+          ) : null}
+          {item.collection_slug ? (
+            <Link
+              to={`/collections/${encodeURIComponent(item.collection_slug)}`}
+              className="mt-1 inline-block text-xs text-(--tgui--link_color) no-underline"
+            >
+              Открыть коллекцию
+            </Link>
+          ) : null}
+          {item.unlocked ? (
+            <button
+              type="button"
+              className="mt-1.5 text-xs text-(--tgui--link_color) disabled:opacity-60"
+              disabled={shareBusy}
+              onClick={() => onShare(item.slug)}
+            >
+              Поделиться в ленте
+            </button>
+          ) : null}
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-xs font-medium tabular-nums text-(--tgui--link_color)">
-            {formatAchievementRarity(item)}
-          </p>
+          <RarityBadge item={item} />
           <p className="mt-0.5 text-[10px] uppercase tracking-wide text-(--tgui--hint_color)">
-            {item.unlocked ? 'Получено' : 'Заблокировано'}
+            {item.unlocked ? 'Получено' : soon ? 'Скоро откроется' : 'Заблокировано'}
           </p>
         </div>
       </div>
@@ -68,6 +123,7 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
   const [draftPins, setDraftPins] = useState<string[] | null>(null)
   const selectedSlugs = draftPins ?? initialPinned
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [shareMessage, setShareMessage] = useState<string | null>(null)
 
   const pinMutation = useMutation({
     mutationFn: updateAchievementPins,
@@ -79,6 +135,19 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
     },
     onError: (error: Error) => {
       setSaveError(
+        error instanceof ApiError ? formatApiDetail(error.detail) : error.message,
+      )
+    },
+  })
+
+  const shareMutation = useMutation({
+    mutationFn: shareAchievement,
+    onSuccess: async () => {
+      setShareMessage('Ачивка опубликована в ленте')
+      await queryClient.invalidateQueries({ queryKey: ['feed'] })
+    },
+    onError: (error: Error) => {
+      setShareMessage(
         error instanceof ApiError ? formatApiDetail(error.detail) : error.message,
       )
     },
@@ -111,6 +180,8 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
     )
   }
 
+  const families = groupAchievementsByFamily(items)
+
   return (
     <div className={className}>
       <AchievementPinPicker
@@ -141,17 +212,38 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
         </div>
       ) : null}
 
+      {shareMessage != null ? (
+        <p className="mt-3 px-4 text-center text-sm text-(--tgui--hint_color)">{shareMessage}</p>
+      ) : null}
+
       <Section header="Все достижения" className="mt-4">
         {items.length === 0 ? (
           <p className="px-4 py-3 text-sm text-(--tgui--hint_color)">
             Каталог достижений пока пуст.
           </p>
         ) : (
-          <ul className="divide-y divide-(--tgui--divider_color)">
-            {items.map((item) => (
-              <AchievementRow key={item.slug} item={item} />
+          <div className="divide-y divide-(--tgui--divider_color)">
+            {[...families.entries()].map(([family, familyItems]) => (
+              <div key={family}>
+                <p className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+                  {familyItems[0]?.family_slug ?? family}
+                </p>
+                <ul className="divide-y divide-(--tgui--divider_color)">
+                  {familyItems.map((item) => (
+                    <AchievementRow
+                      key={item.slug}
+                      item={item}
+                      shareBusy={shareMutation.isPending}
+                      onShare={(slug) => {
+                        setShareMessage(null)
+                        void shareMutation.mutate(slug)
+                      }}
+                    />
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
     </div>

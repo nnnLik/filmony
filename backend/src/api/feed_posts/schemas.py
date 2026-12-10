@@ -18,6 +18,7 @@ class FeedPostCreateRequest(BaseModel):
     image_url: str | None = Field(default=None, max_length=2048)
     referenced_movie_card_id: int | None = Field(default=None, ge=1)
     source_comment_id: int | None = Field(default=None, ge=1)
+    achievement_id: int | None = Field(default=None, ge=1)
 
     model_config = ConfigDict(extra='forbid')
 
@@ -33,6 +34,7 @@ class FeedPostResponse(BaseModel):
     image_url: str | None
     referenced_movie_card_id: int | None = Field(validation_alias='referenced_card_id')
     source_comment_id: int | None
+    achievement_id: int | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -25,6 +25,7 @@ class CreateFeedPostInput:
     image_url: str | None
     referenced_user_card_id: int | None
     source_comment_id: int | None
+    achievement_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +127,7 @@ class CreateFeedPostService:
             image_url=image_url,
             referenced_card_id=ref_card_id,
             source_comment_id=source_comment_id,
+            achievement_id=payload.achievement_id,
         )
         self._session.add(entity)
         await self._session.commit()

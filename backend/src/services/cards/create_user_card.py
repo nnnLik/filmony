@@ -17,6 +17,10 @@ from models.film import Film
 from models.reaction_type import ReactionType
 from models.user_card import UserCard
 from models.watchlist_entry import WatchlistEntry
+from services.achievements.evaluate_achievements import (
+    EvaluateAchievementsService,
+    UnlockedAchievement,
+)
 from services.cast.ensure_film_cast import EnsureFilmCastService
 from services.collections.meaningful_rated_card import is_meaningful_rated_card
 from services.collections.refresh_progress_for_film import RefreshProgressForFilmService
@@ -271,6 +275,12 @@ def _validate_create_subject_modes(
 class CreateUserCardService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+        self._newly_unlocked: list[UnlockedAchievement] = []
+
+    @property
+    def newly_unlocked_achievements(self) -> list[UnlockedAchievement]:
+        """Achievements unlocked by the most recent ``execute`` call (empty when none)."""
+        return list(self._newly_unlocked)
 
     async def _refresh_collection_progress_if_meaningful(
         self,
@@ -283,6 +293,19 @@ class CreateUserCardService:
         await RefreshProgressForFilmService.build(self._session).execute(
             user_id,
             card.film_id,
+            unlock_achievements=False,
+        )
+
+    async def _evaluate_achievements_if_meaningful(
+        self,
+        user_id: UUID,
+        card: UserCard,
+    ) -> list[UnlockedAchievement]:
+        if not is_meaningful_rated_card(card):
+            return []
+        return await EvaluateAchievementsService.build(self._session).execute(
+            user_id,
+            trigger='card_created',
         )
 
     async def _ensure_film_cast_if_meaningful(self, card: UserCard) -> None:
@@ -493,6 +516,7 @@ class CreateUserCardService:
 
         await self._refresh_collection_progress_if_meaningful(user_id, entity)
         await self._ensure_film_cast_if_meaningful(entity)
+        self._newly_unlocked = await self._evaluate_achievements_if_meaningful(user_id, entity)
         return entity
 
     async def _create_film_backed(
@@ -589,6 +613,7 @@ class CreateUserCardService:
         await self._session.refresh(entity)
         await self._refresh_collection_progress_if_meaningful(user_id, entity)
         await self._ensure_film_cast_if_meaningful(entity)
+        self._newly_unlocked = await self._evaluate_achievements_if_meaningful(user_id, entity)
         return entity
 
     async def _create_catalog_backed(
@@ -703,6 +728,7 @@ class CreateUserCardService:
         await self._session.refresh(entity)
         await self._refresh_collection_progress_if_meaningful(user_id, entity)
         await self._ensure_film_cast_if_meaningful(entity)
+        self._newly_unlocked = await self._evaluate_achievements_if_meaningful(user_id, entity)
         return entity
 
     async def _create_youtube(

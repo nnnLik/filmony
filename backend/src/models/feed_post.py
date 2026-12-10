@@ -41,6 +41,12 @@ class FeedPost(Base):
         nullable=True,
         index=True,
     )
+    achievement_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey('achievement.id', ondelete='SET NULL'),
+        nullable=True,
+        index=True,
+    )
 
     __table_args__ = (
         Index(

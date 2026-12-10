@@ -154,4 +154,7 @@ def feed_post_feed_item_to_response(item: FeedPostFeedItem) -> FeedPostFeedItemR
             )
             for split in item.co_view_splits
         ],
+        achievement_slug=item.achievement_slug,
+        achievement_title=item.achievement_title,
+        achievement_rarity_percent=item.achievement_rarity_percent,
     )

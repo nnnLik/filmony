@@ -52,11 +52,9 @@ import { TasteQuizKnowledgeList } from '../tasteQuiz/TasteQuizKnowledgeList'
 import { TabEmptyState } from '../ui/TabEmptyState'
 import { listTasteQuizKnowledge } from '../../api/tasteQuizApi'
 import type { TasteQuizKnowledgeItem } from '../../api/tasteQuizTypes'
-import type { MarathonAchievement } from '../../api/gamificationTypes'
 import { publicProfileCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { profileStatsFilteredRankingsQueryKey } from '../../lib/profileQueryKeys'
 import { useUserMovieCardStatsQuery } from '../../hooks/useUserMovieCardStatsQuery'
-import { ProfilePassportPanel } from './gamification/ProfilePassportPanel'
 import { AchievementsPanel } from './AchievementsPanel'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
@@ -78,10 +76,8 @@ type ProfileStatsPanelProps = {
   /** Блок «Угадай вкус» на вкладке «Сообщество» (только свой профиль). */
   showTasteQuizTeaser?: boolean
   /** Показывать коллекцию штампов (свой профиль — полная, чужой — только открытые). */
-  showPassportCollection?: boolean
   /** Управление достижениями и закреплениями (только свой профиль). */
   showAchievements?: boolean
-  onMarathonDrill?: (marathon: MarathonAchievement) => void
 }
 
 const COMPANY_LABELS: Record<string, string> = {
@@ -569,9 +565,7 @@ export function ProfileStatsPanel({
   onCardsQueryChange,
   onDrillToRatedCards,
   showTasteQuizTeaser = false,
-  showPassportCollection = false,
   showAchievements = false,
-  onMarathonDrill,
 }: ProfileStatsPanelProps) {
   const [statsSubTab, setStatsSubTab] = useState<StatsSubTab>('overview')
   const [tasteQuizTeaserItems, setTasteQuizTeaserItems] = useState<TasteQuizKnowledgeItem[]>([])
@@ -1117,13 +1111,6 @@ export function ProfileStatsPanel({
             <SocialTastePeers peers={tastePeers} />
           </ProfileStatsSectionCard>
 
-          {showPassportCollection ? (
-            <ProfilePassportPanel
-              userId={userId}
-              isOwnProfile={showTasteQuizTeaser}
-              onMarathonDrill={onMarathonDrill}
-            />
-          ) : null}
           {showAchievements ? <AchievementsPanel /> : null}
         </>
       ) : null}

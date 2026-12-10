@@ -77,6 +77,9 @@ export type FeedPostInFeed = {
   body_referenced_mentions?: ReferencedMentionSnippet[]
   source_comment?: FeedPostSourceCommentInFeed | null
   co_view_splits?: CoViewSplit[]
+  achievement_slug?: string | null
+  achievement_title?: string | null
+  achievement_rarity_percent?: number | null
 }
 
 /** GET /api/users/:id/feed-posts */

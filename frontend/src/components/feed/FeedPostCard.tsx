@@ -210,6 +210,9 @@ export function FeedPostCard({
     source_comment_id,
     source_comment: sourceCommentQuote,
     co_view_splits,
+    achievement_slug,
+    achievement_title,
+    achievement_rarity_percent,
   } = post
 
   const referencedCardPoster =
@@ -902,6 +905,33 @@ export function FeedPostCard({
               bodyInlineMovieCardRefs={bodyInlineRefMap}
               bodyReferencedMentions={body_referenced_mentions}
             />
+          ) : null}
+
+          {achievement_title != null ? (
+            <div className="rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+                Ачивка
+              </p>
+              <p className="mt-0.5 text-sm font-medium text-(--tgui--text_color)">
+                🏆 {achievement_title}
+              </p>
+              {achievement_rarity_percent != null ? (
+                <p className="mt-0.5 text-xs tabular-nums text-(--tgui--hint_color)">
+                  Получили {achievement_rarity_percent.toFixed(1)}% пользователей
+                </p>
+              ) : null}
+              {achievement_slug != null ? (
+                <Link
+                  to={`/profile?tab=rewards&achievement=${encodeURIComponent(achievement_slug)}`}
+                  onClick={(e) => {
+                    if (linkToDetail) e.stopPropagation()
+                  }}
+                  className="mt-1 inline-block text-xs text-(--tgui--link_color) no-underline"
+                >
+                  Открыть достижение
+                </Link>
+              ) : null}
+            </div>
           ) : null}
 
           {co_view_splits != null && co_view_splits.length > 0 ? (

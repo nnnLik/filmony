@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 
-import type { MarathonAchievement } from '../../api/gamificationTypes'
 import type { RatedCardsListQuery } from '../../lib/ratedCardsListQuery'
 import { InlineLoadingState } from '../ui/InlineLoadingState'
 
@@ -13,9 +12,7 @@ type ProfileStatsTabProps = {
   cardsQuery: RatedCardsListQuery
   onCardsQueryChange: (next: RatedCardsListQuery) => void
   showTasteQuizTeaser?: boolean
-  showPassportCollection?: boolean
   showAchievements?: boolean
-  onMarathonDrill?: (marathon: MarathonAchievement) => void
   onDrillToRatedCards?: () => void
   className?: string
 }
@@ -25,9 +22,7 @@ export function ProfileStatsTab({
   cardsQuery,
   onCardsQueryChange,
   showTasteQuizTeaser,
-  showPassportCollection,
   showAchievements,
-  onMarathonDrill,
   onDrillToRatedCards,
   className,
 }: ProfileStatsTabProps) {
@@ -39,9 +34,7 @@ export function ProfileStatsTab({
           cardsQuery={cardsQuery}
           onCardsQueryChange={onCardsQueryChange}
           showTasteQuizTeaser={showTasteQuizTeaser}
-          showPassportCollection={showPassportCollection}
           showAchievements={showAchievements}
-          onMarathonDrill={onMarathonDrill}
           onDrillToRatedCards={onDrillToRatedCards}
         />
       </Suspense>

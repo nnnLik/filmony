@@ -32,6 +32,7 @@ from core.database import get_db
 from deps.auth import CurrentUser
 from models.card_enums import CardCompany, CardMoodAfter, CardMoodBefore
 from models.user import User
+from services.achievements.get_rarest_achievement import GetRarestAchievementService
 from services.achievements.list_pinned_achievements import ListPinnedAchievementsService
 from services.catalog.card_community_fields import load_card_community_fields
 from services.profile.get_avatar_media import GetAvatarMediaService
@@ -113,7 +114,13 @@ async def _public_profile_or_404(
         raise _not_found()
     counts = await GetUserProfileCountsService(db).execute(target.id)
     pinned = await ListPinnedAchievementsService.build(db).execute(target.id)
-    return build_public_profile_response(target, counts, pinned_achievements=pinned)
+    rarest = await GetRarestAchievementService.build(db).execute(target.id)
+    return build_public_profile_response(
+        target,
+        counts,
+        pinned_achievements=pinned,
+        rarest_achievement=rarest,
+    )
 
 
 @router.get(

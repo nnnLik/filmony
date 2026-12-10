@@ -429,6 +429,9 @@ class FeedPostFeedItem:
     body_referenced_mentions: tuple[ReferencedMentionSnippet, ...] = ()
     source_comment: FeedPostSourceCommentSnippet | None = None
     co_view_splits: tuple[CoViewSplit, ...] = ()
+    achievement_slug: str | None = None
+    achievement_title: str | None = None
+    achievement_rarity_percent: float | None = None
 
 
 FeedPageEntry = UserCardFeedItem | FeedPostFeedItem
@@ -1224,6 +1227,32 @@ class ListUserCardFeedService:
             fp_reactions=fp_rx,
         )
 
+        achievement_ids = [
+            int(fp.achievement_id) for fp, _ in by_id.values() if fp.achievement_id is not None
+        ]
+        achievement_by_id: dict[int, tuple[str, str, float | None]] = {}
+        if achievement_ids:
+            from models.achievement import Achievement
+
+            arows = (
+                await self._session.execute(
+                    select(
+                        Achievement.id,
+                        Achievement.slug,
+                        Achievement.title,
+                        Achievement.rarity_percent,
+                    ).where(Achievement.id.in_(achievement_ids))
+                )
+            ).all()
+            achievement_by_id = {
+                int(aid): (
+                    str(slug),
+                    str(title),
+                    float(rarity) if rarity is not None else None,
+                )
+                for aid, slug, title, rarity in arows
+            }
+
         ref_cids = [int(fp.referenced_card_id) for fp, _ in by_id.values() if fp.referenced_card_id]
         ref_by_cid: dict[int, tuple[UserCard, Film | None, Game | None]] = {}
         if ref_cids:
@@ -1279,6 +1308,11 @@ class ListUserCardFeedService:
                 display_name=author_user.display_name,
             )
             fpid = int(fp.id)
+            achievement_meta = (
+                achievement_by_id.get(int(fp.achievement_id))
+                if fp.achievement_id is not None
+                else None
+            )
             items.append(
                 FeedPostFeedItem(
                     id=fpid,
@@ -1293,6 +1327,9 @@ class ListUserCardFeedService:
                     created_at=fp.created_at,
                     feed_source=source_by_id[fpid],
                     referenced_card=ref_snippet,
+                    achievement_slug=achievement_meta[0] if achievement_meta else None,
+                    achievement_title=achievement_meta[1] if achievement_meta else None,
+                    achievement_rarity_percent=achievement_meta[2] if achievement_meta else None,
                 )
             )
         return await attach_feed_post_list_engagement(

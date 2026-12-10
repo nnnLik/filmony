@@ -157,6 +157,15 @@ export function buildMiniAppWeeklyDigestDeepLink(periodKey: string, botUsername:
   return `https://t.me/${bot}/app?startapp=wd${periodKey}`
 }
 
+/** Parses Telegram mini-app start_param for achievement deeplinks (`a{slug}`). */
+export function parseMiniAppAchievementStartParam(startParam: string): string | null {
+  const sp = startParam.trim()
+  if (sp === '') return null
+  const match = /^a([a-z0-9][a-z0-9-]*)$/i.exec(sp)
+  if (match == null || match[1] == null) return null
+  return match[1]
+}
+
 export const HANDLED_START_PARAM_KEY_PREFIX = 'filmony.handled_start_param.'
 
 export function startParamHandledKey(startParam: string): string {
@@ -215,6 +224,11 @@ export function resolveStartParamToPath(startParam: string): StartParamRouteTarg
   const weeklyDigestKey = parseMiniAppWeeklyDigestStartParam(sp)
   if (weeklyDigestKey != null) {
     return { path: `/me/digest/week/${weeklyDigestKey}` }
+  }
+
+  const achievementSlug = parseMiniAppAchievementStartParam(sp)
+  if (achievementSlug != null) {
+    return { path: `/profile?tab=rewards&achievement=${encodeURIComponent(achievementSlug)}` }
   }
 
   const tasteQuizToken = parseMiniAppTasteQuizStartParam(sp)

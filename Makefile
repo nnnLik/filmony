@@ -9,7 +9,7 @@ RUFF_FMT = ruff format --config /opt/app/pyproject.toml .
 RUFF_LINT = ruff check --config /opt/app/pyproject.toml .
 RUFF_FIX = ruff check --fix --config /opt/app/pyproject.toml .
 
-.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements sync-film-award-badges
+.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges
 
 start: build up
 
@@ -143,6 +143,11 @@ seed-collections: seed-letterboxd-top-500 seed-oscars
 seed-achievements:
 	@DRY=$${DRY_RUN:+--dry-run}; \
 	$(AEXEC_NO_TTY) $(APP) python src/manage_seed_achievements.py $$DRY $(ARGS)
+
+backfill-achievements:
+	@DRY=$${DRY_RUN:+--dry-run}; \
+	LIM=$${LIMIT:+--limit $$LIMIT}; \
+	$(AEXEC_NO_TTY) $(APP) python src/manage_backfill_achievements.py $$DRY $$LIM $(ARGS)
 
 sync-film-award-badges:
 	@DRY=$${DRY_RUN:+--dry-run}; \

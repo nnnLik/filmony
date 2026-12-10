@@ -1,7 +1,3 @@
-from .compute_marathon_achievements import (
-    ComputeMarathonAchievementsService,
-    MarathonAchievementDTO,
-)
 from .compute_passport_stamps import (
     ComputePassportStampsService,
     PassportStampDTO,
@@ -14,12 +10,10 @@ from .enrich_film_gamification_metadata import (
 )
 
 __all__ = (
-    'ComputeMarathonAchievementsService',
     'ComputePassportStampsService',
     'ComputeShelfPhysicsService',
     'EnrichFilmGamificationMetadataService',
     'FilmGamificationMetadataPreview',
-    'MarathonAchievementDTO',
     'PassportStampDTO',
     'PassportStampsResult',
     'ShelfPhysicsDTO',

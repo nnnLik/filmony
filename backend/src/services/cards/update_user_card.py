@@ -13,6 +13,10 @@ from models.card_enums import CardCompany, CardMoodAfter, CardMoodBefore
 from models.card_tag import CardTag
 from models.reaction_type import ReactionType
 from models.user_card import UserCard
+from services.achievements.evaluate_achievements import (
+    EvaluateAchievementsService,
+    UnlockedAchievement,
+)
 from services.collections.refresh_progress_for_film import RefreshProgressForFilmService
 from services.text.reaction_shortcodes import (
     LEGACY_ASCII_REACTION_RE,
@@ -111,6 +115,12 @@ def _normalize_tags(tags: Sequence[str]) -> list[str]:
 class UpdateUserCardService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+        self._newly_unlocked: list[UnlockedAchievement] = []
+
+    @property
+    def newly_unlocked_achievements(self) -> list[UnlockedAchievement]:
+        """Achievements unlocked by the most recent ``execute`` call (empty when none)."""
+        return list(self._newly_unlocked)
 
     async def execute(
         self, card_id: int, viewer_user_id: UUID, payload: UpdateUserCardInput
@@ -185,5 +195,10 @@ class UpdateUserCardService:
             await RefreshProgressForFilmService.build(self._session).execute(
                 viewer_user_id,
                 card.film_id,
+                unlock_achievements=False,
             )
+        self._newly_unlocked = await EvaluateAchievementsService.build(self._session).execute(
+            viewer_user_id,
+            trigger='card_updated',
+        )
         return card

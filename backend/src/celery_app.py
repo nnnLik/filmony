@@ -32,6 +32,9 @@ def freeze_gc_before_worker_fork(
 
 
 def _register_all_tasks(application: Celery) -> None:
+    from tasks.achievement_notifications import (
+        register_tasks as register_achievement_notifications_tasks,
+    )
     from tasks.achievement_rarity import register_tasks as register_achievement_rarity_tasks
     from tasks.film_award_badges import register_tasks as register_film_award_badges_tasks
     from tasks.personal_digest import register_tasks as register_personal_digest_tasks
@@ -42,6 +45,7 @@ def _register_all_tasks(application: Celery) -> None:
 
     register_ping_tasks(application)
     register_achievement_rarity_tasks(application)
+    register_achievement_notifications_tasks(application)
     register_film_award_badges_tasks(application)
     register_personal_digest_tasks(application)
     register_telegram_engagement_tasks(application)

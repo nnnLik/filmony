@@ -107,6 +107,20 @@ class CardCreateRequest(BaseModel):
         return self
 
 
+class UnlockedAchievementResponse(BaseModel):
+    slug: str
+    kind: str
+    title: str
+    description: str | None = None
+    icon_key: str | None = None
+    tier: int | None = None
+    family_slug: str | None = None
+    target_value: int | None = None
+    unlock_context: dict[str, object] | None = None
+
+    model_config = ConfigDict(extra='forbid')
+
+
 class CardResponse(BaseModel):
     id: int
     film_id: int | None = None
@@ -125,6 +139,7 @@ class CardResponse(BaseModel):
     audio_url: str | None = None
     community_avg_rating: float | None = None
     is_contrarian: bool = False
+    newly_unlocked_achievements: list[UnlockedAchievementResponse] = Field(default_factory=list)
 
 
 class ReferencedInlineUserCardSnippetResponse(BaseModel):
@@ -385,6 +400,9 @@ class FeedPostFeedItemResponse(BaseModel):
     )
     source_comment: FeedPostSourceCommentSnippetResponse | None = None
     co_view_splits: list[CoViewSplitResponse] = Field(default_factory=list)
+    achievement_slug: str | None = None
+    achievement_title: str | None = None
+    achievement_rarity_percent: float | None = None
 
 
 FeedPageItemResponse = UserCardFeedItemResponse | FeedPostFeedItemResponse

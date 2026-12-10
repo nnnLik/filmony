@@ -28,7 +28,9 @@ import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
 import { ProfileCollectionsPanel } from '../components/profile/ProfileCollectionsPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
+import { AchievementCompareModal } from '../components/profile/AchievementCompareModal'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
+import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
@@ -357,10 +359,14 @@ export function PublicProfilePage() {
           <p className="filmony-text-panel mb-4 text-left text-sm leading-relaxed text-(--tgui--hint_color)">{profile.bio}</p>
         ) : null}
 
+        <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
+
         <PublicProfilePinnedAchievements
           items={profile.pinned_achievements ?? []}
           className="mb-4"
         />
+
+        <AchievementCompareModal userId={profile.id} />
 
         <ProfileActivityHeatmapSection
           userId={profile.id}
@@ -426,7 +432,6 @@ export function PublicProfilePage() {
             userId={profile.id}
             cardsQuery={ratedQuery}
             onCardsQueryChange={setRatedQuery}
-            showPassportCollection
             onDrillToRatedCards={drillToRatedCards}
           />
         ) : null}

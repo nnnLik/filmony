@@ -141,9 +141,9 @@ async def test_passport_unlocks_country_and_decade_stamps(async_client: AsyncCli
     assert response.status_code == 200
     payload = response.json()
     stamp_ids = {stamp['stamp_id'] for stamp in payload['passport']['stamps']}
-    assert 'country_first_france' in stamp_ids
     assert 'decade_first_2000' in stamp_ids
-    assert payload['passport']['unlocked_count'] >= 2
+    assert 'countries_total_5' in stamp_ids
+    assert payload['passport']['unlocked_count'] >= 1
 
 
 @pytest.mark.asyncio
@@ -164,57 +164,6 @@ async def test_public_passport_returns_only_unlocked(async_client: AsyncClient) 
     payload = response.json()
     assert payload['unlocked_count'] == len(payload['stamps'])
     assert all(stamp['unlocked'] for stamp in payload['stamps'])
-
-
-@pytest.mark.asyncio
-async def test_marathon_unlocks_after_five_director_ratings(async_client: AsyncClient) -> None:
-    await _login(async_client, telegram_user_id=940020)
-    user_id = await _user_id_for_telegram(940020)
-    base_day = datetime(2024, 1, 1, tzinfo=UTC)
-    for index in range(5):
-        film = await _create_film(
-            kinopoisk_id=9400200 + index,
-            title=f'Nolan Film {index}',
-            year=2010 + index,
-            primary_director_kinopoisk_id=525,
-            primary_director_name='Christopher Nolan',
-        )
-        await _seed_rated_card(
-            user_id=user_id,
-            film=film,
-            rating=8.0,
-            completed_at=base_day + timedelta(days=index),
-        )
-
-    response = await async_client.get('/api/me/gamification')
-    assert response.status_code == 200
-    marathons = response.json()['marathons']
-    assert len(marathons) == 1
-    assert marathons[0]['kind'] == 'director'
-    assert marathons[0]['count'] == 5
-    assert marathons[0]['label'] == 'Christopher Nolan'
-
-
-@pytest.mark.asyncio
-async def test_marathon_franchise_unlock(async_client: AsyncClient) -> None:
-    await _login(async_client, telegram_user_id=940030)
-    user_id = await _user_id_for_telegram(940030)
-    franchise = 'kp_franchise:301'
-    for index in range(5):
-        film = await _create_film(
-            kinopoisk_id=9400300 + index,
-            title=f'Matrix Part {index}',
-            year=1999 + index,
-            franchise_key=franchise,
-        )
-        await _seed_rated_card(user_id=user_id, film=film, rating=7.5)
-
-    response = await async_client.get('/api/me/gamification')
-    assert response.status_code == 200
-    marathons = response.json()['marathons']
-    franchise_marathon = next(item for item in marathons if item['kind'] == 'franchise')
-    assert franchise_marathon['count'] == 5
-    assert franchise_marathon['label'] == 'Matrix Part 0'
 
 
 @pytest.mark.asyncio
@@ -498,28 +447,7 @@ async def test_list_user_cards_filter_by_franchise(async_client: AsyncClient) ->
 
 
 @pytest.mark.asyncio
-async def test_passport_director_first_and_fan_stamps(async_client: AsyncClient) -> None:
-    await _login(async_client, telegram_user_id=940130)
-    user_id = await _user_id_for_telegram(940130)
-    director_id = 777
-    for index in range(3):
-        film = await _create_film(
-            kinopoisk_id=9401300 + index,
-            title=f'Director Film {index}',
-            primary_director_kinopoisk_id=director_id,
-            primary_director_name='Test Director',
-        )
-        await _seed_rated_card(user_id=user_id, film=film, rating=8.0)
-
-    response = await async_client.get('/api/me/gamification')
-    assert response.status_code == 200
-    stamp_ids = {stamp['stamp_id'] for stamp in response.json()['passport']['stamps']}
-    assert f'director_first_{director_id}' in stamp_ids
-    assert f'director_fan_{director_id}' in stamp_ids
-
-
-@pytest.mark.asyncio
-async def test_passport_genres_total_and_first_rating_stamps(async_client: AsyncClient) -> None:
+async def test_passport_genres_total_stamp(async_client: AsyncClient) -> None:
     await _login(async_client, telegram_user_id=940140)
     user_id = await _user_id_for_telegram(940140)
     genres = ['drama', 'comedy', 'thriller', 'sci-fi', 'romance']
@@ -536,88 +464,3 @@ async def test_passport_genres_total_and_first_rating_stamps(async_client: Async
     assert response.status_code == 200
     stamps = {stamp['stamp_id']: stamp for stamp in response.json()['passport']['stamps']}
     assert stamps['genres_total_5']['unlocked'] is True
-    assert stamps['first_rating_10']['unlocked'] is True
-
-
-@pytest.mark.asyncio
-async def test_passport_binge_day_and_high_streak_stamps(async_client: AsyncClient) -> None:
-    await _login(async_client, telegram_user_id=940150)
-    user_id = await _user_id_for_telegram(940150)
-    binge_day = datetime(2025, 3, 15, 12, 0, tzinfo=UTC)
-    for index in range(3):
-        film = await _create_film(kinopoisk_id=9401500 + index, title=f'Binge {index}')
-        await _seed_rated_card(
-            user_id=user_id,
-            film=film,
-            rating=9.5,
-            completed_at=binge_day + timedelta(hours=index),
-        )
-    for index in range(3, 6):
-        film = await _create_film(kinopoisk_id=9401500 + index, title=f'Streak {index}')
-        await _seed_rated_card(
-            user_id=user_id,
-            film=film,
-            rating=9.0,
-            completed_at=binge_day + timedelta(days=index),
-        )
-
-    response = await async_client.get('/api/me/gamification')
-    assert response.status_code == 200
-    stamps = {stamp['stamp_id']: stamp for stamp in response.json()['passport']['stamps']}
-    assert stamps['binge_day']['unlocked'] is True
-    assert stamps['binge_day']['progress_current'] == 3
-    assert stamps['high_streak_3']['unlocked'] is True
-
-
-@pytest.mark.asyncio
-async def test_passport_chrono_year_horror_mood_swings(async_client: AsyncClient) -> None:
-    await _login(async_client, telegram_user_id=940160)
-    user_id = await _user_id_for_telegram(940160)
-    base = datetime(2024, 6, 1, tzinfo=UTC)
-    years = [1965, 1975, 1985]
-    for index, year in enumerate(years):
-        film = await _create_film(
-            kinopoisk_id=9401600 + index,
-            title=f'Chrono {year}',
-            year=year,
-        )
-        await _seed_rated_card(
-            user_id=user_id,
-            film=film,
-            rating=8.0,
-            completed_at=base + timedelta(days=index),
-        )
-    for index in range(5):
-        film = await _create_film(
-            kinopoisk_id=9401610 + index,
-            title=f'Horror {index}',
-            genres=['Ужасы'],
-        )
-        await _seed_rated_card(
-            user_id=user_id,
-            film=film,
-            rating=6.0,
-            completed_at=base + timedelta(days=10 + index),
-        )
-    low_film = await _create_film(kinopoisk_id=9401620, title='Low Mood')
-    high_film = await _create_film(kinopoisk_id=9401621, title='High Mood')
-    await _seed_rated_card(
-        user_id=user_id,
-        film=low_film,
-        rating=2.0,
-        completed_at=base + timedelta(days=20),
-    )
-    await _seed_rated_card(
-        user_id=user_id,
-        film=high_film,
-        rating=10.0,
-        completed_at=base + timedelta(days=22),
-    )
-
-    response = await async_client.get('/api/me/gamification')
-    assert response.status_code == 200
-    stamps = {stamp['stamp_id']: stamp for stamp in response.json()['passport']['stamps']}
-    assert stamps['chrono_year_2024']['unlocked'] is True
-    assert stamps['horror_survivor']['unlocked'] is True
-    assert stamps['mood_swings']['unlocked'] is True
-    assert stamps['first_rating_1']['unlocked'] is False

@@ -30,7 +30,6 @@ import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
 import { readMyProfileBundleCache, writeMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { marathonDrillToRatedQuery } from '../lib/marathonDrillToRatedQuery'
 import {
   isDefaultRatedCardsQuery,
   ratedCardsQueryKey,
@@ -45,7 +44,6 @@ import { useGamification } from '../hooks/useGamification'
 import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
-import type { MarathonAchievement } from '../api/gamificationTypes'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { WatchingNowVitrineSection } from '../components/watchparty/WatchingNowVitrineSection'
@@ -260,30 +258,6 @@ export function ProfilePage() {
       })
     })
   }, [setMoviesSegment])
-
-  const handleMarathonDrill = useCallback(
-    (marathon: MarathonAchievement) => {
-      if (marathon.kind === 'director') {
-        const parsed = Number.parseInt(marathon.key, 10)
-        const id =
-          Number.isInteger(parsed) && parsed >= 1 ? String(parsed) : marathon.key.trim()
-        if (id !== '') {
-          void navigate(`/directors/${encodeURIComponent(id)}`)
-        }
-        return
-      }
-      if (marathon.kind === 'franchise') {
-        const key = marathon.key.trim()
-        if (key !== '') {
-          void navigate(`/franchises/${encodeURIComponent(key)}`)
-        }
-        return
-      }
-      setRatedQuery((prev) => marathonDrillToRatedQuery(prev, marathon))
-      drillToRatedCards()
-    },
-    [drillToRatedCards, navigate, setRatedQuery],
-  )
 
   const handleHeatmapDaySelect = useCallback(
     (isoDate: string) => {
@@ -509,9 +483,7 @@ export function ProfilePage() {
             cardsQuery={ratedQuery}
             onCardsQueryChange={setRatedQuery}
             showTasteQuizTeaser
-            showPassportCollection
             showAchievements
-            onMarathonDrill={handleMarathonDrill}
             onDrillToRatedCards={drillToRatedCards}
           />
         ) : null}
