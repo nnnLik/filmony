@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime as dt
 from typing import Annotated
 from uuid import UUID
 
@@ -67,7 +68,14 @@ async def get_my_year_recap_banners(
 ) -> YearRecapBannerListResponse:
     snapshot = await GetYearRecapSnapshotService.build(db).latest(user.id)
     if snapshot is None:
-        return YearRecapBannerListResponse(items=[])
+        # First visit: build the snapshot so the banner can appear immediately.
+        try:
+            snapshot = await GetOrBuildYearRecapService.build(db).execute(
+                user.id,
+                year=dt.datetime.now(dt.UTC).year,
+            )
+        except BuildYearRecapService.RecapNotFound:
+            return YearRecapBannerListResponse(items=[])
     return YearRecapBannerListResponse(
         items=[_banner_from_payload(snapshot.year, snapshot.payload, snapshot.is_final)],
     )

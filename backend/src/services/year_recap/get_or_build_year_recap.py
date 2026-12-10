@@ -111,6 +111,19 @@ class GetYearRecapSnapshotService:
             )
         ).scalar_one_or_none()
 
+    async def latest_visible(self, user_id: UUID) -> YearRecapSnapshot | None:
+        return (
+            await self._session.execute(
+                select(YearRecapSnapshot)
+                .where(
+                    YearRecapSnapshot.user_id == user_id,
+                    YearRecapSnapshot.is_hidden.is_(False),
+                )
+                .order_by(YearRecapSnapshot.year.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
 
 @dataclass
 class SetYearRecapVisibilityService:

@@ -179,5 +179,32 @@ async def test_year_recap_banner_list(async_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_year_recap_banner_builds_snapshot_on_first_visit(
+    async_client: AsyncClient,
+) -> None:
+    await _enable_developer(async_client)
+    me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
+    await _seed_year_cards(UUID(str(me['id'])))
+
+    # No prior /year-recap call: the banner endpoint must build the snapshot.
+    r = await async_client.get('/api/me/year-recap/banners')
+
+    assert r.status_code == 200
+    items = r.json()['items']
+    assert len(items) == 1
+    assert items[0]['archetype_title']
+
+
+@pytest.mark.asyncio
+async def test_year_recap_banner_empty_without_cards(async_client: AsyncClient) -> None:
+    await _enable_developer(async_client)
+
+    r = await async_client.get('/api/me/year-recap/banners')
+
+    assert r.status_code == 200
+    assert r.json()['items'] == []
+
+
+@pytest.mark.asyncio
 async def test_year_recap_uses_configured_bot_token(async_client: AsyncClient) -> None:
     assert settings.telegram.bot_token
