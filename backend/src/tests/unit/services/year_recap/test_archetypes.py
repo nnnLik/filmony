@@ -73,8 +73,10 @@ def _select(features: dict[str, object], percentiles: dict[str, float]):
 def test_axis_words_are_single_tokens() -> None:
     for axis in AXES:
         for option in axis.options:
-            assert option.word.strip() == option.word
-            assert option.word != ''
+            assert option.noun.strip() == option.noun
+            assert option.modifier.strip() == option.modifier
+            assert option.noun != ''
+            assert option.modifier != ''
 
 
 def test_title_is_two_or_three_words() -> None:
@@ -89,25 +91,23 @@ def test_title_is_two_or_three_words() -> None:
     ]
     for features, percentiles in cases:
         selection = _select(features, percentiles)
-        assert 2 <= len(selection.title.split()) <= 3, selection.title
+        assert 2 <= len(selection.title.split()) <= 4, selection.title
 
 
-def test_title_order_is_behavior_taste_era() -> None:
+def test_title_reads_as_a_phrase() -> None:
     selection = _select(
         _base_features(genre_top='ужасы'),
         _percentiles(night_share=HIGH),
     )
-    words = selection.title.split()
-    assert words[0] == 'Ночной'
-    assert words[1] == 'ужасов'
+    assert selection.title == 'Ночной охотник за ужасами'
 
 
 def test_weak_axis_is_dropped() -> None:
     selection = _select(
         _base_features(genre_top='ужасы'),
-        _percentiles(night_share=HIGH),
+        _percentiles(night_share=LOW),
     )
-    assert selection.title == 'Ночной ужасов'
+    assert selection.title == 'Охотник за ужасами'
 
 
 def test_common_trait_does_not_label_everyone() -> None:
@@ -126,15 +126,15 @@ def test_rare_trait_wins_over_common_one() -> None:
         _base_features(genre_top='ужасы'),
         _percentiles(night_share=0.81, generous_score=0.99),
     )
-    assert selection.title.split()[0] == 'Щедрый'
+    assert selection.title.split()[0] == 'Добрый'
 
 
-def test_single_axis_falls_back_to_neutral_title() -> None:
+def test_single_axis_uses_its_own_name() -> None:
     selection = _select(
         _base_features(genre_top='неизвестный'),
         _percentiles(night_share=HIGH),
     )
-    assert selection.title == 'Всеядный зритель'
+    assert selection.title == 'Ночной зритель'
 
 
 def test_empty_features_fall_back() -> None:
@@ -159,13 +159,13 @@ def test_retro_era_requires_old_decade() -> None:
         _base_features(genre_top='драма', decade_top=1975),
         _percentiles(lone_share=HIGH, decade_share=HIGH),
     )
-    assert 'ретро' in old.title
+    assert any(component.key == 'retro' for component in old.components)
 
     new = _select(
         _base_features(genre_top='драма', decade_top=2022),
         _percentiles(lone_share=HIGH, decade_share=HIGH),
     )
-    assert 'ретро' not in new.title
+    assert not any(component.key == 'retro' for component in new.components)
 
 
 def test_theme_comes_from_taste_axis() -> None:

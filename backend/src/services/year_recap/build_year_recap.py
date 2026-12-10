@@ -972,7 +972,7 @@ class BuildYearRecapService:
         slides.append(
             YearRecapSlide(
                 kind='cover',
-                eyebrow=f'🎬 FILMONY · {year}',
+                eyebrow=f'FILMONY · {year}',
                 big_value=str(archive.total_cards),
                 headline='карточек в твоём дневнике',
                 twist='Первый год. Ты собрал не список — ты собрал историю.',
@@ -983,7 +983,7 @@ class BuildYearRecapService:
         slides.append(
             YearRecapSlide(
                 kind='hero_number',
-                eyebrow=f'📅 ТВОЙ {year}',
+                eyebrow=f'ТВОЙ {year}',
                 big_value=str(activity.cards_year),
                 headline=f'карточек в {year}',
                 twist=(
@@ -999,7 +999,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='archive_days',
-                    eyebrow='🗂 ДЕНЬ АРХИВА',
+                    eyebrow='ДЕНЬ АРХИВА',
                     big_value=str(activity.max_day_cards),
                     headline='карточек за один день',
                     twist='Это не просмотры. Это реставрация архива — и это тоже часть твоего года.',
@@ -1014,7 +1014,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='timeline',
-                    eyebrow='🕰 ХРОНОЛОГИЯ',
+                    eyebrow='ХРОНОЛОГИЯ',
                     big_value=f'{archive.archive_min_year}–{archive.archive_max_year}',
                     headline=f'{archive.decade_count} десятилетий, {archive.country_count} стран',
                     twist='Ты собрал не список, а историю.',
@@ -1034,7 +1034,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='donut',
-                    eyebrow='🎭 ТВОЙ ЖАНР',
+                    eyebrow='ТВОЙ ЖАНР',
                     big_value=str(top_genre.count),
                     headline=f'{top_genre.label}',
                     twist='Твой вкус — это не случайность.',
@@ -1050,7 +1050,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='people',
-                    eyebrow='🎬 ЛЮДИ',
+                    eyebrow='ЛЮДИ',
                     big_value=str(
                         people.director_breakdown[0].count
                         if people.director_breakdown
@@ -1079,7 +1079,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='contrast',
-                    eyebrow='⚖️ ТЫ НЕ КАК ВСЕ',
+                    eyebrow='ТЫ НЕ КАК ВСЕ',
                     big_value=f'{contrast.delta_kinopoisk:+.1f}',
                     headline=f'ты {direction} Кинопоиска',
                     twist='Ты знаешь что-то, чего не знает Кинопоиск.',
@@ -1096,7 +1096,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='top_list',
-                    eyebrow='🏆 ФИЛЬМ ГОДА',
+                    eyebrow='ФИЛЬМ ГОДА',
                     big_value=best.title,
                     headline=f'Ты поставил {best.rating:.0f}',
                     twist='Это твой главный кадр года.',
@@ -1107,9 +1107,9 @@ class BuildYearRecapService:
         slides.append(
             YearRecapSlide(
                 kind='firsts',
-                eyebrow='✨ ПЕРВЫЙ РАЗ',
-                big_value=(firsts.first_card_ever.title if firsts.first_card_ever else '—'),
-                headline='с этого начался твой дневник',
+                eyebrow='ПЕРВЫЙ РАЗ',
+                big_value=str(archive.total_cards),
+                headline='карточек — с этого начался твой дневник',
                 twist='Дальше — больше.',
                 data={
                     'first_card_ever': (
@@ -1132,7 +1132,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='achievements',
-                    eyebrow='🏅 ДОСТИЖЕНИЯ',
+                    eyebrow='ДОСТИЖЕНИЯ',
                     big_value=str(len(achievements.marathons) + len(achievements.stamps)),
                     headline='наград в этом году',
                     twist='Ты не просто смотрел — ты дошёл до конца.',
@@ -1147,7 +1147,7 @@ class BuildYearRecapService:
             slides.append(
                 YearRecapSlide(
                     kind='media_mix',
-                    eyebrow='🎮 НЕ ТОЛЬКО КИНО',
+                    eyebrow='НЕ ТОЛЬКО КИНО',
                     big_value=str(archive.game_cards + archive.youtube_cards),
                     headline='игр и видео',
                     twist='Ты не ограничиваешь себя форматом.',
@@ -1162,7 +1162,7 @@ class BuildYearRecapService:
         slides.append(
             YearRecapSlide(
                 kind='archetype',
-                eyebrow='🔮 ТВОЙ АРХЕТИП',
+                eyebrow='ТВОЙ АРХЕТИП',
                 big_value=archetype_title,
                 headline='Это ты в этом году.',
                 twist='Это твой год в Filmony.',
@@ -1173,7 +1173,7 @@ class BuildYearRecapService:
         slides.append(
             YearRecapSlide(
                 kind='share',
-                eyebrow=f'🎁 ИТОГИ {year}',
+                eyebrow=f'ИТОГИ {year}',
                 big_value=f'{archive.total_cards} / {archive.country_count} / {archive.decade_count}',
                 headline='карточек / стран / десятилетий',
                 twist='Твой год в Filmony. Поделись им — или начни новый с карточки.',

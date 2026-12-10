@@ -143,7 +143,6 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
           <YearRecapSlideView
             key={`${slide.kind}-${index}`}
             slide={slide}
-            payload={payload}
             isLast={isLast}
             reducedMotion={reducedMotion}
             readOnly={readOnly}

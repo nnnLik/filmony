@@ -1,14 +1,9 @@
 import { Link } from 'react-router'
 
-import type {
-  YearRecapFilmItem,
-  YearRecapPayload,
-  YearRecapSlide,
-} from '../../api/yearRecapTypes'
+import type { YearRecapFilmItem, YearRecapSlide } from '../../api/yearRecapTypes'
 
 type YearRecapSlideViewProps = {
   slide: YearRecapSlide
-  payload: YearRecapPayload
   isLast: boolean
   reducedMotion: boolean
   readOnly: boolean
@@ -59,13 +54,13 @@ function PosterStrip({ films }: { films: YearRecapFilmItem[] }) {
 function MonthlyBars({ bars }: { bars: Array<{ month: number; count: number }> }) {
   const max = Math.max(...bars.map((bar) => bar.count), 1)
   return (
-    <div className="mt-6 flex h-24 items-end gap-1">
+    <div className="mt-6 flex h-32 items-end gap-1.5">
       {bars.map((bar) => (
-        <div key={bar.month} className="flex flex-1 flex-col items-center gap-1">
+        <div key={bar.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
           <div
             className="w-full rounded-t"
             style={{
-              height: `${Math.max(4, (bar.count / max) * 100)}%`,
+              height: `${Math.max(3, (bar.count / max) * 100)}%`,
               backgroundColor:
                 bar.count > 0
                   ? 'var(--yr-accent)'
@@ -79,11 +74,7 @@ function MonthlyBars({ bars }: { bars: Array<{ month: number; count: number }> }
   )
 }
 
-function Donut({
-  items,
-}: {
-  items: Array<{ label: string; count: number }>
-}) {
+function Donut({ items }: { items: Array<{ label: string; count: number }> }) {
   const total = items.reduce((acc, item) => acc + item.count, 0)
   if (total <= 0) return null
   const stops = items.map((item, index) => {
@@ -151,6 +142,46 @@ function SlideBody({ slide }: { slide: YearRecapSlide }) {
     )
   }
 
+  if (slide.kind === 'firsts') {
+    const first = data.first_card_ever as YearRecapFilmItem | null | undefined
+    const firstTen = data.first_rating_10 as YearRecapFilmItem | null | undefined
+    return (
+      <div className="mt-6 space-y-2 text-xs">
+        {first != null ? (
+          <div className="flex items-center gap-3 rounded-xl border px-3 py-2" style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 30%, transparent)' }}>
+            {first.poster_url != null ? (
+              <img src={first.poster_url} alt="" className="h-14 w-10 rounded object-cover" />
+            ) : null}
+            <div className="min-w-0">
+              <p className="text-(--filmony-muted)">Первая карточка</p>
+              <p className="truncate font-medium">{first.title}</p>
+            </div>
+          </div>
+        ) : null}
+        {firstTen != null ? (
+          <div className="flex items-center gap-3 rounded-xl border px-3 py-2" style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 30%, transparent)' }}>
+            {firstTen.poster_url != null ? (
+              <img src={firstTen.poster_url} alt="" className="h-14 w-10 rounded object-cover" />
+            ) : null}
+            <div className="min-w-0">
+              <p className="text-(--filmony-muted)">Первая десятка</p>
+              <p className="truncate font-medium">{firstTen.title}</p>
+            </div>
+          </div>
+        ) : null}
+        {data.first_country != null || data.first_director != null ? (
+          <p className="text-(--filmony-muted)">
+            {data.first_country != null ? `Первая страна — ${data.first_country as string}` : ''}
+            {data.first_country != null && data.first_director != null ? ' · ' : ''}
+            {data.first_director != null
+              ? `Первый режиссёр — ${data.first_director as string}`
+              : ''}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+
   if (slide.kind === 'media_mix') {
     const games = Number(data.games ?? 0)
     const youtube = Number(data.youtube ?? 0)
@@ -180,7 +211,6 @@ function SlideBody({ slide }: { slide: YearRecapSlide }) {
 
 export function YearRecapSlideView({
   slide,
-  payload,
   isLast,
   reducedMotion,
   readOnly,
@@ -188,15 +218,20 @@ export function YearRecapSlideView({
   onExit,
 }: YearRecapSlideViewProps) {
   const animation = reducedMotion ? '' : 'animate-[filmony-detail-fade-in_0.25s_ease-out_both]'
+  const isArchetype = slide.kind === 'archetype'
 
   return (
-    <div className={`flex flex-1 flex-col justify-center px-5 py-6 ${animation}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--filmony-muted)">
+    <div className={`flex flex-1 flex-col justify-end px-5 pb-2 pt-6 ${animation}`}>
+      <div className="flex-1" />
+
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-(--filmony-muted)">
         {slide.eyebrow}
       </p>
 
       <p
-        className="mt-3 break-words text-5xl font-black leading-none tabular-nums sm:text-6xl"
+        className={`mt-3 break-words font-black leading-[0.95] tabular-nums ${
+          isArchetype ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'
+        }`}
         style={{ color: 'var(--yr-accent)' }}
       >
         {slide.big_value}
@@ -206,15 +241,6 @@ export function YearRecapSlideView({
       <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{slide.twist}</p>
 
       <SlideBody slide={slide} />
-
-      {slide.kind === 'archetype' ? (
-        <div className="mt-6 rounded-2xl border px-4 py-3" style={{ borderColor: 'var(--yr-accent)' }}>
-          <p className="text-xs text-(--filmony-muted)">Твой архетип</p>
-          <p className="mt-1 text-xl font-bold" style={{ color: 'var(--yr-accent)' }}>
-            {payload.archetype.title}
-          </p>
-        </div>
-      ) : null}
 
       {isLast ? (
         <div className="mt-8 flex flex-col gap-2">

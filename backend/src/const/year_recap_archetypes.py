@@ -10,6 +10,10 @@ axes:
 The title is built as ``[behavior] [taste] [era]`` and drops weak axes, so it is
 always 2–3 words and describes the person rather than a single badge.
 
+Each option carries a ``noun`` (a standalone name) and a ``modifier`` (a form
+that reads naturally before a noun). The title uses modifiers so the phrase is
+grammatical: «Ночной охотник за ужасами», «Строгий ценитель артхауса».
+
 Thresholds are **percentiles**, not absolute values. A trait only counts when the
 user is in the top slice of the population for it, so common habits like watching
 alone do not label everyone the same way.
@@ -28,7 +32,10 @@ class AxisOption:
     """One candidate value on an axis with its scoring rule."""
 
     key: str
-    word: str
+    # Standalone name, used when the option is the only axis.
+    noun: str
+    # Form that reads naturally before a noun, e.g. «Ночной», «за ужасами».
+    modifier: str
     feature: str
     # Percentile cut-off: the user must be at or above this percentile.
     percentile: float
@@ -76,7 +83,8 @@ BEHAVIOR_AXIS = Axis(
     options=(
         AxisOption(
             key='night',
-            word='Ночной',
+            noun='Ночной зритель',
+            modifier='Ночной',
             feature='night_share',
             percentile=0.80,
             accent='#1e3a8a',
@@ -87,7 +95,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='weekend',
-            word='Уикендный',
+            noun='Уикендный зритель',
+            modifier='Уикендный',
             feature='weekend_share',
             percentile=0.80,
             accent='#5eead4',
@@ -98,7 +107,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='marathon',
-            word='Марафонский',
+            noun='Марафонец',
+            modifier='Марафонский',
             feature='max_day_cards',
             percentile=0.85,
             accent='#e8b86d',
@@ -109,7 +119,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='archive',
-            word='Архивный',
+            noun='Архивариус',
+            modifier='Архивный',
             feature='backfill_share',
             percentile=0.80,
             accent='#d6b98c',
@@ -120,7 +131,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='lone',
-            word='Одинокий',
+            noun='Одиночка',
+            modifier='Одинокий',
             feature='lone_share',
             percentile=0.90,
             accent='#1e3a8a',
@@ -131,7 +143,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='social',
-            word='Компанейский',
+            noun='Компанейский зритель',
+            modifier='Компанейский',
             feature='social_score',
             percentile=0.80,
             accent='#e8b86d',
@@ -142,7 +155,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='generous',
-            word='Щедрый',
+            noun='Добрый критик',
+            modifier='Добрый',
             feature='generous_score',
             percentile=0.80,
             accent='#5eead4',
@@ -153,7 +167,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='strict',
-            word='Строгий',
+            noun='Строгий критик',
+            modifier='Строгий',
             feature='low_share',
             percentile=0.80,
             accent='#ff4d6d',
@@ -164,7 +179,8 @@ BEHAVIOR_AXIS = Axis(
         ),
         AxisOption(
             key='polar',
-            word='Полярный',
+            noun='Полярный зритель',
+            modifier='Полярный',
             feature='rating_std',
             percentile=0.80,
             accent='#ff4d6d',
@@ -181,7 +197,8 @@ TASTE_AXIS = Axis(
     options=(
         AxisOption(
             key='horror',
-            word='ужасов',
+            noun='Охотник за ужасами',
+            modifier='за ужасами',
             feature='genre_top',
             percentile=0.0,
             accent='#ff4d6d',
@@ -194,7 +211,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='arthouse',
-            word='артхауса',
+            noun='Ценитель артхауса',
+            modifier='артхауса',
             feature='genre_top',
             percentile=0.0,
             accent='#a78bfa',
@@ -207,7 +225,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='comedy',
-            word='комедий',
+            noun='Любитель комедий',
+            modifier='комедий',
             feature='genre_top',
             percentile=0.0,
             accent='#e8b86d',
@@ -220,7 +239,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='action',
-            word='экшена',
+            noun='Фанат экшена',
+            modifier='экшена',
             feature='genre_top',
             percentile=0.0,
             accent='#ff8a3d',
@@ -233,7 +253,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='sci_fi',
-            word='фантастики',
+            noun='Искатель фантастики',
+            modifier='фантастики',
             feature='genre_top',
             percentile=0.0,
             accent='#5eead4',
@@ -246,7 +267,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='crime',
-            word='триллеров',
+            noun='Любитель триллеров',
+            modifier='триллеров',
             feature='genre_top',
             percentile=0.0,
             accent='#1e3a8a',
@@ -259,7 +281,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='animation',
-            word='анимации',
+            noun='Друг анимации',
+            modifier='анимации',
             feature='genre_top',
             percentile=0.0,
             accent='#ff8fb1',
@@ -272,7 +295,8 @@ TASTE_AXIS = Axis(
         ),
         AxisOption(
             key='romance',
-            word='романтики',
+            noun='Романтик',
+            modifier='романтики',
             feature='genre_top',
             percentile=0.0,
             accent='#ff8fb1',
@@ -291,7 +315,8 @@ ERA_AXIS = Axis(
     options=(
         AxisOption(
             key='retro',
-            word='ретро',
+            noun='Ретро-зритель',
+            modifier='ретро',
             feature='decade_share',
             percentile=0.80,
             accent='#d6b98c',
@@ -302,7 +327,8 @@ ERA_AXIS = Axis(
         ),
         AxisOption(
             key='modern',
-            word='современный',
+            noun='Современный зритель',
+            modifier='современный',
             feature='decade_share',
             percentile=0.80,
             accent='#5eead4',
@@ -313,7 +339,8 @@ ERA_AXIS = Axis(
         ),
         AxisOption(
             key='chrono',
-            word='хроно',
+            noun='Хронопутешественник',
+            modifier='хроно',
             feature='decade_count',
             percentile=0.80,
             accent='#a78bfa',
@@ -324,7 +351,8 @@ ERA_AXIS = Axis(
         ),
         AxisOption(
             key='franchise',
-            word='франшиз',
+            noun='Коллекционер франшиз',
+            modifier='франшиз',
             feature='franchise_top_count',
             percentile=0.80,
             accent='#a78bfa',
@@ -335,7 +363,8 @@ ERA_AXIS = Axis(
         ),
         AxisOption(
             key='multimedia',
-            word='мультимедиа',
+            noun='Мультимедийный зритель',
+            modifier='мультимедиа',
             feature='game_share',
             percentile=0.80,
             accent='#4f87ff',

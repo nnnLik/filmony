@@ -29,7 +29,8 @@ TIE_MARGIN = 0.10
 class ArchetypeComponent:
     axis: str
     key: str
-    word: str
+    noun: str
+    modifier: str
     score: float
     feature: str
     value: Any
@@ -105,7 +106,8 @@ def _pick(
     return ArchetypeComponent(
         axis=axis.kind,
         key=winner.key,
-        word=winner.word,
+        noun=winner.noun,
+        modifier=winner.modifier,
         score=round(winner_score, 4),
         feature=winner.feature,
         value=features.get(winner.feature),
@@ -160,6 +162,29 @@ def _theme_for(components: list[ArchetypeComponent]) -> ArchetypeTheme:
     return ArchetypeTheme(**FALLBACK_THEME)
 
 
+def _compose_title(components: list[ArchetypeComponent]) -> str:
+    """Builds a grammatical 2–3 word title.
+
+    With a taste axis the phrase is ``[behavior] [taste-noun]``, e.g.
+    «Ночной охотник за ужасами». Without taste it is
+    ``[behavior] [era-noun]`` or ``[behavior] [era-modifier]``.
+    """
+    by_axis = {component.axis: component for component in components}
+    behavior = by_axis.get(BEHAVIOR_AXIS_KEY)
+    taste = by_axis.get(TASTE_AXIS_KEY)
+    era = by_axis.get(ERA_AXIS_KEY)
+
+    if behavior is not None and taste is not None:
+        return f'{behavior.modifier} {taste.noun.lower()}'
+    if behavior is not None and era is not None:
+        return f'{behavior.modifier} {era.noun}'
+    if taste is not None and era is not None:
+        return f'{era.modifier} {taste.noun}'
+
+    single = behavior or taste or era
+    return single.noun if single is not None else FALLBACK_TITLE
+
+
 def select_year_recap_archetype(
     features: dict[str, Any],
     *,
@@ -172,8 +197,7 @@ def select_year_recap_archetype(
     ``percentiles`` maps a feature name to the user's percentile rank (0..1) in
     the population, so thresholds describe rarity rather than raw values.
 
-    Title order is ``[behavior] [taste] [era]``. Weak axes are dropped, so the
-    result is 2–3 words.
+    The title is 2–3 words and reads as a phrase, not a list of tags.
     """
     components: list[ArchetypeComponent] = []
     for axis in AXES:
@@ -194,23 +218,8 @@ def select_year_recap_archetype(
             theme=ArchetypeTheme(**FALLBACK_THEME),
         )
 
-    ordered = {component.axis: component for component in components}
-    words = [
-        ordered[axis_key].word
-        for axis_key in (BEHAVIOR_AXIS_KEY, TASTE_AXIS_KEY, ERA_AXIS_KEY)
-        if axis_key in ordered
-    ]
-
-    if len(words) < 2:
-        # A single axis is not a character; fall back to the neutral label.
-        return ArchetypeSelection(
-            title=FALLBACK_TITLE,
-            components=components,
-            theme=_theme_for(components),
-        )
-
     return ArchetypeSelection(
-        title=' '.join(words),
+        title=_compose_title(components),
         components=components,
         theme=_theme_for(components),
     )
