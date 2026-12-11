@@ -37,7 +37,7 @@ export function YearRecapPage() {
   }, [recapQuery.data])
 
   const handleExit = useCallback(() => {
-    void navigate('/profile')
+    void navigate('/profile', { replace: true })
   }, [navigate])
 
   if (auth.kind === 'loading') {

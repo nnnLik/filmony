@@ -1,7 +1,7 @@
 import { Button, Section } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import {
@@ -46,7 +46,6 @@ export function PublicProfilePage() {
   const resolvedUserId = useMemo(() => decodeURIComponent(userId ?? ''), [userId])
   const auth = useAuthStatus()
   const navigate = useNavigate()
-  const location = useLocation()
   const queryClient = useQueryClient()
 
   const [mainTab, setMainTab] = useState<ProfileMainTab>('movies')
@@ -190,13 +189,8 @@ export function PublicProfilePage() {
   )
 
   const handleNavigateBack = useCallback(() => {
-    const st = location.state as { cardEntry?: string } | undefined
-    if (st?.cardEntry === 'telegram_start_param' || location.key === 'default') {
-      void navigate('/')
-      return
-    }
-    void navigate(-1)
-  }, [location.key, location.state, navigate])
+    void navigate('/')
+  }, [navigate])
 
   async function toggleFollowing() {
     if (profile == null || myUserId == null || profile.id === myUserId) {

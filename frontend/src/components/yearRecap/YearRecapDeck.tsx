@@ -50,7 +50,13 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
     [armAudio, slides.length],
   )
 
-  const next = useCallback(() => goTo(index + 1), [goTo, index])
+  const next = useCallback(() => {
+    if (index >= slides.length - 1) {
+      onExit?.()
+      return
+    }
+    goTo(index + 1)
+  }, [goTo, index, onExit, slides.length])
   const prev = useCallback(() => goTo(index - 1), [goTo, index])
 
   useEffect(() => {
@@ -183,11 +189,10 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
         </span>
         <button
           type="button"
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-(--yr-accent) disabled:opacity-30"
-          disabled={isLast}
+          className="rounded-xl px-3 py-2 text-sm font-semibold text-(--yr-accent)"
           onClick={next}
         >
-          Далее
+          {isLast ? 'Готово' : 'Далее'}
         </button>
       </footer>
     </div>

@@ -21,7 +21,7 @@ export function PublicYearRecapPage() {
   const recapQuery = useUserYearRecapQuery(userId, year)
 
   const handleExit = useCallback(() => {
-    void navigate(`/u/${encodeURIComponent(userId)}`)
+    void navigate(`/u/${encodeURIComponent(userId)}`, { replace: true })
   }, [navigate, userId])
 
   if (recapQuery.isLoading) {

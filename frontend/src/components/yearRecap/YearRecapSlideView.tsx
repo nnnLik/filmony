@@ -944,15 +944,6 @@ export function YearRecapSlideView({
               Поделиться итогами
             </button>
           ) : null}
-          <Link to="/cards/new" className="no-underline">
-            <button
-              type="button"
-              className="w-full rounded-xl border px-4 py-3 text-sm font-semibold text-(--filmony-text)"
-              style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)' }}
-            >
-              Создать карточку
-            </button>
-          </Link>
           {onExit != null ? (
             <button
               type="button"
