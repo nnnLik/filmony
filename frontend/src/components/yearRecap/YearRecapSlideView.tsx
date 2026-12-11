@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import type {
@@ -7,7 +7,9 @@ import type {
   YearRecapPersonItem,
   YearRecapSlide,
 } from '../../api/yearRecapTypes'
-import { yearRecapMonthShort } from '../../lib/yearRecapMonthLabels'
+import { yearRecapMonthNominative, yearRecapMonthShort } from '../../lib/yearRecapMonthLabels'
+import type { ActivityBucket } from '../../lib/activityHeatmapGrid'
+import { YearRecapArchiveHeatmap } from './YearRecapArchiveHeatmap'
 
 type YearRecapSlideViewProps = {
   slide: YearRecapSlide
@@ -86,26 +88,13 @@ function MonthlyBars({
   const max = Math.max(...bars.map((bar) => bar.count), 1)
   const sorted = [...bars].sort((a, b) => a.month - b.month)
   return (
-    <div className="flex h-full min-h-52 w-full max-h-56 items-end gap-1 px-1">
-      {sorted.map((bar, index) => {
-        const heightPct = Math.max(6, (bar.count / max) * 100)
-        const isPeak = peakMonth != null && bar.month === peakMonth && bar.count > 0
-        return (
-          <div
-            key={bar.month}
-            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
-          >
-            {isPeak && bar.count > 0 ? (
-              <span
-                className="text-[8px] font-bold uppercase tracking-wide"
-                style={{ color: 'var(--yr-accent)' }}
-              >
-                пик
-              </span>
-            ) : (
-              <span className="h-3" aria-hidden />
-            )}
-            <div className="flex w-full flex-1 flex-col justify-end">
+    <div className="flex w-full max-w-md flex-col gap-2 px-1">
+      <div className="flex h-36 w-full items-end gap-1">
+        {sorted.map((bar, index) => {
+          const heightPct = Math.max(bar.count > 0 ? 10 : 4, (bar.count / max) * 100)
+          const isPeak = peakMonth != null && bar.month === peakMonth && bar.count > 0
+          return (
+            <div key={bar.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
               <div
                 className={`w-full rounded-t-md ${reducedMotion ? '' : 'yr-bar-grow'}`}
                 style={{
@@ -124,14 +113,24 @@ function MonthlyBars({
                 onAnimationEnd={index === sorted.length - 1 ? onReveal : undefined}
               />
             </div>
+          )
+        })}
+      </div>
+      <div className="flex w-full gap-1">
+        {sorted.map((bar) => {
+          const isPeak = peakMonth != null && bar.month === peakMonth && bar.count > 0
+          return (
             <span
-              className={`text-[8px] leading-none ${isPeak ? 'font-bold text-(--filmony-text)' : 'text-(--filmony-muted)'}`}
+              key={`label-${bar.month}`}
+              className={`min-w-0 flex-1 text-center text-[8px] leading-none ${
+                isPeak ? 'font-semibold text-(--filmony-text)' : 'text-(--filmony-muted)'
+              }`}
             >
               {yearRecapMonthShort(bar.month)}
             </span>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -169,19 +168,20 @@ function DonutVisual({
   )
 }
 
+/** Tile positions stay in the upper ~72% so posters do not spill into the caption block. */
 const COVER_SLOTS = [
-  { left: '33%', top: '20%', width: '34%', rotate: '-2deg', z: 6 },
-  { left: '2%', top: '4%', width: '28%', rotate: '-12deg', z: 3 },
-  { left: '66%', top: '2%', width: '28%', rotate: '11deg', z: 3 },
-  { left: '6%', top: '46%', width: '26%', rotate: '8deg', z: 2 },
-  { left: '68%', top: '44%', width: '26%', rotate: '-9deg', z: 2 },
-  { left: '34%', top: '58%', width: '30%', rotate: '4deg', z: 4 },
-  { left: '0%', top: '26%', width: '20%', rotate: '-16deg', z: 1 },
-  { left: '78%', top: '22%', width: '20%', rotate: '15deg', z: 1 },
-  { left: '16%', top: '68%', width: '22%', rotate: '-6deg', z: 2 },
-  { left: '60%', top: '66%', width: '24%', rotate: '8deg', z: 2 },
-  { left: '40%', top: '0%', width: '20%', rotate: '3deg', z: 1 },
-  { left: '22%', top: '36%', width: '18%', rotate: '-5deg', z: 5 },
+  { left: '33%', top: '14%', width: '32%', rotate: '-2deg', z: 6 },
+  { left: '2%', top: '2%', width: '26%', rotate: '-12deg', z: 3 },
+  { left: '66%', top: '0%', width: '26%', rotate: '11deg', z: 3 },
+  { left: '6%', top: '32%', width: '24%', rotate: '8deg', z: 2 },
+  { left: '68%', top: '30%', width: '24%', rotate: '-9deg', z: 2 },
+  { left: '34%', top: '40%', width: '28%', rotate: '4deg', z: 4 },
+  { left: '0%', top: '18%', width: '18%', rotate: '-16deg', z: 1 },
+  { left: '78%', top: '16%', width: '18%', rotate: '15deg', z: 1 },
+  { left: '16%', top: '48%', width: '20%', rotate: '-6deg', z: 2 },
+  { left: '60%', top: '46%', width: '22%', rotate: '8deg', z: 2 },
+  { left: '40%', top: '0%', width: '18%', rotate: '3deg', z: 1 },
+  { left: '22%', top: '26%', width: '16%', rotate: '-5deg', z: 5 },
 ] as const
 
 function CoverMosaic({
@@ -196,7 +196,7 @@ function CoverMosaic({
   const posters = urls.slice(0, 12)
   if (posters.length === 0) return null
   return (
-    <div className="relative h-full min-h-48 w-full max-w-md">
+    <div className="relative mx-auto h-44 w-full max-w-sm overflow-hidden sm:h-52">
       {posters.map((url, index) => {
         const slot = COVER_SLOTS[index] ?? COVER_SLOTS[0]
         return (
@@ -353,6 +353,32 @@ function PeopleHero({
   )
 }
 
+function archiveHeatmapFromData(
+  data: Record<string, unknown>,
+): {
+  activityStart: string
+  activityEnd: string
+  activityDays: ActivityBucket[]
+  peakDay: string | null
+} | null {
+  const activityStart = data.activity_start
+  const activityEnd = data.activity_end
+  const rawDays = data.activity_days
+  if (typeof activityStart !== 'string' || typeof activityEnd !== 'string') {
+    return null
+  }
+  if (!Array.isArray(rawDays)) return null
+  const activityDays: ActivityBucket[] = []
+  for (const item of rawDays) {
+    if (item == null || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    if (typeof record.date !== 'string' || typeof record.count !== 'number') continue
+    activityDays.push({ date: record.date, count: record.count })
+  }
+  const peakDay = typeof data.peak_day === 'string' ? data.peak_day : null
+  return { activityStart, activityEnd, activityDays, peakDay }
+}
+
 function RingStat({ value, caption }: { value: string; caption: string }) {
   return (
     <div className="flex flex-col items-center gap-3">
@@ -375,16 +401,87 @@ function RingStat({ value, caption }: { value: string; caption: string }) {
   )
 }
 
-function TensWall({ films }: { films: YearRecapFilmItem[] }) {
-  const slice = films.slice(0, 6)
-  if (slice.length === 0) return null
+function TensCarousel3D({
+  films,
+  reducedMotion,
+  onReveal,
+}: {
+  films: YearRecapFilmItem[]
+  reducedMotion: boolean
+  onReveal?: () => void
+}) {
+  const items = films
+  const count = items.length
+
+  useEffect(() => {
+    if (onReveal == null) return
+    const delay = reducedMotion ? 0 : 800
+    const id = window.setTimeout(() => onReveal(), delay)
+    return () => window.clearTimeout(id)
+  }, [onReveal, reducedMotion])
+
+  if (count === 0) return null
+
+  if (count === 1) {
+    const film = items[0]
+    return (
+      <Link to={filmHref(film)} className="mx-auto block w-24 no-underline sm:w-28">
+        {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-xl shadow-xl')}
+      </Link>
+    )
+  }
+
+  if (reducedMotion) {
+    return (
+      <div className="flex w-full max-w-sm snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1">
+        {items.map((film) => (
+          <Link
+            key={film.card_id}
+            to={filmHref(film)}
+            className="w-[4.25rem] shrink-0 snap-center no-underline sm:w-[4.75rem]"
+          >
+            {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-lg shadow-md')}
+          </Link>
+        ))}
+      </div>
+    )
+  }
+
+  const angleStep = 360 / count
+  const radius = Math.min(200, 92 + count * 7)
+
   return (
-    <div className="grid w-full max-w-sm grid-cols-3 gap-2">
-      {slice.map((film) => (
-        <Link key={film.card_id} to={filmHref(film)} className="block no-underline">
-          {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-xl')}
-        </Link>
-      ))}
+    <div
+      className="yr-tens-scene relative mx-auto h-48 w-full max-w-sm"
+      style={{ perspective: '920px' }}
+    >
+      <div
+        className="yr-tens-carousel yr-tens-carousel--spin absolute left-1/2 top-[52%] size-0"
+        style={{ transformStyle: 'preserve-3d' }}
+      >
+        {items.map((film, index) => (
+          <Link
+            key={film.card_id}
+            to={filmHref(film)}
+            className="absolute block w-[4.5rem] no-underline sm:w-20"
+            style={{
+              left: 0,
+              top: 0,
+              marginLeft: '-2.25rem',
+              marginTop: '-3.25rem',
+              transform: `rotateY(${index * angleStep}deg) translateZ(${radius}px)`,
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {posterTile(
+              film.poster_url,
+              'aspect-[2/3] w-full rounded-lg shadow-[0_8px_28px_rgba(0,0,0,0.45)]',
+            )}
+          </Link>
+        ))}
+      </div>
     </div>
   )
 }
@@ -431,13 +528,37 @@ function SlideHero({
     )
   }
 
-  if (slide.kind === 'archive_days' || slide.kind === 'contrast' || slide.kind === 'share') {
-    const caption =
-      slide.kind === 'archive_days'
-        ? 'за один день'
-        : slide.kind === 'contrast'
-          ? 'к Кинопоиску'
-          : 'карточки / страны / десятилетия'
+  if (slide.kind === 'archive_days') {
+    const heatmap = archiveHeatmapFromData(data)
+    if (heatmap != null) {
+      return (
+        <div className="flex w-full max-w-md flex-col items-center gap-3">
+          <p
+            className="yr-display text-4xl font-black leading-none tracking-tight"
+            style={{ color: 'var(--yr-accent)' }}
+          >
+            {slide.big_value}
+          </p>
+          <YearRecapArchiveHeatmap
+            activityStart={heatmap.activityStart}
+            activityEnd={heatmap.activityEnd}
+            activityDays={heatmap.activityDays}
+            peakDay={heatmap.peakDay}
+            reducedMotion={reducedMotion}
+            onReveal={onReveal}
+          />
+        </div>
+      )
+    }
+    return (
+      <div className="flex size-full items-center justify-center">
+        <RingStat value={slide.big_value} caption="за один день" />
+      </div>
+    )
+  }
+
+  if (slide.kind === 'contrast' || slide.kind === 'share') {
+    const caption = slide.kind === 'contrast' ? 'к Кинопоиску' : 'карточки / страны / десятилетия'
     return (
       <div className="flex size-full items-center justify-center">
         <RingStat value={slide.big_value} caption={caption} />
@@ -449,7 +570,7 @@ function SlideHero({
     const items = filmsFromData(data, 'items')
     return (
       <div className="flex size-full items-center justify-center px-2">
-        <TensWall films={items} />
+        <TensCarousel3D films={items} reducedMotion={reducedMotion} onReveal={onReveal} />
       </div>
     )
   }
@@ -673,8 +794,78 @@ function displayBigValue(slide: YearRecapSlide): string {
   return slide.big_value
 }
 
+function filmsCountWord(n: number): string {
+  const nAbs = Math.abs(n)
+  const mod10 = nAbs % 10
+  const mod100 = nAbs % 100
+  if (mod100 >= 11 && mod100 <= 14) return 'фильмов'
+  if (mod10 === 1) return 'фильм'
+  if (mod10 >= 2 && mod10 <= 4) return 'фильма'
+  return 'фильмов'
+}
+
+function formatDirectorTwist(titles: string[], totalCards: number): string {
+  if (totalCards <= 0) {
+    return 'Ты возвращаешься к тем, кто умеет рассказывать.'
+  }
+  if (titles.length === 0) {
+    return `С ним у тебя ${totalCards} ${filmsCountWord(totalCards)} в дневнике.`
+  }
+  const quoted = titles.slice(0, 3).map((title) => `«${title}»`)
+  let core: string
+  if (quoted.length === 1) core = quoted[0] ?? ''
+  else if (quoted.length === 2) core = `${quoted[0]} и ${quoted[1]}`
+  else core = `${quoted[0]}, ${quoted[1]} и ${quoted[2]}`
+  const shown = Math.min(titles.length, 3)
+  const extra = totalCards - shown
+  if (extra > 0) {
+    return `С ним ты посмотрел ${core} и ещё ${extra} ${filmsCountWord(extra)}.`
+  }
+  return `С ним ты посмотрел ${core}.`
+}
+
+function directorFilmsFromData(data: Record<string, unknown>): string[] {
+  const raw = data.director_films
+  if (!Array.isArray(raw)) return []
+  return raw.filter((item): item is string => typeof item === 'string' && item.length > 0)
+}
+
 function displayHeadline(slide: YearRecapSlide): string {
+  if (slide.kind === 'people') {
+    const directors = peopleFromData(slide.data, 'directors')
+    if (directors.length > 0) return 'Твой любимый режиссёр'
+    const actors = peopleFromData(slide.data, 'actors')
+    if (actors.length > 0) return 'Твой любимый актёр'
+  }
   return slide.headline
+}
+
+function displayTwist(slide: YearRecapSlide): string {
+  if (slide.kind === 'archive_days') {
+    const burstDays = slide.data.burst_days
+    if (typeof burstDays === 'number' && burstDays > 0) {
+      return `${slide.twist} Таких дней за год: ${burstDays}.`
+    }
+  }
+  if (slide.kind === 'people') {
+    const directors = peopleFromData(slide.data, 'directors')
+    const top = directors[0]
+    if (top != null) {
+      return formatDirectorTwist(directorFilmsFromData(slide.data), top.count)
+    }
+    const actors = peopleFromData(slide.data, 'actors')
+    const actor = actors[0]
+    if (actor != null && actor.count > 0) {
+      return `С ним у тебя ${actor.count} ${filmsCountWord(actor.count)} в дневнике.`
+    }
+  }
+  if (slide.kind === 'hero_number') {
+    const peak = slide.data.peak_month
+    if (typeof peak === 'number' && peak >= 1 && peak <= 12) {
+      return `Самый активный месяц — ${peak} (${yearRecapMonthNominative(peak)}).`
+    }
+  }
+  return slide.twist
 }
 
 export function YearRecapSlideView({
@@ -687,6 +878,7 @@ export function YearRecapSlideView({
   onChartReveal,
 }: YearRecapSlideViewProps) {
   const animation = reducedMotion ? '' : 'animate-[filmony-detail-fade-in_0.25s_ease-out_both]'
+  const isCover = slide.kind === 'cover'
   const isArchetype = slide.kind === 'archetype'
   const bigValue = displayBigValue(slide)
   const headline = displayHeadline(slide)
@@ -695,7 +887,8 @@ export function YearRecapSlideView({
     slide.kind === 'timeline' ||
     slide.kind === 'archive_days' ||
     slide.kind === 'contrast' ||
-    slide.kind === 'share'
+    slide.kind === 'share' ||
+    slide.kind === 'people'
 
   return (
     <div
@@ -707,11 +900,17 @@ export function YearRecapSlideView({
         }
       }}
     >
-      <div className="yr-parallax-hero flex min-h-[42%] max-h-[48%] shrink-0 flex-col items-center justify-center">
+      <div
+        className={`yr-parallax-hero flex shrink-0 flex-col items-center justify-center overflow-hidden ${
+          isCover ? 'max-h-[38vh] min-h-0 py-1' : 'min-h-[42%] max-h-[48%]'
+        }`}
+      >
         <SlideHero slide={slide} reducedMotion={reducedMotion} onReveal={onChartReveal} />
       </div>
 
-      <div className="mt-5 min-h-0 shrink-0">
+      <div
+        className={`relative z-10 min-h-0 shrink-0 ${isCover ? 'mt-6 border-t border-(--filmony-surface) pt-5' : 'mt-5'}`}
+      >
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-(--filmony-muted)">
           {slide.eyebrow}
         </p>
@@ -728,7 +927,7 @@ export function YearRecapSlideView({
         ) : null}
 
         <p className="mt-3 text-lg font-semibold leading-snug tracking-tight">{headline}</p>
-        <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{slide.twist}</p>
+        <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{displayTwist(slide)}</p>
 
         <SlideBody slide={slide} />
       </div>

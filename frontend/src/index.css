@@ -246,6 +246,45 @@ body {
   animation: yr-archetype-pulse 1.6s ease-in-out infinite;
 }
 
+@keyframes yr-heatmap-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.yr-heatmap-cell {
+  animation: yr-heatmap-cell-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes yr-tens-carousel-spin {
+  from {
+    transform: translate(-50%, -50%) rotateY(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotateY(-360deg);
+  }
+}
+
+.yr-tens-carousel--spin {
+  transform: translate(-50%, -50%);
+  animation: yr-tens-carousel-spin 42s linear infinite;
+}
+
+.yr-tens-scene {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 12%,
+    black 88%,
+    transparent 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yr-bar-grow,
   .yr-donut-ring,
@@ -256,7 +295,9 @@ body {
   .yr-fan-card,
   .yr-genre-bar,
   .yr-archetype-frame,
-  .yr-music-pulse {
+  .yr-music-pulse,
+  .yr-tens-carousel--spin,
+  .yr-heatmap-cell {
     animation: none !important;
   }
 }

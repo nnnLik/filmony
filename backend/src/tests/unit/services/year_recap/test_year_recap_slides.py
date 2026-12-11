@@ -8,7 +8,9 @@ from services.year_recap.build_year_recap import (
     PAYLOAD_VERSION,
     BuildYearRecapService,
     _CardRow,
+    _director_twist_line,
     _mosaic_posters,
+    _year_activity_heatmap_payload,
 )
 from services.year_recap.dto import (
     YearRecapActivity,
@@ -140,8 +142,8 @@ def _minimal_slide_fixtures() -> tuple[
     return activity, archive, taste, people, contrast, top, firsts
 
 
-def test_payload_version_is_three() -> None:
-    assert PAYLOAD_VERSION == 3
+def test_payload_version_is_four() -> None:
+    assert PAYLOAD_VERSION == 4
 
 
 def test_build_slides_cover_and_top_list_data() -> None:
@@ -216,3 +218,35 @@ def test_mosaic_posters_shuffles_after_collection(monkeypatch: pytest.MonkeyPatc
         'https://example.com/p-5.jpg',
     ]
     assert shuffled == list(reversed(baseline))
+
+
+def test_director_twist_line_lists_titles_and_extra() -> None:
+    line = _director_twist_line(['Властелин колец', 'Кинг Конг'], 6)
+    assert 'С ним ты посмотрел' in line
+    assert '«Властелин колец»' in line
+    assert '«Кинг Конг»' in line
+    assert 'ещё 4' in line
+
+
+def test_director_twist_line_falls_back_to_count_without_titles() -> None:
+    line = _director_twist_line([], 6)
+    assert line == 'С ним у тебя 6 фильмов в дневнике.'
+
+
+def test_year_activity_heatmap_payload_trims_to_first_active_day() -> None:
+    day_a = dt.datetime(2026, 3, 10, 12, 0, tzinfo=dt.UTC)
+    day_b = dt.datetime(2026, 3, 11, 12, 0, tzinfo=dt.UTC)
+    day_peak = dt.datetime(2026, 3, 11, 14, 0, tzinfo=dt.UTC)
+    rows = [
+        _card_row(card_id=1, rating=8, completed_at=day_a),
+        _card_row(card_id=2, rating=9, completed_at=day_b),
+        _card_row(card_id=3, rating=10, completed_at=day_peak),
+    ]
+    payload = _year_activity_heatmap_payload(2026, rows, now=dt.datetime(2026, 6, 1, tzinfo=dt.UTC))
+    assert payload['activity_start'] == '2026-03-10'
+    assert payload['activity_end'] == '2026-06-01'
+    assert payload['peak_day'] == '2026-03-11'
+    days = payload['activity_days']
+    assert isinstance(days, list)
+    assert len(days) == 2
+    assert days[1]['count'] == 2

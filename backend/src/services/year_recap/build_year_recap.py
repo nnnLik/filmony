@@ -57,7 +57,7 @@ from services.year_recap.dto import (
 from services.year_recap.feature_percentiles import FeatureDistribution
 from services.year_recap.select_archetype import select_year_recap_archetype
 
-PAYLOAD_VERSION = 3
+PAYLOAD_VERSION = 4
 BURST_DAY_THRESHOLD = 5
 NIGHT_START_HOUR = 22
 NIGHT_END_HOUR = 5
@@ -86,6 +86,107 @@ def _month_name_ru(month: int | None) -> str | None:
     if month is None or month < 1 or month > 12:
         return None
     return _MONTH_NAMES_RU[month]
+
+
+def _films_count_word(n: int) -> str:
+    n_abs = abs(n)
+    mod10 = n_abs % 10
+    mod100 = n_abs % 100
+    if 11 <= mod100 <= 14:
+        return 'фильмов'
+    if mod10 == 1:
+        return 'фильм'
+    if mod10 in (2, 3, 4):
+        return 'фильма'
+    return 'фильмов'
+
+
+def _film_titles_for_director(
+    film_rows: list[_CardRow],
+    director_id: int,
+    *,
+    limit: int = 3,
+) -> list[str]:
+    matches = [row for row in film_rows if row.director_id == director_id]
+    matches.sort(key=lambda row: (-row.rating, -row.completed_at.timestamp()))
+    titles: list[str] = []
+    seen: set[str] = set()
+    for row in matches:
+        title = row.title.strip()
+        if not title or title in seen:
+            continue
+        seen.add(title)
+        titles.append(title)
+        if len(titles) >= limit:
+            break
+    return titles
+
+
+def _year_activity_heatmap_payload(
+    year: int,
+    year_rows: list[_CardRow],
+    *,
+    now: dt.datetime | None = None,
+) -> dict[str, object]:
+    """Daily rating counts for the archive-day slide (stored in the recap snapshot)."""
+    now_utc = _as_utc(now) or dt.datetime.now(dt.UTC)
+    year_start, year_end = year_bounds(year)
+    last_day_of_year = (year_end - dt.timedelta(days=1)).date()
+    range_end = last_day_of_year
+    if now_utc.year == year:
+        today = now_utc.date()
+        if today < last_day_of_year:
+            range_end = today
+
+    range_start = year_start.date()
+    if year_rows:
+        first_active = min(_as_utc(row.created_at).date() for row in year_rows)
+        range_start = max(range_start, first_active)
+
+    days: Counter[dt.date] = Counter()
+    for row in year_rows:
+        created = _as_utc(row.created_at)
+        if created is None:
+            continue
+        day = created.date()
+        if range_start <= day <= range_end:
+            days[day] += 1
+
+    peak_day: dt.date | None = None
+    peak_count = 0
+    for day, count in days.items():
+        if count > peak_count:
+            peak_count = count
+            peak_day = day
+
+    activity_days = [
+        {'date': day.isoformat(), 'count': count} for day, count in sorted(days.items())
+    ]
+    return {
+        'activity_start': range_start.isoformat(),
+        'activity_end': range_end.isoformat(),
+        'activity_days': activity_days,
+        'peak_day': peak_day.isoformat() if peak_day is not None else None,
+    }
+
+
+def _director_twist_line(titles: list[str], total_cards: int) -> str:
+    if total_cards <= 0:
+        return 'Ты возвращаешься к тем, кто умеет рассказывать.'
+    if not titles:
+        return f'С ним у тебя {total_cards} {_films_count_word(total_cards)} в дневнике.'
+    quoted = [f'«{title}»' for title in titles[:3]]
+    if len(quoted) == 1:
+        core = quoted[0]
+    elif len(quoted) == 2:
+        core = f'{quoted[0]} и {quoted[1]}'
+    else:
+        core = f'{quoted[0]}, {quoted[1]} и {quoted[2]}'
+    shown = min(len(titles), 3)
+    extra = total_cards - shown
+    if extra > 0:
+        return f'С ним ты посмотрел {core} и ещё {extra} {_films_count_word(extra)}.'
+    return f'С ним ты посмотрел {core}.'
 
 
 _SOUNDTRACK_TITLES = {
@@ -1213,7 +1314,7 @@ class BuildYearRecapService:
                 big_value=str(activity.cards_year),
                 headline=f'карточек в {year}',
                 twist=(
-                    f'Самый активный месяц — {_month_name_ru(activity.peak_month)}.'
+                    f'Самый активный месяц — {activity.peak_month} ({_month_name_ru(activity.peak_month)}).'
                     if activity.peak_month is not None
                     and _month_name_ru(activity.peak_month) is not None
                     else 'Год только начинается.'
@@ -1226,6 +1327,7 @@ class BuildYearRecapService:
         )
 
         if activity.max_day_cards >= BURST_DAY_THRESHOLD:
+            heatmap = _year_activity_heatmap_payload(year, year_rows)
             slides.append(
                 YearRecapSlide(
                     kind='archive_days',
@@ -1236,6 +1338,7 @@ class BuildYearRecapService:
                     data={
                         'burst_days': activity.burst_days,
                         'backfill_share': activity.backfill_share,
+                        **heatmap,
                     },
                 )
             )
@@ -1284,18 +1387,30 @@ class BuildYearRecapService:
 
         if people.director_breakdown or people.actor_breakdown:
             top_director = people.director_breakdown[0] if people.director_breakdown else None
-            person_name = (
-                people.director_breakdown[0].label
-                if people.director_breakdown
-                else people.actor_breakdown[0].label
-            )
+            top_actor = people.actor_breakdown[0] if people.actor_breakdown else None
+            director_films: list[str] = []
+            twist_line = 'Ты возвращаешься к тем, кто умеет рассказывать.'
+            if top_director is not None:
+                director_films = _film_titles_for_director(
+                    all_film_rows,
+                    top_director.kinopoisk_id,
+                )
+                twist_line = _director_twist_line(director_films, top_director.count)
+            elif top_actor is not None:
+                twist_line = f'С ним у тебя {top_actor.count} {_films_count_word(top_actor.count)} в дневнике.'
             slides.append(
                 YearRecapSlide(
                     kind='people',
-                    eyebrow='РЕЖИССЁР' if people.director_breakdown else 'ЛЮДИ',
-                    big_value=person_name,
-                    headline='твой человек года' if people.director_breakdown else person_name,
-                    twist='Ты возвращаешься к тем, кто умеет рассказывать.',
+                    eyebrow='ТВОЙ РЕЖИССЁР' if top_director is not None else 'ТВОЙ АКТЁР',
+                    big_value=(
+                        top_director.label
+                        if top_director is not None
+                        else top_actor.label
+                        if top_actor is not None
+                        else ''
+                    ),
+                    headline=('любимый режиссёр' if top_director is not None else 'любимый актёр'),
+                    twist=twist_line,
                     data=_data(
                         'people',
                         {
@@ -1306,6 +1421,7 @@ class BuildYearRecapService:
                             'franchises': [
                                 dataclasses.asdict(item) for item in people.franchise_breakdown
                             ],
+                            'director_films': director_films,
                             'hero_director_poster_url': (
                                 top_director.poster_url if top_director is not None else None
                             ),
