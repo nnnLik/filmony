@@ -1,10 +1,13 @@
 import { Link } from 'react-router'
 
+import { clearYearRecapDeckIndex } from '../../lib/yearRecapDeckStorage'
 import { PROFILE_YEAR_RECAP_CARD_ID } from '../../lib/yearRecapSeason'
 
 type YearRecapProfileGridCardProps = {
   year: number
   href: string
+  /** Session storage key for deck position (`me` or public user id). */
+  deckProgressUserKey: string
   highlight?: boolean
 }
 
@@ -19,6 +22,7 @@ function yearDigits(year: number): { top: string; bottom: string } {
 export function YearRecapProfileGridCard({
   year,
   href,
+  deckProgressUserKey,
   highlight = false,
 }: YearRecapProfileGridCardProps) {
   const digits = yearDigits(year)
@@ -31,6 +35,9 @@ export function YearRecapProfileGridCard({
       id={PROFILE_YEAR_RECAP_CARD_ID}
       to={href}
       aria-label={`Открыть итоги года ${year}`}
+      onClick={() => {
+        clearYearRecapDeckIndex(deckProgressUserKey, year)
+      }}
       className={shellClass}
       style={{
         borderColor: 'color-mix(in srgb, var(--filmony-teal, #3d9b8f) 55%, var(--tgui--divider_color))',

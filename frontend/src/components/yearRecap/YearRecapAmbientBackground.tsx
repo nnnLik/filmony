@@ -67,7 +67,11 @@ export function YearRecapAmbientBackground({
   const posters = useMemo(() => ghostPosterUrls(slide).slice(0, 6), [slide])
 
   return (
-    <div className="yr-parallax-layer pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+    <div
+      className="yr-parallax-layer yr-parallax-backdrop pointer-events-none absolute overflow-hidden"
+      style={{ inset: '-18%' }}
+      aria-hidden
+    >
       <div
         className="absolute inset-x-0 top-0 h-[55%]"
         style={{

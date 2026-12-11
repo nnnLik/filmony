@@ -28,3 +28,11 @@ export function writeYearRecapDeckIndex(userKey: string, year: number, index: nu
     // storage may be unavailable
   }
 }
+
+export function clearYearRecapDeckIndex(userKey: string, year: number): void {
+  try {
+    sessionStorage.removeItem(yearRecapDeckStorageKey(userKey, year))
+  } catch {
+    // storage may be unavailable
+  }
+}

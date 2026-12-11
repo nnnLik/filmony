@@ -113,6 +113,7 @@ export function ProfilePage() {
       <YearRecapProfileGridCard
         year={yearRecapProfileCard.year}
         href={yearRecapProfileCard.href}
+        deckProgressUserKey="me"
         highlight={yearRecapCardHighlight}
       />
     ) : null

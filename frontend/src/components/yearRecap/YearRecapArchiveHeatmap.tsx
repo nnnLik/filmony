@@ -37,8 +37,8 @@ export function YearRecapArchiveHeatmap({
   )
 
   const weekCount = grid[0]?.length ?? 0
-  const cellPx = weekCount > 40 ? 3 : 4
-  const gapPx = 1
+  const cellPx = weekCount > 48 ? 5 : weekCount > 40 ? 6 : 7
+  const gapPx = 2
 
   useEffect(() => {
     if (onReveal == null) return
@@ -48,10 +48,10 @@ export function YearRecapArchiveHeatmap({
   }, [onReveal, reducedMotion])
 
   return (
-    <div className="w-full max-w-md">
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+    <div className="flex w-full max-w-md flex-col items-center">
+      <div className="flex w-full justify-center overflow-x-auto px-1 pb-1">
         <div
-          className="inline-grid shrink-0 gap-px"
+          className="inline-grid shrink-0"
           style={{
             gridTemplateRows: `repeat(7, ${cellPx}px)`,
             gridTemplateColumns: `repeat(${weekCount}, ${cellPx}px)`,

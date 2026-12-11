@@ -1469,7 +1469,7 @@ class BuildYearRecapService:
                     eyebrow='ТВОИ ДЕСЯТКИ',
                     big_value=str(perfect_count),
                     headline=f'{film_word} с оценкой {rating_label} за {year}',
-                    twist='При равной оценке выше тот, что ты оценил позже.',
+                    twist='',
                     data=_data(
                         'top_list',
                         {

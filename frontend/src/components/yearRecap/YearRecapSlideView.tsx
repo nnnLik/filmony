@@ -170,22 +170,22 @@ function DonutVisual({
 
 /** Tile positions stay in the upper band so posters do not spill into the caption block. */
 const COVER_SLOTS = [
-  { left: '32%', top: '12%', width: '34%', rotate: '-2deg', z: 7 },
-  { left: '0%', top: '0%', width: '28%', rotate: '-12deg', z: 4 },
-  { left: '64%', top: '-2%', width: '28%', rotate: '11deg', z: 4 },
-  { left: '4%', top: '28%', width: '26%', rotate: '8deg', z: 3 },
-  { left: '66%', top: '26%', width: '26%', rotate: '-9deg', z: 3 },
-  { left: '33%', top: '38%', width: '30%', rotate: '4deg', z: 5 },
-  { left: '-2%', top: '14%', width: '20%', rotate: '-16deg', z: 2 },
-  { left: '80%', top: '12%', width: '20%', rotate: '15deg', z: 2 },
-  { left: '12%', top: '50%', width: '22%', rotate: '-6deg', z: 3 },
-  { left: '58%', top: '48%', width: '24%', rotate: '8deg', z: 3 },
-  { left: '38%', top: '-4%', width: '20%', rotate: '3deg', z: 2 },
-  { left: '20%', top: '22%', width: '18%', rotate: '-5deg', z: 6 },
-  { left: '48%', top: '20%', width: '17%', rotate: '7deg', z: 5 },
-  { left: '8%', top: '40%', width: '16%', rotate: '-8deg', z: 2 },
-  { left: '72%', top: '38%', width: '17%', rotate: '10deg', z: 2 },
-  { left: '26%', top: '8%', width: '15%', rotate: '-4deg', z: 4 },
+  { left: '32%', top: '20%', width: '34%', rotate: '-2deg', z: 7 },
+  { left: '0%', top: '6%', width: '28%', rotate: '-12deg', z: 4 },
+  { left: '64%', top: '4%', width: '28%', rotate: '11deg', z: 4 },
+  { left: '4%', top: '34%', width: '26%', rotate: '8deg', z: 3 },
+  { left: '66%', top: '32%', width: '26%', rotate: '-9deg', z: 3 },
+  { left: '33%', top: '44%', width: '30%', rotate: '4deg', z: 5 },
+  { left: '-4%', top: '18%', width: '20%', rotate: '-16deg', z: 2 },
+  { left: '82%', top: '16%', width: '20%', rotate: '15deg', z: 2 },
+  { left: '10%', top: '54%', width: '22%', rotate: '-6deg', z: 3 },
+  { left: '58%', top: '52%', width: '24%', rotate: '8deg', z: 3 },
+  { left: '38%', top: '2%', width: '20%', rotate: '3deg', z: 2 },
+  { left: '18%', top: '28%', width: '18%', rotate: '-5deg', z: 6 },
+  { left: '48%', top: '26%', width: '17%', rotate: '7deg', z: 5 },
+  { left: '6%', top: '44%', width: '16%', rotate: '-8deg', z: 2 },
+  { left: '74%', top: '42%', width: '17%', rotate: '10deg', z: 2 },
+  { left: '24%', top: '12%', width: '15%', rotate: '-4deg', z: 4 },
 ] as const
 
 function CoverMosaic({
@@ -200,7 +200,7 @@ function CoverMosaic({
   const posters = urls.slice(0, 16)
   if (posters.length === 0) return null
   return (
-    <div className="relative mx-auto h-52 w-full max-w-sm overflow-hidden sm:h-60">
+    <div className="relative mx-auto h-56 w-full max-w-[min(100%,22rem)] overflow-visible px-1 sm:h-[15.5rem]">
       {posters.map((url, index) => {
         const slot = COVER_SLOTS[index] ?? COVER_SLOTS[0]
         return (
@@ -405,87 +405,38 @@ function RingStat({ value, caption }: { value: string; caption: string }) {
   )
 }
 
-function TensCarousel3D({
+function TensPosterStrip({
   films,
-  reducedMotion,
   onReveal,
 }: {
   films: YearRecapFilmItem[]
-  reducedMotion: boolean
   onReveal?: () => void
 }) {
   const items = films
-  const count = items.length
 
   useEffect(() => {
     if (onReveal == null) return
-    const delay = reducedMotion ? 0 : 800
-    const id = window.setTimeout(() => onReveal(), delay)
+    const id = window.setTimeout(() => onReveal(), 120)
     return () => window.clearTimeout(id)
-  }, [onReveal, reducedMotion])
+  }, [onReveal])
 
-  if (count === 0) return null
-
-  if (count === 1) {
-    const film = items[0]
-    return (
-      <Link to={filmHref(film)} className="mx-auto block w-24 no-underline sm:w-28">
-        {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-xl shadow-xl')}
-      </Link>
-    )
-  }
-
-  if (reducedMotion) {
-    return (
-      <div className="flex w-full max-w-sm snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1">
-        {items.map((film) => (
-          <Link
-            key={film.card_id}
-            to={filmHref(film)}
-            className="w-[4.25rem] shrink-0 snap-center no-underline sm:w-[4.75rem]"
-          >
-            {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-lg shadow-md')}
-          </Link>
-        ))}
-      </div>
-    )
-  }
-
-  const angleStep = 360 / count
-  const radius = Math.min(200, 92 + count * 7)
+  if (items.length === 0) return null
 
   return (
-    <div
-      className="yr-tens-scene relative mx-auto h-48 w-full max-w-sm"
-      style={{ perspective: '920px' }}
-    >
-      <div
-        className="yr-tens-carousel yr-tens-carousel--spin absolute left-1/2 top-[52%] size-0"
-        style={{ transformStyle: 'preserve-3d' }}
-      >
-        {items.map((film, index) => (
-          <Link
-            key={film.card_id}
-            to={filmHref(film)}
-            className="absolute block w-[4.5rem] no-underline sm:w-20"
-            style={{
-              left: 0,
-              top: 0,
-              marginLeft: '-2.25rem',
-              marginTop: '-3.25rem',
-              transform: `rotateY(${index * angleStep}deg) translateZ(${radius}px)`,
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-            }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            {posterTile(
-              film.poster_url,
-              'aspect-[2/3] w-full rounded-lg shadow-[0_8px_28px_rgba(0,0,0,0.45)]',
-            )}
-          </Link>
-        ))}
-      </div>
+    <div className="flex w-full max-w-md snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {items.map((film) => (
+        <Link
+          key={film.card_id}
+          to={filmHref(film)}
+          className="w-[4.75rem] shrink-0 snap-center no-underline sm:w-[5.25rem]"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {posterTile(
+            film.poster_url,
+            'aspect-[2/3] w-full rounded-lg shadow-[0_6px_20px_rgba(0,0,0,0.35)]',
+          )}
+        </Link>
+      ))}
     </div>
   )
 }
@@ -504,7 +455,7 @@ function SlideHero({
   if (slide.kind === 'cover') {
     const urls = stringPosterUrls(data, 'mosaic_posters')
     return (
-      <div className="flex size-full items-center justify-center">
+      <div className="flex w-full items-start justify-center pt-1">
         <CoverMosaic urls={urls} reducedMotion={reducedMotion} onReveal={onReveal} />
       </div>
     )
@@ -536,7 +487,7 @@ function SlideHero({
     const heatmap = archiveHeatmapFromData(data)
     if (heatmap != null) {
       return (
-        <div className="flex w-full max-w-md flex-col items-center gap-3">
+        <div className="flex w-full max-w-md flex-col items-center justify-center gap-3">
           <p
             className="yr-display text-4xl font-black leading-none tracking-tight"
             style={{ color: 'var(--yr-accent)' }}
@@ -573,8 +524,8 @@ function SlideHero({
   if (slide.kind === 'top_list') {
     const items = filmsFromData(data, 'items')
     return (
-      <div className="flex size-full items-center justify-center px-2">
-        <TensCarousel3D films={items} reducedMotion={reducedMotion} onReveal={onReveal} />
+      <div className="flex size-full w-full items-center justify-center px-1">
+        <TensPosterStrip films={items} onReveal={onReveal} />
       </div>
     )
   }
@@ -845,6 +796,9 @@ function displayHeadline(slide: YearRecapSlide): string {
 }
 
 function displayTwist(slide: YearRecapSlide): string {
+  if (slide.kind === 'top_list') {
+    return ''
+  }
   if (slide.kind === 'archive_days') {
     const burstDays = slide.data.burst_days
     if (typeof burstDays === 'number' && burstDays > 0) {
@@ -896,7 +850,7 @@ export function YearRecapSlideView({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col justify-center px-5 pb-2 pt-4 ${animation}`}
+      className={`flex min-h-0 flex-1 flex-col ${isCover ? 'justify-start' : 'justify-center'} px-5 pb-2 pt-2 ${animation}`}
       onClick={(event) => {
         const target = event.target
         if (target instanceof Element && target.closest('a, button') != null) {
@@ -905,8 +859,10 @@ export function YearRecapSlideView({
       }}
     >
       <div
-        className={`yr-parallax-hero flex shrink-0 flex-col items-center justify-center overflow-hidden ${
-          isCover ? 'max-h-[44vh] min-h-0 py-1' : 'min-h-[42%] max-h-[48%]'
+        className={`yr-parallax-hero flex shrink-0 flex-col items-center ${
+          isCover
+            ? 'max-h-[46vh] min-h-[38vh] justify-start overflow-visible py-0'
+            : 'min-h-[42%] max-h-[48%] justify-center overflow-hidden'
         }`}
       >
         <SlideHero slide={slide} reducedMotion={reducedMotion} onReveal={onChartReveal} />
@@ -931,7 +887,9 @@ export function YearRecapSlideView({
         ) : null}
 
         <p className="mt-3 text-lg font-semibold leading-snug tracking-tight">{headline}</p>
-        <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{displayTwist(slide)}</p>
+        {displayTwist(slide) !== '' ? (
+          <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{displayTwist(slide)}</p>
+        ) : null}
 
         <SlideBody slide={slide} />
       </div>

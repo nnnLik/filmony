@@ -90,6 +90,7 @@ export function PublicProfilePage() {
       <YearRecapProfileGridCard
         year={yearRecapProfileCard.year}
         href={yearRecapProfileCard.href}
+        deckProgressUserKey={profile?.id ?? resolvedUserId}
         highlight={yearRecapCardHighlight}
       />
     ) : null

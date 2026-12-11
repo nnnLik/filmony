@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { YearRecapPayload, YearRecapSlide } from '../../api/yearRecapTypes'
 import { useYearRecapParallax } from '../../hooks/useYearRecapParallax'
-import { slideSoundtrack } from '../../lib/yearRecapMusic'
 import {
   readYearRecapDeckIndex,
   writeYearRecapDeckIndex,
@@ -168,16 +167,12 @@ export function YearRecapDeck({
             />
           ))}
         </div>
-        <YearRecapAudio
-          soundtrack={slideSoundtrack(slide, payload.soundtrack)}
-          nextUrl={slideSoundtrack(slides[index + 1], payload.soundtrack).url}
-          armed={audioArmed}
-        />
+        <YearRecapAudio soundtrack={payload.soundtrack} armed={audioArmed} />
       </header>
 
       <div
         ref={containerRef}
-        className="relative z-10 flex flex-1 flex-col"
+        className="relative z-10 flex min-h-0 flex-1 flex-col overflow-visible"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onClick={handleTap}

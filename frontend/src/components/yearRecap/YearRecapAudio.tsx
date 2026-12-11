@@ -9,22 +9,42 @@ import {
 
 type YearRecapAudioProps = {
   soundtrack: YearRecapSoundtrack
-  /** Prefetch the next slide's loop while the current one plays. */
-  nextUrl?: string
   /** Starts after the first user gesture so autoplay is allowed. */
   armed: boolean
 }
 
-const TARGET_VOLUME = 0.55
-const FADE_MS = 300
+const TARGET_VOLUME = 0.5
+const FADE_MS = 1000
 
-export function YearRecapAudio({ soundtrack, nextUrl, armed }: YearRecapAudioProps) {
+function waitForCanPlay(audio: HTMLAudioElement): Promise<void> {
+  if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve, reject) => {
+    const onReady = () => {
+      cleanup()
+      resolve()
+    }
+    const onError = () => {
+      cleanup()
+      reject(new Error('audio load failed'))
+    }
+    const cleanup = () => {
+      audio.removeEventListener('canplay', onReady)
+      audio.removeEventListener('error', onError)
+    }
+    audio.addEventListener('canplay', onReady, { once: true })
+    audio.addEventListener('error', onError, { once: true })
+    audio.load()
+  })
+}
+
+export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
   const primaryRef = useRef<HTMLAudioElement | null>(null)
   const secondaryRef = useRef<HTMLAudioElement | null>(null)
   const activeRef = useRef<'primary' | 'secondary'>('primary')
+  const fadeGeneration = useRef(0)
   const resolvedUrl = resolveYearRecapAudioUrl(soundtrack.url)
-  const prefetch =
-    nextUrl != null ? resolveYearRecapAudioUrl(nextUrl) : undefined
 
   useEffect(() => {
     const primary = primaryRef.current
@@ -33,39 +53,67 @@ export function YearRecapAudio({ soundtrack, nextUrl, armed }: YearRecapAudioPro
 
     const current = activeRef.current === 'primary' ? primary : secondary
     const incoming = activeRef.current === 'primary' ? secondary : primary
+
     if (
       normalizeYearRecapAudioSrc(current.src) === normalizeYearRecapAudioSrc(resolvedUrl) &&
-      !current.paused
+      !current.paused &&
+      current.volume > 0.05
     ) {
       return
     }
 
-    incoming.src = resolvedUrl
-    incoming.loop = true
-    incoming.volume = 0
-    const started = performance.now()
+    const generation = ++fadeGeneration.current
     let frame = 0
     let cancelled = false
-    const fade = () => {
-      if (cancelled) return
-      const t = Math.min(1, (performance.now() - started) / FADE_MS)
-      incoming.volume = TARGET_VOLUME * t
-      current.volume = TARGET_VOLUME * (1 - t)
-      if (t < 1) {
-        frame = window.requestAnimationFrame(fade)
+
+    const run = async () => {
+      if (normalizeYearRecapAudioSrc(incoming.src) !== normalizeYearRecapAudioSrc(resolvedUrl)) {
+        incoming.src = resolvedUrl
+        incoming.loop = true
+      }
+      incoming.volume = 0
+
+      try {
+        await waitForCanPlay(incoming)
+      } catch {
         return
       }
-      current.pause()
-      activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
+      if (cancelled || generation !== fadeGeneration.current) return
+
+      try {
+        await incoming.play()
+      } catch {
+        return
+      }
+      if (cancelled || generation !== fadeGeneration.current) return
+
+      if (current.paused || current.volume <= 0.05) {
+        current.pause()
+        incoming.volume = TARGET_VOLUME
+        activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
+        return
+      }
+
+      const started = performance.now()
+      const fade = () => {
+        if (cancelled || generation !== fadeGeneration.current) return
+        const t = Math.min(1, (performance.now() - started) / FADE_MS)
+        const curve = t * t * (3 - 2 * t)
+        incoming.volume = TARGET_VOLUME * curve
+        current.volume = TARGET_VOLUME * (1 - curve)
+        if (t < 1) {
+          frame = window.requestAnimationFrame(fade)
+          return
+        }
+        current.pause()
+        current.volume = 0
+        activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
+      }
+      frame = window.requestAnimationFrame(fade)
     }
-    void incoming
-      .play()
-      .then(() => {
-        if (!cancelled) frame = window.requestAnimationFrame(fade)
-      })
-      .catch(() => {
-        // Autoplay can still be blocked; the deck stays silent.
-      })
+
+    void run()
+
     return () => {
       cancelled = true
       window.cancelAnimationFrame(frame)
@@ -78,7 +126,7 @@ export function YearRecapAudio({ soundtrack, nextUrl, armed }: YearRecapAudioPro
       for (const audio of nodes) {
         if (audio == null) continue
         if (document.hidden) audio.pause()
-        else if (armed && audio.volume > 0) void audio.play().catch(() => undefined)
+        else if (armed && audio.volume > 0.05) void audio.play().catch(() => undefined)
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -88,10 +136,7 @@ export function YearRecapAudio({ soundtrack, nextUrl, armed }: YearRecapAudioPro
   return (
     <>
       <audio ref={primaryRef} preload="auto" playsInline />
-      <audio ref={secondaryRef} preload="none" playsInline />
-      {prefetch != null && prefetch !== resolvedUrl ? (
-        <audio src={prefetch} preload="auto" playsInline />
-      ) : null}
+      <audio ref={secondaryRef} preload="auto" playsInline />
       <span
         className={`flex min-h-10 min-w-10 items-center justify-center text-(--yr-accent) ${armed ? 'yr-music-pulse rounded-full' : 'opacity-50'}`}
         aria-label={armed ? 'Музыка включена' : 'Музыка включится после первого касания'}

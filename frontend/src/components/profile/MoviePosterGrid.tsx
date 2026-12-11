@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 
 import type { MovieCard } from '../../api/profileTypes'
 import { movieCardPrimaryPoster, movieCardPrimaryTitle } from '../../lib/movieCardDisplay'
-import { FilmGenreChips } from '../films/FilmGenreChips'
 import { FeedRatingRing } from '../feed/FeedRatingRing'
 import { FavoriteCardHeartButton } from '../cards/FavoriteCardHeartButton'
 import { ContrarianBadge } from '../gamification/ContrarianBadge'
@@ -72,7 +71,6 @@ function PosterCell({
       title={primaryTitle}
       href={`/cards/${card.id}`}
       ariaLabel={`Открыть карточку «${primaryTitle}»`}
-      footer={<FilmGenreChips genres={card.film_genres} maxVisible={2} className="px-1 py-1" />}
       overlay={
         <>
           {showContrarianBadge ? (
@@ -86,11 +84,7 @@ function PosterCell({
           ) : null}
           <FeedRatingRing
             rating={card.rating}
-            positionClassName={
-              showFavoriteToggle
-                ? 'absolute right-1 bottom-1 z-[2] sm:right-1.5 sm:bottom-1.5'
-                : 'absolute right-1 top-1 z-[2] sm:right-1.5 sm:top-1.5'
-            }
+            positionClassName="absolute right-1 top-1 z-[2] sm:right-1.5 sm:top-1.5"
           />
           {showFavoriteToggle ? (
             <div

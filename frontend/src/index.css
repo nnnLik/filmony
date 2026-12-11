@@ -150,8 +150,12 @@ body {
   transform: translate3d(var(--yr-px), var(--yr-py), 0);
 }
 
+.yr-parallax-backdrop {
+  background: var(--filmony-void, #070a0f);
+}
+
 .yr-parallax-hero {
-  transform: translate3d(calc(var(--yr-px) * 0.35), calc(var(--yr-py) * 0.35), 0);
+  transform: translate3d(calc(var(--yr-px) * 0.22), calc(var(--yr-py) * 0.22), 0);
 }
 
 @keyframes yr-cover-tile-in {
