@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from const.year_recap_film_music import soundtrack_payload_for_kinopoisk
 from models.achievement import Achievement, AchievementKind
 from models.card_comment import CardComment
 from models.card_tag import CardTag
@@ -56,13 +57,36 @@ from services.year_recap.dto import (
 from services.year_recap.feature_percentiles import FeatureDistribution
 from services.year_recap.select_archetype import select_year_recap_archetype
 
-PAYLOAD_VERSION = 2
+PAYLOAD_VERSION = 3
 BURST_DAY_THRESHOLD = 5
 NIGHT_START_HOUR = 22
 NIGHT_END_HOUR = 5
 MIN_COHORT_FOR_PERCENTILES = 50
 TOP_LIMIT = 5
 BREAKDOWN_LIMIT = 8
+
+_MONTH_NAMES_RU: tuple[str, ...] = (
+    '',
+    'январь',
+    'февраль',
+    'март',
+    'апрель',
+    'май',
+    'июнь',
+    'июль',
+    'август',
+    'сентябрь',
+    'октябрь',
+    'ноябрь',
+    'декабрь',
+)
+
+
+def _month_name_ru(month: int | None) -> str | None:
+    if month is None or month < 1 or month > 12:
+        return None
+    return _MONTH_NAMES_RU[month]
+
 
 _SOUNDTRACK_TITLES = {
     'horror': 'Ночной сеанс',
@@ -101,6 +125,7 @@ class _CardRow:
     rating_kinopoisk: float | None
     rating_imdb: float | None
     film_length: int | None
+    kinopoisk_id: int | None = None
 
 
 def _as_utc(value: dt.datetime | None) -> dt.datetime | None:
@@ -124,7 +149,85 @@ def _to_film_item(row: _CardRow) -> YearRecapFilmItem:
         poster_url=row.poster_url,
         rating=row.rating,
         year=row.year,
+        kinopoisk_id=row.kinopoisk_id,
     )
+
+
+def _catalog_tens(year_film_rows: list[_CardRow]) -> list[_CardRow]:
+    """Rating-10 films that have a loop, newest rating first, one row per Kinopoisk id."""
+    if not year_film_rows:
+        return []
+    max_rating = max(row.rating for row in year_film_rows)
+    if max_rating < 10:
+        return []
+    candidates = [row for row in year_film_rows if row.rating == max_rating]
+    candidates.sort(key=_rating_sort_key)
+    picked: list[_CardRow] = []
+    seen: set[int] = set()
+    for row in candidates:
+        kp = row.kinopoisk_id
+        if kp is None or kp in seen:
+            continue
+        if soundtrack_payload_for_kinopoisk(kp) is None:
+            continue
+        seen.add(kp)
+        picked.append(row)
+    return picked
+
+
+def _take_track(
+    rows: list[_CardRow],
+    used: set[int],
+    *,
+    predicate=None,
+) -> dict[str, object] | None:
+    for row in rows:
+        kp = row.kinopoisk_id
+        if kp is None or kp in used:
+            continue
+        if predicate is not None and not predicate(row):
+            continue
+        payload = soundtrack_payload_for_kinopoisk(kp)
+        if payload is None:
+            continue
+        used.add(kp)
+        return payload
+    return None
+
+
+def assign_slide_soundtracks(
+    year_film_rows: list[_CardRow],
+    *,
+    director_kinopoisk_id: int | None,
+) -> dict[str, dict[str, object]]:
+    """Personal loops for cover, tens, director, and archetype slides."""
+    catalog = _catalog_tens(year_film_rows)
+    used: set[int] = set()
+    assigned: dict[str, dict[str, object]] = {}
+
+    cover = _take_track(catalog, used)
+    if cover is not None:
+        assigned['cover'] = cover
+
+    top = _take_track(catalog, used)
+    if top is None and 'cover' in assigned:
+        top = assigned['cover']
+    if top is not None:
+        assigned['top_list'] = top
+
+    def _same_director(row: _CardRow) -> bool:
+        return director_kinopoisk_id is not None and row.director_id == director_kinopoisk_id
+
+    people = _take_track(catalog, used, predicate=_same_director) if director_kinopoisk_id else None
+    if people is None:
+        people = _take_track(catalog, used)
+    if people is not None:
+        assigned['people'] = people
+
+    archetype = _take_track(catalog, used)
+    if archetype is not None:
+        assigned['archetype'] = archetype
+    return assigned
 
 
 def _rating_sort_key(row: _CardRow) -> tuple[float, float, int]:
@@ -318,6 +421,10 @@ class BuildYearRecapService:
             top=top,
             firsts=firsts,
             archetype_title=selection.title,
+            archetype_axes=[
+                {'axis': component.axis, 'label': component.noun}
+                for component in selection.components
+            ],
             rows=rows,
             year_rows=year_rows,
         )
@@ -448,6 +555,7 @@ class BuildYearRecapService:
                     UserCard.mood_after,
                     UserCard.created_at,
                     _completion_timestamp().label('completed_at'),
+                    Film.kinopoisk_id,
                     Film.title,
                     Film.poster_url,
                     Film.year,
@@ -508,6 +616,7 @@ class BuildYearRecapService:
                     ),
                     rating_imdb=float(row.rating_imdb) if row.rating_imdb is not None else None,
                     film_length=int(row.film_length) if row.film_length is not None else None,
+                    kinopoisk_id=int(row.kinopoisk_id) if row.kinopoisk_id is not None else None,
                 )
             )
         return result
@@ -1059,11 +1168,25 @@ class BuildYearRecapService:
         archetype_title: str,
         rows: list[_CardRow],
         year_rows: list[_CardRow],
+        archetype_axes: list[dict[str, str]] | None = None,
     ) -> list[YearRecapSlide]:
         slides: list[YearRecapSlide] = []
         all_film_rows = [row for row in rows if row.film_id is not None]
         year_film_rows = [row for row in year_rows if row.film_id is not None]
         cover_mosaic = _mosaic_posters(all_film_rows, limit=12)
+        director_kp = (
+            people.director_breakdown[0].kinopoisk_id if people.director_breakdown else None
+        )
+        slide_music = assign_slide_soundtracks(
+            year_film_rows,
+            director_kinopoisk_id=director_kp,
+        )
+
+        def _data(kind: str, payload: dict) -> dict:
+            track = slide_music.get(kind)
+            if track is None:
+                return payload
+            return {**payload, 'soundtrack': track}
 
         slides.append(
             YearRecapSlide(
@@ -1072,11 +1195,14 @@ class BuildYearRecapService:
                 big_value=str(archive.total_cards),
                 headline='карточек в твоём дневнике',
                 twist='Первый год. Ты собрал не список — ты собрал историю.',
-                data={
-                    'is_final': is_final,
-                    'mosaic_posters': cover_mosaic,
-                    'total_film_cards': archive.film_cards,
-                },
+                data=_data(
+                    'cover',
+                    {
+                        'is_final': is_final,
+                        'mosaic_posters': cover_mosaic,
+                        'total_film_cards': archive.film_cards,
+                    },
+                ),
             )
         )
 
@@ -1087,11 +1213,15 @@ class BuildYearRecapService:
                 big_value=str(activity.cards_year),
                 headline=f'карточек в {year}',
                 twist=(
-                    f'Самый активный месяц — {activity.peak_month}.'
-                    if activity.peak_month
+                    f'Самый активный месяц — {_month_name_ru(activity.peak_month)}.'
+                    if activity.peak_month is not None
+                    and _month_name_ru(activity.peak_month) is not None
                     else 'Год только начинается.'
                 ),
-                data={'monthly_bars': [dataclasses.asdict(bar) for bar in activity.monthly_bars]},
+                data={
+                    'monthly_bars': [dataclasses.asdict(bar) for bar in activity.monthly_bars],
+                    'peak_month': activity.peak_month,
+                },
             )
         )
 
@@ -1154,33 +1284,33 @@ class BuildYearRecapService:
 
         if people.director_breakdown or people.actor_breakdown:
             top_director = people.director_breakdown[0] if people.director_breakdown else None
+            person_name = (
+                people.director_breakdown[0].label
+                if people.director_breakdown
+                else people.actor_breakdown[0].label
+            )
             slides.append(
                 YearRecapSlide(
                     kind='people',
-                    eyebrow='ЛЮДИ',
-                    big_value=str(
-                        people.director_breakdown[0].count
-                        if people.director_breakdown
-                        else people.actor_breakdown[0].count
-                    ),
-                    headline=(
-                        people.director_breakdown[0].label
-                        if people.director_breakdown
-                        else people.actor_breakdown[0].label
-                    ),
+                    eyebrow='РЕЖИССЁР' if people.director_breakdown else 'ЛЮДИ',
+                    big_value=person_name,
+                    headline='твой человек года' if people.director_breakdown else person_name,
                     twist='Ты возвращаешься к тем, кто умеет рассказывать.',
-                    data={
-                        'directors': [
-                            dataclasses.asdict(item) for item in people.director_breakdown
-                        ],
-                        'actors': [dataclasses.asdict(item) for item in people.actor_breakdown],
-                        'franchises': [
-                            dataclasses.asdict(item) for item in people.franchise_breakdown
-                        ],
-                        'hero_director_poster_url': (
-                            top_director.poster_url if top_director is not None else None
-                        ),
-                    },
+                    data=_data(
+                        'people',
+                        {
+                            'directors': [
+                                dataclasses.asdict(item) for item in people.director_breakdown
+                            ],
+                            'actors': [dataclasses.asdict(item) for item in people.actor_breakdown],
+                            'franchises': [
+                                dataclasses.asdict(item) for item in people.franchise_breakdown
+                            ],
+                            'hero_director_poster_url': (
+                                top_director.poster_url if top_director is not None else None
+                            ),
+                        },
+                    ),
                 )
             )
 
@@ -1224,11 +1354,14 @@ class BuildYearRecapService:
                     big_value=str(perfect_count),
                     headline=f'{film_word} с оценкой {rating_label} за {year}',
                     twist='При равной оценке выше тот, что ты оценил позже.',
-                    data={
-                        'items': [dataclasses.asdict(item) for item in top.top_films_year],
-                        'perfect_count': perfect_count,
-                        'max_rating': max_rating,
-                    },
+                    data=_data(
+                        'top_list',
+                        {
+                            'items': [dataclasses.asdict(item) for item in top.top_films_year],
+                            'perfect_count': perfect_count,
+                            'max_rating': max_rating,
+                        },
+                    ),
                 )
             )
 
@@ -1279,7 +1412,7 @@ class BuildYearRecapService:
                 big_value=archetype_title,
                 headline='Это ты в этом году.',
                 twist='Это твой год в Filmony.',
-                data={},
+                data=_data('archetype', {'axes': archetype_axes or []}),
             )
         )
 

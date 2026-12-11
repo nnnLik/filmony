@@ -1,0 +1,100 @@
+[
+  {
+    "kinopoisk_id": 738499,
+    "loop_filename": "the-grinch_mean-one.mp3",
+    "title": "You're A Mean One, Mr. Grinch",
+    "source_note": "Tyler, The Creator — The Grinch (2018)",
+    "start_sec": 12
+  },
+  {
+    "kinopoisk_id": 408876,
+    "loop_filename": "the-hobbit_misty-mountains.mp3",
+    "title": "Misty Mountains",
+    "source_note": "Howard Shore — The Hobbit: The Desolation of Smaug",
+    "start_sec": 68
+  },
+  {
+    "kinopoisk_id": 332,
+    "loop_filename": "seven-samurai_theme.mp3",
+    "title": "Seven Samurai",
+    "source_note": "Fumio Hayasaka — Seven Samurai",
+    "start_sec": 118
+  },
+  {
+    "kinopoisk_id": 229861,
+    "loop_filename": "star-wars_main-title.mp3",
+    "title": "Main Title and Escape",
+    "source_note": "John Williams — Star Wars (used for Clone Wars recap)",
+    "start_sec": 8
+  },
+  {
+    "kinopoisk_id": 358,
+    "loop_filename": "taxi-driver_main-title.mp3",
+    "title": "Main Title",
+    "source_note": "Bernard Herrmann — Taxi Driver",
+    "start_sec": 0
+  },
+  {
+    "kinopoisk_id": 42571,
+    "loop_filename": "come-and-see_valkyries.mp3",
+    "title": "Ride of the Valkyries",
+    "source_note": "Richard Wagner — Come and See",
+    "start_sec": 55
+  },
+  {
+    "kinopoisk_id": 591929,
+    "loop_filename": "gravity-falls_theme.mp3",
+    "title": "Gravity Falls Theme",
+    "source_note": "Brad Breeck — Gravity Falls",
+    "start_sec": 0
+  },
+  {
+    "kinopoisk_id": 6648249,
+    "loop_filename": "chamgyoyuk_burning-petals.mp3",
+    "title": "Burning Petals",
+    "source_note": "4BOUT — Teach You a Lesson",
+    "start_sec": 45
+  },
+  {
+    "kinopoisk_id": 280172,
+    "loop_filename": "how-to-train-your-dragon_this-is-berk.mp3",
+    "title": "This Is Berk",
+    "source_note": "John Powell — How to Train Your Dragon",
+    "start_sec": 0
+  },
+  {
+    "kinopoisk_id": 512883,
+    "loop_filename": "how-to-train-your-dragon_test-drive.mp3",
+    "title": "Test Drive",
+    "source_note": "John Powell — How to Train Your Dragon 2",
+    "start_sec": 72
+  },
+  {
+    "kinopoisk_id": 256124,
+    "loop_filename": "smeshariki_marafonec.mp3",
+    "title": "Марафонец",
+    "source_note": "Сергей Васильев, Марина Ланда — Смешарики",
+    "start_sec": 52
+  },
+  {
+    "kinopoisk_id": 780392,
+    "loop_filename": "the-conjuring-2_theme.mp3",
+    "title": "The Conjuring 2",
+    "source_note": "Joseph Bishara — The Conjuring 2",
+    "start_sec": 4
+  },
+  {
+    "kinopoisk_id": 5398176,
+    "loop_filename": "amazing-digital-circus_theme.mp3",
+    "title": "Theme from The Amazing Digital Circus",
+    "source_note": "Gooseworx — The Amazing Digital Circus",
+    "start_sec": 0
+  },
+  {
+    "kinopoisk_id": 12010687,
+    "loop_filename": "amazing-digital-circus_theme.mp3",
+    "title": "Theme from The Amazing Digital Circus",
+    "source_note": "Gooseworx — The Amazing Digital Circus: The Last Act",
+    "start_sec": 0
+  }
+]

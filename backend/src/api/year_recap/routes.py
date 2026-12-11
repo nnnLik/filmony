@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.year_recap.schemas import (
@@ -14,8 +16,18 @@ from api.year_recap.schemas import (
     YearRecapVisibilityRequest,
     YearRecapVisibilityResponse,
 )
+from conf import settings
 from const.feature_flags import FeatureFlag
+from const.year_recap_film_music import (
+    YEAR_RECAP_MUSIC_CACHE_CONTROL,
+    film_music_by_kinopoisk_id,
+)
 from core.database import get_db
+from core.rustfs_s3_client import (
+    RustfsClientError,
+    RustfsKeyNotFoundError,
+    get_rustfs_object_bytes,
+)
 from deps.auth import CurrentUser, OptionalUser
 from deps.feature_flags import require_feature
 from models.year_recap_snapshot import YearRecapSnapshot
@@ -32,6 +44,7 @@ from services.year_recap.get_or_build_year_recap import (
 
 router = APIRouter(prefix='/me/year-recap', tags=['year-recap'])
 public_router = APIRouter(prefix='/users', tags=['year-recap'])
+music_router = APIRouter(prefix='/year-recap', tags=['year-recap'])
 
 YearPath = Annotated[int, Path(ge=2000, le=2100)]
 
@@ -224,3 +237,36 @@ async def get_user_year_recap(
             raise HTTPException(status_code=404, detail='year recap not found') from None
     _reject_hidden_snapshot(snapshot, allow_hidden=allow_hidden)
     return _snapshot_response(snapshot)
+
+
+@music_router.get('/music/{kinopoisk_id}.mp3', summary='Year recap film loop from RustFS')
+async def get_year_recap_music(kinopoisk_id: int) -> Response:
+    entry = film_music_by_kinopoisk_id().get(kinopoisk_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail='not found') from None
+    internal = settings.reaction_media.rustfs_internal_base_url.strip().rstrip('/')
+    if not internal:
+        raise HTTPException(status_code=503, detail='music storage not configured') from None
+    bucket = settings.reaction_media.rustfs_bucket.strip()
+    access = settings.reaction_media.rustfs_access_key.strip()
+    secret = settings.reaction_media.rustfs_secret_key.strip()
+    if not bucket or not access or not secret:
+        raise HTTPException(status_code=503, detail='music storage not configured') from None
+    try:
+        result = await asyncio.to_thread(
+            get_rustfs_object_bytes,
+            endpoint_url=internal,
+            access_key_id=access,
+            secret_access_key=secret,
+            bucket=bucket,
+            key=entry.asset_key,
+        )
+    except RustfsKeyNotFoundError:
+        raise HTTPException(status_code=404, detail='not found') from None
+    except RustfsClientError:
+        raise HTTPException(status_code=502, detail='storage unreachable') from None
+    return Response(
+        content=result.body,
+        media_type='audio/mpeg',
+        headers={'Cache-Control': YEAR_RECAP_MUSIC_CACHE_CONTROL},
+    )

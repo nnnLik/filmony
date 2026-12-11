@@ -1,6 +1,10 @@
 # --- Cursor / agent artifacts ---
 .superpowers/
 
+# --- Year recap audio (full download sources, keep trimmed *.mp3 in repo) ---
+frontend/public/audio/year-recap/preview-source/
+frontend/public/audio/year-recap/personal/
+
 # --- OS ---
 .DS_Store
 Thumbs.db

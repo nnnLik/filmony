@@ -38,5 +38,11 @@ export function PublicYearRecapPage() {
     )
   }
 
-  return <YearRecapDeck payload={recapQuery.data.payload} readOnly onExit={handleExit} />
+  return (
+    <div className="min-h-dvh bg-black">
+      <div className="mx-auto min-h-dvh w-full max-w-md">
+        <YearRecapDeck payload={recapQuery.data.payload} readOnly onExit={handleExit} />
+      </div>
+    </div>
+  )
 }

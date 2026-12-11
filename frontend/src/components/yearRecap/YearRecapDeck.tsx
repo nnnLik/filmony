@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { YearRecapPayload, YearRecapSlide } from '../../api/yearRecapTypes'
 import { useYearRecapParallax } from '../../hooks/useYearRecapParallax'
+import { slideSoundtrack } from '../../lib/yearRecapMusic'
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 
@@ -18,9 +19,6 @@ type YearRecapDeckProps = {
 }
 
 const SWIPE_THRESHOLD_PX = 48
-const STINGER_KINDS = new Set(['cover', 'hero_number', 'donut'])
-const STINGER_SRC = '/audio/year-recap/ui/slide-reveal.mp3'
-
 export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: YearRecapDeckProps) {
   const slides = payload.slides
   const [index, setIndex] = useState(0)
@@ -66,16 +64,6 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
   }, [next, prev, onExit])
 
   const slide: YearRecapSlide | undefined = slides[index]
-
-  useEffect(() => {
-    if (!audioArmed || slide == null || !STINGER_KINDS.has(slide.kind)) return
-    const stinger = new Audio(STINGER_SRC)
-    stinger.volume = 0.25
-    void stinger.play().catch(() => undefined)
-    return () => {
-      stinger.pause()
-    }
-  }, [audioArmed, index, slide])
 
   const onChartReveal = useCallback(() => {
     if (revealGuard.current === index) return
@@ -153,7 +141,11 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
             />
           ))}
         </div>
-        <YearRecapAudio soundtrack={payload.soundtrack} armed={audioArmed} />
+        <YearRecapAudio
+          soundtrack={slideSoundtrack(slide, payload.soundtrack)}
+          nextUrl={slideSoundtrack(slides[index + 1], payload.soundtrack).url}
+          armed={audioArmed}
+        />
       </header>
 
       <div

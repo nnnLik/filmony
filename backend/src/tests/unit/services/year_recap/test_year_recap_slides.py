@@ -30,6 +30,8 @@ def _card_row(
     completed_at: dt.datetime,
     genres: tuple[str, ...] = ('драма',),
     poster_url: str | None = None,
+    kinopoisk_id: int | None = None,
+    director_id: int | None = None,
 ) -> _CardRow:
     return _CardRow(
         card_id=card_id,
@@ -43,7 +45,7 @@ def _card_row(
         year=2026,
         genres=genres,
         countries=('Россия',),
-        director_id=None,
+        director_id=director_id,
         director_name=None,
         franchise_key=None,
         company='alone',
@@ -53,6 +55,7 @@ def _card_row(
         rating_kinopoisk=None,
         rating_imdb=None,
         film_length=None,
+        kinopoisk_id=kinopoisk_id,
     )
 
 
@@ -137,8 +140,8 @@ def _minimal_slide_fixtures() -> tuple[
     return activity, archive, taste, people, contrast, top, firsts
 
 
-def test_payload_version_is_two() -> None:
-    assert PAYLOAD_VERSION == 2
+def test_payload_version_is_three() -> None:
+    assert PAYLOAD_VERSION == 3
 
 
 def test_build_slides_cover_and_top_list_data() -> None:

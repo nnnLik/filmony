@@ -7,6 +7,7 @@ import type {
   YearRecapPersonItem,
   YearRecapSlide,
 } from '../../api/yearRecapTypes'
+import { yearRecapMonthShort } from '../../lib/yearRecapMonthLabels'
 
 type YearRecapSlideViewProps = {
   slide: YearRecapSlide
@@ -73,38 +74,61 @@ function posterTile(
 
 function MonthlyBars({
   bars,
+  peakMonth,
   reducedMotion,
   onReveal,
 }: {
   bars: Array<{ month: number; count: number }>
+  peakMonth: number | null | undefined
   reducedMotion: boolean
   onReveal?: () => void
 }) {
   const max = Math.max(...bars.map((bar) => bar.count), 1)
+  const sorted = [...bars].sort((a, b) => a.month - b.month)
   return (
-    <div className="flex h-full w-full max-h-44 items-end gap-1.5 px-1">
-      {bars.map((bar, index) => {
-        const heightPct = Math.max(4, (bar.count / max) * 100)
+    <div className="flex h-full min-h-52 w-full max-h-56 items-end gap-1 px-1">
+      {sorted.map((bar, index) => {
+        const heightPct = Math.max(6, (bar.count / max) * 100)
+        const isPeak = peakMonth != null && bar.month === peakMonth && bar.count > 0
         return (
           <div
             key={bar.month}
             className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
           >
+            {isPeak && bar.count > 0 ? (
+              <span
+                className="text-[8px] font-bold uppercase tracking-wide"
+                style={{ color: 'var(--yr-accent)' }}
+              >
+                пик
+              </span>
+            ) : (
+              <span className="h-3" aria-hidden />
+            )}
             <div className="flex w-full flex-1 flex-col justify-end">
               <div
-                className={`w-full rounded-t-sm ${reducedMotion ? '' : 'yr-bar-grow'}`}
+                className={`w-full rounded-t-md ${reducedMotion ? '' : 'yr-bar-grow'}`}
                 style={{
                   height: `${heightPct}%`,
-                  animationDelay: reducedMotion ? undefined : `${index * 45}ms`,
+                  animationDelay: reducedMotion ? undefined : `${index * 55}ms`,
                   backgroundColor:
                     bar.count > 0
-                      ? 'var(--yr-accent)'
+                      ? isPeak
+                        ? 'var(--yr-accent)'
+                        : 'color-mix(in srgb, var(--yr-accent) 72%, transparent)'
                       : 'color-mix(in srgb, var(--yr-accent) 14%, transparent)',
+                  boxShadow: isPeak
+                    ? '0 0 18px color-mix(in srgb, var(--yr-accent) 45%, transparent)'
+                    : undefined,
                 }}
-                onAnimationEnd={index === bars.length - 1 ? onReveal : undefined}
+                onAnimationEnd={index === sorted.length - 1 ? onReveal : undefined}
               />
             </div>
-            <span className="text-[9px] tabular-nums text-(--filmony-muted)">{bar.month}</span>
+            <span
+              className={`text-[8px] leading-none ${isPeak ? 'font-bold text-(--filmony-text)' : 'text-(--filmony-muted)'}`}
+            >
+              {yearRecapMonthShort(bar.month)}
+            </span>
           </div>
         )
       })}
@@ -141,24 +165,6 @@ function DonutVisual({
       <div className="absolute inset-[14%] flex items-center justify-center rounded-full bg-(--filmony-void)">
         <span className="text-xl font-black tabular-nums tracking-tight">{total}</span>
       </div>
-    </div>
-  )
-}
-
-function PosterStrip({ films, startAt = 1 }: { films: YearRecapFilmItem[]; startAt?: number }) {
-  const slice = films.slice(startAt - 1, startAt - 1 + 5)
-  if (slice.length === 0) return null
-  return (
-    <div className="mt-4 grid grid-cols-5 gap-1.5">
-      {slice.map((film, index) => (
-        <Link
-          key={film.card_id}
-          to={filmHref(film)}
-          className="block no-underline"
-        >
-          {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-lg', startAt + index)}
-        </Link>
-      ))}
     </div>
   )
 }
@@ -369,23 +375,17 @@ function RingStat({ value, caption }: { value: string; caption: string }) {
   )
 }
 
-function TopListHero({ film }: { film: YearRecapFilmItem | undefined }) {
-  if (film == null) return null
+function TensWall({ films }: { films: YearRecapFilmItem[] }) {
+  const slice = films.slice(0, 6)
+  if (slice.length === 0) return null
   return (
-    <Link to={filmHref(film)} className="block w-full max-w-[180px] no-underline">
-      <div className="relative overflow-hidden rounded-2xl border-2 shadow-2xl" style={{ borderColor: 'var(--yr-accent)' }}>
-        {posterTile(film.poster_url, 'aspect-[2/3] w-full')}
-        <span
-          className="absolute bottom-2 left-2 rounded-lg px-2 py-1 text-xs font-black tracking-tight"
-          style={{ backgroundColor: 'var(--yr-accent)', color: 'var(--filmony-ink)' }}
-        >
-          #1
-        </span>
-      </div>
-      <p className="mt-2 line-clamp-2 text-center text-xs font-medium text-(--filmony-muted)">
-        {film.title}
-      </p>
-    </Link>
+    <div className="grid w-full max-w-sm grid-cols-3 gap-2">
+      {slice.map((film) => (
+        <Link key={film.card_id} to={filmHref(film)} className="block no-underline">
+          {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-xl')}
+        </Link>
+      ))}
+    </div>
   )
 }
 
@@ -412,18 +412,21 @@ function SlideHero({
   if (slide.kind === 'hero_number') {
     const bars =
       (data.monthly_bars as Array<{ month: number; count: number }> | undefined) ?? []
-    const peak = bars.reduce<{ month: number; count: number } | null>((best, bar) => {
-      if (best == null || bar.count > best.count) return bar
-      return best
-    }, null)
+    const peakMonth =
+      typeof data.peak_month === 'number'
+        ? data.peak_month
+        : bars.reduce<{ month: number; count: number } | null>((best, bar) => {
+              if (best == null || bar.count > best.count) return bar
+              return best
+            }, null)?.month
     return (
-      <div className="flex h-full w-full flex-col">
-        <MonthlyBars bars={bars} reducedMotion={reducedMotion} onReveal={onReveal} />
-        {peak != null && peak.count > 0 ? (
-          <p className="mt-2 text-center text-[11px] uppercase tracking-[0.16em] text-(--filmony-muted)">
-            пик — месяц {peak.month}
-          </p>
-        ) : null}
+      <div className="flex h-full w-full flex-col justify-center">
+        <MonthlyBars
+          bars={bars}
+          peakMonth={peakMonth}
+          reducedMotion={reducedMotion}
+          onReveal={onReveal}
+        />
       </div>
     )
   }
@@ -445,8 +448,8 @@ function SlideHero({
   if (slide.kind === 'top_list') {
     const items = filmsFromData(data, 'items')
     return (
-      <div className="flex size-full items-center justify-center">
-        <TopListHero film={items[0]} />
+      <div className="flex size-full items-center justify-center px-2">
+        <TensWall films={items} />
       </div>
     )
   }
@@ -545,10 +548,11 @@ function SlideHero({
   }
 
   if (slide.kind === 'archetype') {
+    const axes = Array.isArray(data.axes) ? data.axes : []
     return (
       <div className="flex size-full items-center justify-center px-2">
         <div
-          className={`rounded-3xl border px-5 py-6 ${reducedMotion ? '' : 'yr-archetype-frame'}`}
+          className={`flex flex-col items-center gap-4 rounded-3xl border px-5 py-6 ${reducedMotion ? '' : 'yr-archetype-frame'}`}
           style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)' }}
         >
           <p
@@ -557,6 +561,26 @@ function SlideHero({
           >
             {slide.big_value}
           </p>
+          {axes.length > 0 ? (
+            <ul className="flex flex-wrap justify-center gap-2">
+              {axes.map((axis) => {
+                const label =
+                  axis != null && typeof axis === 'object' && 'label' in axis
+                    ? String((axis as { label: unknown }).label)
+                    : ''
+                if (label === '') return null
+                return (
+                  <li
+                    key={label}
+                    className="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)' }}
+                  >
+                    {label}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : null}
         </div>
       </div>
     )
@@ -580,11 +604,6 @@ function SlideBody({ slide }: { slide: YearRecapSlide }) {
 
   if (slide.kind === 'achievements') {
     return null
-  }
-
-  if (slide.kind === 'top_list') {
-    const items = filmsFromData(data, 'items')
-    return <PosterStrip films={items} startAt={2} />
   }
 
   if (slide.kind === 'donut') {

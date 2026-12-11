@@ -1,0 +1,48 @@
+import { resolveApiUrl } from '../api/client'
+import type { YearRecapSlide, YearRecapSoundtrack } from '../api/yearRecapTypes'
+
+/** Local loops for `npm run dev` when RustFS is not configured. */
+const DEV_LOOPS: Record<number, string> = {
+  738499: '/audio/year-recap/personal/loops/the-grinch_mean-one.mp3',
+  408876: '/audio/year-recap/personal/loops/the-hobbit_misty-mountains.mp3',
+  332: '/audio/year-recap/personal/loops/seven-samurai_theme.mp3',
+  229861: '/audio/year-recap/personal/loops/star-wars_main-title.mp3',
+  358: '/audio/year-recap/personal/loops/taxi-driver_main-title.mp3',
+  42571: '/audio/year-recap/personal/loops/come-and-see_valkyries.mp3',
+  591929: '/audio/year-recap/personal/loops/gravity-falls_theme.mp3',
+  6648249: '/audio/year-recap/personal/loops/chamgyoyuk_burning-petals.mp3',
+  280172: '/audio/year-recap/personal/loops/how-to-train-your-dragon_this-is-berk.mp3',
+  512883: '/audio/year-recap/personal/loops/how-to-train-your-dragon_test-drive.mp3',
+  256124: '/audio/year-recap/personal/loops/smeshariki_marafonec.mp3',
+  780392: '/audio/year-recap/personal/loops/the-conjuring-2_theme.mp3',
+  5398176: '/audio/year-recap/personal/loops/amazing-digital-circus_theme.mp3',
+  12010687: '/audio/year-recap/personal/loops/amazing-digital-circus_theme.mp3',
+}
+
+export function slideSoundtrack(
+  slide: YearRecapSlide | undefined,
+  fallback: YearRecapSoundtrack,
+): YearRecapSoundtrack {
+  const raw = slide?.data.soundtrack
+  if (raw == null || typeof raw !== 'object') return fallback
+  const record = raw as Record<string, unknown>
+  if (typeof record.url !== 'string' || typeof record.title !== 'string') return fallback
+  return {
+    id: typeof record.kinopoisk_id === 'number' ? String(record.kinopoisk_id) : fallback.id,
+    url: record.url,
+    title: record.title,
+    mood: fallback.mood,
+  }
+}
+
+export function resolveYearRecapAudioUrl(url: string): string {
+  if (import.meta.env.DEV) {
+    const match = /\/year-recap\/music\/(\d+)\.mp3/.exec(url)
+    if (match != null) {
+      const local = DEV_LOOPS[Number(match[1])]
+      if (local != null) return local
+    }
+  }
+  if (url.startsWith('http://') || url.startsWith('https://')) return url
+  return resolveApiUrl(url)
+}

@@ -21,6 +21,7 @@ class YearRecapFilmItem:
     poster_url: str | None
     rating: float
     year: int | None = None
+    kinopoisk_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

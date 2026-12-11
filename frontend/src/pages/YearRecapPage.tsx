@@ -69,10 +69,14 @@ export function YearRecapPage() {
   }
 
   return (
-    <YearRecapDeck
-      payload={recapQuery.data.payload}
-      onShare={handleShare}
-      onExit={handleExit}
-    />
+    <div className="min-h-dvh bg-black">
+      <div className="mx-auto min-h-dvh w-full max-w-md">
+        <YearRecapDeck
+          payload={recapQuery.data.payload}
+          onShare={handleShare}
+          onExit={handleExit}
+        />
+      </div>
+    </div>
   )
 }

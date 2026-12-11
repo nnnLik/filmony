@@ -110,13 +110,23 @@ class RustfsS3Client:
         ctype: str | None = raw_ct.strip() if isinstance(raw_ct, str) and raw_ct.strip() else None
         return RustfsGetObjectResult(body=body_bytes, content_type=ctype)
 
-    def put_object(self, key: str, body: bytes, content_type: str) -> None:
+    def put_object(
+        self,
+        key: str,
+        body: bytes,
+        content_type: str,
+        cache_control: str | None = None,
+    ) -> None:
+        extra: dict[str, str] = {}
+        if cache_control:
+            extra['CacheControl'] = cache_control
         try:
             self._s3.put_object(
                 Bucket=self.bucket,
                 Key=key,
                 Body=body,
                 ContentType=content_type,
+                **extra,
             )
         except ClientError as exc:
             raise RustfsPutObjectError(
@@ -162,6 +172,7 @@ def put_rustfs_object_bytes(
     key: str,
     body: bytes,
     content_type: str,
+    cache_control: str | None = None,
 ) -> None:
     """Sync PutObject; intended for ``asyncio.to_thread``."""
     RustfsS3Client(
@@ -169,7 +180,7 @@ def put_rustfs_object_bytes(
         access_key_id=access_key_id,
         secret_access_key=secret_access_key,
         bucket=bucket,
-    ).put_object(key, body, content_type)
+    ).put_object(key, body, content_type, cache_control=cache_control)
 
 
 def delete_rustfs_object_bytes(

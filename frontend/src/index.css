@@ -123,7 +123,7 @@ body {
 
 .yr-bar-grow {
   transform-origin: bottom center;
-  animation: yr-bar-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: yr-bar-grow 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .yr-donut-ring {

@@ -1,5 +1,5 @@
 # HOT — Cursor session memory
-Updated: 2026-12-10T131500Z
+Updated: 2026-12-11T120500Z
 
 Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
 
@@ -34,20 +34,21 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
    - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
 
 ## recent_completed
-1. `year-recap-visual-polish` — closed 2026-12-10T131500Z
+1. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
+   - Feature: `.cursor/features/year-recap-personal-audio-ux/feature.md`
+   - Active: `.cursor/active/year-recap-personal-audio-ux/`
+   - Docs: `docs/features/year-recap.md`
+2. `year-recap-visual-polish` — closed 2026-12-10T131500Z
    - Feature: `.cursor/features/year-recap/feature.md`
    - Active: `.cursor/active/year-recap-visual-polish/`
    - Docs: `docs/features/year-recap.md`
-2. `profile-custom-avatar` — closed 2026-11-27T214500Z
+3. `profile-custom-avatar` — closed 2026-11-27T214500Z
    - Feature: `.cursor/features/profile-custom-avatar/feature.md`
    - Active: `.cursor/active/profile-custom-avatar/`
    - Docs: `docs/features/profile-custom-avatar.md`
-3. `profile-rating-contrast-stats` — closed 2026-08-15T010600Z
-   - Feature: `.cursor/features/profile-rating-contrast-stats/feature.md`
-   - Active: `.cursor/active/profile-rating-contrast-stats/`
-   - Docs: `docs/features/profile-rating-contrast-stats.md`
 
 ## evicted (queue for archive)
+- `profile-rating-contrast-stats` — evicted from recent_completed top-3 on 2026-12-11T120500Z (was #3)
 - `film-catalog-metadata-ui` — evicted from recent_completed top-3 on 2026-12-10T131500Z (was #3)
 - `tma-watch-open-browser` — evicted from recent_completed top-3 on 2026-11-27T214500Z (was #3)
 - `backend-healthcheck` — evicted from recent_completed top-3 on 2026-08-15T010600Z (was #2)
