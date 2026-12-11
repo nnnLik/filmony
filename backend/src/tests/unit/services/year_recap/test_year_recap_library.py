@@ -30,6 +30,7 @@ def _row(card_id: int, day: dt.date) -> _CardRow:
         mood_after='enjoyed',
         created_at=when,
         completed_at=when,
+        rated_completed_at=when,
         rating_kinopoisk=None,
         rating_imdb=None,
         film_length=None,
@@ -48,6 +49,50 @@ def test_longest_streak_chain_returns_posters_for_run() -> None:
     assert overflow == 0
     assert len(chain) == 3
     assert chain[0]['poster_url'] == 'https://example.com/1.jpg'
+
+
+def test_longest_streak_counts_fifteen_completion_days() -> None:
+    rows = [_row(i, dt.date(2026, 3, day)) for i, day in enumerate(range(1, 16), start=1)]
+    length, chain, overflow = _longest_streak_chain(rows)
+    assert length == 15
+    assert overflow == 8
+    assert len(chain) == 7
+
+
+def test_longest_streak_uses_completed_day_not_backfill_created_at() -> None:
+    backfill_created = dt.datetime(2026, 1, 1, 12, 0, tzinfo=dt.UTC)
+    rows = []
+    for i, day in enumerate(range(1, 16), start=1):
+        completed = dt.datetime.combine(dt.date(2026, 3, day), dt.time(20, 0), tzinfo=dt.UTC)
+        rows.append(
+            _CardRow(
+                card_id=i,
+                film_id=i,
+                catalog_item_id=None,
+                game_id=None,
+                provider='kinopoisk',
+                title=f'Film {i}',
+                poster_url=f'https://example.com/{i}.jpg',
+                rating=8.0,
+                year=2026,
+                genres=('драма',),
+                countries=(),
+                director_id=None,
+                director_name=None,
+                franchise_key=None,
+                company='alone',
+                mood_after='enjoyed',
+                created_at=backfill_created,
+                completed_at=completed,
+                rated_completed_at=completed,
+                rating_kinopoisk=None,
+                rating_imdb=None,
+                film_length=None,
+                kinopoisk_id=i,
+            )
+        )
+    length, _, _ = _longest_streak_chain(rows)
+    assert length == 15
 
 
 def test_merge_pins_season_recap_first() -> None:

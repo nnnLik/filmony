@@ -3,6 +3,8 @@
 **Host:** `homelab` (`/opt/filmony`)  
 **Timezone:** UTC
 
+**Planned (Go cutover):** Celery `call` jobs move to `filmony-cli` via the same crontab; remove `tasks.watch_party.end_expired_watch_parties`. See [`docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md`](../superpowers/specs/2026-12-11-backend-go-rewrite-design.md).
+
 ## Active jobs
 
 | Schedule (UTC) | Command | Purpose |

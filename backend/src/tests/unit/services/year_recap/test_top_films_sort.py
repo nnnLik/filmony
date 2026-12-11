@@ -30,6 +30,7 @@ def _card_row(
         mood_after='enjoyed',
         created_at=completed_at,
         completed_at=completed_at,
+        rated_completed_at=completed_at,
         rating_kinopoisk=None,
         rating_imdb=None,
         film_length=None,

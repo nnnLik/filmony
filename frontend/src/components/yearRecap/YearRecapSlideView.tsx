@@ -184,24 +184,24 @@ function DonutVisual({
   )
 }
 
-/** Posters fill the hero band edge-to-edge above the caption divider. */
+/** Collage sits centered above the caption divider; tiles reach higher in a taller band. */
 const COVER_SLOTS = [
-  { left: '30%', top: '8%', width: '36%', rotate: '-2deg', z: 7 },
-  { left: '-2%', top: '2%', width: '30%', rotate: '-12deg', z: 4 },
-  { left: '62%', top: '0%', width: '30%', rotate: '11deg', z: 4 },
-  { left: '2%', top: '26%', width: '28%', rotate: '8deg', z: 3 },
-  { left: '64%', top: '24%', width: '28%', rotate: '-9deg', z: 3 },
-  { left: '30%', top: '38%', width: '34%', rotate: '4deg', z: 5 },
-  { left: '-6%', top: '14%', width: '22%', rotate: '-16deg', z: 2 },
-  { left: '80%', top: '12%', width: '22%', rotate: '15deg', z: 2 },
-  { left: '6%', top: '48%', width: '26%', rotate: '-6deg', z: 4 },
-  { left: '56%', top: '46%', width: '28%', rotate: '8deg', z: 4 },
-  { left: '36%', top: '52%', width: '32%', rotate: '3deg', z: 6 },
-  { left: '14%', top: '36%', width: '20%', rotate: '-5deg', z: 5 },
-  { left: '48%', top: '34%', width: '19%', rotate: '7deg', z: 5 },
-  { left: '4%', top: '56%', width: '22%', rotate: '-8deg', z: 3 },
-  { left: '70%', top: '54%', width: '24%', rotate: '10deg', z: 3 },
-  { left: '22%', top: '58%', width: '24%', rotate: '-4deg', z: 2 },
+  { left: '32%', top: '12%', width: '36%', rotate: '-2deg', z: 7 },
+  { left: '0%', top: '0%', width: '29%', rotate: '-12deg', z: 4 },
+  { left: '64%', top: '0%', width: '29%', rotate: '11deg', z: 4 },
+  { left: '4%', top: '22%', width: '27%', rotate: '8deg', z: 3 },
+  { left: '66%', top: '20%', width: '27%', rotate: '-9deg', z: 3 },
+  { left: '33%', top: '34%', width: '32%', rotate: '4deg', z: 5 },
+  { left: '-4%', top: '10%', width: '21%', rotate: '-16deg', z: 2 },
+  { left: '82%', top: '8%', width: '21%', rotate: '15deg', z: 2 },
+  { left: '10%', top: '42%', width: '24%', rotate: '-6deg', z: 4 },
+  { left: '58%', top: '40%', width: '26%', rotate: '8deg', z: 4 },
+  { left: '38%', top: '48%', width: '30%', rotate: '3deg', z: 6 },
+  { left: '18%', top: '30%', width: '19%', rotate: '-5deg', z: 6 },
+  { left: '48%', top: '28%', width: '18%', rotate: '7deg', z: 5 },
+  { left: '6%', top: '52%', width: '20%', rotate: '-8deg', z: 3 },
+  { left: '74%', top: '50%', width: '21%', rotate: '10deg', z: 3 },
+  { left: '24%', top: '54%', width: '22%', rotate: '-4deg', z: 2 },
 ] as const
 
 function CoverMosaic({
@@ -216,15 +216,7 @@ function CoverMosaic({
   const posters = urls.slice(0, 16)
   if (posters.length === 0) return null
   return (
-    <div className="relative mx-auto h-full min-h-[11.5rem] w-full max-w-[min(100%,24rem)] overflow-visible px-0">
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8"
-        style={{
-          background:
-            'linear-gradient(to bottom, transparent, color-mix(in srgb, var(--filmony-void) 88%, transparent))',
-        }}
-        aria-hidden
-      />
+    <div className="relative mx-auto h-[19.5rem] w-full max-w-[min(100%,23rem)] overflow-visible px-1 sm:h-[23.5rem]">
       {posters.map((url, index) => {
         const slot = COVER_SLOTS[index] ?? COVER_SLOTS[0]
         return (
@@ -479,7 +471,7 @@ function SlideHero({
   if (slide.kind === 'cover') {
     const urls = stringPosterUrls(data, 'mosaic_posters')
     return (
-      <div className="flex h-full min-h-0 w-full flex-1 items-end justify-center pb-0">
+      <div className="flex w-full items-center justify-center">
         <CoverMosaic urls={urls} reducedMotion={reducedMotion} onReveal={onReveal} />
       </div>
     )
@@ -911,17 +903,17 @@ export function YearRecapSlideView({
       }}
     >
       <div
-        className={`yr-parallax-hero flex flex-col items-center ${
+        className={`yr-parallax-hero flex shrink-0 flex-col items-center ${
           isCover
-            ? 'min-h-0 flex-1 shrink justify-end overflow-visible py-0'
-            : 'min-h-[42%] max-h-[48%] shrink-0 justify-center overflow-hidden'
+            ? 'max-h-[52vh] min-h-[38vh] justify-end overflow-visible py-0'
+            : 'min-h-[42%] max-h-[48%] justify-center overflow-hidden'
         }`}
       >
         <SlideHero slide={slide} reducedMotion={reducedMotion} onReveal={onChartReveal} />
       </div>
 
       <div
-        className={`relative z-10 min-h-0 shrink-0 ${isCover ? 'mt-0 border-t border-(--filmony-surface) pt-4' : 'mt-5'}`}
+        className={`relative z-10 min-h-0 shrink-0 ${isCover ? 'mt-6 border-t border-(--filmony-surface) pt-5' : 'mt-5'}`}
       >
         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-(--filmony-muted)">
           {slide.eyebrow}

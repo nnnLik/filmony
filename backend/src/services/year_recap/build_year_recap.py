@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Self
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from const.year_recap_film_music import soundtrack_payload_for_kinopoisk
@@ -265,6 +265,7 @@ class _CardRow:
     mood_after: str
     created_at: dt.datetime
     completed_at: dt.datetime
+    rated_completed_at: dt.datetime | None
     rating_kinopoisk: float | None
     rating_imdb: float | None
     film_length: int | None
@@ -460,17 +461,31 @@ def _max_consecutive_days(days: set[dt.date]) -> int:
 _STREAK_CHAIN_VISIBLE_LIMIT = 7
 
 
+def _film_rows_for_streak(rows: list[_CardRow]) -> list[_CardRow]:
+    return [
+        row
+        for row in rows
+        if row.film_id is not None and row.rating >= 1 and row.rated_completed_at is not None
+    ]
+
+
+def _streak_diary_day(row: _CardRow) -> dt.date:
+    """UTC calendar day from completed_at (matches /api/streaks batch logic)."""
+    assert row.rated_completed_at is not None
+    return row.rated_completed_at.date()
+
+
 def _pick_representative_streak_card(day_rows: list[_CardRow]) -> _CardRow:
-    return sorted(day_rows, key=lambda row: (row.created_at, row.card_id))[0]
+    return sorted(day_rows, key=lambda row: (row.completed_at, row.card_id))[0]
 
 
 def _longest_streak_chain(
     rows: list[_CardRow],
 ) -> tuple[int, list[dict[str, Any]], int]:
-    """Longest all-time run of consecutive calendar days with at least one card."""
+    """Longest run of consecutive UTC days with at least one rated film card."""
     by_day: dict[dt.date, list[_CardRow]] = {}
-    for row in rows:
-        day = row.created_at.date()
+    for row in _film_rows_for_streak(rows):
+        day = _streak_diary_day(row)
         by_day.setdefault(day, []).append(row)
     if not by_day:
         return 0, [], 0
@@ -735,19 +750,24 @@ class BuildYearRecapService:
         return distribution.percentiles_for(features)
 
     async def _all_time_streak_stats(self, streak: int) -> tuple[float, int]:
+        streak_day = cast(func.timezone('UTC', UserCard.completed_at), Date)
         rows = (
             await self._session.execute(
-                select(UserCard.user_id, UserCard.created_at).where(
+                select(UserCard.user_id, streak_day.label('streak_day'))
+                .where(
                     UserCard.is_planned.is_(False),
+                    UserCard.rating >= 1,
+                    UserCard.film_id.is_not(None),
+                    UserCard.completed_at.isnot(None),
                 )
+                .distinct()
             )
         ).all()
         per_user_days: dict[UUID, set[dt.date]] = {}
-        for row in rows:
-            created_at = _as_utc(row.created_at)
-            if created_at is None:
+        for user_id, streak_day_value in rows:
+            if streak_day_value is None:
                 continue
-            per_user_days.setdefault(row.user_id, set()).add(created_at.date())
+            per_user_days.setdefault(user_id, set()).add(streak_day_value)
         distribution = sorted(_max_consecutive_days(days) for days in per_user_days.values())
         if not distribution:
             return 0.0, 0
@@ -839,7 +859,8 @@ class BuildYearRecapService:
         result: list[_CardRow] = []
         for row in rows:
             created_at = _as_utc(row.created_at)
-            completed_at = _as_utc(row.completed_at) or created_at
+            rated_completed_at = _as_utc(row.completed_at)
+            completed_at = rated_completed_at or created_at
             if created_at is None or completed_at is None:
                 continue
             title = str(row.title or row.display_title or 'Без названия')
@@ -871,6 +892,7 @@ class BuildYearRecapService:
                     mood_after=str(row.mood_after),
                     created_at=created_at,
                     completed_at=completed_at,
+                    rated_completed_at=rated_completed_at,
                     rating_kinopoisk=(
                         float(row.rating_kinopoisk) if row.rating_kinopoisk is not None else None
                     ),

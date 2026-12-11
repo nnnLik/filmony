@@ -42,11 +42,13 @@ Tokens are not atomic: backspace deletes by letter so a shortcode can be repaire
 
 ## Legacy `⟦r⟧` / `⟦S⟧`
 
+> **Deprecation:** `⟦r{id}⟧` and `[[r{id}]]` will be removed after a DB backfill to `:shortcode:` (see [`backend-go-rewrite.md`](backend-go-rewrite.md)). Spoiler legacy `⟦S⟧…⟦/S⟧` is unchanged unless a separate migration is scheduled.
+
 - Read and published render still accept `⟦r{id}⟧`, ASCII `[[r{id}]]`, and `⟦S⟧…⟦/S⟧`.
 - Unknown legacy reaction **id** still fails write validation.
 - Comments: unknown `⟦r{id}⟧` → **422**.
 - Feed post body: unknown `⟦r{id}⟧` → **400** (`FeedPostBodyValidationError`, not 422).
-- Existing rows are not bulk-migrated. Canonical form is written on the next create/update.
+- Existing rows are not bulk-migrated yet. Canonical form is written on the next create/update; bulk backfill is planned before parser removal.
 
 ## Catalog `shortcode` field
 
