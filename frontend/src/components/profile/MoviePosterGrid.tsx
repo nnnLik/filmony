@@ -2,6 +2,12 @@ import { useState, type ReactNode } from 'react'
 
 import type { MovieCard } from '../../api/profileTypes'
 import { movieCardPrimaryPoster, movieCardPrimaryTitle } from '../../lib/movieCardDisplay'
+import {
+  isYearRecapLibraryCard,
+  yearRecapLibraryCardHref,
+} from '../../lib/yearRecapLibraryCard'
+import { PROFILE_YEAR_RECAP_CARD_ID } from '../../lib/yearRecapSeason'
+import { YearRecapProfileGridCard } from '../yearRecap/YearRecapProfileGridCard'
 import { FeedRatingRing } from '../feed/FeedRatingRing'
 import { FavoriteCardHeartButton } from '../cards/FavoriteCardHeartButton'
 import { ContrarianBadge } from '../gamification/ContrarianBadge'
@@ -10,6 +16,8 @@ import { PosterTile } from '../cards/PosterTile'
 
 type MoviePosterGridProps = {
   lead?: ReactNode
+  profileUserId?: string
+  viewerUserId?: string | null
   items: MovieCard[]
   /** Показывать сердце и переключать избранное (только на своём профиле) */
   showFavoriteToggle?: boolean
@@ -20,6 +28,8 @@ type MoviePosterGridProps = {
 
 export function MoviePosterGrid({
   lead,
+  profileUserId = '',
+  viewerUserId = null,
   items,
   showFavoriteToggle = false,
   showContrarianBadge = false,
@@ -28,16 +38,48 @@ export function MoviePosterGrid({
   return (
     <PosterGrid>
       {lead}
-      {items.map((card) => (
-        <PosterCell
-          key={card.id}
-          card={card}
-          showFavoriteToggle={showFavoriteToggle}
-          showContrarianBadge={showContrarianBadge}
-          onFavoriteToggled={onFavoriteToggled}
-        />
-      ))}
+      {items.map((card) =>
+        isYearRecapLibraryCard(card) ? (
+          <YearRecapLibraryPosterCell
+            key={card.id}
+            card={card}
+            profileUserId={profileUserId}
+            viewerUserId={viewerUserId}
+          />
+        ) : (
+          <PosterCell
+            key={card.id}
+            card={card}
+            showFavoriteToggle={showFavoriteToggle}
+            showContrarianBadge={showContrarianBadge}
+            onFavoriteToggled={onFavoriteToggled}
+          />
+        ),
+      )}
     </PosterGrid>
+  )
+}
+
+function YearRecapLibraryPosterCell({
+  card,
+  profileUserId,
+  viewerUserId,
+}: {
+  card: MovieCard
+  profileUserId: string
+  viewerUserId: string | null
+}) {
+  const year = card.year_recap_year ?? 0
+  const isOwn = viewerUserId != null && viewerUserId === profileUserId
+  return (
+    <YearRecapProfileGridCard
+      year={year}
+      href={yearRecapLibraryCardHref(card, { profileUserId, viewerUserId })}
+      deckProgressUserKey={isOwn ? 'me' : profileUserId}
+      highlight={false}
+      pinned={card.year_recap_pinned === true}
+      domId={card.year_recap_pinned === true ? PROFILE_YEAR_RECAP_CARD_ID : undefined}
+    />
   )
 }
 

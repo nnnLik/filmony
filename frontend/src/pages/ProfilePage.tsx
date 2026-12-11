@@ -13,7 +13,6 @@ import type {
 } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
-import { YearRecapProfileGridCard } from '../components/yearRecap/YearRecapProfileGridCard'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
@@ -42,7 +41,6 @@ import {
 } from '../lib/telegramNotificationError'
 import { useGamification } from '../hooks/useGamification'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
-import { useYearRecapProfileCard } from '../hooks/useYearRecapProfileCard'
 import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
@@ -101,22 +99,10 @@ export function ProfilePage() {
     setMainTab('movies')
     setMoviesSegment('rated')
   }, [setMoviesSegment])
-  const { highlightCard: yearRecapCardHighlight } = useProfileYearRecapScroll({
+  useProfileYearRecapScroll({
     onBeforeScroll: ensureRecapCardInView,
   })
-  const yearRecapProfileCard = useYearRecapProfileCard({
-    variant: 'own',
-    profileUserId: profile?.id ?? '',
-  })
-  const yearRecapGridLead =
-    yearRecapProfileCard.visible && isDefaultRatedCardsQuery(ratedQuery) ? (
-      <YearRecapProfileGridCard
-        year={yearRecapProfileCard.year}
-        href={yearRecapProfileCard.href}
-        deckProgressUserKey="me"
-        highlight={yearRecapCardHighlight}
-      />
-    ) : null
+  const yearRecapGridLead = null
   const loadError =
     profileQuery.error instanceof ApiError
       ? formatApiDetail(profileQuery.error.detail)

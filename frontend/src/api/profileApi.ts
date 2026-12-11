@@ -54,6 +54,7 @@ export type GetUserCardsParams = {
   franchiseKey?: string | null
   /** Slug жанра (Film.genres). */
   genre?: string | null
+  yearRecapsOnly?: boolean
 }
 
 export type CreateWatchlistEntryBody = {
@@ -199,6 +200,9 @@ export async function getUserCards(userId: string, params: GetUserCardsParams): 
   }
   if (params.genre != null && params.genre.trim() !== '') {
     q.set('genre', params.genre.trim())
+  }
+  if (params.yearRecapsOnly === true) {
+    q.set('year_recaps_only', 'true')
   }
   const suffix = q.toString() ? `?${q.toString()}` : ''
   return apiJson<MovieCardPage>(`/api/users/${encodeURIComponent(userId)}/cards${suffix}`)

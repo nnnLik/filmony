@@ -290,6 +290,10 @@ async def list_user_cards(
         max_length=64,
         description='Фильтр по slug жанра (Film.genres)',
     ),
+    year_recaps_only: bool = Query(
+        default=False,
+        description='Только карточки итогов года в библиотеке',
+    ),
 ) -> UserCardPageResponse:
     exists = await GetPublicUserByIdService(db).execute(user_id)
     if exists is None:
@@ -321,6 +325,8 @@ async def list_user_cards(
             actor_kinopoisk_id=actor_kinopoisk_id,
             franchise_key=franchise_key,
             genre=genre,
+            year_recaps_only=year_recaps_only,
+            viewer_user_id=viewer.id,
         )
     except ListUserCardsService.InvalidCursor:
         raise HTTPException(status_code=422, detail='invalid cursor') from None
@@ -328,9 +334,10 @@ async def list_user_cards(
         raise HTTPException(status_code=422, detail='invalid category for user') from None
     except ListUserCardsService.InvalidGenreFilter:
         raise HTTPException(status_code=422, detail='invalid genre') from None
+    film_items = [item for item in page.items if item.year_recap_year is None]
     community = await load_card_community_fields(
         db,
-        cards=page.items,
+        cards=film_items,
         viewer_user_id=viewer.id,
         owner_user_id=user_id,
     )

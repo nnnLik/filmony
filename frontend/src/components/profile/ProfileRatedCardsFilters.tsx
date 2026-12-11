@@ -351,8 +351,31 @@ export function ProfileRatedCardsFilters({
               type="checkbox"
               className="size-4 accent-(--tgui--link_color)"
               checked={cardsQuery.favoritesOnly}
-              onChange={(e) => onChange({ ...cardsQuery, favoritesOnly: e.currentTarget.checked })}
+              onChange={(e) =>
+                onChange({
+                  ...cardsQuery,
+                  favoritesOnly: e.currentTarget.checked,
+                  yearRecapsOnly: e.currentTarget.checked ? false : cardsQuery.yearRecapsOnly,
+                })
+              }
               aria-label="Показывать только карточки из избранного"
+            />
+          </label>
+
+          <label className="flex flex-wrap items-center gap-2 rounded-xl px-1 py-1 text-xs font-medium text-(--tgui--hint_color)">
+            <span className="grow basis-full">Только итоги года</span>
+            <input
+              type="checkbox"
+              className="size-4 accent-(--tgui--link_color)"
+              checked={cardsQuery.yearRecapsOnly}
+              onChange={(e) =>
+                onChange({
+                  ...cardsQuery,
+                  yearRecapsOnly: e.currentTarget.checked,
+                  favoritesOnly: e.currentTarget.checked ? false : cardsQuery.favoritesOnly,
+                })
+              }
+              aria-label="Показывать только карточки итогов года"
             />
           </label>
 

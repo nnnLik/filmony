@@ -138,6 +138,8 @@ class UserCardListItem:
     category_id: int
     category_name: str
     audio_url: str | None
+    year_recap_year: int | None = None
+    year_recap_pinned: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,8 +244,19 @@ class ListUserCardsService:
         actor_kinopoisk_id: int | None = None,
         franchise_key: str | None = None,
         genre: str | None = None,
+        year_recaps_only: bool = False,
+        viewer_user_id: UUID | None = None,
     ) -> UserCardListPage:
         tags = list(tags_all or [])
+        if year_recaps_only:
+            from services.year_recap.map_library_to_list_items import load_year_recap_library_items
+
+            recap_items = await load_year_recap_library_items(
+                self._session,
+                user_id,
+                viewer_user_id=viewer_user_id,
+            )
+            return UserCardListPage(items=recap_items[:limit], next_cursor=None)
         title_q = _normalize_film_title_search(film_title_search)
         if category_id is not None:
             owns = (
@@ -299,6 +312,40 @@ class ListUserCardsService:
             actor_kinopoisk_id=actor_kinopoisk_id,
             franchise_key=franchise_key,
             genre_label=genre_label,
+            viewer_user_id=viewer_user_id,
+        )
+
+    @staticmethod
+    def _filters_allow_year_recap_merge(
+        *,
+        tags_all: list[str],
+        year_min: int | None,
+        year_max: int | None,
+        company: str | None,
+        mood_before: str | None,
+        mood_after: str | None,
+        film_title_search: str | None,
+        category_id: int | None,
+        completed_on: dt.date | None,
+        director_kinopoisk_id: int | None,
+        actor_kinopoisk_id: int | None,
+        franchise_key: str | None,
+        genre_label: str | None,
+    ) -> bool:
+        return (
+            not tags_all
+            and year_min is None
+            and year_max is None
+            and company is None
+            and mood_before is None
+            and mood_after is None
+            and film_title_search is None
+            and category_id is None
+            and completed_on is None
+            and director_kinopoisk_id is None
+            and actor_kinopoisk_id is None
+            and franchise_key is None
+            and genre_label is None
         )
 
     def _apply_filters(
@@ -395,6 +442,7 @@ class ListUserCardsService:
         actor_kinopoisk_id: int | None,
         franchise_key: str | None,
         genre_label: str | None,
+        viewer_user_id: UUID | None = None,
     ) -> UserCardListPage:
         query: Select[tuple[UserCard, Film | None, Game | None]] = (
             select(UserCard, Film, Game)
@@ -488,6 +536,48 @@ class ListUserCardsService:
             list({int(c.category_id) for c, _, _ in visible_rows})
         )
         items = _rows_to_items(visible_rows, tags_by_card, cat_names)
+
+        if (
+            cursor is None
+            and sort == 'recent'
+            and self._filters_allow_year_recap_merge(
+                tags_all=tags_all,
+                year_min=year_min,
+                year_max=year_max,
+                company=company,
+                mood_before=mood_before,
+                mood_after=mood_after,
+                film_title_search=film_title_search,
+                category_id=category_id,
+                completed_on=completed_on,
+                director_kinopoisk_id=director_kinopoisk_id,
+                actor_kinopoisk_id=actor_kinopoisk_id,
+                franchise_key=franchise_key,
+                genre_label=genre_label,
+            )
+        ):
+            from services.year_recap.map_library_to_list_items import (
+                load_year_recap_library_items,
+                merge_year_recaps_into_recent_page,
+            )
+
+            recap_items = await load_year_recap_library_items(
+                self._session,
+                user_id,
+                viewer_user_id=viewer_user_id,
+            )
+            if recap_items:
+                pool_limit = limit + (1 if has_more else 0)
+                merged = merge_year_recaps_into_recent_page(
+                    recap_items,
+                    items,
+                    limit=pool_limit,
+                )
+                if len(merged) > limit:
+                    has_more = True
+                    items = merged[:limit]
+                else:
+                    items = merged
 
         next_cursor: str | None = None
         if has_more and visible_rows:

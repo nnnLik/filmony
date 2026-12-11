@@ -29,5 +29,9 @@ class YearRecapSnapshot(Base):
     )
     is_final: Mapped[bool] = mapped_column(nullable=False, server_default='false')
     is_hidden: Mapped[bool] = mapped_column(nullable=False, server_default='false')
+    library_listed_at: Mapped[dt.datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
 
     __table_args__ = (UniqueConstraint('user_id', 'year', name='uq_year_recap_snapshot_user_year'),)

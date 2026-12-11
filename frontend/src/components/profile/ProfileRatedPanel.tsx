@@ -71,6 +71,8 @@ export function ProfileRatedPanel({
   const grid = (
     <MoviePosterGrid
       lead={gridLead}
+      profileUserId={profileUserId}
+      viewerUserId={viewerUserId}
       items={cards?.items ?? []}
       showFavoriteToggle={showFavoriteToggle}
       showContrarianBadge={showContrarianBadge}

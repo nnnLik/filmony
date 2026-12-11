@@ -23,6 +23,7 @@ export const RATED_CARDS_FILTER_PARAM_KEYS = [
   'actorKinopoiskId',
   'franchiseKey',
   'genre',
+  'yearRecapsOnly',
 ] as const
 
 export type RatedCardsListQuery = {
@@ -48,6 +49,7 @@ export type RatedCardsListQuery = {
   franchiseKey: string
   /** Slug жанра (Film.genres); пустая строка = все. */
   genre: string
+  yearRecapsOnly: boolean
 }
 
 export const DEFAULT_RATED_CARDS_QUERY: RatedCardsListQuery = {
@@ -66,6 +68,7 @@ export const DEFAULT_RATED_CARDS_QUERY: RatedCardsListQuery = {
   actorKinopoiskId: '',
   franchiseKey: '',
   genre: '',
+  yearRecapsOnly: false,
 }
 
 export function isDefaultRatedCardsQuery(q: RatedCardsListQuery): boolean {
@@ -84,7 +87,8 @@ export function isDefaultRatedCardsQuery(q: RatedCardsListQuery): boolean {
     q.directorKinopoiskId.trim() === '' &&
     q.actorKinopoiskId.trim() === '' &&
     q.franchiseKey.trim() === '' &&
-    q.genre.trim() === ''
+    q.genre.trim() === '' &&
+    !q.yearRecapsOnly
   )
 }
 
@@ -105,6 +109,7 @@ export function ratedCardsQueryKey(q: RatedCardsListQuery): string {
     actor: q.actorKinopoiskId.trim(),
     franchise: q.franchiseKey.trim(),
     genre: q.genre.trim(),
+    yr: q.yearRecapsOnly,
   })
 }
 
@@ -183,6 +188,9 @@ export function ratedCardsQueryToSearchParams(query: RatedCardsListQuery): URLSe
   if (query.favoritesOnly) {
     params.set('favoritesOnly', '1')
   }
+  if (query.yearRecapsOnly) {
+    params.set('yearRecapsOnly', '1')
+  }
   const categoryId = query.categoryId.trim()
   if (categoryId !== '') {
     params.set('categoryId', categoryId)
@@ -228,6 +236,7 @@ export function ratedCardsQueryFromSearchParams(searchParams: URLSearchParams): 
     actorKinopoiskId: searchParams.get('actorKinopoiskId') ?? '',
     franchiseKey: searchParams.get('franchiseKey') ?? '',
     genre: searchParams.get('genre') ?? '',
+    yearRecapsOnly: parseFavoritesOnlyParam(searchParams.get('yearRecapsOnly')),
   }
 }
 
@@ -269,6 +278,7 @@ export function ratedCardsToListParams(q: RatedCardsListQuery): Omit<GetUserCard
   return {
     sort: q.sort,
     ...(q.favoritesOnly ? { favoritesOnly: true as const } : {}),
+    ...(q.yearRecapsOnly ? { yearRecapsOnly: true as const } : {}),
     tags: q.tags.length > 0 ? q.tags : undefined,
     filmTitle: ft === '' ? null : ft,
     yearMin: yearMin != null && Number.isFinite(yearMin) ? yearMin : null,

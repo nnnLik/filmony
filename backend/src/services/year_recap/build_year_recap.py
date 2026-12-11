@@ -457,6 +457,62 @@ def _max_consecutive_days(days: set[dt.date]) -> int:
     return best
 
 
+_STREAK_CHAIN_VISIBLE_LIMIT = 7
+
+
+def _pick_representative_streak_card(day_rows: list[_CardRow]) -> _CardRow:
+    return sorted(day_rows, key=lambda row: (row.created_at, row.card_id))[0]
+
+
+def _longest_streak_chain(
+    rows: list[_CardRow],
+) -> tuple[int, list[dict[str, Any]], int]:
+    """Longest all-time run of consecutive calendar days with at least one card."""
+    by_day: dict[dt.date, list[_CardRow]] = {}
+    for row in rows:
+        day = row.created_at.date()
+        by_day.setdefault(day, []).append(row)
+    if not by_day:
+        return 0, [], 0
+
+    ordered_days = sorted(by_day.keys())
+    run_start = 0
+    best_start = 0
+    best_len = 1
+    for index in range(1, len(ordered_days)):
+        if ordered_days[index] != ordered_days[index - 1] + dt.timedelta(days=1):
+            run_len = index - run_start
+            if run_len > best_len:
+                best_len = run_len
+                best_start = run_start
+            run_start = index
+    tail_len = len(ordered_days) - run_start
+    if tail_len > best_len:
+        best_len = tail_len
+        best_start = run_start
+
+    streak_days = ordered_days[best_start : best_start + best_len]
+    chain_full = []
+    for day in streak_days:
+        card = _pick_representative_streak_card(by_day[day])
+        item = _to_film_item(card)
+        chain_full.append(
+            {
+                **dataclasses.asdict(item),
+                'day': day.isoformat(),
+            }
+        )
+
+    if len(chain_full) <= _STREAK_CHAIN_VISIBLE_LIMIT:
+        visible = chain_full
+        overflow = 0
+    else:
+        overflow = len(chain_full) - _STREAK_CHAIN_VISIBLE_LIMIT
+        visible = chain_full[-_STREAK_CHAIN_VISIBLE_LIMIT:]
+
+    return best_len, visible, overflow
+
+
 def _share(part: int, total: int) -> float:
     if total <= 0:
         return 0.0
@@ -555,8 +611,8 @@ class BuildYearRecapService:
         )
 
         final = is_final if is_final is not None else now.year > year
-        all_time_streak = _max_consecutive_days({row.created_at.date() for row in rows})
-        streak_percentile = await self._all_time_streak_percentile(all_time_streak)
+        all_time_streak, streak_chain, streak_chain_overflow = _longest_streak_chain(rows)
+        streak_percentile, streak_median = await self._all_time_streak_stats(all_time_streak)
         slides = self._build_slides(
             year=year,
             is_final=final,
@@ -576,6 +632,9 @@ class BuildYearRecapService:
             year_rows=year_rows,
             all_time_streak=all_time_streak,
             streak_percentile=streak_percentile,
+            streak_median=streak_median,
+            streak_chain=streak_chain,
+            streak_chain_overflow=streak_chain_overflow,
         )
 
         return YearRecapPayload(
@@ -675,7 +734,7 @@ class BuildYearRecapService:
         distribution = FeatureDistribution.from_feature_dicts(population)
         return distribution.percentiles_for(features)
 
-    async def _all_time_streak_percentile(self, streak: int) -> float:
+    async def _all_time_streak_stats(self, streak: int) -> tuple[float, int]:
         rows = (
             await self._session.execute(
                 select(UserCard.user_id, UserCard.created_at).where(
@@ -691,9 +750,10 @@ class BuildYearRecapService:
             per_user_days.setdefault(row.user_id, set()).add(created_at.date())
         distribution = sorted(_max_consecutive_days(days) for days in per_user_days.values())
         if not distribution:
-            return 0.0
+            return 0.0, 0
         rank = bisect.bisect_right(distribution, streak)
-        return rank / len(distribution)
+        median = distribution[len(distribution) // 2]
+        return rank / len(distribution), median
 
     @staticmethod
     def _population_features(user_rows: list[Any]) -> dict[str, Any]:
@@ -1371,6 +1431,9 @@ class BuildYearRecapService:
         archetype_axes: list[dict[str, str]] | None = None,
         all_time_streak: int = 0,
         streak_percentile: float = 0.0,
+        streak_median: int = 0,
+        streak_chain: list[dict[str, Any]] | None = None,
+        streak_chain_overflow: int = 0,
     ) -> list[YearRecapSlide]:
         slides: list[YearRecapSlide] = []
         all_film_rows = [row for row in rows if row.film_id is not None]
@@ -1438,6 +1501,9 @@ class BuildYearRecapService:
                     data={
                         'streak_days': all_time_streak,
                         'streak_percentile': round(streak_percentile, 4),
+                        'streak_median': streak_median,
+                        'streak_chain': streak_chain or [],
+                        'streak_chain_overflow': streak_chain_overflow,
                         'year_streak': activity.longest_streak,
                     },
                 )
@@ -1461,6 +1527,10 @@ class BuildYearRecapService:
                             'avg_per_month': round(monthly_avg, 2),
                             'active_months': activity.active_months,
                             'cards_year': activity.cards_year,
+                            'monthly_bars': [
+                                dataclasses.asdict(bar) for bar in activity.monthly_bars
+                            ],
+                            'peak_month': activity.peak_month,
                         },
                     )
                 )

@@ -11,10 +11,7 @@ import {
   unsubscribeFromUser,
 } from '../api/profileApi'
 import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
-import {
-  isDefaultRatedCardsQuery,
-  ratedCardsQueryKey,
-} from '../lib/ratedCardsListQuery'
+import { ratedCardsQueryKey } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
@@ -31,7 +28,6 @@ import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
-import { YearRecapProfileGridCard } from '../components/yearRecap/YearRecapProfileGridCard'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
@@ -42,8 +38,6 @@ import {
   userPublicProfileQueryKey,
 } from '../lib/profileQueryKeys'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
-import { useYearRecapProfileCard } from '../hooks/useYearRecapProfileCard'
-
 export function PublicProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
   const resolvedUserId = useMemo(() => decodeURIComponent(userId ?? ''), [userId])
@@ -78,22 +72,10 @@ export function PublicProfilePage() {
     setMainTab('movies')
     setMoviesSegment('rated')
   }, [])
-  const { highlightCard: yearRecapCardHighlight } = useProfileYearRecapScroll({
+  useProfileYearRecapScroll({
     onBeforeScroll: ensureRecapCardInView,
   })
-  const yearRecapProfileCard = useYearRecapProfileCard({
-    variant: 'public',
-    profileUserId: profile?.id ?? resolvedUserId,
-  })
-  const yearRecapGridLead =
-    yearRecapProfileCard.visible && isDefaultRatedCardsQuery(ratedQuery) ? (
-      <YearRecapProfileGridCard
-        year={yearRecapProfileCard.year}
-        href={yearRecapProfileCard.href}
-        deckProgressUserKey={profile?.id ?? resolvedUserId}
-        highlight={yearRecapCardHighlight}
-      />
-    ) : null
+  const yearRecapGridLead = null
 
   const followingQuery = useQuery<boolean, Error>({
     queryKey: userFollowingStatusQueryKey(myUserId ?? '', profile?.id ?? ''),

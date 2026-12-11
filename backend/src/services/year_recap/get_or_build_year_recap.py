@@ -68,6 +68,7 @@ class GetOrBuildYearRecapService:
                 payload_version=PAYLOAD_VERSION,
                 computed_at=now,
                 is_final=payload.is_final,
+                library_listed_at=now,
             )
             self._session.add(existing)
         else:
@@ -75,6 +76,8 @@ class GetOrBuildYearRecapService:
             existing.payload_version = PAYLOAD_VERSION
             existing.computed_at = now
             existing.is_final = payload.is_final
+            if existing.library_listed_at is None:
+                existing.library_listed_at = existing.computed_at or now
 
         await self._session.commit()
         await self._session.refresh(existing)

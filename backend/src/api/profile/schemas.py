@@ -302,6 +302,8 @@ class UserCardItemResponse(BaseModel):
     audio_url: str | None = None
     community_avg_rating: float | None = None
     is_contrarian: bool = False
+    year_recap_year: int | None = None
+    year_recap_pinned: bool = False
 
 
 class UserCardPageResponse(BaseModel):
@@ -699,6 +701,8 @@ def build_user_card_page_response(
                 audio_url=item.audio_url,
                 community_avg_rating=avg,
                 is_contrarian=contrarian,
+                year_recap_year=item.year_recap_year,
+                year_recap_pinned=item.year_recap_pinned,
             )
         )
     return UserCardPageResponse(items=items, next_cursor=page.next_cursor)

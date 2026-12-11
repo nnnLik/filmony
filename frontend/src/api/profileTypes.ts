@@ -294,6 +294,9 @@ export type MovieCard = {
   award_badges?: FilmAwardBadge[]
   /** Achievements unlocked by the create/update request that produced this card. */
   newly_unlocked_achievements?: UnlockedAchievement[]
+  /** Виртуальная карточка итогов года в библиотеке профиля. */
+  year_recap_year?: number | null
+  year_recap_pinned?: boolean
 }
 
 export type MyUserCardCategory = {
