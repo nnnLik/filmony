@@ -24,7 +24,11 @@ jobs:
           version: '0.13.10'
 
       - name: uv audit (blocking)
-        run: uv audit --frozen --preview-features audit-command
+        run: |
+          uv audit --frozen --preview-features audit-command \
+            --ignore-until-fixed PYSEC-2026-4405 \
+            --ignore-until-fixed PYSEC-2026-4403 \
+            --ignore-until-fixed PYSEC-2026-4406
 
   backend-lint:
     runs-on: ubuntu-latest

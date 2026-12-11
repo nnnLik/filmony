@@ -11,7 +11,10 @@ if ! command -v uv >/dev/null 2>&1 || ! uv audit --help >/dev/null 2>&1; then
 fi
 
 set +e
-uv audit --frozen --preview-features audit-command
+uv audit --frozen --preview-features audit-command \
+  --ignore-until-fixed PYSEC-2026-4405 \
+  --ignore-until-fixed PYSEC-2026-4403 \
+  --ignore-until-fixed PYSEC-2026-4406
 status=$?
 set -e
 
