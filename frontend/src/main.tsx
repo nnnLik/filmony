@@ -5,9 +5,11 @@ import { BrowserRouter } from 'react-router'
 
 import App from './App'
 import { applyEarlyStartParamPathReplace } from './lib/miniAppCardDeepLink'
+import { injectApiPreconnect } from './lib/injectApiPreconnect'
 import { warmAppCachesOnBoot } from './lib/warmAppCaches'
 import './index.css'
 
+injectApiPreconnect()
 warmAppCachesOnBoot()
 
 if (isTMA()) {

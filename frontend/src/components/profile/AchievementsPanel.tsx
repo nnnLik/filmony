@@ -21,7 +21,6 @@ import {
   sortedAchievements,
 } from '../../lib/achievementDisplay'
 import { formatQueryError } from '../../lib/formatQueryError'
-import { InlineLoadingState } from '../ui/InlineLoadingState'
 import { ListErrorState } from '../ui/ListErrorState'
 
 import { AchievementPinPicker } from './AchievementPinPicker'
@@ -158,12 +157,8 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
     (draftPins.length !== initialPinned.length ||
       draftPins.some((slug, index) => slug !== initialPinned[index]))
 
-  if (query.isPending) {
-    return (
-      <div className={className}>
-        <InlineLoadingState message="Загрузка достижений…" />
-      </div>
-    )
+  if (query.isPending && query.data == null) {
+    return null
   }
 
   const errorMessage = formatQueryError(query.error, 'Не удалось загрузить достижения')

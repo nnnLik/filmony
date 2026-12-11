@@ -47,4 +47,6 @@ export function prefetchPrimaryNavTargets(queryClient: QueryClient): void {
   })
 
   void import('../pages/CreateCardPage')
+  void import('../pages/PublicProfilePage')
+  void import('../pages/FeedPostDetailPage')
 }

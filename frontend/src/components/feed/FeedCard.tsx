@@ -61,18 +61,25 @@ import { useFeedCardGlobalAudio } from '../../hooks/useFeedCardGlobalAudio'
 import { useFullscreenImageActivator } from '../../hooks/useFullscreenImageActivator'
 import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePicker'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
+import { prefetchFilmDetail, prefetchMovieCardDetail } from '../../lib/detailResourcePrefetch'
 
 export type FeedCardProps = {
   card: FeedMovieCard
   /** Id текущего пользователя из кэша профиля; для подсветки своих карточек */
   viewerUserId?: string | null
+  posterFetchPriority?: 'high' | 'low' | 'auto'
   onCommentsState: (
     cardId: number,
     next: { comments_count: number; comments_preview: MovieCardComment[] }
   ) => void
 }
 
-function FeedCardComponent({ card, viewerUserId = null, onCommentsState }: FeedCardProps) {
+function FeedCardComponent({
+  card,
+  viewerUserId = null,
+  posterFetchPriority = 'auto',
+  onCommentsState,
+}: FeedCardProps) {
   const navigate = useNavigate()
   const draftInputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState('')
@@ -182,6 +189,14 @@ function FeedCardComponent({ card, viewerUserId = null, onCommentsState }: FeedC
   const navigateToCard = useCallback(() => {
     void navigate(cardHref, { state: { fromFeed: true } })
   }, [navigate, cardHref])
+
+  const warmDetailRoutes = useCallback(() => {
+    prefetchMovieCardDetail(card.id)
+    const filmId = card.film_id
+    if (typeof filmId === 'number' && filmId >= 1) {
+      prefetchFilmDetail(filmId)
+    }
+  }, [card.film_id, card.id])
   const posterFullscreen = useFullscreenImageActivator({
     enabled: true,
     imageSrc: primaryPoster ?? '',
@@ -346,6 +361,7 @@ function FeedCardComponent({ card, viewerUserId = null, onCommentsState }: FeedC
     <MentionProfileLookupProvider value={mentionProfileRows}>
     <article
       data-testid={`feed-card-${card.id}`}
+      onPointerEnter={warmDetailRoutes}
       className={`flex max-w-full flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] ${
         isOwnCard
           ? 'border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)] bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
@@ -393,7 +409,8 @@ function FeedCardComponent({ card, viewerUserId = null, onCommentsState }: FeedC
               <img
                 src={primaryPoster}
                 alt=""
-                loading="lazy"
+                loading={posterFetchPriority === 'high' ? 'eager' : 'lazy'}
+                fetchPriority={posterFetchPriority}
                 draggable={false}
                 decoding="async"
                 className="pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top motion-safe:group-hover:scale-[1.02]"

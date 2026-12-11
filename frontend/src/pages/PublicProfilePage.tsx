@@ -13,6 +13,7 @@ import {
 import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
 import { ratedCardsQueryKey } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
+import { readAccessToken } from '../lib/filmonySession'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
@@ -30,7 +31,6 @@ import { PublicProfilePinnedAchievements } from '../components/profile/PublicPro
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { PageLoadingState } from '../components/ui/PageLoadingState'
 import type { ProfileMoviesSegment } from '../lib/profileMoviesSegment'
 import {
   userCardsQueryKey,
@@ -62,7 +62,9 @@ export function PublicProfilePage() {
   const profileQuery = useQuery<PublicProfile, Error>({
     queryKey: userPublicProfileQueryKey(resolvedUserId),
     queryFn: () => getPublicProfileById(resolvedUserId),
-    enabled: auth.kind === 'ready' && resolvedUserId !== '',
+    enabled:
+      resolvedUserId !== '' &&
+      (auth.kind === 'ready' || (auth.kind === 'loading' && readAccessToken() != null)),
     staleTime: 2 * 60_000,
   })
 
@@ -257,10 +259,6 @@ export function PublicProfilePage() {
     refetchInterval: 60_000,
   })
 
-  if (auth.kind === 'loading') {
-    return <PageLoadingState authPending />
-  }
-
   if (auth.kind === 'error') {
     return (
       <PageErrorState
@@ -279,8 +277,12 @@ export function PublicProfilePage() {
     return <PageErrorState message={error} backLabel="К профилю" backHref="/profile" />
   }
 
+  if (profile == null && profileQuery.isPending) {
+    return null
+  }
+
   if (profile == null) {
-    return <PageLoadingState />
+    return <PageErrorState message="Не удалось загрузить профиль." backLabel="К профилю" backHref="/profile" />
   }
 
   const isOwnPublicProfile = myUserId != null && myUserId === profile.id

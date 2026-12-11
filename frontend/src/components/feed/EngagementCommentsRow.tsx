@@ -191,9 +191,7 @@ export function EngagementCommentsRow<T extends ThreadComment>({
               role="region"
               aria-label="Комментарии"
             >
-              {panelLoading ? (
-                <p className="py-6 text-center text-xs text-(--tgui--hint_color)">Загрузка…</p>
-              ) : panelError != null ? (
+              {panelLoading ? null : panelError != null ? (
                 <p className="text-xs text-(--tgui--destructive_text_color,#ef4444)">
                   {panelError}{' '}
                   <Link

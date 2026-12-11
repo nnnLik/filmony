@@ -2,7 +2,6 @@ import { Section, Title } from '@telegram-apps/telegram-ui'
 import type { ReactNode } from 'react'
 
 import { CatalogPageShell } from '../layout/CatalogPageShell'
-import { DetailPageSkeleton } from '../ui/DetailPageSkeleton'
 import { PageErrorState } from '../ui/PageErrorState'
 import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
 
@@ -238,7 +237,6 @@ export function TitleCommunityDetailLayout({
 
   return (
     <CatalogPageShell headerTitle={headerLabel} mainClassName="mx-auto max-w-md space-y-4 px-4 pt-4">
-      {loading ? <DetailPageSkeleton /> : null}
       {!loading && error != null ? (
         <PageErrorState message={error} backHref="/" backLabel="На главную" className="min-h-0 py-6" />
       ) : null}

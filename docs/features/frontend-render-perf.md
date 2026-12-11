@@ -13,6 +13,15 @@ Maximize perceived speed: no full-page route spinners, no feed skeletons when ca
 - **React Query defaults:** longer `staleTime`, `keepPreviousData`, no refetch on window focus.
 - **Profile / Search:** no blocking `PageLoadingState` / catalog skeletons when cached or refetching.
 
+## Phase 2 (detail screens)
+
+- API `preconnect` on boot (`injectApiPreconnect`).
+- In-memory **prefetch** for film/card detail (`detailResourcePrefetch`) + hover on feed cards.
+- Film/catalog layout: no `DetailPageSkeleton`; shell until data.
+- `FilmDetailPage`, `MovieCardDetailPage`, `PublicProfilePage`: no blocking loaders; cached/prefetched payloads.
+- Achievements + inline feed comments: no spinner chrome while loading.
+- Feed kind tabs switch inside `startTransition`; first feed poster `fetchPriority="high"`.
+
 ## Verification
 
 ```bash

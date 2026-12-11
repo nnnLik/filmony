@@ -17,7 +17,6 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import { CommunityRatingsList } from '../components/catalog/CommunityRatingsList'
 import { TitleCommunityDetailLayout } from '../components/catalog/TitleCommunityDetailLayout'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
 import { FilmGenreChips } from '../components/films/FilmGenreChips'
 import { FilmCatalogMetadata } from '../components/films/FilmCatalogMetadata'
@@ -40,6 +39,7 @@ import { onWatchCtaClick } from '../lib/openFilmWatchInBrowser'
 import { formatRating } from '../components/feed/feedCardUtils'
 import { filmRateCardPath } from '../lib/watchLeaveRatePrompt'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
+import { peekPrefetchedFilm, storePrefetchedFilm } from '../lib/detailResourcePrefetch'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
@@ -48,8 +48,12 @@ export function FilmDetailPage() {
   const parsedId = Number(filmIdRaw)
   const filmId = Number.isInteger(parsedId) && parsedId >= 1 ? parsedId : 0
 
-  const [film, setFilm] = useState<Film | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [film, setFilm] = useState<Film | null>(() =>
+    filmId >= 1 ? peekPrefetchedFilm(filmId) ?? null : null,
+  )
+  const [loading, setLoading] = useState(() =>
+    filmId >= 1 ? peekPrefetchedFilm(filmId) == null : true,
+  )
   const [error, setError] = useState<string | null>(null)
   const [inWatchlist, setInWatchlist] = useState<boolean | null>(null)
   const [plannedUserCardId, setPlannedUserCardId] = useState<number | null>(null)
@@ -126,11 +130,18 @@ export function FilmDetailPage() {
         setFilm(null)
         return
       }
+      const cached = peekPrefetchedFilm(filmId)
+      if (cached != null) {
+        setFilm(cached)
+        setLoading(false)
+        return
+      }
       setLoading(true)
       setError(null)
       try {
         const f = await getFilmById(filmId)
         if (!alive) return
+        storePrefetchedFilm(f)
         setFilm(f)
       } catch (e) {
         if (!alive) return
@@ -358,10 +369,6 @@ export function FilmDetailPage() {
       setCommunityMoreBusy(false)
     }
   }, [filmId, communityNext])
-
-  if (auth.kind === 'loading') {
-    return <PageLoadingState authPending className="bg-(--tgui--bg_color)" />
-  }
 
   if (auth.kind === 'error') {
     return (

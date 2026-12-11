@@ -1,7 +1,15 @@
 import { Button, IconButton } from '@telegram-apps/telegram-ui'
 import { UserRoundX } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ComponentProps,
+} from 'react'
 
 import { useLocation, type Location } from 'react-router'
 
@@ -86,6 +94,7 @@ type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
 const getEmptyRecentStrip = (): RecentCardsStripItems => []
 
 export function FeedPage() {
+  const [, startFeedKindTransition] = useTransition()
   const auth = useAuthStatus()
   const queryClient = useQueryClient()
   const location = useLocation()
@@ -197,8 +206,17 @@ export function FeedPage() {
     }
   }, [refreshRecentStrip, refreshProfileBundle])
 
+  const onFeedKindChange = useCallback(
+    (kind: GlobalFeedKind) => {
+      startFeedKindTransition(() => {
+        setFeedKind(kind)
+      })
+    },
+    [setFeedKind, startFeedKindTransition],
+  )
+
   const renderFeedEntry = useCallback(
-    (entry: FeedMovieCardPage['items'][number]) => {
+    (entry: FeedMovieCardPage['items'][number], index: number) => {
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
         return (
@@ -219,6 +237,7 @@ export function FeedPage() {
             card={entry}
             viewerUserId={viewerUserIdString}
             onCommentsState={onCommentsState}
+            posterFetchPriority={index === 0 ? 'high' : 'auto'}
           />
         </div>
       )
@@ -281,7 +300,7 @@ export function FeedPage() {
         tabs={
           <SegmentedControl
             value={feedKind}
-            onChange={setFeedKind}
+            onChange={onFeedKindChange}
             ariaLabel="Тип ленты"
             segments={FEED_KIND_TABS.map((entry) => ({
               value: entry.value,

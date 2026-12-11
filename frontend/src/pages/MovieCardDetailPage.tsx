@@ -115,6 +115,10 @@ import { useCommentJumpToParent } from '../hooks/useCommentJumpToParent'
 import { useCommentDraftEditor } from '../hooks/useCommentDraftEditor'
 import { commentAuthorLabel } from '../lib/commentDisplay'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import {
+  peekPrefetchedMovieCard,
+  storePrefetchedMovieCard,
+} from '../lib/detailResourcePrefetch'
 import { movieCardCommentDerivedFields } from '../lib/movieCardCommentDerivedFields'
 import type { OpenComposeFeedPostPayload } from '../compose/feedComposeTypes'
 import { useComposeFeedPost } from '../compose/useComposeFeedPost'
@@ -186,9 +190,19 @@ export function MovieCardDetailPage() {
   const location = useLocation()
   const removeMovieCardRequest = useRemoveMovieCard()
   const { cardId } = useParams<{ cardId?: string }>()
+  const parsedCardId = useMemo(() => {
+    if (cardId == null) return null
+    const value = Number(cardId)
+    return Number.isInteger(value) && value > 0 ? value : null
+  }, [cardId])
+
   const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
-  const [card, setCard] = useState<MovieCard | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [card, setCard] = useState<MovieCard | null>(() =>
+    parsedCardId != null ? peekPrefetchedMovieCard(parsedCardId) ?? null : null,
+  )
+  const [loading, setLoading] = useState(() =>
+    parsedCardId != null ? peekPrefetchedMovieCard(parsedCardId) == null : false,
+  )
   const [error, setError] = useState<string | null>(null)
   const [commentImageUrl, setCommentImageUrl] = useState<string | null>(null)
   const [commentImageUploadBusy, setCommentImageUploadBusy] = useState(false)
@@ -202,12 +216,6 @@ export function MovieCardDetailPage() {
   const [actionMenuOpen, setActionMenuOpen] = useState(false)
   const [followingRatings, setFollowingRatings] = useState<FollowingRatingRow[] | null>(null)
   const commentImageFileInputRef = useRef<HTMLInputElement>(null)
-
-  const parsedCardId = useMemo(() => {
-    if (cardId == null) return null
-    const value = Number(cardId)
-    return Number.isInteger(value) && value > 0 ? value : null
-  }, [cardId])
 
   const commentsEnabled = parsedCardId != null && error == null
 
@@ -380,11 +388,18 @@ export function MovieCardDetailPage() {
     if (parsedCardId == null) return
     let alive = true
     void (async () => {
+      const cached = peekPrefetchedMovieCard(parsedCardId)
+      if (cached != null) {
+        setCard(cached)
+        setLoading(false)
+        return
+      }
       setLoading(true)
       setError(null)
       try {
         const item = await getMovieCardById(parsedCardId)
         if (!alive) return
+        storePrefetchedMovieCard(item)
         setCard(item)
         setActionMenuOpen(false)
       } catch (e) {
@@ -641,7 +656,7 @@ export function MovieCardDetailPage() {
       </header>
 
       <main className="mx-auto max-w-md px-3 pb-8 pt-3 sm:px-4">
-        {loading ? <p className="filmony-text-panel py-10 text-center text-sm text-(--tgui--hint_color)">Загрузка…</p> : null}
+        {null}
 
         {invalidCardId ? (
           <div className="py-10 text-center">
