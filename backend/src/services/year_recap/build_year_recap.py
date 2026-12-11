@@ -356,39 +356,19 @@ def assign_slide_soundtracks(
     *,
     director_kinopoisk_id: int | None,
 ) -> dict[str, dict[str, object]]:
-    """Personal loops from the user's rated films (catalogued OST), not archetype themes."""
+    """One licensed OST for the whole deck (highest-rated catalogued film for the year)."""
+    _ = director_kinopoisk_id
     catalog = _music_candidate_rows(year_film_rows)
     used: set[int] = set()
     assigned: dict[str, dict[str, object]] = {}
 
     cover = _take_track(catalog, used)
-    if cover is not None:
-        assigned['cover'] = cover
+    if cover is None:
+        return assigned
 
-    top = _take_track(catalog, used)
-    if top is None and 'cover' in assigned:
-        top = assigned['cover']
-    if top is not None:
-        assigned['top_list'] = top
-
-    def _same_director(row: _CardRow) -> bool:
-        return director_kinopoisk_id is not None and row.director_id == director_kinopoisk_id
-
-    people = _take_track(catalog, used, predicate=_same_director) if director_kinopoisk_id else None
-    if people is None:
-        people = _take_track(catalog, used)
-    if people is not None:
-        assigned['people'] = people
-
-    archetype = _take_track(catalog, used)
-    if archetype is not None:
-        assigned['archetype'] = archetype
-
-    cover_track = assigned.get('cover')
-    if cover_track is not None:
-        assigned['contrast'] = cover_track
-        assigned['share'] = cover_track
-
+    assigned['cover'] = cover
+    for kind in ('top_list', 'people', 'archetype', 'contrast', 'share'):
+        assigned[kind] = cover
     return assigned
 
 

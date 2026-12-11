@@ -52,7 +52,7 @@ export function personalDeckSoundtrack(slides: YearRecapSlide[]): YearRecapSound
   return null
 }
 
-/** Per-slide film loop, else the deck's personal loop; never archetype theme fallback. */
+/** Per-slide film loop, else the deck personal loop (deck playback uses cover only). */
 export function slideSoundtrack(
   slide: YearRecapSlide | undefined,
   deckPersonal: YearRecapSoundtrack | null,
@@ -67,6 +67,28 @@ export function normalizeYearRecapAudioSrc(src: string): string {
   } catch {
     return src
   }
+}
+
+const prefetchedUrls = new Set<string>()
+
+/** Hint the browser to fetch the loop while the recap payload loads. */
+export function prefetchYearRecapSoundtrack(soundtrack: YearRecapSoundtrack | null): void {
+  if (soundtrack == null || typeof document === 'undefined') return
+  const resolved = resolveYearRecapAudioUrl(soundtrack.url)
+  if (prefetchedUrls.has(resolved)) return
+  prefetchedUrls.add(resolved)
+
+  const link = document.createElement('link')
+  link.rel = 'preload'
+  link.as = 'audio'
+  link.href = resolved
+  link.setAttribute('data-year-recap-audio', '1')
+  document.head.appendChild(link)
+
+  const warm = new Audio()
+  warm.preload = 'auto'
+  warm.src = resolved
+  warm.load()
 }
 
 export function resolveYearRecapAudioUrl(url: string): string {

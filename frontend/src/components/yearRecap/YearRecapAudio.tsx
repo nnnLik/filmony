@@ -10,17 +10,20 @@ import {
 type YearRecapAudioProps = {
   /** Film OST only; when missing, playback stays off (no archetype ambience). */
   soundtrack: YearRecapSoundtrack | null
-  /** Starts after the first user gesture so autoplay is allowed. */
+  /** When false, playback stays idle (no personal OST). */
   armed: boolean
+  /** Bump to retry play() after autoplay was blocked. */
+  playGeneration?: number
 }
 
 const TARGET_VOLUME = 0.5
-const FADE_MS = 1000
-const FIRST_FADE_MS = 380
-/** Loops are mastered with a short lead-in; skip it on cold start. */
-const LOOP_LEAD_TRIM_SEC = 1.15
+const FADE_MS = 650
+const LOOP_LEAD_TRIM_SEC = 0.35
 
 function waitForCanPlay(audio: HTMLAudioElement): Promise<void> {
+  if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+    return Promise.resolve()
+  }
   if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
     return Promise.resolve()
   }
@@ -34,16 +37,26 @@ function waitForCanPlay(audio: HTMLAudioElement): Promise<void> {
       reject(new Error('audio load failed'))
     }
     const cleanup = () => {
+      audio.removeEventListener('canplaythrough', onReady)
       audio.removeEventListener('canplay', onReady)
       audio.removeEventListener('error', onError)
     }
+    audio.addEventListener('canplaythrough', onReady, { once: true })
     audio.addEventListener('canplay', onReady, { once: true })
     audio.addEventListener('error', onError, { once: true })
     audio.load()
   })
 }
 
-export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
+function applySrc(audio: HTMLAudioElement, resolvedUrl: string): void {
+  if (normalizeYearRecapAudioSrc(audio.src) === normalizeYearRecapAudioSrc(resolvedUrl)) return
+  audio.src = resolvedUrl
+  audio.loop = true
+  audio.preload = 'auto'
+  audio.load()
+}
+
+export function YearRecapAudio({ soundtrack, armed, playGeneration = 0 }: YearRecapAudioProps) {
   const primaryRef = useRef<HTMLAudioElement | null>(null)
   const secondaryRef = useRef<HTMLAudioElement | null>(null)
   const activeRef = useRef<'primary' | 'secondary'>('primary')
@@ -52,24 +65,17 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
     soundtrack != null ? resolveYearRecapAudioUrl(soundtrack.url) : null
 
   useEffect(() => {
+    if (resolvedUrl == null) return
     const primary = primaryRef.current
-    if (primary == null || resolvedUrl == null) return
-    if (normalizeYearRecapAudioSrc(primary.src) === normalizeYearRecapAudioSrc(resolvedUrl)) return
-    primary.src = resolvedUrl
-    primary.loop = true
-    primary.load()
+    const secondary = secondaryRef.current
+    if (primary != null) applySrc(primary, resolvedUrl)
+    if (secondary != null) applySrc(secondary, resolvedUrl)
   }, [resolvedUrl])
 
   useEffect(() => {
     const primary = primaryRef.current
     const secondary = secondaryRef.current
     if (primary == null || secondary == null || !armed || resolvedUrl == null) {
-      if (primary != null && secondary != null) {
-        primary.pause()
-        secondary.pause()
-        primary.volume = 0
-        secondary.volume = 0
-      }
       return
     }
 
@@ -89,10 +95,7 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
     let cancelled = false
 
     const run = async () => {
-      if (normalizeYearRecapAudioSrc(incoming.src) !== normalizeYearRecapAudioSrc(resolvedUrl)) {
-        incoming.src = resolvedUrl
-        incoming.loop = true
-      }
+      applySrc(incoming, resolvedUrl)
       incoming.volume = 0
 
       try {
@@ -116,28 +119,15 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
 
       if (coldStart) {
         current.pause()
-        incoming.volume = 0
-        const started = performance.now()
-        const fadeIn = () => {
-          if (cancelled || generation !== fadeGeneration.current) return
-          const t = Math.min(1, (performance.now() - started) / FIRST_FADE_MS)
-          const curve = t * t * (3 - 2 * t)
-          incoming.volume = TARGET_VOLUME * curve
-          if (t < 1) {
-            window.requestAnimationFrame(fadeIn)
-            return
-          }
-          activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
-        }
-        window.requestAnimationFrame(fadeIn)
+        incoming.volume = TARGET_VOLUME
+        activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
         return
       }
 
       const started = performance.now()
-      const fadeDuration = FADE_MS
       const fade = () => {
         if (cancelled || generation !== fadeGeneration.current) return
-        const t = Math.min(1, (performance.now() - started) / fadeDuration)
+        const t = Math.min(1, (performance.now() - started) / FADE_MS)
         const curve = t * t * (3 - 2 * t)
         incoming.volume = TARGET_VOLUME * curve
         current.volume = TARGET_VOLUME * (1 - curve)
@@ -158,7 +148,7 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
       cancelled = true
       window.cancelAnimationFrame(frame)
     }
-  }, [armed, resolvedUrl, soundtrack])
+  }, [armed, playGeneration, resolvedUrl, soundtrack])
 
   useEffect(() => {
     const onVisibility = () => {
@@ -186,7 +176,7 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
             ? 'Для ваших фильмов пока нет OST в каталоге'
             : armed
               ? 'Музыка из вашего фильма'
-              : 'Музыка включится после первого касания'
+              : 'Музыка включится после открытия'
         }
       >
         <Music className="size-4" aria-hidden />

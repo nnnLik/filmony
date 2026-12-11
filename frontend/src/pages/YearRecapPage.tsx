@@ -5,7 +5,10 @@ import { useMyYearRecapQuery } from '../hooks/useYearRecapQueries'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
+import { YearRecapPageShell } from '../components/yearRecap/YearRecapPageShell'
+import { coverMosaicFromPayload } from '../lib/yearRecapCoverMosaic'
 import { YearRecapDeck } from '../components/yearRecap/YearRecapDeck'
+import { useYearRecapAudioWarmup } from '../hooks/useYearRecapAudioWarmup'
 
 function parseYear(raw: string | undefined): number | 'latest' {
   if (raw == null || raw === 'latest') return 'latest'
@@ -20,6 +23,7 @@ export function YearRecapPage() {
   const year = parseYear(params.year)
 
   const recapQuery = useMyYearRecapQuery(year)
+  useYearRecapAudioWarmup({ kind: 'me', year }, recapQuery.data)
 
   const handleShare = useCallback(() => {
     const data = recapQuery.data
@@ -71,17 +75,17 @@ export function YearRecapPage() {
     )
   }
 
+  const { payload } = recapQuery.data
+
   return (
-    <div className="min-h-dvh bg-black">
-      <div className="mx-auto min-h-dvh w-full max-w-md">
-        <YearRecapDeck
-          payload={recapQuery.data.payload}
-          deckYear={recapQuery.data.year}
-          progressUserKey="me"
-          onShare={handleShare}
-          onExit={handleExit}
-        />
-      </div>
-    </div>
+    <YearRecapPageShell theme={payload.theme} deckPosters={coverMosaicFromPayload(payload.slides)}>
+      <YearRecapDeck
+        payload={payload}
+        deckYear={recapQuery.data.year}
+        progressUserKey="me"
+        onShare={handleShare}
+        onExit={handleExit}
+      />
+    </YearRecapPageShell>
   )
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { unlockYearRecapAutoplay } from '../../lib/yearRecapAutoplay'
 import { clearYearRecapDeckIndex } from '../../lib/yearRecapDeckStorage'
 type YearRecapProfileGridCardProps = {
   year: number
@@ -37,6 +38,9 @@ export function YearRecapProfileGridCard({
       id={domId}
       to={href}
       aria-label={`Открыть итоги года ${year}`}
+      onPointerDown={() => {
+        unlockYearRecapAutoplay()
+      }}
       onClick={() => {
         clearYearRecapDeckIndex(deckProgressUserKey, year)
       }}

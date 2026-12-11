@@ -9,7 +9,8 @@ import {
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 
-import { personalDeckSoundtrack, slideSoundtrack } from '../../lib/yearRecapMusic'
+import { unlockYearRecapAutoplay } from '../../lib/yearRecapAutoplay'
+import { personalDeckSoundtrack } from '../../lib/yearRecapMusic'
 
 import { YearRecapAmbientBackground } from './YearRecapAmbientBackground'
 import { YearRecapAudio } from './YearRecapAudio'
@@ -39,7 +40,7 @@ export function YearRecapDeck({
   const [index, setIndex] = useState(() =>
     readYearRecapDeckIndex(progressUserKey, deckYear, slides.length),
   )
-  const [audioArmed, setAudioArmed] = useState(false)
+  const [playGeneration, setPlayGeneration] = useState(0)
   const touchStartX = useRef<number | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -56,7 +57,7 @@ export function YearRecapDeck({
   useYearRecapParallax(rootRef, !reducedMotion)
 
   const armAudio = useCallback(() => {
-    setAudioArmed(true)
+    setPlayGeneration((value) => value + 1)
   }, [])
 
   const goTo = useCallback(
@@ -99,16 +100,15 @@ export function YearRecapDeck({
 
   const slide: YearRecapSlide | undefined = slides[index]
   const deckPersonalSoundtrack = useMemo(() => personalDeckSoundtrack(slides), [slides])
-  const activeSoundtrack = useMemo(
-    () => slideSoundtrack(slide, deckPersonalSoundtrack),
-    [deckPersonalSoundtrack, slide],
-  )
+
+  const audioArmed = deckPersonalSoundtrack != null
 
   useEffect(() => {
     const root = rootRef.current
     if (root == null) return
     const armFromGesture = () => {
-      setAudioArmed(true)
+      unlockYearRecapAutoplay()
+      setPlayGeneration((value) => value + 1)
     }
     root.addEventListener('pointerdown', armFromGesture, { passive: true })
     return () => root.removeEventListener('pointerdown', armFromGesture)
@@ -194,7 +194,11 @@ export function YearRecapDeck({
             />
           ))}
         </div>
-        <YearRecapAudio soundtrack={activeSoundtrack} armed={audioArmed} />
+        <YearRecapAudio
+          soundtrack={deckPersonalSoundtrack}
+          armed={audioArmed}
+          playGeneration={playGeneration}
+        />
       </header>
 
       <div

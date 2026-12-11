@@ -5,6 +5,7 @@ import {
   useFeatureFlagsQuery,
   useMyYearRecapBannersQuery,
 } from '../../hooks/useYearRecapQueries'
+import { unlockYearRecapAutoplay } from '../../lib/yearRecapAutoplay'
 
 type YearRecapBannerProps = {
   /** Own profile or another user's profile. */
@@ -36,6 +37,7 @@ export function YearRecapBanner({ variant, userId, className }: YearRecapBannerP
   }, [banner])
 
   const handleOpen = useCallback(() => {
+    unlockYearRecapAutoplay()
     if (variant === 'public') {
       const targetUserId = userId?.trim() ?? ''
       if (targetUserId === '') return

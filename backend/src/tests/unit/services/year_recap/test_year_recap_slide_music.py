@@ -6,7 +6,7 @@ from services.year_recap.build_year_recap import assign_slide_soundtracks
 from tests.unit.services.year_recap.test_year_recap_slides import _card_row
 
 
-def test_slide_soundtracks_follow_catalog_order() -> None:
+def test_slide_soundtracks_use_one_loop_for_whole_deck() -> None:
     rows = [
         _card_row(
             card_id=2,
@@ -42,11 +42,8 @@ def test_slide_soundtracks_follow_catalog_order() -> None:
     ]
     assigned = assign_slide_soundtracks(rows, director_kinopoisk_id=99)
     assert assigned['cover']['kinopoisk_id'] == 358
-    assert assigned['top_list']['kinopoisk_id'] == 332
-    assert assigned['people']['kinopoisk_id'] == 42571
-    assert assigned['archetype']['kinopoisk_id'] == 591929
-    assert assigned['contrast'] == assigned['cover']
-    assert assigned['share'] == assigned['cover']
+    for kind in ('top_list', 'people', 'archetype', 'contrast', 'share'):
+        assert assigned[kind] == assigned['cover']
     assert all(str(item['url']).endswith('.mp3') for item in assigned.values())
 
 
