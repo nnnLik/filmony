@@ -305,10 +305,22 @@ def _catalog_tens(year_film_rows: list[_CardRow]) -> list[_CardRow]:
     if max_rating < 10:
         return []
     candidates = [row for row in year_film_rows if row.rating == max_rating]
-    candidates.sort(key=_rating_sort_key)
+    return _music_candidate_rows(candidates)
+
+
+def _music_candidate_rows(year_film_rows: list[_CardRow]) -> list[_CardRow]:
+    """Rated films with a licensed loop, highest user rating first, one row per Kinopoisk id."""
+    if not year_film_rows:
+        return []
+    rated = [
+        row
+        for row in year_film_rows
+        if row.rating > 0 and row.kinopoisk_id is not None and row.film_id is not None
+    ]
+    rated.sort(key=_rating_sort_key)
     picked: list[_CardRow] = []
     seen: set[int] = set()
-    for row in candidates:
+    for row in rated:
         kp = row.kinopoisk_id
         if kp is None or kp in seen:
             continue
@@ -344,8 +356,8 @@ def assign_slide_soundtracks(
     *,
     director_kinopoisk_id: int | None,
 ) -> dict[str, dict[str, object]]:
-    """Personal loops for cover, tens, director, and archetype slides."""
-    catalog = _catalog_tens(year_film_rows)
+    """Personal loops from the user's rated films (catalogued OST), not archetype themes."""
+    catalog = _music_candidate_rows(year_film_rows)
     used: set[int] = set()
     assigned: dict[str, dict[str, object]] = {}
 
@@ -1498,7 +1510,7 @@ class BuildYearRecapService:
         )
 
         def _data(kind: str, payload: dict) -> dict:
-            track = slide_music.get(kind)
+            track = slide_music.get(kind) or slide_music.get('cover')
             if track is None:
                 return payload
             return {**payload, 'soundtrack': track}

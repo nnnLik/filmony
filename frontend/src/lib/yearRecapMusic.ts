@@ -19,20 +19,45 @@ const DEV_LOOPS: Record<number, string> = {
   12010687: '/audio/year-recap/personal/loops/amazing-digital-circus_theme.mp3',
 }
 
-export function slideSoundtrack(
-  slide: YearRecapSlide | undefined,
-  fallback: YearRecapSoundtrack,
-): YearRecapSoundtrack {
+/** Licensed film loops — not bundled archetype ambience (`/audio/year-recap/{mood}.mp3`). */
+export function isPersonalFilmSoundtrackUrl(url: string): boolean {
+  if (url.includes('/audio/year-recap/personal/')) return true
+  if (url.includes('year_recap_music/v1/')) return true
+  return /\/year-recap\/music\/\d+\.mp3/.test(url)
+}
+
+export function soundtrackFromSlideData(slide: YearRecapSlide | undefined): YearRecapSoundtrack | null {
   const raw = slide?.data.soundtrack
-  if (raw == null || typeof raw !== 'object') return fallback
+  if (raw == null || typeof raw !== 'object') return null
   const record = raw as Record<string, unknown>
-  if (typeof record.url !== 'string' || typeof record.title !== 'string') return fallback
+  if (typeof record.url !== 'string' || typeof record.title !== 'string') return null
+  if (!isPersonalFilmSoundtrackUrl(record.url)) return null
   return {
-    id: typeof record.kinopoisk_id === 'number' ? String(record.kinopoisk_id) : fallback.id,
+    id: typeof record.kinopoisk_id === 'number' ? String(record.kinopoisk_id) : 'film',
     url: record.url,
     title: record.title,
-    mood: fallback.mood,
+    mood: 'personal',
   }
+}
+
+/** Primary loop for the deck — usually the cover slide's film OST. */
+export function personalDeckSoundtrack(slides: YearRecapSlide[]): YearRecapSoundtrack | null {
+  const cover = slides.find((item) => item.kind === 'cover')
+  const fromCover = soundtrackFromSlideData(cover)
+  if (fromCover != null) return fromCover
+  for (const item of slides) {
+    const track = soundtrackFromSlideData(item)
+    if (track != null) return track
+  }
+  return null
+}
+
+/** Per-slide film loop, else the deck's personal loop; never archetype theme fallback. */
+export function slideSoundtrack(
+  slide: YearRecapSlide | undefined,
+  deckPersonal: YearRecapSoundtrack | null,
+): YearRecapSoundtrack | null {
+  return soundtrackFromSlideData(slide) ?? deckPersonal
 }
 
 /** Normalize for comparing `<audio>.src` with our resolved paths. */

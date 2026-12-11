@@ -8,7 +8,8 @@ import {
 } from '../../lib/yearRecapMusic'
 
 type YearRecapAudioProps = {
-  soundtrack: YearRecapSoundtrack
+  /** Film OST only; when missing, playback stays off (no archetype ambience). */
+  soundtrack: YearRecapSoundtrack | null
   /** Starts after the first user gesture so autoplay is allowed. */
   armed: boolean
 }
@@ -47,11 +48,12 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
   const secondaryRef = useRef<HTMLAudioElement | null>(null)
   const activeRef = useRef<'primary' | 'secondary'>('primary')
   const fadeGeneration = useRef(0)
-  const resolvedUrl = resolveYearRecapAudioUrl(soundtrack.url)
+  const resolvedUrl =
+    soundtrack != null ? resolveYearRecapAudioUrl(soundtrack.url) : null
 
   useEffect(() => {
     const primary = primaryRef.current
-    if (primary == null) return
+    if (primary == null || resolvedUrl == null) return
     if (normalizeYearRecapAudioSrc(primary.src) === normalizeYearRecapAudioSrc(resolvedUrl)) return
     primary.src = resolvedUrl
     primary.loop = true
@@ -61,7 +63,15 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
   useEffect(() => {
     const primary = primaryRef.current
     const secondary = secondaryRef.current
-    if (primary == null || secondary == null || !armed) return
+    if (primary == null || secondary == null || !armed || resolvedUrl == null) {
+      if (primary != null && secondary != null) {
+        primary.pause()
+        secondary.pause()
+        primary.volume = 0
+        secondary.volume = 0
+      }
+      return
+    }
 
     const current = activeRef.current === 'primary' ? primary : secondary
     const incoming = activeRef.current === 'primary' ? secondary : primary
@@ -148,7 +158,7 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
       cancelled = true
       window.cancelAnimationFrame(frame)
     }
-  }, [armed, resolvedUrl])
+  }, [armed, resolvedUrl, soundtrack])
 
   useEffect(() => {
     const onVisibility = () => {
@@ -168,8 +178,16 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
       <audio ref={primaryRef} preload="auto" playsInline />
       <audio ref={secondaryRef} preload="auto" playsInline />
       <span
-        className={`flex min-h-10 min-w-10 items-center justify-center text-(--yr-accent) ${armed ? 'yr-music-pulse rounded-full' : 'opacity-50'}`}
-        aria-label={armed ? 'Музыка включена' : 'Музыка включится после первого касания'}
+        className={`flex min-h-10 min-w-10 items-center justify-center text-(--yr-accent) ${
+          soundtrack != null && armed ? 'yr-music-pulse rounded-full' : 'opacity-50'
+        }`}
+        aria-label={
+          soundtrack == null
+            ? 'Для ваших фильмов пока нет OST в каталоге'
+            : armed
+              ? 'Музыка из вашего фильма'
+              : 'Музыка включится после первого касания'
+        }
       >
         <Music className="size-4" aria-hidden />
       </span>

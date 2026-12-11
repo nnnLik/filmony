@@ -9,7 +9,7 @@ import {
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 
-import { slideSoundtrack } from '../../lib/yearRecapMusic'
+import { personalDeckSoundtrack, slideSoundtrack } from '../../lib/yearRecapMusic'
 
 import { YearRecapAmbientBackground } from './YearRecapAmbientBackground'
 import { YearRecapAudio } from './YearRecapAudio'
@@ -98,9 +98,10 @@ export function YearRecapDeck({
   }, [next, prev, onExit])
 
   const slide: YearRecapSlide | undefined = slides[index]
+  const deckPersonalSoundtrack = useMemo(() => personalDeckSoundtrack(slides), [slides])
   const activeSoundtrack = useMemo(
-    () => slideSoundtrack(slide, payload.soundtrack),
-    [payload.soundtrack, slide],
+    () => slideSoundtrack(slide, deckPersonalSoundtrack),
+    [deckPersonalSoundtrack, slide],
   )
 
   useEffect(() => {

@@ -50,6 +50,19 @@ def test_slide_soundtracks_follow_catalog_order() -> None:
     assert all(str(item['url']).endswith('.mp3') for item in assigned.values())
 
 
+def test_cover_uses_catalogued_film_below_ten() -> None:
+    rows = [
+        _card_row(
+            card_id=1,
+            rating=8.5,
+            completed_at=dt.datetime(2026, 6, 1, tzinfo=dt.UTC),
+            kinopoisk_id=358,
+        ),
+    ]
+    assigned = assign_slide_soundtracks(rows, director_kinopoisk_id=None)
+    assert assigned['cover']['kinopoisk_id'] == 358
+
+
 def test_unknown_film_does_not_get_a_loop() -> None:
     assigned = assign_slide_soundtracks(
         [
