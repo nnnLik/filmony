@@ -150,7 +150,7 @@ async def test_app_bootstrap_returns_profile_and_feed_page(async_client: AsyncCl
         year=2020,
         rating=8.5,
         company='alone',
-        mood_after='inspired',
+        mood_after='enjoyed',
         tags=['bootstrap'],
         completed_at=datetime.now(tz=UTC),
     )
