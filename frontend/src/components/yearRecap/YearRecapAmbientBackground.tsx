@@ -4,6 +4,8 @@ import type { YearRecapFilmItem, YearRecapSlide } from '../../api/yearRecapTypes
 
 type YearRecapAmbientBackgroundProps = {
   slide: YearRecapSlide
+  /** Cover mosaic reused when a slide has no posters of its own. */
+  deckPosters?: string[]
   reducedMotion: boolean
 }
 
@@ -27,10 +29,15 @@ function filmPosterUrls(films: YearRecapFilmItem[]): string[] {
     .filter((url): url is string => url != null && url.length > 0)
 }
 
-function ghostPosterUrls(slide: YearRecapSlide): string[] {
+function ghostPosterUrls(slide: YearRecapSlide, deckPosters: string[]): string[] {
   const data = slide.data
   const fromMosaic = stringPosterUrls(data, 'mosaic_posters')
   if (fromMosaic.length > 0) return fromMosaic
+
+  const spotlight = stringPosterUrls(data, 'spotlight_posters')
+  if (spotlight.length > 0) return spotlight
+
+  if (deckPosters.length > 0) return deckPosters
 
   const fromGenre = stringPosterUrls(data, 'genre_posters')
   if (fromGenre.length > 0) return fromGenre
@@ -62,9 +69,13 @@ const GHOST_LAYOUT = [
 
 export function YearRecapAmbientBackground({
   slide,
+  deckPosters = [],
   reducedMotion,
 }: YearRecapAmbientBackgroundProps) {
-  const posters = useMemo(() => ghostPosterUrls(slide).slice(0, 6), [slide])
+  const posters = useMemo(
+    () => ghostPosterUrls(slide, deckPosters).slice(0, 8),
+    [deckPosters, slide],
+  )
 
   return (
     <div
@@ -106,7 +117,7 @@ export function YearRecapAmbientBackground({
         return (
           <div
             key={`ghost-${url}-${index}`}
-            className={`absolute overflow-hidden rounded-2xl opacity-[0.12] ${reducedMotion ? '' : 'yr-float-orb'}`}
+            className={`absolute overflow-hidden rounded-2xl opacity-[0.17] ${reducedMotion ? '' : 'yr-float-orb'}`}
             style={{
               top: layout.top,
               left: layout.left,

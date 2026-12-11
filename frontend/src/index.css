@@ -211,6 +211,63 @@ body {
   }
 }
 
+@keyframes yr-contrast-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes yr-contrast-delta-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes yr-share-stat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes yr-share-orbit-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.yr-contrast-bar-grow {
+  transform-origin: bottom center;
+  animation: yr-contrast-bar-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.yr-contrast-delta-pop {
+  animation: yr-contrast-delta-pop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.yr-share-stat-pop {
+  animation: yr-share-stat-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.yr-share-orbit {
+  animation: yr-share-orbit-spin 48s linear infinite;
+}
+
 @keyframes yr-archetype-pulse {
   0%,
   100% {
@@ -371,7 +428,11 @@ body {
   .yr-heatmap-cell,
   .yr-profile-recap-card,
   .yr-profile-recap-card__shine,
-  .yr-profile-recap-card--highlight {
+  .yr-profile-recap-card--highlight,
+  .yr-contrast-bar-grow,
+  .yr-contrast-delta-pop,
+  .yr-share-stat-pop,
+  .yr-share-orbit {
     animation: none !important;
   }
 }

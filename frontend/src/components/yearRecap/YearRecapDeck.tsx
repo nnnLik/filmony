@@ -9,6 +9,8 @@ import {
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 
+import { slideSoundtrack } from '../../lib/yearRecapMusic'
+
 import { YearRecapAmbientBackground } from './YearRecapAmbientBackground'
 import { YearRecapAudio } from './YearRecapAudio'
 import { YearRecapSlideView } from './YearRecapSlideView'
@@ -45,6 +47,12 @@ export function YearRecapDeck({
 
   const themeVars = useMemo(() => yearRecapThemeVars(payload.theme), [payload.theme])
   const reducedMotion = useMemo(() => prefersReducedMotion(), [])
+  const deckPosters = useMemo(() => {
+    const cover = slides.find((item) => item.kind === 'cover')
+    const raw = cover?.data.mosaic_posters
+    if (!Array.isArray(raw)) return []
+    return raw.filter((url): url is string => typeof url === 'string' && url.length > 0)
+  }, [slides])
   useYearRecapParallax(rootRef, !reducedMotion)
 
   const armAudio = useCallback(() => {
@@ -90,6 +98,20 @@ export function YearRecapDeck({
   }, [next, prev, onExit])
 
   const slide: YearRecapSlide | undefined = slides[index]
+  const activeSoundtrack = useMemo(
+    () => slideSoundtrack(slide, payload.soundtrack),
+    [payload.soundtrack, slide],
+  )
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (root == null) return
+    const armFromGesture = () => {
+      setAudioArmed(true)
+    }
+    root.addEventListener('pointerdown', armFromGesture, { passive: true })
+    return () => root.removeEventListener('pointerdown', armFromGesture)
+  }, [])
 
   const onChartReveal = useCallback(() => {
     if (revealGuard.current === index) return
@@ -128,7 +150,11 @@ export function YearRecapDeck({
       style={themeVars}
     >
       {slide != null ? (
-        <YearRecapAmbientBackground slide={slide} reducedMotion={reducedMotion} />
+        <YearRecapAmbientBackground
+          slide={slide}
+          deckPosters={deckPosters}
+          reducedMotion={reducedMotion}
+        />
       ) : null}
       <div
         className="pointer-events-none absolute inset-0 opacity-35"
@@ -167,7 +193,7 @@ export function YearRecapDeck({
             />
           ))}
         </div>
-        <YearRecapAudio soundtrack={payload.soundtrack} armed={audioArmed} />
+        <YearRecapAudio soundtrack={activeSoundtrack} armed={audioArmed} />
       </header>
 
       <div

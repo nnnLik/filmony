@@ -371,11 +371,39 @@ def assign_slide_soundtracks(
     archetype = _take_track(catalog, used)
     if archetype is not None:
         assigned['archetype'] = archetype
+
+    cover_track = assigned.get('cover')
+    if cover_track is not None:
+        assigned['contrast'] = cover_track
+        assigned['share'] = cover_track
+
     return assigned
 
 
 def _rating_sort_key(row: _CardRow) -> tuple[float, float, int]:
     return (-row.rating, -row.completed_at.timestamp(), -row.card_id)
+
+
+def _contrast_spotlight_posters(rows: list[_CardRow], *, limit: int = 5) -> list[str]:
+    """Posters for films whose user rating differs most from Kinopoisk."""
+    ranked: list[tuple[float, _CardRow]] = []
+    for row in rows:
+        if row.film_id is None or not row.poster_url or row.rating_kinopoisk is None:
+            continue
+        ranked.append((abs(row.rating - row.rating_kinopoisk), row))
+    ranked.sort(key=lambda item: (-item[0], -item[1].completed_at.timestamp(), -item[1].card_id))
+
+    urls: list[str] = []
+    seen: set[str] = set()
+    for _, row in ranked:
+        poster = row.poster_url
+        if poster is None or poster in seen:
+            continue
+        seen.add(poster)
+        urls.append(poster)
+        if len(urls) >= limit:
+            break
+    return urls
 
 
 def _mosaic_posters(rows: list[_CardRow], *, limit: int = 8) -> list[str]:
@@ -1670,11 +1698,15 @@ class BuildYearRecapService:
                     big_value=f'{contrast.delta_kinopoisk:+.1f}',
                     headline=f'ты {direction} Кинопоиска',
                     twist='Ты знаешь что-то, чего не знает Кинопоиск.',
-                    data={
-                        'avg_user': contrast.avg_user_rating,
-                        'avg_kinopoisk': contrast.avg_kinopoisk,
-                        'avg_imdb': contrast.avg_imdb,
-                    },
+                    data=_data(
+                        'contrast',
+                        {
+                            'avg_user': contrast.avg_user_rating,
+                            'avg_kinopoisk': contrast.avg_kinopoisk,
+                            'avg_imdb': contrast.avg_imdb,
+                            'spotlight_posters': _contrast_spotlight_posters(year_film_rows),
+                        },
+                    ),
                 )
             )
 
@@ -1769,7 +1801,15 @@ class BuildYearRecapService:
                 big_value=f'{archive.total_cards} / {archive.country_count} / {archive.decade_count}',
                 headline='карточек / стран / десятилетий',
                 twist='Твой год в Filmony. Поделись им — или начни новый с карточки.',
-                data={},
+                data=_data(
+                    'share',
+                    {
+                        'total_cards': archive.total_cards,
+                        'country_count': archive.country_count,
+                        'decade_count': archive.decade_count,
+                        'mosaic_posters': _mosaic_posters(all_film_rows, limit=8),
+                    },
+                ),
             )
         )
 

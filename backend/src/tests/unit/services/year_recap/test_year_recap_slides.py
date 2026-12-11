@@ -37,6 +37,7 @@ def _card_row(
     poster_url: str | None = None,
     kinopoisk_id: int | None = None,
     director_id: int | None = None,
+    rating_kinopoisk: float | None = None,
 ) -> _CardRow:
     return _CardRow(
         card_id=card_id,
@@ -58,7 +59,7 @@ def _card_row(
         created_at=completed_at,
         completed_at=completed_at,
         rated_completed_at=completed_at,
-        rating_kinopoisk=None,
+        rating_kinopoisk=rating_kinopoisk,
         rating_imdb=None,
         film_length=None,
         kinopoisk_id=kinopoisk_id,
@@ -315,6 +316,57 @@ def test_build_slides_includes_streak_and_monthly_pace_when_eligible() -> None:
     streak = next(slide for slide in slides if slide.kind == 'streak')
     assert streak.data['streak_days'] == 5
     assert '91%' in streak.twist or 'Filmony' in streak.twist
+
+
+def test_build_slides_contrast_and_share_enrich_data() -> None:
+    when = dt.datetime(2026, 3, 1, tzinfo=dt.UTC)
+    rows = [
+        _card_row(
+            card_id=1,
+            rating=10.0,
+            completed_at=when,
+            genres=('боевик',),
+            kinopoisk_id=358,
+            rating_kinopoisk=7.0,
+        ),
+        _card_row(
+            card_id=2,
+            rating=6.0,
+            completed_at=when,
+            genres=('драма',),
+            kinopoisk_id=332,
+            rating_kinopoisk=8.5,
+        ),
+    ]
+    activity, archive, taste, people, contrast, top, firsts = _minimal_slide_fixtures()
+    contrast = dataclasses.replace(
+        contrast,
+        avg_user_rating=8.0,
+        avg_kinopoisk=8.25,
+        delta_kinopoisk=-0.25,
+    )
+    service = BuildYearRecapService(_session=None)  # type: ignore[arg-type]
+    slides = service._build_slides(
+        year=2026,
+        is_final=True,
+        activity=activity,
+        archive=archive,
+        taste=taste,
+        people=people,
+        contrast=contrast,
+        top=top,
+        firsts=firsts,
+        archetype_title='Тест',
+        rows=rows,
+        year_rows=rows,
+    )
+    contrast_slide = next(slide for slide in slides if slide.kind == 'contrast')
+    assert contrast_slide.data['spotlight_posters']
+    share_slide = next(slide for slide in slides if slide.kind == 'share')
+    assert share_slide.data['total_cards'] == archive.total_cards
+    assert share_slide.data['country_count'] == archive.country_count
+    assert share_slide.data['decade_count'] == archive.decade_count
+    assert share_slide.data['mosaic_posters']
 
 
 def test_streak_twist_mentions_percentile_for_top_streaks() -> None:

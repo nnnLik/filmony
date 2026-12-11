@@ -45,6 +45,8 @@ def test_slide_soundtracks_follow_catalog_order() -> None:
     assert assigned['top_list']['kinopoisk_id'] == 332
     assert assigned['people']['kinopoisk_id'] == 42571
     assert assigned['archetype']['kinopoisk_id'] == 591929
+    assert assigned['contrast'] == assigned['cover']
+    assert assigned['share'] == assigned['cover']
     assert all(str(item['url']).endswith('.mp3') for item in assigned.values())
 
 

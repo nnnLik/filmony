@@ -11,6 +11,8 @@ import { yearRecapMonthNominative, yearRecapMonthShort } from '../../lib/yearRec
 import type { ActivityBucket } from '../../lib/activityHeatmapGrid'
 import { YearRecapArchiveHeatmap } from './YearRecapArchiveHeatmap'
 import { YearRecapMonthlyPaceHero } from './YearRecapMonthlyPaceHero'
+import { YearRecapContrastHero } from './YearRecapContrastHero'
+import { YearRecapShareHero } from './YearRecapShareHero'
 import { YearRecapStreakHero } from './YearRecapStreakHero'
 
 type YearRecapSlideViewProps = {
@@ -528,11 +530,18 @@ function SlideHero({
     )
   }
 
-  if (slide.kind === 'contrast' || slide.kind === 'share') {
-    const caption = slide.kind === 'contrast' ? 'к Кинопоиску' : 'карточки / страны / десятилетия'
+  if (slide.kind === 'contrast') {
     return (
-      <div className="flex size-full items-center justify-center">
-        <RingStat value={slide.big_value} caption={caption} />
+      <div className="flex size-full w-full items-center justify-center">
+        <YearRecapContrastHero slide={slide} reducedMotion={reducedMotion} onReveal={onReveal} />
+      </div>
+    )
+  }
+
+  if (slide.kind === 'share') {
+    return (
+      <div className="flex size-full w-full items-center justify-center">
+        <YearRecapShareHero slide={slide} reducedMotion={reducedMotion} onReveal={onReveal} />
       </div>
     )
   }

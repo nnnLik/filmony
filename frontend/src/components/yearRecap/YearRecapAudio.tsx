@@ -15,6 +15,9 @@ type YearRecapAudioProps = {
 
 const TARGET_VOLUME = 0.5
 const FADE_MS = 1000
+const FIRST_FADE_MS = 380
+/** Loops are mastered with a short lead-in; skip it on cold start. */
+const LOOP_LEAD_TRIM_SEC = 1.15
 
 function waitForCanPlay(audio: HTMLAudioElement): Promise<void> {
   if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
@@ -45,6 +48,15 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
   const activeRef = useRef<'primary' | 'secondary'>('primary')
   const fadeGeneration = useRef(0)
   const resolvedUrl = resolveYearRecapAudioUrl(soundtrack.url)
+
+  useEffect(() => {
+    const primary = primaryRef.current
+    if (primary == null) return
+    if (normalizeYearRecapAudioSrc(primary.src) === normalizeYearRecapAudioSrc(resolvedUrl)) return
+    primary.src = resolvedUrl
+    primary.loop = true
+    primary.load()
+  }, [resolvedUrl])
 
   useEffect(() => {
     const primary = primaryRef.current
@@ -80,6 +92,11 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
       }
       if (cancelled || generation !== fadeGeneration.current) return
 
+      const coldStart = current.paused || current.volume <= 0.05
+      if (coldStart && incoming.currentTime < LOOP_LEAD_TRIM_SEC) {
+        incoming.currentTime = LOOP_LEAD_TRIM_SEC
+      }
+
       try {
         await incoming.play()
       } catch {
@@ -87,17 +104,30 @@ export function YearRecapAudio({ soundtrack, armed }: YearRecapAudioProps) {
       }
       if (cancelled || generation !== fadeGeneration.current) return
 
-      if (current.paused || current.volume <= 0.05) {
+      if (coldStart) {
         current.pause()
-        incoming.volume = TARGET_VOLUME
-        activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
+        incoming.volume = 0
+        const started = performance.now()
+        const fadeIn = () => {
+          if (cancelled || generation !== fadeGeneration.current) return
+          const t = Math.min(1, (performance.now() - started) / FIRST_FADE_MS)
+          const curve = t * t * (3 - 2 * t)
+          incoming.volume = TARGET_VOLUME * curve
+          if (t < 1) {
+            window.requestAnimationFrame(fadeIn)
+            return
+          }
+          activeRef.current = activeRef.current === 'primary' ? 'secondary' : 'primary'
+        }
+        window.requestAnimationFrame(fadeIn)
         return
       }
 
       const started = performance.now()
+      const fadeDuration = FADE_MS
       const fade = () => {
         if (cancelled || generation !== fadeGeneration.current) return
-        const t = Math.min(1, (performance.now() - started) / FADE_MS)
+        const t = Math.min(1, (performance.now() - started) / fadeDuration)
         const curve = t * t * (3 - 2 * t)
         incoming.volume = TARGET_VOLUME * curve
         current.volume = TARGET_VOLUME * (1 - curve)
