@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import dataclasses
 import datetime as dt
 import random
@@ -30,6 +31,7 @@ from models.user import User
 from models.user_achievement import UserAchievement
 from models.user_card import UserCard
 from models.user_reaction import UserReaction
+from models.year_recap_snapshot import YearRecapSnapshot
 from services.year_recap.dto import (
     YearRecapAchievements,
     YearRecapActivity,
@@ -99,6 +101,46 @@ def _films_count_word(n: int) -> str:
     if mod10 in (2, 3, 4):
         return 'фильма'
     return 'фильмов'
+
+
+def _days_count_word(n: int) -> str:
+    n_abs = abs(n)
+    mod10 = n_abs % 10
+    mod100 = n_abs % 100
+    if 11 <= mod100 <= 14:
+        return 'дней'
+    if mod10 == 1:
+        return 'день'
+    if mod10 in (2, 3, 4):
+        return 'дня'
+    return 'дней'
+
+
+def _first_rating_10_for_slide(firsts: YearRecapFirsts) -> YearRecapFilmItem | None:
+    ten = firsts.first_rating_10
+    ever = firsts.first_card_ever
+    if ten is None:
+        return None
+    if ever is not None and ten.card_id == ever.card_id:
+        return None
+    return ten
+
+
+def _streak_twist_line(streak: int, percentile: float) -> str:
+    if streak >= 21:
+        base = 'Марафон. Дневник не остывал.'
+    elif streak >= 14:
+        base = 'Две недели подряд — это уже характер.'
+    elif streak >= 7:
+        base = 'Неделя подряд — привычка закрепилась.'
+    else:
+        base = 'Несколько дней подряд — хороший задел.'
+    if percentile >= 0.85:
+        pct = round(percentile * 100)
+        return f'{base} Длиннее, чем у {pct}% зрителей Filmony.'
+    if percentile >= 0.55:
+        return f'{base} Ты держишься увереннее большинства.'
+    return f'{base} Главное — не рвать цепочку.'
 
 
 def _film_titles_for_director(
@@ -480,11 +522,13 @@ class BuildYearRecapService:
         social = await self._build_social(user_id)
         community = await self._build_community(year_rows, db_start, db_end)
 
+        reserved_titles = await self._reserved_archetype_titles(year, exclude_user_id=user_id)
         selection = select_year_recap_archetype(
             features,
             percentiles=percentiles,
             user_id=user_id,
             year=year,
+            reserved_titles=reserved_titles,
         )
         archetype = YearRecapArchetypePayload(
             id='-'.join(component.key for component in selection.components) or 'omnivore',
@@ -511,6 +555,8 @@ class BuildYearRecapService:
         )
 
         final = is_final if is_final is not None else now.year > year
+        all_time_streak = _max_consecutive_days({row.created_at.date() for row in rows})
+        streak_percentile = await self._all_time_streak_percentile(all_time_streak)
         slides = self._build_slides(
             year=year,
             is_final=final,
@@ -528,6 +574,8 @@ class BuildYearRecapService:
             ],
             rows=rows,
             year_rows=year_rows,
+            all_time_streak=all_time_streak,
+            streak_percentile=streak_percentile,
         )
 
         return YearRecapPayload(
@@ -552,6 +600,37 @@ class BuildYearRecapService:
             soundtrack=soundtrack,
             slides=slides,
         )
+
+    async def _reserved_archetype_titles(
+        self,
+        year: int,
+        *,
+        exclude_user_id: UUID,
+    ) -> frozenset[str]:
+        rows = (
+            (
+                await self._session.execute(
+                    select(YearRecapSnapshot.payload).where(
+                        YearRecapSnapshot.year == year,
+                        YearRecapSnapshot.user_id != exclude_user_id,
+                    ),
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        titles: set[str] = set()
+        for payload in rows:
+            if not isinstance(payload, dict):
+                continue
+            archetype = payload.get('archetype')
+            if not isinstance(archetype, dict):
+                continue
+            title = archetype.get('title')
+            if isinstance(title, str) and title.strip() != '':
+                titles.add(title.strip())
+        return frozenset(titles)
 
     async def _build_percentiles(
         self,
@@ -595,6 +674,26 @@ class BuildYearRecapService:
 
         distribution = FeatureDistribution.from_feature_dicts(population)
         return distribution.percentiles_for(features)
+
+    async def _all_time_streak_percentile(self, streak: int) -> float:
+        rows = (
+            await self._session.execute(
+                select(UserCard.user_id, UserCard.created_at).where(
+                    UserCard.is_planned.is_(False),
+                )
+            )
+        ).all()
+        per_user_days: dict[UUID, set[dt.date]] = {}
+        for row in rows:
+            created_at = _as_utc(row.created_at)
+            if created_at is None:
+                continue
+            per_user_days.setdefault(row.user_id, set()).add(created_at.date())
+        distribution = sorted(_max_consecutive_days(days) for days in per_user_days.values())
+        if not distribution:
+            return 0.0
+        rank = bisect.bisect_right(distribution, streak)
+        return rank / len(distribution)
 
     @staticmethod
     def _population_features(user_rows: list[Any]) -> dict[str, Any]:
@@ -1270,6 +1369,8 @@ class BuildYearRecapService:
         rows: list[_CardRow],
         year_rows: list[_CardRow],
         archetype_axes: list[dict[str, str]] | None = None,
+        all_time_streak: int = 0,
+        streak_percentile: float = 0.0,
     ) -> list[YearRecapSlide]:
         slides: list[YearRecapSlide] = []
         all_film_rows = [row for row in rows if row.film_id is not None]
@@ -1325,6 +1426,44 @@ class BuildYearRecapService:
                 },
             )
         )
+
+        if all_time_streak >= 2:
+            slides.append(
+                YearRecapSlide(
+                    kind='streak',
+                    eyebrow='СЕРИЯ',
+                    big_value=str(all_time_streak),
+                    headline=f'{_days_count_word(all_time_streak)} подряд с карточками',
+                    twist=_streak_twist_line(all_time_streak, streak_percentile),
+                    data={
+                        'streak_days': all_time_streak,
+                        'streak_percentile': round(streak_percentile, 4),
+                        'year_streak': activity.longest_streak,
+                    },
+                )
+            )
+
+        if activity.active_months > 0:
+            monthly_avg = activity.cards_year / activity.active_months
+            if monthly_avg > 1.0:
+                avg_label = f'{monthly_avg:.1f}'.replace('.', ',')
+                slides.append(
+                    YearRecapSlide(
+                        kind='monthly_pace',
+                        eyebrow='ТЕМП',
+                        big_value=avg_label,
+                        headline='карточек в среднем за активный месяц',
+                        twist=(
+                            f'За {year} ты отмечал карточки в {activity.active_months} '
+                            f'из 12 месяцев — ровный темп.'
+                        ),
+                        data={
+                            'avg_per_month': round(monthly_avg, 2),
+                            'active_months': activity.active_months,
+                            'cards_year': activity.cards_year,
+                        },
+                    )
+                )
 
         if activity.max_day_cards >= BURST_DAY_THRESHOLD:
             heatmap = _year_activity_heatmap_payload(year, year_rows)
@@ -1481,6 +1620,7 @@ class BuildYearRecapService:
                 )
             )
 
+        first_ten_slide = _first_rating_10_for_slide(firsts)
         slides.append(
             YearRecapSlide(
                 kind='firsts',
@@ -1495,9 +1635,7 @@ class BuildYearRecapService:
                         else None
                     ),
                     'first_rating_10': (
-                        dataclasses.asdict(firsts.first_rating_10)
-                        if firsts.first_rating_10
-                        else None
+                        dataclasses.asdict(first_ten_slide) if first_ten_slide else None
                     ),
                     'first_country': firsts.first_country,
                     'first_director': firsts.first_director,

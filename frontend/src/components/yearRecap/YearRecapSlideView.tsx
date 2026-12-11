@@ -45,6 +45,20 @@ function peopleFromData(data: Record<string, unknown>, key: string): YearRecapPe
   return raw as YearRecapPersonItem[]
 }
 
+function uniqueFirstFilms(
+  ...candidates: Array<YearRecapFilmItem | null | undefined>
+): YearRecapFilmItem[] {
+  const seen = new Set<number>()
+  const result: YearRecapFilmItem[] = []
+  for (const film of candidates) {
+    if (film == null) continue
+    if (seen.has(film.card_id)) continue
+    seen.add(film.card_id)
+    result.push(film)
+  }
+  return result
+}
+
 function posterTile(
   url: string | null | undefined,
   className: string,
@@ -521,6 +535,16 @@ function SlideHero({
     )
   }
 
+  if (slide.kind === 'streak' || slide.kind === 'monthly_pace') {
+    const caption =
+      slide.kind === 'streak' ? 'дней подряд в дневнике' : 'карточек за активный месяц'
+    return (
+      <div className="flex size-full items-center justify-center">
+        <RingStat value={slide.big_value} caption={caption} />
+      </div>
+    )
+  }
+
   if (slide.kind === 'top_list') {
     const items = filmsFromData(data, 'items')
     return (
@@ -579,7 +603,7 @@ function SlideHero({
   if (slide.kind === 'firsts') {
     const first = data.first_card_ever as YearRecapFilmItem | null | undefined
     const firstTen = data.first_rating_10 as YearRecapFilmItem | null | undefined
-    const cards = [first, firstTen].filter((film): film is YearRecapFilmItem => film != null)
+    const cards = uniqueFirstFilms(first, firstTen)
     if (cards.length === 0) return null
     return (
       <div className="flex items-end justify-center gap-3">
@@ -713,6 +737,7 @@ function SlideBody({ slide }: { slide: YearRecapSlide }) {
   if (slide.kind === 'firsts') {
     const first = data.first_card_ever as YearRecapFilmItem | null | undefined
     const firstTen = data.first_rating_10 as YearRecapFilmItem | null | undefined
+    const showFirstTen = firstTen != null && (first == null || firstTen.card_id !== first.card_id)
     return (
       <div className="mt-4 space-y-2 text-xs">
         {first != null ? (
@@ -720,7 +745,7 @@ function SlideBody({ slide }: { slide: YearRecapSlide }) {
             <span className="text-(--filmony-text)">Первая карточка</span> — {first.title}
           </p>
         ) : null}
-        {firstTen != null ? (
+        {showFirstTen ? (
           <p className="text-(--filmony-muted)">
             <span className="text-(--filmony-text)">Первая десятка</span> — {firstTen.title}
           </p>
@@ -846,7 +871,9 @@ export function YearRecapSlideView({
     slide.kind === 'archive_days' ||
     slide.kind === 'contrast' ||
     slide.kind === 'share' ||
-    slide.kind === 'people'
+    slide.kind === 'people' ||
+    slide.kind === 'streak' ||
+    slide.kind === 'monthly_pace'
 
   return (
     <div

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 
 import pytest
@@ -9,7 +10,9 @@ from services.year_recap.build_year_recap import (
     BuildYearRecapService,
     _CardRow,
     _director_twist_line,
+    _first_rating_10_for_slide,
     _mosaic_posters,
+    _streak_twist_line,
     _year_activity_heatmap_payload,
 )
 from services.year_recap.dto import (
@@ -231,6 +234,92 @@ def test_director_twist_line_lists_titles_and_extra() -> None:
 def test_director_twist_line_falls_back_to_count_without_titles() -> None:
     line = _director_twist_line([], 6)
     assert line == 'С ним у тебя 6 фильмов в дневнике.'
+
+
+def test_first_rating_10_for_slide_skips_same_card_as_first_ever() -> None:
+    item = YearRecapFilmItem(
+        card_id=42,
+        film_id=42,
+        catalog_item_id=None,
+        title='Monty Python',
+        poster_url='https://example.com/p.jpg',
+        rating=10.0,
+    )
+    firsts = YearRecapFirsts(
+        first_card_ever=item,
+        first_card_year=None,
+        first_rating_10=item,
+        first_rating_1=None,
+        first_country='Великобритания',
+        first_director='Терри Гиллиам',
+        first_game=None,
+        first_youtube=None,
+    )
+    assert _first_rating_10_for_slide(firsts) is None
+
+
+def test_build_slides_firsts_omits_duplicate_first_ten() -> None:
+    when = dt.datetime(2026, 3, 1, tzinfo=dt.UTC)
+    rows = [_card_row(card_id=1, rating=10.0, completed_at=when)]
+    activity, archive, taste, people, contrast, top, firsts = _minimal_slide_fixtures()
+    service = BuildYearRecapService(_session=None)  # type: ignore[arg-type]
+    firsts = service._build_firsts(rows, rows)
+    slides = service._build_slides(
+        year=2026,
+        is_final=True,
+        activity=activity,
+        archive=archive,
+        taste=taste,
+        people=people,
+        contrast=contrast,
+        top=top,
+        firsts=firsts,
+        archetype_title='Тест',
+        rows=rows,
+        year_rows=rows,
+    )
+    firsts_slide = next(slide for slide in slides if slide.kind == 'firsts')
+    assert firsts_slide.data['first_rating_10'] is None
+    assert firsts_slide.data['first_card_ever'] is not None
+
+
+def test_build_slides_includes_streak_and_monthly_pace_when_eligible() -> None:
+    activity, archive, taste, people, contrast, top, firsts = _minimal_slide_fixtures()
+    activity = dataclasses.replace(
+        activity,
+        cards_year=24,
+        active_months=6,
+        longest_streak=3,
+    )
+    service = BuildYearRecapService(_session=None)  # type: ignore[arg-type]
+    slides = service._build_slides(
+        year=2026,
+        is_final=True,
+        activity=activity,
+        archive=archive,
+        taste=taste,
+        people=people,
+        contrast=contrast,
+        top=top,
+        firsts=firsts,
+        archetype_title='Тест',
+        rows=[],
+        year_rows=[],
+        all_time_streak=5,
+        streak_percentile=0.91,
+    )
+    kinds = [slide.kind for slide in slides]
+    assert 'streak' in kinds
+    assert 'monthly_pace' in kinds
+    streak = next(slide for slide in slides if slide.kind == 'streak')
+    assert streak.data['streak_days'] == 5
+    assert '91%' in streak.twist or 'Filmony' in streak.twist
+
+
+def test_streak_twist_mentions_percentile_for_top_streaks() -> None:
+    line = _streak_twist_line(14, 0.88)
+    assert 'Filmony' in line
+    assert '88%' in line
 
 
 def test_year_activity_heatmap_payload_trims_to_first_active_day() -> None:

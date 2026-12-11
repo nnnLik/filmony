@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -23,6 +24,7 @@ ERA_AXIS_KEY = 'era'
 # Options whose scores are within this margin are treated as a tie and broken
 # deterministically by a hash of the user and year.
 TIE_MARGIN = 0.10
+MAX_ALT_PER_AXIS = 6
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,14 +74,31 @@ def _tie_break(user_id: UUID, year: int, axis: str, key: str) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _pick(
+def _component_from_option(
+    axis: Axis,
+    option: AxisOption,
+    score: float,
+    features: dict[str, Any],
+) -> ArchetypeComponent:
+    return ArchetypeComponent(
+        axis=axis.kind,
+        key=option.key,
+        noun=option.noun,
+        modifier=option.modifier,
+        score=round(score, 4),
+        feature=option.feature,
+        value=features.get(option.feature),
+    )
+
+
+def _pick_ranked(
     axis: Axis,
     features: dict[str, Any],
     percentiles: dict[str, float],
     *,
     user_id: UUID,
     year: int,
-) -> ArchetypeComponent | None:
+) -> list[ArchetypeComponent]:
     scored: list[tuple[float, AxisOption]] = []
     for option in axis.options:
         if axis.kind == 'era' and not _era_allowed(option, features):
@@ -90,28 +109,37 @@ def _pick(
         scored.append((score, option))
 
     if not scored:
-        return None
+        return []
 
-    top_score = max(score for score, _ in scored)
-    tied = [option for score, option in scored if top_score - score <= TIE_MARGIN]
-    if len(tied) == 1:
-        winner = tied[0]
-    else:
-        winner = max(
-            tied,
-            key=lambda option: _tie_break(user_id, year, axis.kind, option.key),
-        )
-
-    winner_score = next(score for score, option in scored if option is winner)
-    return ArchetypeComponent(
-        axis=axis.kind,
-        key=winner.key,
-        noun=winner.noun,
-        modifier=winner.modifier,
-        score=round(winner_score, 4),
-        feature=winner.feature,
-        value=features.get(winner.feature),
+    scored.sort(
+        key=lambda item: (
+            -item[0],
+            _tie_break(user_id, year, axis.kind, item[1].key),
+        ),
     )
+
+    seen_keys: set[str] = set()
+    ranked: list[ArchetypeComponent] = []
+    for score, option in scored:
+        if option.key in seen_keys:
+            continue
+        seen_keys.add(option.key)
+        ranked.append(_component_from_option(axis, option, score, features))
+        if len(ranked) >= MAX_ALT_PER_AXIS:
+            break
+    return ranked
+
+
+def _pick(
+    axis: Axis,
+    features: dict[str, Any],
+    percentiles: dict[str, float],
+    *,
+    user_id: UUID,
+    year: int,
+) -> ArchetypeComponent | None:
+    ranked = _pick_ranked(axis, features, percentiles, user_id=user_id, year=year)
+    return ranked[0] if ranked else None
 
 
 def _option(axis_key: str, option_key: str) -> AxisOption | None:
@@ -185,41 +213,135 @@ def _compose_title(components: list[ArchetypeComponent]) -> str:
     return single.noun if single is not None else FALLBACK_TITLE
 
 
+def _normalize_title(title: str) -> str:
+    return title.casefold().strip()
+
+
+def _selection_from_components(components: list[ArchetypeComponent]) -> ArchetypeSelection:
+    return ArchetypeSelection(
+        title=_compose_title(components),
+        components=components,
+        theme=_theme_for(components),
+    )
+
+
+def _selection_rank(selection: ArchetypeSelection) -> float:
+    return sum(component.score for component in selection.components) + 0.05 * len(
+        selection.components,
+    )
+
+
+def _component_key(components: list[ArchetypeComponent]) -> tuple[tuple[str, str], ...]:
+    return tuple((component.axis, component.key) for component in components)
+
+
+def _primary_components(
+    ranked_by_axis: dict[str, list[ArchetypeComponent]],
+) -> list[ArchetypeComponent]:
+    components: list[ArchetypeComponent] = []
+    for axis in AXES:
+        options = ranked_by_axis.get(axis.kind, [])
+        if options:
+            components.append(options[0])
+    return components
+
+
+def _iter_candidate_component_sets(
+    ranked_by_axis: dict[str, list[ArchetypeComponent]],
+) -> list[list[ArchetypeComponent]]:
+    base = _primary_components(ranked_by_axis)
+    seen: set[tuple[tuple[str, str], ...]] = set()
+    sets: list[list[ArchetypeComponent]] = []
+
+    def add(components: list[ArchetypeComponent]) -> None:
+        if not components:
+            return
+        key = _component_key(components)
+        if key in seen:
+            return
+        seen.add(key)
+        sets.append(components)
+
+    add(base)
+
+    for drop_axis in (BEHAVIOR_AXIS_KEY, TASTE_AXIS_KEY, ERA_AXIS_KEY):
+        add([component for component in base if component.axis != drop_axis])
+
+    for axis in AXES:
+        alts = ranked_by_axis.get(axis.kind, [])[1:MAX_ALT_PER_AXIS]
+        for alt in alts:
+            add([component for component in base if component.axis != axis.kind] + [alt])
+            for drop_axis in (BEHAVIOR_AXIS_KEY, TASTE_AXIS_KEY, ERA_AXIS_KEY):
+                if drop_axis == axis.kind:
+                    continue
+                subset = [component for component in base if component.axis != drop_axis]
+                subset = [component for component in subset if component.axis != axis.kind]
+                add([*subset, alt])
+
+    for axis in AXES:
+        for opt in ranked_by_axis.get(axis.kind, [])[:MAX_ALT_PER_AXIS]:
+            add([opt])
+
+    return sets
+
+
+def _candidate_selections(
+    features: dict[str, Any],
+    percentiles: dict[str, float],
+    *,
+    user_id: UUID,
+    year: int,
+) -> list[ArchetypeSelection]:
+    ranked_by_axis = {
+        axis.kind: _pick_ranked(axis, features, percentiles, user_id=user_id, year=year)
+        for axis in AXES
+    }
+    if not any(ranked_by_axis.values()):
+        return [
+            ArchetypeSelection(
+                title=FALLBACK_TITLE,
+                components=[],
+                theme=ArchetypeTheme(**FALLBACK_THEME),
+            ),
+        ]
+
+    by_title: dict[str, ArchetypeSelection] = {}
+    for component_set in _iter_candidate_component_sets(ranked_by_axis):
+        selection = _selection_from_components(component_set)
+        key = _normalize_title(selection.title)
+        current = by_title.get(key)
+        if current is None or _selection_rank(selection) > _selection_rank(current):
+            by_title[key] = selection
+
+    return sorted(by_title.values(), key=_selection_rank, reverse=True)
+
+
 def select_year_recap_archetype(
     features: dict[str, Any],
     *,
     percentiles: dict[str, float],
     user_id: UUID,
     year: int,
+    reserved_titles: Iterable[str] | None = None,
 ) -> ArchetypeSelection:
     """Picks the strongest option on each axis and composes the title.
 
     ``percentiles`` maps a feature name to the user's percentile rank (0..1) in
     the population, so thresholds describe rarity rather than raw values.
 
-    The title is 2–3 words and reads as a phrase, not a list of tags.
+    When ``reserved_titles`` is set (other users' recap titles for the same year),
+    the next-best candidate is chosen so titles do not collide in a small cohort.
     """
-    components: list[ArchetypeComponent] = []
-    for axis in AXES:
-        component = _pick(
-            axis,
-            features,
-            percentiles,
-            user_id=user_id,
-            year=year,
-        )
-        if component is not None:
-            components.append(component)
-
-    if not components:
-        return ArchetypeSelection(
-            title=FALLBACK_TITLE,
-            components=[],
-            theme=ArchetypeTheme(**FALLBACK_THEME),
-        )
-
-    return ArchetypeSelection(
-        title=_compose_title(components),
-        components=components,
-        theme=_theme_for(components),
+    reserved = {_normalize_title(title) for title in (reserved_titles or ()) if title.strip()}
+    candidates = _candidate_selections(
+        features,
+        percentiles,
+        user_id=user_id,
+        year=year,
     )
+
+    for selection in candidates:
+        if _normalize_title(selection.title) not in reserved:
+            return selection
+
+    return candidates[0]

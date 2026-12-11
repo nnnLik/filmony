@@ -177,6 +177,21 @@ def test_theme_comes_from_taste_axis() -> None:
     assert selection.theme.soundtrack_id == 'horror'
 
 
+def test_reserved_title_picks_different_phrase() -> None:
+    features = _base_features(genre_top='драма')
+    percentiles = _percentiles(night_share=HIGH, generous_score=HIGH)
+    primary = _select(features, percentiles)
+    alternate = select_year_recap_archetype(
+        features,
+        percentiles=percentiles,
+        user_id=USER_ID,
+        year=2026,
+        reserved_titles=frozenset({primary.title}),
+    )
+    assert alternate.title != primary.title
+    assert alternate.components
+
+
 def test_selection_is_deterministic() -> None:
     features = _base_features(genre_top='ужасы')
     percentiles = _percentiles(night_share=HIGH, backfill_share=HIGH)
