@@ -28,7 +28,6 @@ import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
 import { ProfileCollectionsPanel } from '../components/profile/ProfileCollectionsPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
-import { AchievementCompareModal } from '../components/profile/AchievementCompareModal'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
 import { YearRecapBanner } from '../components/yearRecap/YearRecapBanner'
@@ -368,8 +367,6 @@ export function PublicProfilePage() {
           items={profile.pinned_achievements ?? []}
           className="mb-4"
         />
-
-        <AchievementCompareModal userId={profile.id} />
 
         <ProfileActivityHeatmapSection
           userId={profile.id}
