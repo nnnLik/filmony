@@ -36,12 +36,14 @@ export function YearRecapBanner({ variant, userId, className }: YearRecapBannerP
   }, [banner])
 
   const handleOpen = useCallback(() => {
+    if (variant === 'public') {
+      const targetUserId = userId?.trim() ?? ''
+      if (targetUserId === '') return
+      void navigate(`/u/${encodeURIComponent(targetUserId)}/year/latest`)
+      return
+    }
     if (banner == null) return
-    const base =
-      variant === 'own'
-        ? `/me/year/${banner.year}`
-        : `/u/${encodeURIComponent(userId ?? '')}/year/${banner.year}`
-    void navigate(base)
+    void navigate(`/me/year/${banner.year}`)
   }, [banner, navigate, userId, variant])
 
   const handleDismiss = useCallback(() => {
