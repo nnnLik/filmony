@@ -18,21 +18,25 @@ export function prefetchPrimaryNavTargets(queryClient: QueryClient): void {
   const uid = viewerUserIdFromCache()
   const excludeOwn = readGlobalFeedHideMine(uid)
 
-  void queryClient.prefetchQuery({
-    queryKey: myProfileQueryKey(),
-    queryFn: getMyProfile,
-    staleTime: 2 * 60_000,
-  })
+  if (queryClient.getQueryData(myProfileQueryKey()) == null) {
+    void queryClient.prefetchQuery({
+      queryKey: myProfileQueryKey(),
+      queryFn: getMyProfile,
+      staleTime: 2 * 60_000,
+    })
+  }
 
-  void queryClient.prefetchInfiniteQuery({
-    queryKey: globalFeedQueryKey('for_you', excludeOwn),
-    initialPageParam: null,
-    queryFn: async () =>
-      getMovieCardFeedPage({
-        limit: 20,
-      }),
-    staleTime: 2 * 60_000,
-  })
+  if (queryClient.getQueryData(globalFeedQueryKey('for_you', excludeOwn)) == null) {
+    void queryClient.prefetchInfiniteQuery({
+      queryKey: globalFeedQueryKey('for_you', excludeOwn),
+      initialPageParam: null,
+      queryFn: async () =>
+        getMovieCardFeedPage({
+          limit: 20,
+        }),
+      staleTime: 2 * 60_000,
+    })
+  }
 
   void queryClient.prefetchInfiniteQuery({
     queryKey: globalFeedQueryKey('all', excludeOwn),

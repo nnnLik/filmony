@@ -25,6 +25,7 @@ import {
   type MentionProfileRowInput,
 } from '../lib/mentionProfileLookupUtils'
 import { subscriptionToMentionRow } from '../lib/subscriptionToMentionRow'
+import { peekPrefetchedFeedPost, storePrefetchedFeedPost } from '../lib/detailResourcePrefetch'
 import { markGlobalFeedPostDetailOpened } from '../lib/globalFeedViewedIds'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { safeHapticSuccess } from '../lib/safeHaptic'
@@ -44,8 +45,10 @@ export function FeedPostDetailPage() {
     return Number.isInteger(n) && n >= 1 ? n : null
   }, [params.postId])
 
-  const [post, setPost] = useState<FeedPostInFeed | null>(null)
-  const [loading, setLoading] = useState(true)
+  const prefetchedPost =
+    parsedPostId != null ? peekPrefetchedFeedPost(parsedPostId) ?? null : null
+  const [post, setPost] = useState<FeedPostInFeed | null>(prefetchedPost)
+  const [loading, setLoading] = useState(prefetchedPost == null)
   const [error, setError] = useState<string | null>(null)
 
   const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
@@ -208,6 +211,15 @@ export function FeedPostDetailPage() {
 
   useEffect(() => {
     if (parsedPostId == null) return
+    const cached = peekPrefetchedFeedPost(parsedPostId)
+    if (cached != null) {
+      queueMicrotask(() => {
+        setPost(cached)
+        setLoading(false)
+        setError(null)
+      })
+      return
+    }
     let alive = true
     void (async () => {
       setLoading(true)
@@ -215,6 +227,7 @@ export function FeedPostDetailPage() {
       try {
         const item = await getFeedPostById(parsedPostId)
         if (!alive) return
+        storePrefetchedFeedPost(item)
         setPost(item)
       } catch (e) {
         if (!alive) return

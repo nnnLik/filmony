@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { movieCardAudioSrc } from '../lib/movieCardAudioMedia'
 
 import {
-  FeedCardGlobalAudioContext,
-  type FeedCardGlobalAudioContextValue,
+  FeedCardGlobalAudioActionsContext,
+  FeedCardGlobalAudioStateContext,
+  type FeedCardGlobalAudioActionsValue,
+  type FeedCardGlobalAudioStateValue,
 } from './feedCardGlobalAudioContext'
 
 const STORAGE_KEY = 'filmony-feed-card-audio-enabled'
@@ -30,9 +32,14 @@ function writeEnabled(enabled: boolean): void {
 
 export function FeedCardGlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playingCardIdRef = useRef<number | null>(null)
   const [enabled, setEnabled] = useState(readEnabled)
   const [playingCardId, setPlayingCardId] = useState<number | null>(null)
   const [paused, setPaused] = useState(true)
+
+  useEffect(() => {
+    playingCardIdRef.current = playingCardId
+  }, [playingCardId])
 
   const setFeedAudioEnabled = useCallback((next: boolean) => {
     setEnabled(next)
@@ -54,16 +61,20 @@ export function FeedCardGlobalAudioProvider({ children }: { children: ReactNode 
       const url = audioUrlRaw.trim()
       if (url === '') return
 
-      if (!enabled) {
-        setFeedAudioEnabled(true)
-      }
+      setEnabled((prevEnabled) => {
+        if (!prevEnabled) {
+          writeEnabled(true)
+        }
+        return true
+      })
 
       const el = audioRef.current
       if (el == null) return
 
       const resolvedSrc = movieCardAudioSrc(url)
+      const activeId = playingCardIdRef.current
 
-      if (playingCardId === cardId) {
+      if (activeId === cardId) {
         if (el.paused) {
           void el.play().catch(() => {})
         } else {
@@ -77,7 +88,7 @@ export function FeedCardGlobalAudioProvider({ children }: { children: ReactNode 
       void el.load()
       void el.play().catch(() => {})
     },
-    [enabled, playingCardId, setFeedAudioEnabled],
+    [],
   )
 
   useEffect(() => {
@@ -121,30 +132,38 @@ export function FeedCardGlobalAudioProvider({ children }: { children: ReactNode 
     }
   }, [])
 
-  const value = useMemo<FeedCardGlobalAudioContextValue>(
+  const stateValue = useMemo<FeedCardGlobalAudioStateValue>(
     () => ({
       enabled,
-      setFeedAudioEnabled,
-      toggleFeedAudioEnabled,
       playingCardId,
       paused,
+    }),
+    [enabled, playingCardId, paused],
+  )
+
+  const actionsValue = useMemo<FeedCardGlobalAudioActionsValue>(
+    () => ({
+      setFeedAudioEnabled,
+      toggleFeedAudioEnabled,
       audioRef,
       toggleCardAudio,
     }),
-    [enabled, setFeedAudioEnabled, toggleFeedAudioEnabled, playingCardId, paused, toggleCardAudio],
+    [setFeedAudioEnabled, toggleFeedAudioEnabled, toggleCardAudio],
   )
 
   return (
-    <FeedCardGlobalAudioContext.Provider value={value}>
-      {children}
-      <audio
-        ref={audioRef}
-        preload="metadata"
-        playsInline
-        crossOrigin="anonymous"
-        className="hidden"
-        aria-hidden
-      />
-    </FeedCardGlobalAudioContext.Provider>
+    <FeedCardGlobalAudioActionsContext.Provider value={actionsValue}>
+      <FeedCardGlobalAudioStateContext.Provider value={stateValue}>
+        {children}
+        <audio
+          ref={audioRef}
+          preload="metadata"
+          playsInline
+          crossOrigin="anonymous"
+          className="hidden"
+          aria-hidden
+        />
+      </FeedCardGlobalAudioStateContext.Provider>
+    </FeedCardGlobalAudioActionsContext.Provider>
   )
 }

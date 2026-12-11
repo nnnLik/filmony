@@ -11,6 +11,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.cards.feed_page_response import build_user_card_feed_page_response
 from api.cards.feed_post_feed_mapping import (
     feed_post_feed_item_to_response,
     inline_mention_snippets_to_response,
@@ -544,20 +545,7 @@ async def list_user_card_feed(
     ),
 ) -> UserCardFeedPageResponse:
     page = await ListUserCardFeedService(db).execute(viewer.id, cursor, limit, feed_mode=mode)
-    film_ids = [
-        item.film_id
-        for item in page.items
-        if not isinstance(item, FeedPostFeedItem) and item.film_id is not None
-    ]
-    award_badges_by_film_id = await film_award_badge_responses_by_film_ids(db, film_ids)
-    out_items: list[UserCardFeedItemResponse | FeedPostFeedItemResponse] = []
-    for item in page.items:
-        if isinstance(item, FeedPostFeedItem):
-            out_items.append(feed_post_feed_item_to_response(item))
-            continue
-        badges = award_badges_by_film_id.get(item.film_id, []) if item.film_id is not None else []
-        out_items.append(user_card_feed_item_to_response(item, award_badges=badges))
-    return UserCardFeedPageResponse(items=out_items, next_cursor=page.next_cursor)
+    return await build_user_card_feed_page_response(db, page)
 
 
 @router.get(

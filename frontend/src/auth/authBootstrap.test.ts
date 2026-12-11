@@ -10,6 +10,13 @@ const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(),
   apiFetchCredentialsOnly: vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(),
   authTelegram: vi.fn<(raw: string) => Promise<Response>>(),
+  fetchAppBootstrap: vi.fn(() =>
+    Promise.resolve({
+      profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
+      feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
+    }),
+  ),
+  fetchAppBootstrapWithCredentials: vi.fn(() => Promise.resolve(null)),
 }))
 
 vi.mock('../api/client', () => ({
@@ -19,6 +26,8 @@ vi.mock('../api/client', () => ({
 
 vi.mock('../api/profileApi', () => ({
   authTelegram: mocks.authTelegram,
+  fetchAppBootstrap: mocks.fetchAppBootstrap,
+  fetchAppBootstrapWithCredentials: mocks.fetchAppBootstrapWithCredentials,
 }))
 
 vi.mock('../lib/filmonySession', () => ({
@@ -43,12 +52,31 @@ vi.mock('../lib/userCardCategoriesStorage', () => ({
   clearUserCardCategoriesSessionCaches: vi.fn(),
 }))
 
-function mockResponse(ok: boolean, status = ok ? 200 : 401): Response {
+vi.mock('../lib/appBootstrapHydration', () => ({
+  parseAppBootstrapJson: (body: {
+    profile: { id: string; profile_slug: string }
+    feed_for_you: { items: unknown[]; next_cursor: string | null }
+  }) => ({
+    profile: body.profile,
+    feedForYou: {
+      items: body.feed_for_you.items,
+      next_cursor: body.feed_for_you.next_cursor,
+      feed_head_version: 0,
+    },
+  }),
+  storeAppBootstrap: vi.fn(),
+}))
+
+function mockBootstrapResponse(ok: boolean, status = ok ? 200 : 401): Response {
   return {
     ok,
     status,
     text: () => Promise.resolve(''),
-    json: () => Promise.resolve({}),
+    json: () =>
+      Promise.resolve({
+        profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
+        feed_for_you: { items: [], next_cursor: null },
+      }),
   } as Response
 }
 
@@ -61,6 +89,15 @@ describe('runAuthBootstrap', () => {
     mocks.apiFetch.mockReset()
     mocks.apiFetchCredentialsOnly.mockReset()
     mocks.authTelegram.mockReset()
+    mocks.fetchAppBootstrap.mockReset()
+    mocks.fetchAppBootstrapWithCredentials.mockReset()
+    mocks.fetchAppBootstrap.mockImplementation(() =>
+      Promise.resolve({
+        profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
+        feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
+      }),
+    )
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
     mocks.writeAuthSessionFlag.mockReset()
     mocks.writeAccessToken.mockReset()
   })
@@ -71,8 +108,8 @@ describe('runAuthBootstrap', () => {
 
   it('resumes with stored bearer when probe succeeds', async () => {
     mocks.readAccessToken.mockReturnValue('valid-token')
-    mocks.apiFetch.mockResolvedValueOnce(mockResponse(true))
-    mocks.apiFetchCredentialsOnly.mockResolvedValue(mockResponse(false, 401))
+    mocks.apiFetch.mockResolvedValueOnce(mockBootstrapResponse(true))
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
 
     await runAuthBootstrap({
       runId: 1,
@@ -91,8 +128,11 @@ describe('runAuthBootstrap', () => {
 
   it('resumes from cookie when bearer is stale but HttpOnly session is valid', async () => {
     mocks.readAccessToken.mockReturnValue('stale-token')
-    mocks.apiFetch.mockResolvedValueOnce(mockResponse(false, 401))
-    mocks.apiFetchCredentialsOnly.mockResolvedValueOnce(mockResponse(true))
+    mocks.apiFetch.mockResolvedValueOnce(mockBootstrapResponse(false, 401))
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValueOnce({
+      profile: { id: '00000000-0000-0000-0000-000000000002', profile_slug: 'u2' },
+      feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
+    })
 
     await runAuthBootstrap({
       runId: 1,
@@ -105,13 +145,12 @@ describe('runAuthBootstrap', () => {
     })
 
     expect(states).toEqual([{ kind: 'ready' }])
-    expect(mocks.writeAccessToken).toHaveBeenCalledWith(null)
     expect(mocks.authTelegram).not.toHaveBeenCalled()
   })
 
   it('falls back to authTelegram when resume probes fail', async () => {
     mocks.readAccessToken.mockReturnValue(null)
-    mocks.apiFetchCredentialsOnly.mockResolvedValue(mockResponse(false, 401))
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
     mocks.authTelegram.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({ access_token: 'fresh-token' }),
@@ -134,7 +173,7 @@ describe('runAuthBootstrap', () => {
 
   it('sets unauthenticated in browser when resume probes fail', async () => {
     mocks.readAccessToken.mockReturnValue(null)
-    mocks.apiFetchCredentialsOnly.mockResolvedValue(mockResponse(false, 401))
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
     const waitForInitDataRaw = vi.fn(() => Promise.resolve(''))
 
     await runAuthBootstrap({

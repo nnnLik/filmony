@@ -4,15 +4,11 @@ import {
   memo,
   useCallback,
   useMemo,
-  useRef,
   useState,
-  type KeyboardEventHandler,
   type MouseEventHandler,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { createMovieCardComment, listAllMovieCardComments, type WatchedInlinePickerItem } from '../../api/cardApi'
-import { ApiError, formatApiDetail } from '../../api/client'
 import type { FeedMovieCard, MovieCardComment, ReactionSummary } from '../../api/profileTypes'
 import {
   movieCardPrimaryPoster,
@@ -22,19 +18,10 @@ import {
 import { MentionProfileLookupProvider } from '../../context/MentionProfileLookupProvider'
 import { authorLikeToMentionRow } from '../../lib/mentionProfileLookupUtils'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
-import { EngagementCommentsRow } from './EngagementCommentsRow'
-import {
-  COMMENT_BODY_MAX_LEN,
-  insertSnippetAtCaret,
-  movieCardRefTokenFromId,
-  reactionTokenForInsert,
-} from '../../lib/commentReactionTokens'
-import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
+import { EngagementCommentsChrome } from './EngagementCommentsRow'
+import { FeedMovieCardInlineCommentsPanel } from './FeedMovieCardInlineCommentsPanel'
 import { hasMeaningfulCardRating } from '../../lib/ratingDisplay'
-import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
-import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
-import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
 import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { WatchingNowAuthorBadge } from '../watchparty/WatchingNowAuthorBadge'
@@ -59,7 +46,6 @@ import { MovieCardAudioPlayer } from '../cards/MovieCardAudioPlayer'
 import { MovieCardRatingAudioVisualizer } from '../cards/MovieCardRatingAudioVisualizer'
 import { useFeedCardGlobalAudio } from '../../hooks/useFeedCardGlobalAudio'
 import { useFullscreenImageActivator } from '../../hooks/useFullscreenImageActivator'
-import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePicker'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { prefetchFilmDetail, prefetchMovieCardDetail } from '../../lib/detailResourcePrefetch'
 
@@ -81,41 +67,8 @@ function FeedCardComponent({
   onCommentsState,
 }: FeedCardProps) {
   const navigate = useNavigate()
-  const draftInputRef = useRef<HTMLInputElement>(null)
-  const [draft, setDraft] = useState('')
-  const [draftInlineCardRefs, setDraftInlineCardRefs] = useState(
-    () => new Map<number, { film_title: string; film_year: number | null }>(),
-  )
-
-  const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
-    setDraft(nextValue)
-    const el = draftInputRef.current
-    queueMicrotask(() => {
-      el?.focus()
-      el?.setSelectionRange(caret, caret)
-    })
-  }, [])
-
-  const {
-    anchorRef: draftShortcodeAnchorRef,
-    picker: draftShortcodePicker,
-    highlightIdx: draftShortcodeHighlightIdx,
-    filtered: draftShortcodeFiltered,
-    popoverLayout: draftShortcodePopoverLayout,
-    syncFromValue: syncDraftShortcodeFromValue,
-    pick: pickDraftShortcode,
-    dismiss: dismissDraftShortcode,
-    handleKeyDown: handleDraftShortcodeKeyDown,
-    catalogPending: draftShortcodeCatalogPending,
-  } = useReactionShortcodePicker({
-    value: draft,
-    fieldRef: draftInputRef,
-    maxLen: COMMENT_BODY_MAX_LEN,
-    onApply: applyDraftShortcodePick,
-  })
-  const [submitBusy, setSubmitBusy] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
   const [commentsPreviewOpen, setCommentsPreviewOpen] = useState(false)
+  const [panelMentionComments, setPanelMentionComments] = useState<MovieCardComment[]>([])
   const [reactionSync, setReactionSync] = useState(() => ({
     cardId: card.id,
     reactions: card.reactions,
@@ -130,40 +83,10 @@ function FeedCardComponent({
     cardId: card.id,
     comments_preview: card.comments_preview,
   }))
-  const [previewReactions, setPreviewReactions] = useState<Record<number, ReactionSummary>>({})
   if (card.id !== previewSync.cardId || card.comments_preview !== previewSync.comments_preview) {
     setPreviewSync({ cardId: card.id, comments_preview: card.comments_preview })
-    setPreviewReactions({})
+    setPanelMentionComments([])
   }
-
-  const listAllComments = useCallback(
-    (cardId: number) => listAllMovieCardComments(cardId),
-    [],
-  )
-  const {
-    panelComments,
-    panelLoading,
-    panelError,
-    previewCommentsById,
-  } = useFeedInlineCommentsPanel<MovieCardComment>({
-    postId: card.id,
-    commentsCount: card.comments_count,
-    open: commentsPreviewOpen,
-    listAllComments,
-  })
-
-  const { highlightCommentId, setCommentRef, scrollToComment } = useCommentScrollHighlight()
-
-  const handleJumpToParent = useCallback(
-    (parentCommentId: number) => {
-      scrollToComment(parentCommentId)
-    },
-    [scrollToComment],
-  )
-
-  const handleInlineReply = useCallback(() => {
-    draftInputRef.current?.focus()
-  }, [])
 
   const isOwnCard =
     viewerUserId != null && viewerUserId !== '' && card.user_id === viewerUserId
@@ -205,8 +128,11 @@ function FeedCardComponent({
   })
 
   const panelCommentAuthorIds = useMemo(
-    () => panelComments.map((comment) => comment.author.id),
-    [panelComments],
+    () =>
+      commentsPreviewOpen
+        ? panelMentionComments.map((comment) => comment.author.id)
+        : [],
+    [commentsPreviewOpen, panelMentionComments],
   )
   const { knowledgeByOwnerId, streakByUserId, watchingByUserId } = useFeedCardAuthorBadges({
     scopeKey: `movie_card:${card.id}`,
@@ -215,138 +141,19 @@ function FeedCardComponent({
     panelCommentAuthorIds,
   })
 
-  const mergedPreviewAfterCreate = useCallback(
-    (incoming: MovieCardComment) => {
-      const nextCount = card.comments_count + 1
-      const merged = [...card.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
-      onCommentsState(card.id, { comments_count: nextCount, comments_preview: merged })
-      setCommentsPreviewOpen(true)
-    },
-    [card.comments_count, card.comments_preview, card.id, onCommentsState],
-  )
-
-  const send = useCallback(async () => {
-    const text = draft.trim()
-    if (text.length === 0) return
-    setSubmitBusy(true)
-    setSubmitError(null)
-    try {
-      const created = await createMovieCardComment(card.id, { text })
-      mergedPreviewAfterCreate(created)
-      setDraft('')
-      setDraftInlineCardRefs(new Map())
-      dismissDraftShortcode()
-      safeHapticSuccess()
-    } catch (e) {
-      setSubmitError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось отправить')
-    } finally {
-      setSubmitBusy(false)
-    }
-  }, [card.id, dismissDraftShortcode, draft, mergedPreviewAfterCreate])
-
   const remainder =
     !isPlannedCard && card.custom_tags.length > 2 ? card.custom_tags.length - 2 : 0
   const shownTags = isPlannedCard ? [] : card.custom_tags.slice(0, 2)
-  const charsLeft = COMMENT_BODY_MAX_LEN - draft.length
-
   const mentionProfileRows = useMemo(() => {
     const rows = [authorLikeToMentionRow(card.card_author)]
     for (const c of card.comments_preview) {
       rows.push(authorLikeToMentionRow(c.author))
     }
-    for (const c of panelComments) {
+    for (const c of panelMentionComments) {
       rows.push(authorLikeToMentionRow(c.author))
     }
     return rows
-  }, [card.card_author, card.comments_preview, panelComments])
-
-  const handleDraftChange = useCallback(
-    (value: string) => {
-      const next = value.slice(0, COMMENT_BODY_MAX_LEN)
-      setDraft(next)
-      queueMicrotask(() => {
-        syncDraftShortcodeFromValue(next)
-      })
-    },
-    [syncDraftShortcodeFromValue],
-  )
-
-  const handleDraftKeyDown: KeyboardEventHandler<HTMLTextAreaElement | HTMLInputElement> = useCallback(
-    (event) => {
-      if (draftShortcodePicker != null) {
-        handleDraftShortcodeKeyDown(event)
-        return
-      }
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault()
-        void send()
-      }
-    },
-    [draftShortcodePicker, handleDraftShortcodeKeyDown, send],
-  )
-
-  const insertReactionToken = useCallback((reactionTypeId: number, shortcode: string) => {
-    dismissDraftShortcode()
-    const token = reactionTokenForInsert(reactionTypeId, shortcode)
-    const el = draftInputRef.current
-    const inserted = insertSnippetAtCaret(
-      draft,
-      el?.selectionStart ?? null,
-      el?.selectionEnd ?? null,
-      token,
-      COMMENT_BODY_MAX_LEN,
-    )
-    if (inserted == null) return
-    setDraft(inserted.nextValue)
-    const caret = inserted.caret
-    queueMicrotask(() => {
-      el?.focus()
-      el?.setSelectionRange(caret, caret)
-    })
-  }, [dismissDraftShortcode, draft])
-
-  const insertMovieCardInline = useCallback((row: WatchedInlinePickerItem) => {
-    dismissDraftShortcode()
-    const token = movieCardRefTokenFromId(row.movie_card_id)
-    const el = draftInputRef.current
-    const inserted = insertSnippetAtCaret(
-      draft,
-      el?.selectionStart ?? null,
-      el?.selectionEnd ?? null,
-      token,
-      COMMENT_BODY_MAX_LEN,
-    )
-    if (inserted == null) return
-    setDraft(inserted.nextValue)
-    setDraftInlineCardRefs((prev) => {
-      const next = new Map(prev)
-      next.set(row.movie_card_id, { film_title: row.film_title, film_year: row.film_year })
-      return next
-    })
-    const caret = inserted.caret
-    queueMicrotask(() => {
-      el?.focus()
-      el?.setSelectionRange(caret, caret)
-    })
-  }, [dismissDraftShortcode, draft])
-
-  const toggleSpoilerInDraft = useCallback(() => {
-    dismissDraftShortcode()
-    const el = draftInputRef.current
-    const toggled = toggleSpoilerAtSelection(
-      draft,
-      el?.selectionStart ?? null,
-      el?.selectionEnd ?? null,
-      COMMENT_BODY_MAX_LEN,
-    )
-    if (toggled == null) return
-    setDraft(toggled.nextValue)
-    const caret = toggled.caret
-    queueMicrotask(() => {
-      el?.focus()
-      el?.setSelectionRange(caret, caret)
-    })
-  }, [dismissDraftShortcode, draft])
+  }, [card.card_author, card.comments_preview, panelMentionComments])
 
   const stopCardNav: MouseEventHandler = (e) => {
     e.preventDefault()
@@ -571,57 +378,31 @@ function FeedCardComponent({
           </div>
         )}
 
-        <EngagementCommentsRow
-          commentsCount={card.comments_count}
-          commentsPreviewOpen={commentsPreviewOpen}
-          onTogglePreview={() => setCommentsPreviewOpen((open) => !open)}
-          reactionTargetKind="movie_card"
-          reactionTargetId={card.id}
-          reactionSummary={cardReaction}
-          onReactionChange={setCardReaction}
-          panelComments={panelComments}
-          previewCommentsById={previewCommentsById}
-          panelLoading={panelLoading}
-          panelError={panelError}
-          detailHref={cardHref}
-          detailLinkState={{ fromFeed: true }}
-          viewerUserId={viewerUserId}
-          knowledgeByAuthor={knowledgeByOwnerId}
-          streakByUserId={streakByUserId}
-          watchingByUserId={watchingByUserId}
-          previewReactions={previewReactions}
-          onPreviewReactionChange={(commentId, next) =>
-            setPreviewReactions((prev) => ({ ...prev, [commentId]: next }))
-          }
-          commentReactionTargetKind="movie_card_comment"
-          setCommentRef={setCommentRef}
-          highlightCommentId={highlightCommentId}
-          onJumpToParent={handleJumpToParent}
-          onReply={handleInlineReply}
-          draft={draft}
-          onDraftChange={handleDraftChange}
-          draftInputRef={draftInputRef}
-          draftInlineCardRefs={draftInlineCardRefs}
-          onDraftKeyDown={handleDraftKeyDown}
-          onInsertReaction={insertReactionToken}
-          onToggleSpoiler={toggleSpoilerInDraft}
-          onInsertMovieCard={insertMovieCardInline}
-          onSubmit={() => void send()}
-          submitBusy={submitBusy}
-          submitError={submitError}
-          charsLeft={charsLeft}
-          stopNav={stopCardNav}
-          stopNavKeepFocus={stopCardNavKeepFocus}
-          detailFallbackLabel="Открыть карточку"
-          shortcodeAnchorRef={draftShortcodeAnchorRef}
-          shortcodePicker={draftShortcodePicker}
-          shortcodeHighlightIdx={draftShortcodeHighlightIdx}
-          shortcodeFiltered={draftShortcodeFiltered}
-          shortcodePopoverLayout={draftShortcodePopoverLayout}
-          shortcodeCatalogPending={draftShortcodeCatalogPending}
-          onPickShortcode={pickDraftShortcode}
-          onDismissShortcode={dismissDraftShortcode}
-        />
+        <div
+          className="relative z-10 flex min-w-0 flex-col gap-1.5"
+        >
+          <EngagementCommentsChrome
+            commentsCount={card.comments_count}
+            commentsPreviewOpen={commentsPreviewOpen}
+            onTogglePreview={() => setCommentsPreviewOpen((open) => !open)}
+            reactionTargetKind="movie_card"
+            reactionTargetId={card.id}
+            reactionSummary={cardReaction}
+            onReactionChange={setCardReaction}
+          />
+          {commentsPreviewOpen ? (
+            <FeedMovieCardInlineCommentsPanel
+              card={card}
+              viewerUserId={viewerUserId}
+              isOwnCard={isOwnCard}
+              onCommentsState={onCommentsState}
+              onPanelCommentsChange={setPanelMentionComments}
+              cardHref={cardHref}
+              stopNav={stopCardNav}
+              stopNavKeepFocus={stopCardNavKeepFocus}
+            />
+          ) : null}
+        </div>
       </div>
     </article>
     </MentionProfileLookupProvider>

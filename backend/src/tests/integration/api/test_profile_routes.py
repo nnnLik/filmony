@@ -139,6 +139,34 @@ async def test_my_profile_returns_slug_and_counts(async_client: AsyncClient) -> 
 
 
 @pytest.mark.asyncio
+async def test_app_bootstrap_returns_profile_and_feed_page(async_client: AsyncClient) -> None:
+    data = await _login(async_client, telegram_user_id=503)
+    user_id = UUID(str(data['id']))
+
+    await _seed_movie_card(
+        user_id=user_id,
+        kinopoisk_id=503001,
+        title='Bootstrap Film',
+        year=2020,
+        rating=8.5,
+        company='alone',
+        mood_after='inspired',
+        tags=['bootstrap'],
+    )
+
+    r = await async_client.get('/api/me/bootstrap?feed_limit=5')
+    assert r.status_code == 200
+    body = r.json()
+    assert body['profile']['id'] == data['id']
+    assert body['profile']['profile_slug'].startswith('u')
+    feed = body['feed_for_you']
+    assert isinstance(feed['items'], list)
+    assert feed['next_cursor'] is None or isinstance(feed['next_cursor'], str)
+    card_items = [it for it in feed['items'] if it.get('kind') == 'movie_card']
+    assert len(card_items) >= 1
+
+
+@pytest.mark.asyncio
 async def test_profile_cards_count_excludes_planned_cards(async_client: AsyncClient) -> None:
     me = await _login(async_client, telegram_user_id=52130)
     user_id = UUID(str(me['id']))

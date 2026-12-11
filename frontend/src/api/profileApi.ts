@@ -1,4 +1,8 @@
-import { ApiError, apiFetch, apiJson, readErrorDetail } from './client'
+import { ApiError, apiFetch, apiFetchCredentialsOnly, apiJson, readErrorDetail } from './client'
+import {
+  parseAppBootstrapJson,
+  type AppBootstrapPayload,
+} from '../lib/appBootstrapHydration'
 import { normalizeFeedPostInFeed } from './feedPostApi'
 import type {
   CardCompany,
@@ -111,6 +115,36 @@ function normalizeWatchlistPage(body: WatchlistEntryPage): WatchlistEntryPage {
 
 export async function getMyProfile(): Promise<MyProfile> {
   return apiJson<MyProfile>('/api/me/profile')
+}
+
+export type { AppBootstrapPayload } from '../lib/appBootstrapHydration'
+
+export async function fetchAppBootstrap(): Promise<AppBootstrapPayload> {
+  const body = await apiJson<{
+    profile: MyProfile
+    feed_for_you: {
+      items: Record<string, unknown>[]
+      next_cursor: string | null
+      feed_head_version?: number
+    }
+  }>('/api/me/bootstrap')
+  return parseAppBootstrapJson(body)
+}
+
+export async function fetchAppBootstrapWithCredentials(): Promise<AppBootstrapPayload | null> {
+  const res = await apiFetchCredentialsOnly('/api/me/bootstrap', { method: 'GET' })
+  if (!res.ok) {
+    return null
+  }
+  const body = (await res.json()) as {
+    profile: MyProfile
+    feed_for_you: {
+      items: Record<string, unknown>[]
+      next_cursor: string | null
+      feed_head_version?: number
+    }
+  }
+  return parseAppBootstrapJson(body)
 }
 
 export async function uploadMyAvatar(file: File): Promise<MyProfile> {

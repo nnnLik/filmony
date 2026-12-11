@@ -11,7 +11,7 @@ from api.achievements.schemas import (
     build_pinned_achievement_response,
     build_rarest_achievement_response,
 )
-from api.cards.schemas import UserCardCategorySnippet
+from api.cards.schemas import UserCardCategorySnippet, UserCardFeedPageResponse
 from api.watchlist.schemas import WatchTag
 from models.card_enums import CardCompany
 from models.catalog_item import CatalogProvider
@@ -234,6 +234,15 @@ class MyProfileResponse(BaseModel):
     following_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AppBootstrapResponse(BaseModel):
+    """Single cold-start payload: current user profile + first «for you» feed page."""
+
+    profile: MyProfileResponse
+    feed_for_you: UserCardFeedPageResponse
+
+    model_config = ConfigDict(extra='forbid')
 
 
 class UserCardsExportCsvResponse(BaseModel):

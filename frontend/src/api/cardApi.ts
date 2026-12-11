@@ -203,7 +203,7 @@ export async function getFollowingRatingsForCatalogItem(
   )
 }
 
-function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageItem {
+export function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageItem {
   if (raw.kind === 'feed_post') {
     const commentsCount = typeof raw.comments_count === 'number' ? raw.comments_count : 0
     const preview = Array.isArray(raw.comments_preview)
@@ -235,6 +235,14 @@ export async function getMovieCardFeedPage(params?: {
     next_cursor: string | null
     feed_head_version?: number
   }>(`/api/cards/feed${suffix ? `?${suffix}` : ''}`)
+  return parseFeedMovieCardPageFromApi(body)
+}
+
+export function parseFeedMovieCardPageFromApi(body: {
+  items: Record<string, unknown>[]
+  next_cursor: string | null
+  feed_head_version?: number
+}): FeedMovieCardPage {
   return {
     next_cursor: body.next_cursor,
     items: body.items.map(normalizeFeedPageItem),

@@ -1,9 +1,12 @@
-import { useEffect, useMemo } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 
+import {
+  FeedAuthorBadgesDataContext,
+  FeedAuthorBadgesRegistrationContext,
+} from '../context/feedAuthorBadgesContext'
 import type { StreakBatchItem } from '../api/streaksTypes'
 import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
 import type { WatchingNowBatchItem } from '../api/watchPartyTypes'
-import { useOptionalFeedAuthorBadges } from './useFeedAuthorBadges'
 import { useRatingStreaksOfUsers } from './useRatingStreaksOfUsers'
 import { useTasteQuizKnowledgeOfUsers } from './useTasteQuizKnowledgeOfUsers'
 import { useWatchingNowOfUsers } from './useWatchingNowOfUsers'
@@ -31,7 +34,9 @@ export function useFeedCardAuthorBadges({
   streakUserIds,
   panelCommentAuthorIds,
 }: UseFeedCardAuthorBadgesArgs): FeedCardAuthorBadgesResult {
-  const providerBadges = useOptionalFeedAuthorBadges()
+  const providerData = useContext(FeedAuthorBadgesDataContext)
+  const providerRegistration = useContext(FeedAuthorBadgesRegistrationContext)
+  const hasProvider = providerData != null && providerRegistration != null
 
   const localTasteQuizOwnerIds = useMemo(
     () => [...new Set([...tasteQuizOwnerIds, ...panelCommentAuthorIds].filter((id) => id.trim() !== ''))].sort(),
@@ -44,32 +49,32 @@ export function useFeedCardAuthorBadges({
 
   const { knowledgeByOwnerId: localKnowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(
     localTasteQuizOwnerIds,
-    { enabled: providerBadges == null && localTasteQuizOwnerIds.length > 0 },
+    { enabled: !hasProvider && localTasteQuizOwnerIds.length > 0 },
   )
   const { streakByUserId: localStreakByUserId } = useRatingStreaksOfUsers(localStreakUserIds, {
-    enabled: providerBadges == null && localStreakUserIds.length > 0,
+    enabled: !hasProvider && localStreakUserIds.length > 0,
   })
   const { watchingByUserId: localWatchingByUserId } = useWatchingNowOfUsers(localStreakUserIds, {
-    enabled: providerBadges == null && localStreakUserIds.length > 0,
+    enabled: !hasProvider && localStreakUserIds.length > 0,
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
 
   useEffect(() => {
-    if (providerBadges == null) {
+    if (!hasProvider || providerRegistration == null) {
       return
     }
-    providerBadges.registerCommentAuthors(scopeKey, panelCommentAuthorIds)
+    providerRegistration.registerCommentAuthors(scopeKey, panelCommentAuthorIds)
     return () => {
-      providerBadges.registerCommentAuthors(scopeKey, [])
+      providerRegistration.registerCommentAuthors(scopeKey, [])
     }
-  }, [panelCommentAuthorIds, providerBadges, scopeKey])
+  }, [hasProvider, panelCommentAuthorIds, providerRegistration, scopeKey])
 
-  if (providerBadges != null) {
+  if (hasProvider && providerData != null) {
     return {
-      knowledgeByOwnerId: providerBadges.knowledgeByOwnerId,
-      streakByUserId: providerBadges.streakByUserId,
-      watchingByUserId: providerBadges.watchingByUserId,
+      knowledgeByOwnerId: providerData.knowledgeByOwnerId,
+      streakByUserId: providerData.streakByUserId,
+      watchingByUserId: providerData.watchingByUserId,
     }
   }
 

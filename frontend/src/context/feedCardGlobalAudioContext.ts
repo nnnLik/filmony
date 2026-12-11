@@ -1,15 +1,26 @@
 import { createContext, type RefObject } from 'react'
 
-export type FeedCardGlobalAudioContextValue = {
-  /** Master switch: when false, playback is paused and new plays are blocked until re-enabled from a card or FAB. */
+export type FeedCardGlobalAudioStateValue = {
   enabled: boolean
+  playingCardId: number | null
+  paused: boolean
+}
+
+export type FeedCardGlobalAudioActionsValue = {
   setFeedAudioEnabled: (next: boolean) => void
   toggleFeedAudioEnabled: () => void
-  playingCardId: number | null
-  /** True when the shared element is paused (or no track). */
-  paused: boolean
   audioRef: RefObject<HTMLAudioElement | null>
   toggleCardAudio: (cardId: number, audioUrlRaw: string) => void
 }
 
+export type FeedCardGlobalAudioContextValue = FeedCardGlobalAudioStateValue &
+  FeedCardGlobalAudioActionsValue
+
+export const FeedCardGlobalAudioStateContext = createContext<FeedCardGlobalAudioStateValue | null>(
+  null,
+)
+export const FeedCardGlobalAudioActionsContext =
+  createContext<FeedCardGlobalAudioActionsValue | null>(null)
+
+/** Merged legacy context — prefer split contexts in hot list items. */
 export const FeedCardGlobalAudioContext = createContext<FeedCardGlobalAudioContextValue | null>(null)

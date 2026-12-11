@@ -1,10 +1,14 @@
 import { getFilmById, getMovieCardById } from '../api/cardApi'
+import { getFeedPostById } from '../api/feedPostApi'
+import type { FeedPostInFeed } from '../api/feedInFeedTypes'
 import type { Film, MovieCard } from '../api/profileTypes'
 
 const movieCardById = new Map<number, MovieCard>()
 const filmById = new Map<number, Film>()
 const inflightMovieCard = new Map<number, Promise<MovieCard>>()
 const inflightFilm = new Map<number, Promise<Film>>()
+const feedPostById = new Map<number, FeedPostInFeed>()
+const inflightFeedPost = new Map<number, Promise<FeedPostInFeed>>()
 
 export function peekPrefetchedMovieCard(cardId: number): MovieCard | undefined {
   return movieCardById.get(cardId)
@@ -35,6 +39,30 @@ export function prefetchMovieCardDetail(cardId: number): void {
       inflightMovieCard.delete(cardId)
     })
   inflightMovieCard.set(cardId, promise)
+  void promise.catch(() => {})
+}
+
+export function peekPrefetchedFeedPost(postId: number): FeedPostInFeed | undefined {
+  return feedPostById.get(postId)
+}
+
+export function storePrefetchedFeedPost(post: FeedPostInFeed): void {
+  feedPostById.set(post.id, post)
+}
+
+export function prefetchFeedPostDetail(postId: number): void {
+  if (postId < 1 || feedPostById.has(postId) || inflightFeedPost.has(postId)) {
+    return
+  }
+  const promise = getFeedPostById(postId)
+    .then((post) => {
+      feedPostById.set(postId, post)
+      return post
+    })
+    .finally(() => {
+      inflightFeedPost.delete(postId)
+    })
+  inflightFeedPost.set(postId, promise)
   void promise.catch(() => {})
 }
 

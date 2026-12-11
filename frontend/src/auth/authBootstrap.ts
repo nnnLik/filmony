@@ -1,6 +1,8 @@
-import { apiFetch, apiFetchCredentialsOnly } from '../api/client'
-import { authTelegram } from '../api/profileApi'
+import { apiFetch } from '../api/client'
+import type { MyProfile } from '../api/profileTypes'
+import { authTelegram, fetchAppBootstrap, fetchAppBootstrapWithCredentials } from '../api/profileApi'
 import { clearActivityHeatmapSessionCaches } from '../lib/activityHeatmapCache'
+import { parseAppBootstrapJson, storeAppBootstrap } from '../lib/appBootstrapHydration'
 import { clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { clearGlobalFeedCache } from '../lib/globalFeedCacheStorage'
 import { clearMovieCardTagStatsSessionCaches } from '../lib/movieCardTagStatsStorage'
@@ -20,6 +22,24 @@ export type AuthBootstrapDeps = {
   environment: 'tma' | 'browser'
 }
 
+async function hydrateSessionFromBootstrap(
+  isCurrent: () => boolean,
+  setState: (status: AuthStatus) => void,
+): Promise<boolean> {
+  try {
+    const payload = await fetchAppBootstrap()
+    if (!isCurrent()) {
+      return false
+    }
+    storeAppBootstrap(payload)
+    writeAuthSessionFlag(true)
+    setState({ kind: 'ready' })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
   const { isCurrent, setState, waitForInitDataRaw, environment } = deps
 
@@ -29,7 +49,7 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
       return false
     }
     try {
-      const probe = await apiFetch('/api/me', {
+      const probe = await apiFetch('/api/me/bootstrap', {
         method: 'GET',
         headers: {
           Accept: 'application/json',
@@ -44,6 +64,15 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
         writeAccessToken(null)
         return false
       }
+      const body = (await probe.json()) as {
+        profile: MyProfile
+        feed_for_you: {
+          items: Record<string, unknown>[]
+          next_cursor: string | null
+          feed_head_version?: number
+        }
+      }
+      storeAppBootstrap(parseAppBootstrapJson(body))
       writeAuthSessionFlag(true)
       setState({ kind: 'ready' })
       return true
@@ -54,15 +83,14 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
 
   const tryResumeFromCookie = async (): Promise<boolean> => {
     try {
-      const probe = await apiFetchCredentialsOnly('/api/me/profile', {
-        method: 'GET',
-      })
+      const payload = await fetchAppBootstrapWithCredentials()
       if (!isCurrent()) {
         return false
       }
-      if (!probe.ok) {
+      if (payload == null) {
         return false
       }
+      storeAppBootstrap(payload)
       writeAuthSessionFlag(true)
       setState({ kind: 'ready' })
       return true
@@ -156,6 +184,9 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
       return
     }
     writeAccessToken(accessToken)
+    if (await hydrateSessionFromBootstrap(isCurrent, setState)) {
+      return
+    }
     writeAuthSessionFlag(true)
     setState({ kind: 'ready' })
   } catch (e) {

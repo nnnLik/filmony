@@ -42,6 +42,7 @@ import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePick
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { inlineMovieCardRefMapFromSnippets, type InlineMovieCardRefMeta } from '../../lib/inlineMovieCardRefMap'
 import { authorLikeToMentionRow } from '../../lib/mentionProfileLookupUtils'
+import { prefetchFeedPostDetail } from '../../lib/detailResourcePrefetch'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
@@ -233,6 +234,11 @@ function FeedPostCardComponent({
     referenced_card != null ? movieCardReleaseCompactSuffix(referenced_card) : null
   const name = useMemo(() => displayNameFromAuthorFields(author), [author])
   const postHref = `/feed-posts/${id}`
+  const warmPostDetail = useCallback(() => {
+    if (linkToDetail) {
+      prefetchFeedPostDetail(id)
+    }
+  }, [id, linkToDetail])
   const navigateToPost = useCallback(() => {
     void navigate(postHref, { state: { fromFeed: true } })
   }, [navigate, postHref])
@@ -724,6 +730,7 @@ function FeedPostCardComponent({
       <article
         data-testid={`feed-post-${id}`}
         data-feed-post-id={id}
+        onPointerEnter={warmPostDetail}
         className={`feed-post-card flex max-w-full flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] ${
           linkToDetail ? 'cursor-pointer transition-opacity hover:opacity-[0.97]' : ''
         } ${

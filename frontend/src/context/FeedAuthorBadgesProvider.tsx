@@ -7,8 +7,10 @@ import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { collectFeedPrimaryAuthorIds } from '../lib/feedVisibleAuthorIds'
 
 import {
-  FeedAuthorBadgesContext,
-  type FeedAuthorBadgesContextValue,
+  FeedAuthorBadgesDataContext,
+  FeedAuthorBadgesRegistrationContext,
+  type FeedAuthorBadgesDataValue,
+  type FeedAuthorBadgesRegistrationValue,
 } from './feedAuthorBadgesContext'
 
 const FEED_BADGE_STALE_TIME_MS = 5 * 60_000
@@ -66,6 +68,11 @@ export function FeedAuthorBadgesProvider({
     })
   }, [])
 
+  const registrationValue = useMemo<FeedAuthorBadgesRegistrationValue>(
+    () => ({ registerCommentAuthors }),
+    [registerCommentAuthors],
+  )
+
   const primaryAuthorIds = useMemo(
     () => collectFeedPrimaryAuthorIds(items, viewerUserId),
     [items, viewerUserId],
@@ -114,17 +121,18 @@ export function FeedAuthorBadgesProvider({
     refetchInterval: 60_000,
   })
 
-  const value = useMemo<FeedAuthorBadgesContextValue>(
+  const dataValue = useMemo<FeedAuthorBadgesDataValue>(
     () => ({
       knowledgeByOwnerId,
       streakByUserId,
       watchingByUserId,
-      registerCommentAuthors,
     }),
-    [knowledgeByOwnerId, streakByUserId, watchingByUserId, registerCommentAuthors],
+    [knowledgeByOwnerId, streakByUserId, watchingByUserId],
   )
 
   return (
-    <FeedAuthorBadgesContext.Provider value={value}>{children}</FeedAuthorBadgesContext.Provider>
+    <FeedAuthorBadgesRegistrationContext.Provider value={registrationValue}>
+      <FeedAuthorBadgesDataContext.Provider value={dataValue}>{children}</FeedAuthorBadgesDataContext.Provider>
+    </FeedAuthorBadgesRegistrationContext.Provider>
   )
 }

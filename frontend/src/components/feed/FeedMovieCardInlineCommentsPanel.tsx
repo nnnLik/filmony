@@ -1,0 +1,299 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+  type MouseEventHandler,
+} from 'react'
+
+import { createMovieCardComment, listAllMovieCardComments, type WatchedInlinePickerItem } from '../../api/cardApi'
+import { ApiError, formatApiDetail } from '../../api/client'
+import type { FeedMovieCard, MovieCardComment, ReactionSummary } from '../../api/profileTypes'
+import {
+  COMMENT_BODY_MAX_LEN,
+  insertSnippetAtCaret,
+  movieCardRefTokenFromId,
+  reactionTokenForInsert,
+} from '../../lib/commentReactionTokens'
+import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
+import { safeHapticSuccess } from '../../lib/safeHaptic'
+import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
+import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
+import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
+import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePicker'
+import { EngagementCommentsExpandedPanel } from './EngagementCommentsRow'
+
+export type FeedMovieCardInlineCommentsPanelProps = {
+  card: FeedMovieCard
+  viewerUserId: string | null
+  isOwnCard: boolean
+  onCommentsState: (
+    cardId: number,
+    next: { comments_count: number; comments_preview: MovieCardComment[] },
+  ) => void
+  onPanelCommentsChange?: (comments: MovieCardComment[]) => void
+  cardHref: string
+  stopNav: MouseEventHandler
+  stopNavKeepFocus: MouseEventHandler
+}
+
+export function FeedMovieCardInlineCommentsPanel({
+  card,
+  viewerUserId,
+  isOwnCard,
+  onCommentsState,
+  onPanelCommentsChange,
+  cardHref,
+  stopNav,
+  stopNavKeepFocus,
+}: FeedMovieCardInlineCommentsPanelProps) {
+  const draftInputRef = useRef<HTMLInputElement>(null)
+  const [draft, setDraft] = useState('')
+  const [draftInlineCardRefs, setDraftInlineCardRefs] = useState(
+    () => new Map<number, { film_title: string; film_year: number | null }>(),
+  )
+  const [submitBusy, setSubmitBusy] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [previewReactions, setPreviewReactions] = useState<Record<number, ReactionSummary>>({})
+
+  const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
+    setDraft(nextValue)
+    const el = draftInputRef.current
+    queueMicrotask(() => {
+      el?.focus()
+      el?.setSelectionRange(caret, caret)
+    })
+  }, [])
+
+  const {
+    anchorRef: draftShortcodeAnchorRef,
+    picker: draftShortcodePicker,
+    highlightIdx: draftShortcodeHighlightIdx,
+    filtered: draftShortcodeFiltered,
+    popoverLayout: draftShortcodePopoverLayout,
+    syncFromValue: syncDraftShortcodeFromValue,
+    pick: pickDraftShortcode,
+    dismiss: dismissDraftShortcode,
+    handleKeyDown: handleDraftShortcodeKeyDown,
+    catalogPending: draftShortcodeCatalogPending,
+  } = useReactionShortcodePicker({
+    value: draft,
+    fieldRef: draftInputRef,
+    maxLen: COMMENT_BODY_MAX_LEN,
+    onApply: applyDraftShortcodePick,
+  })
+
+  const listAllComments = useCallback(
+    (cardId: number) => listAllMovieCardComments(cardId),
+    [],
+  )
+
+  const {
+    panelComments,
+    panelLoading,
+    panelError,
+    previewCommentsById,
+  } = useFeedInlineCommentsPanel<MovieCardComment>({
+    postId: card.id,
+    commentsCount: card.comments_count,
+    open: true,
+    listAllComments,
+  })
+
+  useEffect(() => {
+    onPanelCommentsChange?.(panelComments)
+  }, [onPanelCommentsChange, panelComments])
+
+  const { highlightCommentId, setCommentRef, scrollToComment } = useCommentScrollHighlight()
+
+  const panelCommentAuthorIds = useMemo(
+    () => panelComments.map((comment) => comment.author.id),
+    [panelComments],
+  )
+
+  const { knowledgeByOwnerId, streakByUserId, watchingByUserId } = useFeedCardAuthorBadges({
+    scopeKey: `movie_card:${card.id}`,
+    tasteQuizOwnerIds: isOwnCard ? [] : [card.user_id],
+    streakUserIds: [card.user_id],
+    panelCommentAuthorIds,
+  })
+
+  const mergedPreviewAfterCreate = useCallback(
+    (incoming: MovieCardComment) => {
+      const nextCount = card.comments_count + 1
+      const merged = [...card.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
+      onCommentsState(card.id, { comments_count: nextCount, comments_preview: merged })
+    },
+    [card.comments_count, card.comments_preview, card.id, onCommentsState],
+  )
+
+  const send = useCallback(async () => {
+    const text = draft.trim()
+    if (text.length === 0) return
+    setSubmitBusy(true)
+    setSubmitError(null)
+    try {
+      const created = await createMovieCardComment(card.id, { text })
+      mergedPreviewAfterCreate(created)
+      setDraft('')
+      setDraftInlineCardRefs(new Map())
+      dismissDraftShortcode()
+      safeHapticSuccess()
+    } catch (e) {
+      setSubmitError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось отправить')
+    } finally {
+      setSubmitBusy(false)
+    }
+  }, [card.id, dismissDraftShortcode, draft, mergedPreviewAfterCreate])
+
+  const charsLeft = COMMENT_BODY_MAX_LEN - draft.length
+
+  const handleDraftChange = useCallback(
+    (value: string) => {
+      const next = value.slice(0, COMMENT_BODY_MAX_LEN)
+      setDraft(next)
+      queueMicrotask(() => {
+        syncDraftShortcodeFromValue(next)
+      })
+    },
+    [syncDraftShortcodeFromValue],
+  )
+
+  const handleDraftKeyDown: KeyboardEventHandler<HTMLTextAreaElement | HTMLInputElement> = useCallback(
+    (event) => {
+      if (draftShortcodePicker != null) {
+        handleDraftShortcodeKeyDown(event)
+        return
+      }
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault()
+        void send()
+      }
+    },
+    [draftShortcodePicker, handleDraftShortcodeKeyDown, send],
+  )
+
+  const insertReactionToken = useCallback((reactionTypeId: number, shortcode: string) => {
+    dismissDraftShortcode()
+    const token = reactionTokenForInsert(reactionTypeId, shortcode)
+    const el = draftInputRef.current
+    const inserted = insertSnippetAtCaret(
+      draft,
+      el?.selectionStart ?? null,
+      el?.selectionEnd ?? null,
+      token,
+      COMMENT_BODY_MAX_LEN,
+    )
+    if (inserted == null) return
+    setDraft(inserted.nextValue)
+    const caret = inserted.caret
+    queueMicrotask(() => {
+      el?.focus()
+      el?.setSelectionRange(caret, caret)
+    })
+  }, [dismissDraftShortcode, draft])
+
+  const insertMovieCardInline = useCallback((row: WatchedInlinePickerItem) => {
+    dismissDraftShortcode()
+    const token = movieCardRefTokenFromId(row.movie_card_id)
+    const el = draftInputRef.current
+    const inserted = insertSnippetAtCaret(
+      draft,
+      el?.selectionStart ?? null,
+      el?.selectionEnd ?? null,
+      token,
+      COMMENT_BODY_MAX_LEN,
+    )
+    if (inserted == null) return
+    setDraft(inserted.nextValue)
+    setDraftInlineCardRefs((prev) => {
+      const next = new Map(prev)
+      next.set(row.movie_card_id, { film_title: row.film_title, film_year: row.film_year })
+      return next
+    })
+    const caret = inserted.caret
+    queueMicrotask(() => {
+      el?.focus()
+      el?.setSelectionRange(caret, caret)
+    })
+  }, [dismissDraftShortcode, draft])
+
+  const toggleSpoilerInDraft = useCallback(() => {
+    dismissDraftShortcode()
+    const el = draftInputRef.current
+    const toggled = toggleSpoilerAtSelection(
+      draft,
+      el?.selectionStart ?? null,
+      el?.selectionEnd ?? null,
+      COMMENT_BODY_MAX_LEN,
+    )
+    if (toggled == null) return
+    setDraft(toggled.nextValue)
+    const caret = toggled.caret
+    queueMicrotask(() => {
+      el?.focus()
+      el?.setSelectionRange(caret, caret)
+    })
+  }, [dismissDraftShortcode, draft])
+
+  const handleInlineReply = useCallback(() => {
+    draftInputRef.current?.focus()
+  }, [])
+
+  const handleJumpToParent = useCallback(
+    (parentCommentId: number) => {
+      scrollToComment(parentCommentId)
+    },
+    [scrollToComment],
+  )
+
+  return (
+    <EngagementCommentsExpandedPanel
+      commentsCount={card.comments_count}
+      panelComments={panelComments}
+      previewCommentsById={previewCommentsById}
+      panelLoading={panelLoading}
+      panelError={panelError}
+      detailHref={cardHref}
+      detailLinkState={{ fromFeed: true }}
+      viewerUserId={viewerUserId}
+      knowledgeByAuthor={knowledgeByOwnerId}
+      streakByUserId={streakByUserId}
+      watchingByUserId={watchingByUserId}
+      previewReactions={previewReactions}
+      onPreviewReactionChange={(commentId, next) =>
+        setPreviewReactions((prev) => ({ ...prev, [commentId]: next }))
+      }
+      commentReactionTargetKind="movie_card_comment"
+      setCommentRef={setCommentRef}
+      highlightCommentId={highlightCommentId}
+      onJumpToParent={handleJumpToParent}
+      onReply={handleInlineReply}
+      draft={draft}
+      onDraftChange={handleDraftChange}
+      draftInputRef={draftInputRef}
+      draftInlineCardRefs={draftInlineCardRefs}
+      onDraftKeyDown={handleDraftKeyDown}
+      onInsertReaction={insertReactionToken}
+      onToggleSpoiler={toggleSpoilerInDraft}
+      onInsertMovieCard={insertMovieCardInline}
+      onSubmit={() => void send()}
+      submitBusy={submitBusy}
+      submitError={submitError}
+      charsLeft={charsLeft}
+      stopNav={stopNav}
+      stopNavKeepFocus={stopNavKeepFocus}
+      detailFallbackLabel="Открыть карточку"
+      shortcodeAnchorRef={draftShortcodeAnchorRef}
+      shortcodePicker={draftShortcodePicker}
+      shortcodeHighlightIdx={draftShortcodeHighlightIdx}
+      shortcodeFiltered={draftShortcodeFiltered}
+      shortcodePopoverLayout={draftShortcodePopoverLayout}
+      shortcodeCatalogPending={draftShortcodeCatalogPending}
+      onPickShortcode={pickDraftShortcode}
+      onDismissShortcode={dismissDraftShortcode}
+    />
+  )
+}

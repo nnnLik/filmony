@@ -8,7 +8,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.cards.feed_page_response import build_user_card_feed_page_response
 from api.profile.schemas import (
+    AppBootstrapResponse,
     EveningForTwoPickResponse,
     MonthlyRecapResponse,
     MyProfileResponse,
@@ -41,6 +43,7 @@ from models.catalog_item import CatalogProvider
 from models.film import Film
 from services.cards.get_planned_user_card import GetPlannedUserCardService
 from services.personal_digest.build_personal_digest import BuildPersonalDigestService
+from services.profile.build_app_bootstrap import BuildAppBootstrapService
 from services.profile.build_monthly_recap import (
     BuildMonthlyRecapService,
     previous_complete_month,
@@ -163,6 +166,22 @@ async def get_my_movie_card_tags(
     return MyUserCardTagStatsResponse(
         items=[MyUserCardTagStatItem(tag=r.tag, use_count=r.use_count) for r in rows]
     )
+
+
+@router.get(
+    '/bootstrap',
+    response_model=AppBootstrapResponse,
+    summary='Cold-start: профиль и первая страница ленты «Для вас»',
+)
+async def get_app_bootstrap(
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    feed_limit: int = Query(default=20, ge=1, le=50),
+) -> AppBootstrapResponse:
+    dto = await BuildAppBootstrapService.build(db).execute(user, feed_limit=feed_limit)
+    profile = build_my_profile_response(dto.user, dto.counts)
+    feed_for_you = await build_user_card_feed_page_response(db, dto.feed_for_you)
+    return AppBootstrapResponse(profile=profile, feed_for_you=feed_for_you)
 
 
 @router.get(

@@ -13,6 +13,13 @@ Maximize perceived speed: no full-page route spinners, no feed skeletons when ca
 - **React Query defaults:** longer `staleTime`, `keepPreviousData`, no refetch on window focus.
 - **Profile / Search:** no blocking `PageLoadingState` / catalog skeletons when cached or refetching.
 
+## Phase 3 (cold start + lighter feed cards)
+
+- **Bootstrap:** `GET /api/me/bootstrap` returns profile + first «Для вас» feed page; auth resume hydrates `myProfile` + `globalFeed` React Query cache before paint.
+- **Lazy inline comments:** `FeedMovieCardInlineCommentsPanel` mounts (and runs comment hooks) only when the preview is expanded on feed cards.
+- **Contexts:** `FeedAuthorBadges` and feed-card audio split into data vs registration/actions contexts so registration churn does not re-render every card.
+- **Feed post detail:** `prefetchFeedPostDetail` on feed post hover; `FeedPostDetailPage` reads prefetched payload.
+
 ## Phase 2 (detail screens)
 
 - API `preconnect` on boot (`injectApiPreconnect`).
