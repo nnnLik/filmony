@@ -1,0 +1,16 @@
+# Binaries (repo root only — do not match cmd/filmony-api/)
+/bin/
+/filmony-api
+/filmony-worker
+/filmony-cli
+
+# Tooling
+.idea/
+.vscode/
+*.test
+coverage.out
+coverage.html
+
+# sqlc / goose local overrides
+.env
+.env.local

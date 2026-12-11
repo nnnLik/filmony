@@ -1,0 +1,164 @@
+package support
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/platform/config"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
+	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
+	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
+)
+
+// Harness is an integration test HTTP client + DB against the pytest schema.
+type Harness struct {
+	Server *httptest.Server
+	Pool   *pgxpool.Pool
+	Secret string
+	Flags  config.FeatureFlags
+}
+
+// New resets DB schema, starts the Go API, and returns a harness.
+func New(t *testing.T) *Harness {
+	t.Helper()
+	if os.Getenv("SKIP_SCHEMA_RESET") != "1" {
+		resetSchemaDocker(t)
+	}
+
+	ctx := context.Background()
+	cfg, err := pgxpool.ParseConfig(testDatabaseURL())
+	if err != nil {
+		t.Fatalf("parse db url: %v", err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = testSchema()
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	if os.Getenv("SKIP_SCHEMA_RESET") == "1" {
+		TruncateAll(t, pool)
+	}
+
+	pg := &postgres.Pool{Pool: pool, Queries: db.New(pool)}
+
+	redisURL := os.Getenv("REDIS_URL")
+	if redisURL == "" {
+		redisURL = os.Getenv("CELERY_BROKER_URL")
+	}
+	redisClient, _ := platformredis.NewOptional(ctx, redisURL)
+
+	deps := api.Deps{
+		Logger: slog.Default(),
+		DB:     pg,
+		Redis:  redisClient,
+		Flags:  config.FeatureFlags{},
+		Auth: auth.MiddlewareConfig{
+			JWTSecret:         jwtSecret(),
+			SessionCookieName: "filmony_session",
+		},
+	}
+
+	srv := transporthttp.NewServer(":0", slog.Default(), deps)
+	ht := httptest.NewServer(srv.Handler())
+	t.Cleanup(ht.Close)
+
+	return &Harness{Server: ht, Pool: pool, Secret: jwtSecret(), Flags: deps.Flags}
+}
+
+func resetSchemaDocker(t *testing.T) {
+	t.Helper()
+	if testDatabaseURL() == "" {
+		t.Skip("DATABASE_TEST_URL not set")
+	}
+	schema := testSchema()
+	cmd := exec.Command(
+		"docker", "compose", "-f", "docker-compose.yml", "exec", "-T",
+		"-e", "ENV=test",
+		"-e", "DATABASE_TEST_URL="+testDatabaseURL(),
+		"-e", "PYTEST_DB_SCHEMA="+schema,
+		"-w", "/opt/app",
+		"backend",
+		"python", "src/bootstrap_pytest_schema.py",
+	)
+	cmd.Dir = repoRoot(t)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("bootstrap schema %s: %v\n%s", schema, err, out)
+	}
+}
+
+// GET performs an authenticated or anonymous GET against the test server.
+func (h *Harness) GET(t *testing.T, path string, token string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, h.Server.URL+path, nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get %s: %v", path, err)
+	}
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	return resp
+}
+
+// InsertUser creates a minimal user row and returns id + bearer token.
+func (h *Harness) InsertUser(t *testing.T, telegramUserID int64) (uuid.UUID, string) {
+	t.Helper()
+	id := uuid.New()
+	slug := fmt.Sprintf("u%d", telegramUserID)
+	_, err := h.Pool.Exec(context.Background(), `
+INSERT INTO "user" (id, telegram_user_id, profile_slug, username, first_name)
+VALUES ($1, $2, $3, $4, $5)`,
+		id, telegramUserID, slug, fmt.Sprintf("user%d", telegramUserID), "Test")
+	if err != nil {
+		t.Fatalf("insert user: %v", err)
+	}
+	tok, err := auth.IssueSessionJWT(h.Secret, id, 3600)
+	if err != nil {
+		t.Fatalf("jwt: %v", err)
+	}
+	return id, tok
+}
+
+// TodayUTC for streak tests.
+func repoRoot(t *testing.T) string {
+	t.Helper()
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "docker-compose.yml")); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			t.Fatal("repo root (docker-compose.yml) not found")
+		}
+		dir = parent
+	}
+}
+
+func TodayUTC() time.Time {
+	now := time.Now().UTC()
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}

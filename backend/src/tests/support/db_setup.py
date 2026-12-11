@@ -37,9 +37,36 @@ async def ensure_schema_exists() -> None:
 async def reset_worker_schema() -> None:
     """Replace the worker schema without fragile table-by-table FK teardown."""
     _require_test_env()
+    schema_name = _worker_schema()
     schema = _quoted_worker_schema()
     engine = get_engine()
+    async with engine.connect() as conn:
+        table_count = (
+            await conn.execute(
+                text(
+                    'SELECT COUNT(*) FROM pg_tables WHERE schemaname = :name',
+                ),
+                {'name': schema_name},
+            )
+        ).scalar_one()
+    if int(table_count or 0) == 0:
+        await ensure_schema_exists()
+        return
+
     async with engine.begin() as conn:
+        await conn.execute(text("SET lock_timeout = '10s'"))
+        await conn.execute(
+            text(
+                """
+                SELECT pg_terminate_backend(a.pid)
+                FROM pg_stat_activity a
+                WHERE a.datname = current_database()
+                  AND a.pid <> pg_backend_pid()
+                  AND a.query ILIKE '%' || :schema || '%'
+                """
+            ),
+            {'schema': schema_name},
+        )
         await conn.execute(text(f'DROP SCHEMA IF EXISTS {schema} CASCADE'))
         await conn.execute(text(f'CREATE SCHEMA {schema}'))
 

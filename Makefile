@@ -9,7 +9,11 @@ RUFF_FMT = ruff format --config /opt/app/pyproject.toml .
 RUFF_LINT = ruff check --config /opt/app/pyproject.toml .
 RUFF_FIX = ruff check --fix --config /opt/app/pyproject.toml .
 
-.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges
+BACKEND_GO_DIR = backend-go
+BACKEND_GO_IMAGE = filmony-go
+DC_GO = docker compose -f docker-compose.yml -f docker-compose.go.yml
+
+.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
 
 start: build up
 
@@ -152,3 +156,46 @@ backfill-achievements:
 sync-film-award-badges:
 	@DRY=$${DRY_RUN:+--dry-run}; \
 	$(AEXEC_NO_TTY) $(APP) python src/manage_sync_film_award_badges.py $$DRY $(ARGS)
+
+backend-go-mod:
+	cd $(BACKEND_GO_DIR) && go mod tidy
+
+backend-go-sqlc:
+	cd $(BACKEND_GO_DIR) && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0 generate
+
+backend-go-build:
+	cd $(BACKEND_GO_DIR) && go build ./...
+
+BACKEND_GO_TEST_URL ?= postgresql://filmony:filmony@homelab-postgres:5432/filmony_test
+BACKEND_GO_REDIS_URL ?= redis://homelab-redis:6379/0
+
+backend-go-test-integration:
+	$(DC) exec -T -e ENV=test -e DATABASE_TEST_URL="$(BACKEND_GO_TEST_URL)" -e PYTEST_DB_SCHEMA=pytest_go_int -w /opt/app backend python src/bootstrap_pytest_schema.py
+	docker run --rm --network homelab-infra-network \
+	  -v "$(CURDIR):/repo" -w /repo/backend-go \
+	  -e SKIP_SCHEMA_RESET=1 \
+	  -e DATABASE_TEST_URL="$(BACKEND_GO_TEST_URL)" \
+	  -e CELERY_BROKER_URL="$(BACKEND_GO_REDIS_URL)" \
+	  -e AUTH_JWT_SECRET=development-only-change-me-32chars!! \
+	  golang:1.23-bookworm go test -tags=integration ./tests/integration/... -count=1
+
+backend-go-lint:
+	cd $(BACKEND_GO_DIR) && golangci-lint run ./... 2>/dev/null || go vet ./...
+
+backend-go-run-api:
+	cd $(BACKEND_GO_DIR) && go run ./cmd/filmony-api
+
+backend-go-docker-dev:
+	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target dev -t $(BACKEND_GO_IMAGE):dev $(BACKEND_GO_DIR)
+
+backend-go-docker-prod:
+	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target prod -t $(BACKEND_GO_IMAGE):prod $(BACKEND_GO_DIR)
+
+backend-go-up:
+	$(DC_GO) --profile go up -d --build filmony-api-go filmony-worker-go
+
+backend-go-down:
+	$(DC_GO) --profile go stop filmony-api-go filmony-worker-go
+
+backend-go-logs-api:
+	docker logs -f -n 50 filmony-api-go

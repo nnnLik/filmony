@@ -1,0 +1,59 @@
+package api_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"log/slog"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
+)
+
+var nativeGETPaths = []string{
+	"/api/hello",
+	"/api/me",
+	"/api/me/streak",
+	"/api/me/developer-mode",
+	"/api/me/feature-flags",
+	"/api/reactions/catalog",
+}
+
+func TestNativeGETRoutesNot501(t *testing.T) {
+	deps := &api.Deps{Logger: slog.Default()}
+	r := chi.NewRouter()
+	r.Route("/api", func(r chi.Router) {
+		api.Mount(r, deps)
+	})
+
+	for _, path := range nativeGETPaths {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code == http.StatusNotImplemented {
+			t.Errorf("GET %s: should be registered natively, got 501", path)
+		}
+	}
+}
+
+func TestRemovedRoutes404(t *testing.T) {
+	deps := &api.Deps{Logger: slog.Default()}
+	r := chi.NewRouter()
+	r.Route("/api", func(r chi.Router) {
+		api.Mount(r, deps)
+	})
+	for _, path := range []string{"/api/watch-parties/x", "/api/films/1/playback"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s: want 404, got %d", path, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), "not_found") {
+			t.Errorf("GET %s: want not_found detail", path)
+		}
+	}
+}

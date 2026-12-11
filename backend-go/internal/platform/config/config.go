@@ -1,0 +1,111 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+)
+
+// FeatureFlags mirrors Python FeatureFlagSettings (env aliases).
+type FeatureFlags struct {
+	YearRecapEnabled         bool
+	YearRecapPublicEnabled   bool
+	YearRecapMusicEnabled    bool
+	YearRecapDetailsEnabled  bool
+	YearRecapShareEnabled    bool
+	YearRecapTelegramEnabled bool
+}
+
+// ReactionMedia mirrors Python ReactionMediaSettings.
+type ReactionMedia struct {
+	PublicBaseURL          string
+	RustfsInternalBaseURL  string
+	RustfsBucket           string
+	RustfsAccessKey        string
+	RustfsSecretKey        string
+}
+
+// Config holds process-wide settings loaded from the environment.
+type Config struct {
+	HTTPAddr            string
+	DatabaseURL         string
+	RedisURL            string
+	LogLevel            string
+	S3Endpoint          string
+	S3AccessKey         string
+	S3SecretKey         string
+	S3Bucket            string
+	AppEnv              string
+	AuthJWTSecret       string
+	SessionCookieName   string
+	FeatureFlags        FeatureFlags
+	ReactionMedia       ReactionMedia
+}
+
+// Load reads configuration from environment variables with sensible defaults for local dev.
+func Load() (Config, error) {
+	cfg := Config{
+		HTTPAddr:          envOr("HTTP_ADDR", ":8080"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		RedisURL:          os.Getenv("REDIS_URL"),
+		LogLevel:          envOr("LOG_LEVEL", "info"),
+		S3Endpoint:        os.Getenv("S3_ENDPOINT"),
+		S3AccessKey:       os.Getenv("S3_ACCESS_KEY"),
+		S3SecretKey:       os.Getenv("S3_SECRET_KEY"),
+		S3Bucket:          os.Getenv("S3_BUCKET"),
+		AppEnv:            envOr("APP_ENV", "development"),
+		AuthJWTSecret:     envOr("AUTH_JWT_SECRET", "development-only-change-me-32chars!!"),
+		SessionCookieName: envOr("SESSION_COOKIE_NAME", "filmony_session"),
+		FeatureFlags: FeatureFlags{
+			YearRecapEnabled:         envBool("YEAR_RECAP_ENABLED", false),
+			YearRecapPublicEnabled:   envBool("YEAR_RECAP_PUBLIC_ENABLED", false),
+			YearRecapMusicEnabled:    envBool("YEAR_RECAP_MUSIC_ENABLED", false),
+			YearRecapDetailsEnabled:  envBool("YEAR_RECAP_DETAILS_ENABLED", false),
+			YearRecapShareEnabled:    envBool("YEAR_RECAP_SHARE_ENABLED", false),
+			YearRecapTelegramEnabled: envBool("YEAR_RECAP_TELEGRAM_ENABLED", false),
+		},
+		ReactionMedia: ReactionMedia{
+			PublicBaseURL:         os.Getenv("REACTION_MEDIA_PUBLIC_BASE_URL"),
+			RustfsInternalBaseURL: os.Getenv("RUSTFS_INTERNAL_BASE_URL"),
+			RustfsBucket:          envOr("RUSTFS_BUCKET", "filmony-reactions"),
+			RustfsAccessKey:       os.Getenv("RUSTFS_ACCESS_KEY"),
+			RustfsSecretKey:       os.Getenv("RUSTFS_SECRET_KEY"),
+		},
+	}
+	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
+		cfg.HTTPAddr = fmt.Sprintf(":%s", port)
+	}
+	return cfg, nil
+}
+
+func envBool(key string, fallback bool) bool {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	b, err := strconv.ParseBool(raw)
+	if err != nil {
+		return fallback
+	}
+	return b
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+// ParseIntEnv returns an int from env or default; invalid values return an error.
+func ParseIntEnv(key string, def int) (int, error) {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("invalid %s: %w", key, err)
+	}
+	return n, nil
+}

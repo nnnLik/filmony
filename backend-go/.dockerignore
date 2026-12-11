@@ -1,0 +1,27 @@
+# Git and editor
+.git
+.gitignore
+.cursor
+.idea
+.vscode
+*.swp
+*.swo
+
+# Docs and CI (not needed to compile)
+README.md
+.golangci.yml
+
+# Tests — keep them out of build context for faster COPY
+**/*_test.go
+
+# Local binaries / caches
+/bin
+/tmp
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Optional: sqlc/migration tooling only used on host
+db/migrations/.gitkeep
