@@ -13,7 +13,7 @@ import type {
 } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
-import { YearRecapBanner } from '../components/yearRecap/YearRecapBanner'
+import { YearRecapProfileGridCard } from '../components/yearRecap/YearRecapProfileGridCard'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
@@ -41,6 +41,8 @@ import {
   telegramBotOpenUrl,
 } from '../lib/telegramNotificationError'
 import { useGamification } from '../hooks/useGamification'
+import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
+import { useYearRecapProfileCard } from '../hooks/useYearRecapProfileCard'
 import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
@@ -94,6 +96,26 @@ export function ProfilePage() {
 
   const profileQuery = useMyProfileQuery()
   const profile = profileQuery.data ?? null
+
+  const ensureRecapCardInView = useCallback(() => {
+    setMainTab('movies')
+    setMoviesSegment('rated')
+  }, [setMoviesSegment])
+  const { highlightCard: yearRecapCardHighlight } = useProfileYearRecapScroll({
+    onBeforeScroll: ensureRecapCardInView,
+  })
+  const yearRecapProfileCard = useYearRecapProfileCard({
+    variant: 'own',
+    profileUserId: profile?.id ?? '',
+  })
+  const yearRecapGridLead =
+    yearRecapProfileCard.visible && isDefaultRatedCardsQuery(ratedQuery) ? (
+      <YearRecapProfileGridCard
+        year={yearRecapProfileCard.year}
+        href={yearRecapProfileCard.href}
+        highlight={yearRecapCardHighlight}
+      />
+    ) : null
   const loadError =
     profileQuery.error instanceof ApiError
       ? formatApiDetail(profileQuery.error.detail)
@@ -423,8 +445,6 @@ export function ProfilePage() {
           </p>
         ) : null}
 
-        <YearRecapBanner variant="own" className="mt-4" />
-
         <ProfileActivityHeatmapSection
           userId={profile.id}
           onDaySelect={handleHeatmapDaySelect}
@@ -460,6 +480,7 @@ export function ProfilePage() {
                 showContrarianBadge
                 onFavoriteToggled={handleFavoriteToggled}
                 shelfPhysicsMode={shelfPhysicsMode}
+                gridLead={yearRecapGridLead}
               />
             ) : (
               <ProfileWatchlistPanel

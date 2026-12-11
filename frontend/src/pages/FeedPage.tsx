@@ -27,6 +27,7 @@ import {
 } from '../lib/myProfileBundleCache'
 import { myMovieCardTagStatsQueryKey } from '../feed/feedQueryKeys'
 import { OfflineFeedBanner } from '../components/feed/OfflineFeedBanner'
+import { YearRecapFeedNotice } from '../components/yearRecap/YearRecapFeedNotice'
 import { writeCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { greetingFirstName } from '../lib/profileDisplay'
 import { readRecentCardViews } from '../lib/recentCardViews'
@@ -270,6 +271,7 @@ export function FeedPage() {
         className="max-w-full overflow-x-hidden px-4 pb-10 pt-3"
       >
         <div className="flex flex-col gap-5">
+          {auth.kind === 'ready' ? <YearRecapFeedNotice /> : null}
           {(authPending || showSkeleton) && items.length === 0 && (
             <div className="flex flex-col gap-4">
               <FeedCardSkeleton />

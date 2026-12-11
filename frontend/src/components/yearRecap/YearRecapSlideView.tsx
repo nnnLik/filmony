@@ -168,20 +168,24 @@ function DonutVisual({
   )
 }
 
-/** Tile positions stay in the upper ~72% so posters do not spill into the caption block. */
+/** Tile positions stay in the upper band so posters do not spill into the caption block. */
 const COVER_SLOTS = [
-  { left: '33%', top: '14%', width: '32%', rotate: '-2deg', z: 6 },
-  { left: '2%', top: '2%', width: '26%', rotate: '-12deg', z: 3 },
-  { left: '66%', top: '0%', width: '26%', rotate: '11deg', z: 3 },
-  { left: '6%', top: '32%', width: '24%', rotate: '8deg', z: 2 },
-  { left: '68%', top: '30%', width: '24%', rotate: '-9deg', z: 2 },
-  { left: '34%', top: '40%', width: '28%', rotate: '4deg', z: 4 },
-  { left: '0%', top: '18%', width: '18%', rotate: '-16deg', z: 1 },
-  { left: '78%', top: '16%', width: '18%', rotate: '15deg', z: 1 },
-  { left: '16%', top: '48%', width: '20%', rotate: '-6deg', z: 2 },
-  { left: '60%', top: '46%', width: '22%', rotate: '8deg', z: 2 },
-  { left: '40%', top: '0%', width: '18%', rotate: '3deg', z: 1 },
-  { left: '22%', top: '26%', width: '16%', rotate: '-5deg', z: 5 },
+  { left: '32%', top: '12%', width: '34%', rotate: '-2deg', z: 7 },
+  { left: '0%', top: '0%', width: '28%', rotate: '-12deg', z: 4 },
+  { left: '64%', top: '-2%', width: '28%', rotate: '11deg', z: 4 },
+  { left: '4%', top: '28%', width: '26%', rotate: '8deg', z: 3 },
+  { left: '66%', top: '26%', width: '26%', rotate: '-9deg', z: 3 },
+  { left: '33%', top: '38%', width: '30%', rotate: '4deg', z: 5 },
+  { left: '-2%', top: '14%', width: '20%', rotate: '-16deg', z: 2 },
+  { left: '80%', top: '12%', width: '20%', rotate: '15deg', z: 2 },
+  { left: '12%', top: '50%', width: '22%', rotate: '-6deg', z: 3 },
+  { left: '58%', top: '48%', width: '24%', rotate: '8deg', z: 3 },
+  { left: '38%', top: '-4%', width: '20%', rotate: '3deg', z: 2 },
+  { left: '20%', top: '22%', width: '18%', rotate: '-5deg', z: 6 },
+  { left: '48%', top: '20%', width: '17%', rotate: '7deg', z: 5 },
+  { left: '8%', top: '40%', width: '16%', rotate: '-8deg', z: 2 },
+  { left: '72%', top: '38%', width: '17%', rotate: '10deg', z: 2 },
+  { left: '26%', top: '8%', width: '15%', rotate: '-4deg', z: 4 },
 ] as const
 
 function CoverMosaic({
@@ -193,10 +197,10 @@ function CoverMosaic({
   reducedMotion: boolean
   onReveal?: () => void
 }) {
-  const posters = urls.slice(0, 12)
+  const posters = urls.slice(0, 16)
   if (posters.length === 0) return null
   return (
-    <div className="relative mx-auto h-44 w-full max-w-sm overflow-hidden sm:h-52">
+    <div className="relative mx-auto h-52 w-full max-w-sm overflow-hidden sm:h-60">
       {posters.map((url, index) => {
         const slot = COVER_SLOTS[index] ?? COVER_SLOTS[0]
         return (
@@ -902,7 +906,7 @@ export function YearRecapSlideView({
     >
       <div
         className={`yr-parallax-hero flex shrink-0 flex-col items-center justify-center overflow-hidden ${
-          isCover ? 'max-h-[38vh] min-h-0 py-1' : 'min-h-[42%] max-h-[48%]'
+          isCover ? 'max-h-[44vh] min-h-0 py-1' : 'min-h-[42%] max-h-[48%]'
         }`}
       >
         <SlideHero slide={slide} reducedMotion={reducedMotion} onReveal={onChartReveal} />

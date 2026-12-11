@@ -177,7 +177,7 @@ def test_build_slides_cover_and_top_list_data() -> None:
     cover = next(slide for slide in slides if slide.kind == 'cover')
     assert 'mosaic_posters' in cover.data
     assert isinstance(cover.data['mosaic_posters'], list)
-    assert len(cover.data['mosaic_posters']) <= 12
+    assert len(cover.data['mosaic_posters']) <= 16
     assert cover.data['total_film_cards'] == archive.film_cards
 
     top_list = next(slide for slide in slides if slide.kind == 'top_list')

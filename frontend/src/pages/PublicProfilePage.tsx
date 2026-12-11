@@ -12,6 +12,7 @@ import {
 } from '../api/profileApi'
 import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
 import {
+  isDefaultRatedCardsQuery,
   ratedCardsQueryKey,
 } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
@@ -30,7 +31,7 @@ import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
-import { YearRecapBanner } from '../components/yearRecap/YearRecapBanner'
+import { YearRecapProfileGridCard } from '../components/yearRecap/YearRecapProfileGridCard'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
@@ -40,6 +41,8 @@ import {
   userFollowingStatusQueryKey,
   userPublicProfileQueryKey,
 } from '../lib/profileQueryKeys'
+import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
+import { useYearRecapProfileCard } from '../hooks/useYearRecapProfileCard'
 
 export function PublicProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
@@ -70,6 +73,26 @@ export function PublicProfilePage() {
   })
 
   const profile = profileQuery.data ?? null
+
+  const ensureRecapCardInView = useCallback(() => {
+    setMainTab('movies')
+    setMoviesSegment('rated')
+  }, [])
+  const { highlightCard: yearRecapCardHighlight } = useProfileYearRecapScroll({
+    onBeforeScroll: ensureRecapCardInView,
+  })
+  const yearRecapProfileCard = useYearRecapProfileCard({
+    variant: 'public',
+    profileUserId: profile?.id ?? resolvedUserId,
+  })
+  const yearRecapGridLead =
+    yearRecapProfileCard.visible && isDefaultRatedCardsQuery(ratedQuery) ? (
+      <YearRecapProfileGridCard
+        year={yearRecapProfileCard.year}
+        href={yearRecapProfileCard.href}
+        highlight={yearRecapCardHighlight}
+      />
+    ) : null
 
   const followingQuery = useQuery<boolean, Error>({
     queryKey: userFollowingStatusQueryKey(myUserId ?? '', profile?.id ?? ''),
@@ -355,8 +378,6 @@ export function PublicProfilePage() {
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
 
-        <YearRecapBanner variant="public" userId={profile.id} className="mb-4" />
-
         <PublicProfilePinnedAchievements
           items={profile.pinned_achievements ?? []}
           className="mb-4"
@@ -396,6 +417,7 @@ export function PublicProfilePage() {
                   emptyUserId={myUserId}
                   emptyFallback="Пока нет карточек."
                   filteredEmptyFallback="Нет карточек с такими фильтрами."
+                  gridLead={yearRecapGridLead}
                   showFavoriteToggle={isOwnPublicProfile}
                   onFavoriteToggled={isOwnPublicProfile ? handleFavoriteToggled : undefined}
                   filtersClassName="mx-4"

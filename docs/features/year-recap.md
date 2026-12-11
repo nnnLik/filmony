@@ -32,7 +32,9 @@ Stories-колода «твой год в Filmony»: активность за �
 - На широком экране колода сидит в колонке ширины телефона по центру.
 - Фоновая музыка включается после первого касания и играет до ухода со страницы. Отдельной кнопки выключения нет; при скрытии вкладки трек ставится на паузу.
 - Обложка, десятки, режиссёр и архетип могут взять короткий луп из фильма с оценкой 10, если для него есть запись в каталоге. Остальные слайды остаются на музыке архетипа. Смена слайда делает короткий crossfade.
-- Лупы лежат в RustFS (`year_recap_music/v1/{kinopoisk_id}.mp3`) и отдаются через `GET /api/year-recap/music/{kinopoisk_id}.mp3` с кешем на год.
+- Лупы лежат в RustFS (`year_recap_music/v1/{kinopoisk_id}.mp3`) и отдаются через `GET /api/year-recap/music/{kinopoisk_id}.mp3` с кешем на год. Музыка архетипа — статика фронта (`/audio/year-recap/{mood}.mp3`), не API.
+- Проверка прода (в контейнере backend): `curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/year-recap/music/738499.mp3` — ожидается **200**; **404/502/503** значит лупы не залиты или RustFS недоступен. Shell: `get_rustfs_object_bytes` по ключу из `film_music_by_kinopoisk_id()[738499].asset_key`.
+- Заливка: `manage_upload_year_recap_music.py --loops-dir …/frontend/public/audio/year-recap/personal/loops` (см. `frontend/public/audio/year-recap/README.md`).
 - Слайд «день архива» показывает годовой heatmap активности оценок (данные в snapshot: `activity_days`, `peak_day`), без запросов при просмотре.
 - Смена слайда даёт лёгкий haptic в Telegram. Когда график или коллаж дорисовывается — средний haptic, один раз на слайд.
 - Фон: размытые пятна акцента и приглушённые постеры. В Telegram Mini App они сдвигаются от гироскопа; в браузере — от наклона устройства или курсора. При `prefers-reduced-motion` анимации и параллакс выключены.

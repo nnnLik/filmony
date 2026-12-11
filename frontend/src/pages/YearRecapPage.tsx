@@ -37,7 +37,10 @@ export function YearRecapPage() {
   }, [recapQuery.data])
 
   const handleExit = useCallback(() => {
-    void navigate('/profile', { replace: true })
+    void navigate(
+      { pathname: '/profile', hash: '#profile-year-recap-card' },
+      { replace: true },
+    )
   }, [navigate])
 
   if (auth.kind === 'loading') {
@@ -73,6 +76,8 @@ export function YearRecapPage() {
       <div className="mx-auto min-h-dvh w-full max-w-md">
         <YearRecapDeck
           payload={recapQuery.data.payload}
+          deckYear={recapQuery.data.year}
+          progressUserKey="me"
           onShare={handleShare}
           onExit={handleExit}
         />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { MovieCard } from '../../api/profileTypes'
 import { movieCardPrimaryPoster, movieCardPrimaryTitle } from '../../lib/movieCardDisplay'
@@ -10,6 +10,7 @@ import { PosterGrid } from '../cards/PosterGrid'
 import { PosterTile } from '../cards/PosterTile'
 
 type MoviePosterGridProps = {
+  lead?: ReactNode
   items: MovieCard[]
   /** Показывать сердце и переключать избранное (только на своём профиле) */
   showFavoriteToggle?: boolean
@@ -19,6 +20,7 @@ type MoviePosterGridProps = {
 }
 
 export function MoviePosterGrid({
+  lead,
   items,
   showFavoriteToggle = false,
   showContrarianBadge = false,
@@ -26,6 +28,7 @@ export function MoviePosterGrid({
 }: MoviePosterGridProps) {
   return (
     <PosterGrid>
+      {lead}
       {items.map((card) => (
         <PosterCell
           key={card.id}

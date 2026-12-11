@@ -3,6 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { YearRecapPayload, YearRecapSlide } from '../../api/yearRecapTypes'
 import { useYearRecapParallax } from '../../hooks/useYearRecapParallax'
 import { slideSoundtrack } from '../../lib/yearRecapMusic'
+import {
+  readYearRecapDeckIndex,
+  writeYearRecapDeckIndex,
+} from '../../lib/yearRecapDeckStorage'
 import { prefersReducedMotion, yearRecapThemeVars } from '../../lib/yearRecapTheme'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 
@@ -12,6 +16,9 @@ import { YearRecapSlideView } from './YearRecapSlideView'
 
 type YearRecapDeckProps = {
   payload: YearRecapPayload
+  deckYear: number
+  /** Stable key for session slide index (user id or `me`). */
+  progressUserKey: string
   /** Public deck hides share and personal actions. */
   readOnly?: boolean
   onShare?: () => void
@@ -19,9 +26,18 @@ type YearRecapDeckProps = {
 }
 
 const SWIPE_THRESHOLD_PX = 48
-export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: YearRecapDeckProps) {
+export function YearRecapDeck({
+  payload,
+  deckYear,
+  progressUserKey,
+  readOnly = false,
+  onShare,
+  onExit,
+}: YearRecapDeckProps) {
   const slides = payload.slides
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() =>
+    readYearRecapDeckIndex(progressUserKey, deckYear, slides.length),
+  )
   const [audioArmed, setAudioArmed] = useState(false)
   const touchStartX = useRef<number | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -44,11 +60,16 @@ export function YearRecapDeck({ payload, readOnly = false, onShare, onExit }: Ye
         if (clamped !== current) {
           safeHapticImpact('light')
         }
+        writeYearRecapDeckIndex(progressUserKey, deckYear, clamped)
         return clamped
       })
     },
-    [armAudio, slides.length],
+    [armAudio, deckYear, progressUserKey, slides.length],
   )
+
+  useEffect(() => {
+    writeYearRecapDeckIndex(progressUserKey, deckYear, index)
+  }, [deckYear, index, progressUserKey])
 
   const next = useCallback(() => {
     if (index >= slides.length - 1) {

@@ -1274,7 +1274,7 @@ class BuildYearRecapService:
         slides: list[YearRecapSlide] = []
         all_film_rows = [row for row in rows if row.film_id is not None]
         year_film_rows = [row for row in year_rows if row.film_id is not None]
-        cover_mosaic = _mosaic_posters(all_film_rows, limit=12)
+        cover_mosaic = _mosaic_posters(all_film_rows, limit=16)
         director_kp = (
             people.director_breakdown[0].kinopoisk_id if people.director_breakdown else None
         )

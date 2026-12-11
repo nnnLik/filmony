@@ -35,6 +35,15 @@ export function slideSoundtrack(
   }
 }
 
+/** Normalize for comparing `<audio>.src` with our resolved paths. */
+export function normalizeYearRecapAudioSrc(src: string): string {
+  try {
+    return new URL(src, window.location.origin).href
+  } catch {
+    return src
+  }
+}
+
 export function resolveYearRecapAudioUrl(url: string): string {
   if (import.meta.env.DEV) {
     const match = /\/year-recap\/music\/(\d+)\.mp3/.exec(url)
@@ -44,5 +53,7 @@ export function resolveYearRecapAudioUrl(url: string): string {
     }
   }
   if (url.startsWith('http://') || url.startsWith('https://')) return url
+  // Archetype theme loops ship with the frontend (`public/audio/year-recap/*.mp3`).
+  if (url.startsWith('/audio/')) return url
   return resolveApiUrl(url)
 }

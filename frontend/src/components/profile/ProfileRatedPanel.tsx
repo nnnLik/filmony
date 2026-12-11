@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 import type { ShelfPhysicsMode } from '../../api/gamificationTypes'
 import type { MovieCard } from '../../api/profileTypes'
@@ -36,6 +36,7 @@ type ProfileRatedPanelProps = {
   emptyClassName?: string
   loadMoreClassName?: string
   shelfPhysicsMode?: ShelfPhysicsMode
+  gridLead?: ReactNode
 }
 
 export function ProfileRatedPanel({
@@ -64,9 +65,12 @@ export function ProfileRatedPanel({
   emptyClassName,
   loadMoreClassName,
   shelfPhysicsMode,
+  gridLead,
 }: ProfileRatedPanelProps) {
+  const hasGridItems = (cards?.items.length ?? 0) > 0 || gridLead != null
   const grid = (
     <MoviePosterGrid
+      lead={gridLead}
       items={cards?.items ?? []}
       showFavoriteToggle={showFavoriteToggle}
       showContrarianBadge={showContrarianBadge}
@@ -107,7 +111,7 @@ export function ProfileRatedPanel({
           />
         )
       ) : null}
-      {cards != null && cards.items.length > 0 ? (
+      {cards != null && hasGridItems ? (
         <div className={gridClassName}>
           {shelfPhysicsMode != null ? (
             <ProfileShelfPhysics mode={shelfPhysicsMode}>

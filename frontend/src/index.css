@@ -285,6 +285,73 @@ body {
   );
 }
 
+@keyframes yr-profile-recap-shine {
+  0% {
+    transform: translateX(-120%) skewX(-12deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(120%) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes yr-profile-recap-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--filmony-teal, #3d9b8f) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--filmony-teal, #3d9b8f) 42%, transparent);
+  }
+}
+
+@keyframes yr-profile-recap-highlight {
+  0%,
+  100% {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  25%,
+  75% {
+    filter: brightness(1.35);
+    transform: scale(1.03);
+  }
+  50% {
+    filter: brightness(1.55);
+    transform: scale(1.05);
+  }
+}
+
+.yr-profile-recap-card {
+  animation: yr-profile-recap-pulse 3.2s ease-in-out infinite;
+}
+
+.yr-profile-recap-card__shine {
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    color-mix(in srgb, white 42%, transparent) 50%,
+    transparent 60%
+  );
+  animation: yr-profile-recap-shine 4.5s ease-in-out infinite;
+}
+
+.yr-profile-recap-card__year-top,
+.yr-profile-recap-card__year-bottom {
+  font-family: var(--yr-font-display, 'Unbounded', system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.yr-profile-recap-card--highlight {
+  animation:
+    yr-profile-recap-highlight 0.85s ease-in-out 3,
+    yr-profile-recap-pulse 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yr-bar-grow,
   .yr-donut-ring,
@@ -297,7 +364,10 @@ body {
   .yr-archetype-frame,
   .yr-music-pulse,
   .yr-tens-carousel--spin,
-  .yr-heatmap-cell {
+  .yr-heatmap-cell,
+  .yr-profile-recap-card,
+  .yr-profile-recap-card__shine,
+  .yr-profile-recap-card--highlight {
     animation: none !important;
   }
 }

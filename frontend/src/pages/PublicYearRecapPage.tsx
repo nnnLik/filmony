@@ -21,7 +21,10 @@ export function PublicYearRecapPage() {
   const recapQuery = useUserYearRecapQuery(userId, year)
 
   const handleExit = useCallback(() => {
-    void navigate(`/u/${encodeURIComponent(userId)}`, { replace: true })
+    void navigate(
+      { pathname: `/u/${encodeURIComponent(userId)}`, hash: '#profile-year-recap-card' },
+      { replace: true },
+    )
   }, [navigate, userId])
 
   if (recapQuery.isLoading) {
@@ -41,7 +44,13 @@ export function PublicYearRecapPage() {
   return (
     <div className="min-h-dvh bg-black">
       <div className="mx-auto min-h-dvh w-full max-w-md">
-        <YearRecapDeck payload={recapQuery.data.payload} readOnly onExit={handleExit} />
+        <YearRecapDeck
+          payload={recapQuery.data.payload}
+          deckYear={recapQuery.data.year}
+          progressUserKey={userId}
+          readOnly
+          onExit={handleExit}
+        />
       </div>
     </div>
   )
