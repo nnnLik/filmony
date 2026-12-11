@@ -6,6 +6,11 @@ from conf.settings import AppEnv, settings
 from tests.support import db_setup
 
 
+class _DummyResult:
+    def scalar_one(self) -> int:
+        return 1
+
+
 class _DummyConnection:
     def __init__(self) -> None:
         self.run_sync_called = False
@@ -14,8 +19,9 @@ class _DummyConnection:
     async def run_sync(self, _: object) -> None:
         self.run_sync_called = True
 
-    async def execute(self, statement: object) -> None:
+    async def execute(self, statement: object, parameters: object = None) -> _DummyResult:
         self.statements.append(str(statement))
+        return _DummyResult()
 
 
 class _DummyBeginContext:
@@ -32,6 +38,9 @@ class _DummyBeginContext:
 class _DummyEngine:
     def __init__(self, conn: _DummyConnection) -> None:
         self._conn = conn
+
+    def connect(self) -> _DummyBeginContext:
+        return _DummyBeginContext(self._conn)
 
     def begin(self) -> _DummyBeginContext:
         return _DummyBeginContext(self._conn)
@@ -77,7 +86,9 @@ async def test_reset_worker_schema_recreates_schema(monkeypatch: pytest.MonkeyPa
 
     await db_setup.reset_worker_schema()
 
-    assert conn.statements == [
-        'DROP SCHEMA IF EXISTS "pytest_gw2" CASCADE',
-        'CREATE SCHEMA "pytest_gw2"',
-    ]
+    joined = '\n'.join(conn.statements)
+    assert 'pg_tables' in joined and 'schemaname' in joined
+    assert 'lock_timeout' in joined
+    assert 'pg_terminate_backend' in joined
+    assert 'DROP SCHEMA IF EXISTS "pytest_gw2" CASCADE' in joined
+    assert 'CREATE SCHEMA "pytest_gw2"' in joined
