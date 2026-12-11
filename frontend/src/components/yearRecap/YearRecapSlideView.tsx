@@ -19,8 +19,6 @@ type YearRecapSlideViewProps = {
   slide: YearRecapSlide
   isLast: boolean
   reducedMotion: boolean
-  readOnly: boolean
-  onShare?: () => void
   onExit?: () => void
   /** Fires once when a chart or collage finishes its entrance. */
   onChartReveal?: () => void
@@ -881,8 +879,6 @@ export function YearRecapSlideView({
   slide,
   isLast,
   reducedMotion,
-  readOnly,
-  onShare,
   onExit,
   onChartReveal,
 }: YearRecapSlideViewProps) {
@@ -949,21 +945,14 @@ export function YearRecapSlideView({
 
       {isLast ? (
         <div className="mt-6 flex shrink-0 flex-col gap-2">
-          {!readOnly && onShare != null ? (
-            <button
-              type="button"
-              className="rounded-xl px-4 py-3 text-sm font-semibold"
-              style={{ backgroundColor: 'var(--yr-accent)', color: 'var(--filmony-ink)' }}
-              onClick={onShare}
-            >
-              Поделиться итогами
-            </button>
-          ) : null}
           {onExit != null ? (
             <button
               type="button"
               className="rounded-xl px-4 py-2 text-sm text-(--filmony-muted)"
-              onClick={onExit}
+              onClick={(event) => {
+                event.stopPropagation()
+                onExit()
+              }}
             >
               Закрыть
             </button>

@@ -81,7 +81,11 @@ async def get_my_year_recap_banners(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> YearRecapBannerListResponse:
-    snapshot = await GetYearRecapSnapshotService.build(db).latest(user.id)
+    recap_reader = GetYearRecapSnapshotService.build(db)
+    builder = BuildYearRecapService.build(db)
+    snapshot = await recap_reader.latest(user.id)
+    if snapshot is not None and not await builder.is_eligible(user.id, year=snapshot.year):
+        snapshot = None
     if snapshot is None:
         # First visit: build the snapshot so the banner can appear immediately.
         try:
@@ -106,8 +110,9 @@ async def get_my_latest_year_recap(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> YearRecapResponse:
+    builder = BuildYearRecapService.build(db)
     snapshot = await GetYearRecapSnapshotService.build(db).latest(user.id)
-    if snapshot is None:
+    if snapshot is None or not await builder.is_eligible(user.id, year=snapshot.year):
         raise HTTPException(status_code=404, detail='year recap not found')
     return _snapshot_response(snapshot)
 
@@ -198,6 +203,9 @@ async def get_user_latest_year_recap(
         if allow_hidden
         else await snapshot_service.latest_visible(target.id)
     )
+    builder = BuildYearRecapService.build(db)
+    if snapshot is not None and not await builder.is_eligible(target.id, year=snapshot.year):
+        snapshot = None
     if snapshot is None:
         # First visit: build the current year so a developer can review any user.
         try:

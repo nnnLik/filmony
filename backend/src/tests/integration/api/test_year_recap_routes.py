@@ -21,37 +21,23 @@ async def _enable_developer(async_client: AsyncClient) -> None:
     assert r.status_code == 200
 
 
-async def _seed_year_cards(user_id: UUID) -> None:
-    await _seed_movie_card(
-        user_id=user_id,
-        kinopoisk_id=8800101,
-        title='Year Film A',
-        year=2024,
-        rating=9.0,
-        company='alone',
-        mood_after='enjoyed',
-        tags=['year'],
-        completed_at=datetime(2026, 3, 10, 12, 0, tzinfo=UTC),
-        genres=['ужасы'],
-        countries=['США'],
-        primary_director_kinopoisk_id=501,
-        primary_director_name='Режиссёр А',
-    )
-    await _seed_movie_card(
-        user_id=user_id,
-        kinopoisk_id=8800102,
-        title='Year Film B',
-        year=1998,
-        rating=7.0,
-        company='friends',
-        mood_after='enjoyed',
-        tags=['year'],
-        completed_at=datetime(2026, 4, 2, 12, 0, tzinfo=UTC),
-        genres=['драма'],
-        countries=['Франция'],
-        primary_director_kinopoisk_id=502,
-        primary_director_name='Режиссёр Б',
-    )
+async def _seed_year_cards(user_id: UUID, *, count: int = 10) -> None:
+    for index in range(count):
+        await _seed_movie_card(
+            user_id=user_id,
+            kinopoisk_id=8800100 + index,
+            title=f'Year Film {index}',
+            year=1998 + (index % 25),
+            rating=9.0 if index % 2 == 0 else 7.0,
+            company='alone' if index % 2 == 0 else 'friends',
+            mood_after='enjoyed',
+            tags=['year'],
+            completed_at=datetime(2026, 3, 10 + index, 12, 0, tzinfo=UTC),
+            genres=['ужасы'] if index % 2 == 0 else ['драма'],
+            countries=['США'] if index % 2 == 0 else ['Франция'],
+            primary_director_kinopoisk_id=500 + index,
+            primary_director_name=f'Режиссёр {index}',
+        )
 
 
 @pytest.mark.asyncio
@@ -75,8 +61,8 @@ async def test_developer_can_open_own_year_recap(async_client: AsyncClient) -> N
     body = r.json()
     assert body['year'] == 2026
     payload = body['payload']
-    assert payload['activity']['cards_year'] == 2
-    assert payload['archive']['total_cards'] == 2
+    assert payload['activity']['cards_year'] == 10
+    assert payload['archive']['total_cards'] == 10
     assert payload['archetype']['title']
     assert payload['theme']['accent']
     assert payload['soundtrack']['id']
@@ -113,6 +99,17 @@ async def test_year_recap_is_persisted(async_client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_year_recap_404_without_cards(async_client: AsyncClient) -> None:
     await _enable_developer(async_client)
+
+    r = await async_client.get('/api/me/year-recap/2026')
+
+    assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_year_recap_404_below_min_films(async_client: AsyncClient) -> None:
+    await _enable_developer(async_client)
+    me = await _login(async_client, telegram_user_id=DEVELOPER_TELEGRAM_ID)
+    await _seed_year_cards(UUID(str(me['id'])), count=9)
 
     r = await async_client.get('/api/me/year-recap/2026')
 

@@ -21,9 +21,6 @@ type YearRecapDeckProps = {
   deckYear: number
   /** Stable key for session slide index (user id or `me`). */
   progressUserKey: string
-  /** Public deck hides share and personal actions. */
-  readOnly?: boolean
-  onShare?: () => void
   onExit?: () => void
 }
 
@@ -32,8 +29,6 @@ export function YearRecapDeck({
   payload,
   deckYear,
   progressUserKey,
-  readOnly = false,
-  onShare,
   onExit,
 }: YearRecapDeckProps) {
   const slides = payload.slides
@@ -135,6 +130,10 @@ export function YearRecapDeck({
   }
 
   const handleTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (target instanceof Element && target.closest('button, a') != null) {
+      return
+    }
     const rect = containerRef.current?.getBoundingClientRect()
     if (rect == null) return
     const x = event.clientX - rect.left
@@ -214,8 +213,6 @@ export function YearRecapDeck({
             slide={slide}
             isLast={isLast}
             reducedMotion={reducedMotion}
-            readOnly={readOnly}
-            onShare={onShare}
             onExit={onExit}
             onChartReveal={onChartReveal}
           />

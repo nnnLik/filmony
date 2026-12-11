@@ -79,7 +79,7 @@ def test_axis_words_are_single_tokens() -> None:
             assert option.modifier != ''
 
 
-def test_title_is_two_or_three_words() -> None:
+def test_title_is_a_short_phrase() -> None:
     cases = [
         (_base_features(genre_top='ужасы'), _percentiles(night_share=HIGH)),
         (_base_features(genre_top='драма'), _percentiles(lone_share=HIGH, decade_count=HIGH)),
@@ -91,7 +91,9 @@ def test_title_is_two_or_three_words() -> None:
     ]
     for features, percentiles in cases:
         selection = _select(features, percentiles)
-        assert 2 <= len(selection.title.split()) <= 4, selection.title
+        words = selection.title.split()
+        assert 1 <= len(words) <= 5, selection.title
+        assert 4 <= len(selection.title) <= 48, selection.title
 
 
 def test_title_reads_as_a_phrase() -> None:
@@ -99,7 +101,7 @@ def test_title_reads_as_a_phrase() -> None:
         _base_features(genre_top='ужасы'),
         _percentiles(night_share=HIGH),
     )
-    assert selection.title == 'Ночной охотник за ужасами'
+    assert selection.title == 'Дежурный по чужим кошмарам'
 
 
 def test_weak_axis_is_dropped() -> None:
@@ -107,7 +109,7 @@ def test_weak_axis_is_dropped() -> None:
         _base_features(genre_top='ужасы'),
         _percentiles(night_share=LOW),
     )
-    assert selection.title == 'Охотник за ужасами'
+    assert selection.title == 'Экскурсовод по подвалу'
 
 
 def test_common_trait_does_not_label_everyone() -> None:
@@ -116,7 +118,7 @@ def test_common_trait_does_not_label_everyone() -> None:
         _base_features(genre_top='ужасы', lone_share=0.7),
         _percentiles(night_share=HIGH, lone_share=0.5),
     )
-    assert 'Одинокий' not in selection.title
+    assert selection.title == 'Дежурный по чужим кошмарам'
 
 
 def test_rare_trait_wins_over_common_one() -> None:
@@ -126,7 +128,7 @@ def test_rare_trait_wins_over_common_one() -> None:
         _base_features(genre_top='ужасы'),
         _percentiles(night_share=0.81, generous_score=0.99),
     )
-    assert selection.title.split()[0] == 'Добрый'
+    assert selection.title == 'Проповедник мягких оценок'
 
 
 def test_single_axis_uses_its_own_name() -> None:
@@ -134,12 +136,12 @@ def test_single_axis_uses_its_own_name() -> None:
         _base_features(genre_top='неизвестный'),
         _percentiles(night_share=HIGH),
     )
-    assert selection.title == 'Ночной зритель'
+    assert selection.title == 'Прокуратор ночной смены'
 
 
 def test_empty_features_fall_back() -> None:
     selection = _select({}, {})
-    assert selection.title == 'Всеядный зритель'
+    assert selection.title == 'Зритель без манифеста'
     assert selection.components == []
 
 
@@ -177,6 +179,20 @@ def test_theme_comes_from_taste_axis() -> None:
     assert selection.theme.soundtrack_id == 'horror'
 
 
+def test_reserved_title_never_returns_duplicate_even_as_fallback() -> None:
+    features = _base_features(genre_top='драма')
+    percentiles = _percentiles(generous_score=HIGH)
+    primary = _select(features, percentiles)
+    again = select_year_recap_archetype(
+        features,
+        percentiles=percentiles,
+        user_id=USER_ID,
+        year=2026,
+        reserved_titles=frozenset({primary.title}),
+    )
+    assert again.title != primary.title
+
+
 def test_reserved_title_picks_different_phrase() -> None:
     features = _base_features(genre_top='драма')
     percentiles = _percentiles(night_share=HIGH, generous_score=HIGH)
@@ -205,7 +221,11 @@ def test_tie_is_broken_deterministically() -> None:
     first = _select(features, percentiles).title
     second = _select(features, percentiles).title
     assert first == second
-    assert first.split()[0] in {'Ночной', 'Уикендный'}
+    assert first in {
+        'Прокуратор ночной смены',
+        'Министр дивана по графику 6–7',
+        'Дежурный по чужим кошмарам',
+    }
 
 
 def test_every_axis_option_is_reachable() -> None:

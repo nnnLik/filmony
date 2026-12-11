@@ -53,7 +53,6 @@ export function PublicYearRecapPage() {
         payload={payload}
         deckYear={recapQuery.data.year}
         progressUserKey={userId}
-        readOnly
         onExit={handleExit}
       />
     </YearRecapPageShell>

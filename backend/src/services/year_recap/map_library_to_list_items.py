@@ -12,6 +12,7 @@ from models.catalog_item import CatalogProvider
 from models.user_card_category import DEFAULT_USER_CARD_CATEGORY_NAME
 from models.year_recap_snapshot import YearRecapSnapshot
 from services.profile.list_user_cards import UserCardListItem
+from services.year_recap.build_year_recap import BuildYearRecapService
 from services.year_recap.library_card import (
     is_year_recap_season_pinned,
     recap_display_title,
@@ -40,9 +41,12 @@ async def load_year_recap_library_items(
         .all()
     )
 
+    builder = BuildYearRecapService.build(session)
     items: list[UserCardListItem] = []
     for snapshot in rows:
         if not snapshot_visible_in_library(snapshot, viewer_user_id=viewer_user_id):
+            continue
+        if not await builder.is_eligible(user_id, year=snapshot.year):
             continue
         listed_at = snapshot.library_listed_at or snapshot.computed_at
         title = recap_display_title(snapshot.year)

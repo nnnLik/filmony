@@ -48,12 +48,17 @@ class GetOrBuildYearRecapService:
             )
         ).scalar_one_or_none()
 
+        builder = BuildYearRecapService.build(self._session)
         if existing is not None and (
             existing.payload_version == PAYLOAD_VERSION or existing.is_final
         ):
+            if not await builder.is_eligible(user_id, year=year):
+                await self._session.delete(existing)
+                await self._session.commit()
+                raise BuildYearRecapService.RecapNotFound
             return existing
 
-        payload = await BuildYearRecapService.build(self._session).execute(
+        payload = await builder.execute(
             user_id,
             year=year,
             now=now,

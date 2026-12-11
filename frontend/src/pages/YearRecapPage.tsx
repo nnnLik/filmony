@@ -25,21 +25,6 @@ export function YearRecapPage() {
   const recapQuery = useMyYearRecapQuery(year)
   useYearRecapAudioWarmup({ kind: 'me', year }, recapQuery.data)
 
-  const handleShare = useCallback(() => {
-    const data = recapQuery.data
-    if (data == null) return
-    const url = `${window.location.origin}/u/${encodeURIComponent(data.payload.user_id)}/year/${data.year}`
-    if (typeof navigator.share === 'function') {
-      void navigator.share({
-        title: `Итоги ${data.year} в Filmony`,
-        text: `Мой архетип — ${data.payload.archetype.title}`,
-        url,
-      })
-      return
-    }
-    void navigator.clipboard?.writeText(url)
-  }, [recapQuery.data])
-
   const handleExit = useCallback(() => {
     void navigate(
       { pathname: '/profile', hash: '#profile-year-recap-card' },
@@ -83,7 +68,6 @@ export function YearRecapPage() {
         payload={payload}
         deckYear={recapQuery.data.year}
         progressUserKey="me"
-        onShare={handleShare}
         onExit={handleExit}
       />
     </YearRecapPageShell>

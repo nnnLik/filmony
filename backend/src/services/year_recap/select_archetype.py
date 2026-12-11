@@ -12,10 +12,11 @@ from const.year_recap_archetypes import (
     AXES,
     ERA_DECADE_GUARDS,
     FALLBACK_THEME,
-    FALLBACK_TITLE,
     Axis,
     AxisOption,
 )
+from const.year_recap_persona_overrides import custom_title, skipped_persona_keys
+from const.year_recap_personas import FALLBACK_PERSONA, YEAR_RECAP_PERSONAS, PersonaTheme
 
 BEHAVIOR_AXIS_KEY = 'behavior'
 TASTE_AXIS_KEY = 'taste'
@@ -190,6 +191,35 @@ def _theme_for(components: list[ArchetypeComponent]) -> ArchetypeTheme:
     return ArchetypeTheme(**FALLBACK_THEME)
 
 
+def _persona_theme(theme: PersonaTheme) -> ArchetypeTheme:
+    return ArchetypeTheme(
+        accent=theme.accent,
+        accent_secondary=theme.accent_secondary,
+        texture=theme.texture,
+        icon=theme.icon,
+        soundtrack_id=theme.soundtrack_id,
+    )
+
+
+def rank_year_recap_personas(
+    features: dict[str, Any],
+    percentiles: dict[str, float],
+    *,
+    user_id: UUID,
+    year: int,
+) -> list[tuple[float, str]]:
+    """Returns ``(score, title)`` sorted best-first, for previews and debugging."""
+    ranked: list[tuple[float, str, str]] = []
+    for persona in YEAR_RECAP_PERSONAS:
+        score = persona.score(features, percentiles)
+        if score < persona.min_score:
+            continue
+        tie = int(_tie_break(user_id, year, 'persona', persona.key)[:8], 16)
+        ranked.append((score + tie * 1e-12, persona.title, persona.key))
+    ranked.sort(key=lambda item: -item[0])
+    return [(score, title) for score, title, _key in ranked]
+
+
 def _compose_title(components: list[ArchetypeComponent]) -> str:
     """Builds a grammatical 2–3 word title.
 
@@ -210,7 +240,7 @@ def _compose_title(components: list[ArchetypeComponent]) -> str:
         return f'{era.modifier} {taste.noun}'
 
     single = behavior or taste or era
-    return single.noun if single is not None else FALLBACK_TITLE
+    return single.noun if single is not None else FALLBACK_PERSONA.title
 
 
 def _normalize_title(title: str) -> str:
@@ -299,7 +329,7 @@ def _candidate_selections(
     if not any(ranked_by_axis.values()):
         return [
             ArchetypeSelection(
-                title=FALLBACK_TITLE,
+                title=FALLBACK_PERSONA.title,
                 components=[],
                 theme=ArchetypeTheme(**FALLBACK_THEME),
             ),
@@ -324,24 +354,69 @@ def select_year_recap_archetype(
     year: int,
     reserved_titles: Iterable[str] | None = None,
 ) -> ArchetypeSelection:
-    """Picks the strongest option on each axis and composes the title.
-
-    ``percentiles`` maps a feature name to the user's percentile rank (0..1) in
-    the population, so thresholds describe rarity rather than raw values.
+    """Picks a whole-title persona; axis components still power badges and theme fallbacks.
 
     When ``reserved_titles`` is set (other users' recap titles for the same year),
-    the next-best candidate is chosen so titles do not collide in a small cohort.
+    the next-best persona is chosen so titles do not collide in a small cohort.
     """
     reserved = {_normalize_title(title) for title in (reserved_titles or ()) if title.strip()}
-    candidates = _candidate_selections(
-        features,
-        percentiles,
-        user_id=user_id,
-        year=year,
+    ranked_by_axis = {
+        axis.kind: _pick_ranked(axis, features, percentiles, user_id=user_id, year=year)
+        for axis in AXES
+    }
+    components = _primary_components(ranked_by_axis)
+    if not any(ranked_by_axis.values()):
+        return ArchetypeSelection(
+            title=FALLBACK_PERSONA.title,
+            components=[],
+            theme=_persona_theme(FALLBACK_PERSONA.theme),
+        )
+
+    disallowed = skipped_persona_keys(user_id)
+    persona_ranked: list[tuple[float, Any]] = []
+    for persona in YEAR_RECAP_PERSONAS:
+        if persona.key in disallowed:
+            continue
+        score = persona.score(features, percentiles)
+        if score < persona.min_score:
+            continue
+        tie = int(_tie_break(user_id, year, 'persona', persona.key)[:8], 16)
+        persona_ranked.append((score + tie * 1e-12, persona))
+    persona_ranked.sort(key=lambda item: -item[0])
+
+    title_override = custom_title(user_id, year)
+
+    def _selection_for(persona: Any, title: str) -> ArchetypeSelection:
+        return ArchetypeSelection(
+            title=title,
+            components=components,
+            theme=_persona_theme(persona.theme),
+        )
+
+    for _score, persona in persona_ranked:
+        candidates = [persona.title]
+        if title_override is not None:
+            candidates = [title_override, persona.title]
+        for title in candidates:
+            if _normalize_title(title) not in reserved:
+                return _selection_for(persona, title)
+
+    fallback_title = FALLBACK_PERSONA.title
+    if _normalize_title(fallback_title) not in reserved:
+        return ArchetypeSelection(
+            title=fallback_title,
+            components=components,
+            theme=_persona_theme(FALLBACK_PERSONA.theme),
+        )
+
+    for _score, persona in persona_ranked:
+        candidate = f'{persona.title} · {year}'
+        if _normalize_title(candidate) not in reserved:
+            return _selection_for(persona, candidate)
+
+    disambiguated = f'{fallback_title} · {year}'
+    return ArchetypeSelection(
+        title=disambiguated,
+        components=components,
+        theme=_persona_theme(FALLBACK_PERSONA.theme),
     )
-
-    for selection in candidates:
-        if _normalize_title(selection.title) not in reserved:
-            return selection
-
-    return candidates[0]

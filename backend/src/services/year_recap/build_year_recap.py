@@ -7,6 +7,7 @@ import dataclasses
 import datetime as dt
 import random
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Self
 from uuid import UUID
@@ -64,6 +65,7 @@ BURST_DAY_THRESHOLD = 5
 NIGHT_START_HOUR = 22
 NIGHT_END_HOUR = 5
 MIN_COHORT_FOR_PERCENTILES = 50
+MIN_YEAR_RECAP_FILMS = 10
 TOP_LIMIT = 5
 BREAKDOWN_LIMIT = 8
 
@@ -578,6 +580,57 @@ class BuildYearRecapService:
     def build(cls, session: AsyncSession) -> Self:
         return cls(_session=session)
 
+    @staticmethod
+    def rated_films_in_year(year_rows: list[_CardRow]) -> int:
+        return sum(1 for row in year_rows if row.film_id is not None and row.rating >= 1)
+
+    @staticmethod
+    def _ensure_eligible_year(year_rows: list[_CardRow]) -> None:
+        if BuildYearRecapService.rated_films_in_year(year_rows) < MIN_YEAR_RECAP_FILMS:
+            raise BuildYearRecapService.RecapNotFound
+
+    async def is_eligible(self, user_id: UUID, *, year: int) -> bool:
+        if year < 2000 or year > 2100:
+            return False
+        rows = await self._load_cards(user_id)
+        if not rows:
+            return False
+        year_start, year_end = year_bounds(year)
+        year_rows = [row for row in rows if year_start <= row.created_at < year_end]
+        return self.rated_films_in_year(year_rows) >= MIN_YEAR_RECAP_FILMS
+
+    async def select_archetype_for_user(
+        self,
+        user_id: UUID,
+        *,
+        year: int,
+        reserved_titles: Iterable[str] | None = None,
+    ):
+        """Features, percentiles, and archetype selection without building the full deck."""
+        if year < 2000 or year > 2100:
+            raise self.InvalidYear
+        rows = await self._load_cards(user_id)
+        if not rows:
+            raise self.RecapNotFound
+        year_start, year_end = year_bounds(year)
+        year_rows = [row for row in rows if year_start <= row.created_at < year_end]
+        self._ensure_eligible_year(year_rows)
+        features = self._build_features(rows, year_rows)
+        percentiles = await self._build_percentiles(features, year=year)
+        reserved = await self._reserved_archetype_titles(year, exclude_user_id=user_id)
+        if reserved_titles is not None:
+            reserved = reserved | frozenset(
+                title.strip() for title in reserved_titles if title.strip()
+            )
+        selection = select_year_recap_archetype(
+            features,
+            percentiles=percentiles,
+            user_id=user_id,
+            year=year,
+            reserved_titles=reserved,
+        )
+        return features, percentiles, selection
+
     async def execute(
         self,
         user_id: UUID,
@@ -599,6 +652,7 @@ class BuildYearRecapService:
             raise self.RecapNotFound
 
         year_rows = [row for row in rows if year_start <= row.created_at < year_end]
+        self._ensure_eligible_year(year_rows)
         features = self._build_features(rows, year_rows)
         percentiles = await self._build_percentiles(features, year=year)
 
@@ -1792,7 +1846,7 @@ class BuildYearRecapService:
                 eyebrow=f'ИТОГИ {year}',
                 big_value=f'{archive.total_cards} / {archive.country_count} / {archive.decade_count}',
                 headline='карточек / стран / десятилетий',
-                twist='Твой год в Filmony. Поделись им — или начни новый с карточки.',
+                twist='Твой год в Filmony. Начни новый — с очередной карточки.',
                 data=_data(
                     'share',
                     {
