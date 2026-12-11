@@ -22,7 +22,6 @@ import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
@@ -93,7 +92,7 @@ export function ProfilePage() {
   )
 
   const profileQuery = useMyProfileQuery()
-  const profile = profileQuery.data ?? null
+  const profile = profileQuery.data ?? initialBundle?.profile ?? null
 
   const ensureRecapCardInView = useCallback(() => {
     setMainTab('movies')
@@ -286,10 +285,6 @@ export function ProfilePage() {
     setMoviesSegment('rated')
   }, [setMoviesSegment])
 
-  if (auth.kind === 'loading') {
-    return <PageLoadingState authPending />
-  }
-
   if (auth.kind === 'error') {
     return <PageErrorState message={auth.message} backLabel="На главную" backHref="/" />
   }
@@ -298,8 +293,12 @@ export function ProfilePage() {
     return <PageErrorState message={loadError} backLabel="На главную" backHref="/" />
   }
 
+  if (profile == null && profileQuery.isPending) {
+    return null
+  }
+
   if (profile == null) {
-    return <PageLoadingState />
+    return <PageErrorState message="Не удалось загрузить профиль" backLabel="На главную" backHref="/" />
   }
 
   const pub = toPublicShape(profile)

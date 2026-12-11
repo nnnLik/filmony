@@ -1,6 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Home, Layers, Search, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
+
+import { prefetchPrimaryNavTargets } from '../../lib/prefetchNavTargets'
 
 function NavIcon({
   active,
@@ -23,6 +26,12 @@ const itemBase =
   'group relative flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 py-2 text-[11px] font-semibold tracking-tight no-underline transition-[color,background,box-shadow] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_55%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--filmony-void,#0a1018)]'
 
 export function BottomNav() {
+  const queryClient = useQueryClient()
+
+  const warmNav = () => {
+    prefetchPrimaryNavTargets(queryClient)
+  }
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,calc(8px+env(safe-area-inset-bottom)))] pt-2">
       <nav
@@ -38,6 +47,8 @@ export function BottomNav() {
           <NavLink
             to="/"
             end
+            onPointerEnter={warmNav}
+            onTouchStart={warmNav}
             className={({ isActive }) =>
               `${itemBase} ${isActive ? 'text-[var(--filmony-mint,#5eead4)]' : 'text-[var(--filmony-muted,#7f95ab)]'}`
             }
@@ -61,6 +72,8 @@ export function BottomNav() {
           </NavLink>
           <NavLink
             to="/search"
+            onPointerEnter={warmNav}
+            onTouchStart={warmNav}
             className={({ isActive }) =>
               `${itemBase} ${isActive ? 'text-[var(--filmony-mint,#5eead4)]' : 'text-[var(--filmony-muted,#7f95ab)]'}`
             }
@@ -84,6 +97,8 @@ export function BottomNav() {
           </NavLink>
           <NavLink
             to="/collections"
+            onPointerEnter={warmNav}
+            onTouchStart={warmNav}
             className={({ isActive }) =>
               `${itemBase} ${isActive ? 'text-[var(--filmony-mint,#5eead4)]' : 'text-[var(--filmony-muted,#7f95ab)]'}`
             }
@@ -107,6 +122,8 @@ export function BottomNav() {
           </NavLink>
           <NavLink
             to="/profile"
+            onPointerEnter={warmNav}
+            onTouchStart={warmNav}
             className={({ isActive }) =>
               `${itemBase} ${isActive ? 'text-[var(--filmony-amber,#e8b86d)]' : 'text-[var(--filmony-muted,#7f95ab)]'}`
             }

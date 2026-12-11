@@ -1,5 +1,15 @@
 import { Avatar, Button } from '@telegram-apps/telegram-ui'
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type KeyboardEventHandler, type MouseEventHandler } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type KeyboardEventHandler,
+  type MouseEventHandler,
+} from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail, resolveApiUrl } from '../../api/client'
@@ -187,7 +197,7 @@ function FeedPostCardBody({
   )
 }
 
-export function FeedPostCard({
+function FeedPostCardComponent({
   post,
   viewerUserId = null,
   linkToDetail = true,
@@ -1003,3 +1013,5 @@ export function FeedPostCard({
     </MentionProfileLookupProvider>
   )
 }
+
+export const FeedPostCard = memo(FeedPostCardComponent)

@@ -5,12 +5,12 @@ import { isTMA } from '@telegram-apps/sdk'
 
 import { TelegramMiniAppStartParamRedirect } from './navigation/TelegramMiniAppStartParamRedirect'
 import { AuthProvider } from './auth/AuthProvider'
+import { AuthWarmQueries } from './auth/AuthWarmQueries'
 import { useAuthStatus } from './auth/useAuthStatus'
 import { MentionProfileLookupBootstrap } from './components/MentionProfileLookupBootstrap'
 import { ComposeFeedPostProvider } from './compose/ComposeFeedPostProvider'
 import { ScrollToTopFab } from './components/navigation/ScrollToTopFab'
 import { ScrollRestoreProvider } from './features/scrollRestore/ScrollRestoreProvider'
-import { RoutePageFallback } from './layout/RoutePageFallback'
 import { getPendingStartParamRedirect } from './lib/miniAppCardDeepLink'
 import { QueryProvider } from './providers/QueryProvider'
 import { AppRoutes } from './routes'
@@ -20,7 +20,7 @@ function AppRoutesGate() {
   const pendingStartParam = isTMA() && auth.kind === 'loading' ? getPendingStartParamRedirect() : null
 
   if (pendingStartParam != null) {
-    return <RoutePageFallback />
+    return null
   }
 
   return (
@@ -40,6 +40,7 @@ export default function App() {
       <div className="filmony-theme min-h-dvh">
         <QueryProvider>
           <AuthProvider>
+            <AuthWarmQueries />
             <TelegramMiniAppStartParamRedirect />
             <AppRoutesGate />
           </AuthProvider>

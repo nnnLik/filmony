@@ -1,25 +1,19 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { RequireAuth } from './auth/RequireAuth'
 import { AppShell } from './layout/AppShell'
-import { RoutePageFallback } from './layout/RoutePageFallback'
-
-const FeedPage = lazy(async () => {
-  const m = await import('./pages/FeedPage')
-  return { default: m.FeedPage }
-})
-const SearchPage = lazy(async () => {
-  const m = await import('./pages/SearchPage')
-  return { default: m.SearchPage }
-})
+import { FeedPage } from './pages/FeedPage'
+import { SearchPage } from './pages/SearchPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { MovieCardDetailPage } from './pages/MovieCardDetailPage'
+import { FilmDetailPage } from './pages/FilmDetailPage'
+import { CatalogDetailPage } from './pages/CatalogDetailPage'
+import { CollectionsIndexPage } from './pages/CollectionsIndexPage'
+import { LazyRoute } from './routes/lazyRoute'
 const CreateCardPage = lazy(async () => {
   const m = await import('./pages/CreateCardPage')
   return { default: m.CreateCardPage }
-})
-const ProfilePage = lazy(async () => {
-  const m = await import('./pages/ProfilePage')
-  return { default: m.ProfilePage }
 })
 const ProfileEditPage = lazy(async () => {
   const m = await import('./pages/ProfileEditPage')
@@ -32,10 +26,6 @@ const SubscriptionsPage = lazy(async () => {
 const PublicProfilePage = lazy(async () => {
   const m = await import('./pages/PublicProfilePage')
   return { default: m.PublicProfilePage }
-})
-const FilmDetailPage = lazy(async () => {
-  const m = await import('./pages/FilmDetailPage')
-  return { default: m.FilmDetailPage }
 })
 const FilmWatchPage = lazy(async () => {
   const m = await import('./pages/FilmWatchPage')
@@ -69,17 +59,9 @@ const GenreDetailPage = lazy(async () => {
   const m = await import('./pages/GenreDetailPage')
   return { default: m.GenreDetailPage }
 })
-const CatalogDetailPage = lazy(async () => {
-  const m = await import('./pages/CatalogDetailPage')
-  return { default: m.CatalogDetailPage }
-})
 const FeedPostDetailPage = lazy(async () => {
   const m = await import('./pages/FeedPostDetailPage')
   return { default: m.FeedPostDetailPage }
-})
-const MovieCardDetailPage = lazy(async () => {
-  const m = await import('./pages/MovieCardDetailPage')
-  return { default: m.MovieCardDetailPage }
 })
 const ShareMovieCardPage = lazy(async () => {
   const m = await import('./pages/ShareMovieCardPage')
@@ -133,10 +115,6 @@ const CollectionDetailPage = lazy(async () => {
   const m = await import('./pages/CollectionDetailPage')
   return { default: m.CollectionDetailPage }
 })
-const CollectionsIndexPage = lazy(async () => {
-  const m = await import('./pages/CollectionsIndexPage')
-  return { default: m.CollectionsIndexPage }
-})
 const LoginPage = lazy(async () => {
   const m = await import('./pages/LoginPage')
   return { default: m.LoginPage }
@@ -144,52 +122,319 @@ const LoginPage = lazy(async () => {
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<RoutePageFallback />}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<AppShell />}>
-          <Route index element={<RequireAuth><FeedPage /></RequireAuth>} />
-          <Route path="search" element={<SearchPage />} />
-          <Route path="collections" element={<CollectionsIndexPage />} />
-          <Route path="collections/:slug" element={<CollectionDetailPage />} />
-          <Route path="cards/new" element={<CreateCardPage />} />
-          <Route path="watchlist/new" element={<RequireAuth><CreateWatchlistPage /></RequireAuth>} />
-          <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
-          <Route path="profile/edit" element={<RequireAuth><ProfileEditPage /></RequireAuth>} />
-          <Route path="profile/subscriptions" element={<RequireAuth><SubscriptionsPage /></RequireAuth>} />
-        </Route>
-        <Route path="/u/:userId" element={<PublicProfilePage />} />
-        <Route path="/u/:userId/subscriptions" element={<RequireAuth><SubscriptionsPage /></RequireAuth>} />
-        <Route path="/u/:userId/year/:year" element={<PublicYearRecapPage />} />
-        <Route path="/films/:filmId" element={<FilmDetailPage />} />
-        <Route path="/films/:filmId/watch" element={<RequireAuth><FilmWatchPage /></RequireAuth>} />
-        <Route path="/watch-party/:inviteSlug" element={<RequireAuth><WatchPartyRedirectPage /></RequireAuth>} />
-        <Route path="/directors" element={<DirectorsIndexPage />} />
-        <Route path="/directors/:kinopoiskId" element={<DirectorDetailPage />} />
-        <Route path="/actors/:kinopoiskId" element={<ActorDetailPage />} />
-        <Route path="/franchises/:franchiseKey" element={<FranchiseDetailPage />} />
-        <Route path="/genres" element={<GenresIndexPage />} />
-        <Route path="/genres/:slug" element={<GenreDetailPage />} />
-        <Route path="/catalog/:catalogItemId" element={<CatalogDetailPage />} />
-        <Route path="/games/:catalogItemId" element={<CatalogDetailPage />} />
-        <Route path="/feed-posts/:postId" element={<FeedPostDetailPage />} />
-        <Route path="/cards/:cardId" element={<MovieCardDetailPage />} />
-        <Route path="/cards/:cardId/share" element={<RequireAuth><ShareMovieCardPage /></RequireAuth>} />
-        <Route path="/cards/:cardId/edit" element={<EditMovieCardPage />} />
-        <Route path="/cards/:cardId/edit-planned" element={<EditPlannedWatchlistPage />} />
-        <Route path="/taste-quiz/play/:ownerId" element={<RequireAuth><TasteQuizPlayPage /></RequireAuth>} />
-        <Route path="/taste-quiz/invite/:inviteToken" element={<RequireAuth><TasteQuizInviteLandingPage /></RequireAuth>} />
-        <Route path="/taste-quiz/invite" element={<RequireAuth><TasteQuizInvitePage /></RequireAuth>} />
-        <Route path="/taste-quiz/stats" element={<RequireAuth><TasteQuizStatsPage /></RequireAuth>} />
-        <Route path="/me/recap/:year/:month" element={<RequireAuth><MonthlyRecapPage /></RequireAuth>} />
-        <Route path="/me/recap/latest" element={<RequireAuth><MonthlyRecapPage /></RequireAuth>} />
-        <Route path="/me/digest/month/:year/:month" element={<RequireAuth><MonthlyRecapPage /></RequireAuth>} />
-        <Route path="/me/digest/month/latest" element={<RequireAuth><MonthlyRecapPage /></RequireAuth>} />
-        <Route path="/me/digest/week/:periodKey" element={<RequireAuth><WeeklyDigestPage /></RequireAuth>} />
-        <Route path="/me/digest/week/latest" element={<RequireAuth><WeeklyDigestPage /></RequireAuth>} />
-        <Route path="/me/year/:year" element={<RequireAuth><YearRecapPage /></RequireAuth>} />
-        <Route path="/me/year/latest" element={<RequireAuth><YearRecapPage /></RequireAuth>} />
-      </Routes>
-    </Suspense>
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <LazyRoute>
+            <LoginPage />
+          </LazyRoute>
+        }
+      />
+      <Route path="/" element={<AppShell />}>
+        <Route index element={<RequireAuth><FeedPage /></RequireAuth>} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="collections" element={<CollectionsIndexPage />} />
+        <Route
+          path="collections/:slug"
+          element={
+            <LazyRoute>
+              <CollectionDetailPage />
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="cards/new"
+          element={
+            <LazyRoute>
+              <CreateCardPage />
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="watchlist/new"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <CreateWatchlistPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+        <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route
+          path="profile/edit"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <ProfileEditPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="profile/subscriptions"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <SubscriptionsPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+      </Route>
+      <Route
+        path="/u/:userId"
+        element={
+          <LazyRoute>
+            <PublicProfilePage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/u/:userId/subscriptions"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <SubscriptionsPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/u/:userId/year/:year"
+        element={
+          <LazyRoute>
+            <PublicYearRecapPage />
+          </LazyRoute>
+        }
+      />
+      <Route path="/films/:filmId" element={<FilmDetailPage />} />
+      <Route
+        path="/films/:filmId/watch"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <FilmWatchPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/watch-party/:inviteSlug"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <WatchPartyRedirectPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/directors"
+        element={
+          <LazyRoute>
+            <DirectorsIndexPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/directors/:kinopoiskId"
+        element={
+          <LazyRoute>
+            <DirectorDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/actors/:kinopoiskId"
+        element={
+          <LazyRoute>
+            <ActorDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/franchises/:franchiseKey"
+        element={
+          <LazyRoute>
+            <FranchiseDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/genres"
+        element={
+          <LazyRoute>
+            <GenresIndexPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/genres/:slug"
+        element={
+          <LazyRoute>
+            <GenreDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route path="/catalog/:catalogItemId" element={<CatalogDetailPage />} />
+      <Route path="/games/:catalogItemId" element={<CatalogDetailPage />} />
+      <Route
+        path="/feed-posts/:postId"
+        element={
+          <LazyRoute>
+            <FeedPostDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route path="/cards/:cardId" element={<MovieCardDetailPage />} />
+      <Route
+        path="/cards/:cardId/share"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <ShareMovieCardPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/cards/:cardId/edit"
+        element={
+          <LazyRoute>
+            <EditMovieCardPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/cards/:cardId/edit-planned"
+        element={
+          <LazyRoute>
+            <EditPlannedWatchlistPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/taste-quiz/play/:ownerId"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <TasteQuizPlayPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/taste-quiz/invite/:inviteToken"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <TasteQuizInviteLandingPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/taste-quiz/invite"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <TasteQuizInvitePage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/taste-quiz/stats"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <TasteQuizStatsPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/recap/:year/:month"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <MonthlyRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/recap/latest"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <MonthlyRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/digest/month/:year/:month"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <MonthlyRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/digest/month/latest"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <MonthlyRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/digest/week/:periodKey"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <WeeklyDigestPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/digest/week/latest"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <WeeklyDigestPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/year/:year"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <YearRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/me/year/latest"
+        element={
+          <LazyRoute>
+            <RequireAuth>
+              <YearRecapPage />
+            </RequireAuth>
+          </LazyRoute>
+        }
+      />
+    </Routes>
   )
 }

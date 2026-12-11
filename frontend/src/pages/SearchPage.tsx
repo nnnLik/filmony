@@ -25,7 +25,6 @@ import { UserSuggestionChipsStrip } from '../components/search/UserSuggestionChi
 import { SearchResultsSkeleton } from '../components/search/SearchResultsSkeleton'
 import { TasteQuizCommentAuthorBadge } from '../components/tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
-import { InlineLoadingState } from '../components/ui/InlineLoadingState'
 import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -263,7 +262,6 @@ function SearchCardsPanel({
   viewerId: string | null
 }) {
   const catalogQ = debouncedCardsQuery.length >= 2 ? debouncedCardsQuery : undefined
-  const isDebouncing = cardsQuery.trim().length >= 2 && cardsQuery.trim() !== debouncedCardsQuery
 
   const filmsQuery = useCursorInfiniteList({
     queryKey: ['catalog-films', sort, period, catalogQ ?? ''] as const,
@@ -279,8 +277,6 @@ function SearchCardsPanel({
   )
 
   const filmsErr = formatQueryError(filmsQuery.error, 'Не удалось загрузить каталог фильмов')
-  const showInitialLoading =
-    (filmsQuery.isPending || isDebouncing) && films.length === 0 && filmsErr == null
   const showFilteredEmpty =
     catalogQ != null && filmsQuery.isSuccess && films.length === 0 && !filmsQuery.isFetching
 
@@ -323,8 +319,6 @@ function SearchCardsPanel({
         <p className="px-0.5 text-[12px] text-(--tgui--hint_color)">Ещё один символ — и покажем результаты.</p>
       ) : null}
 
-      {showInitialLoading ? <InlineLoadingState message="Загружаем каталог…" /> : null}
-
       {filmsErr != null ? (
         <ListErrorState
           message={filmsErr}
@@ -342,7 +336,7 @@ function SearchCardsPanel({
         />
       ) : null}
 
-      {!showInitialLoading && filmsErr == null && !showFilteredEmpty ? (
+      {filmsErr == null && !showFilteredEmpty ? (
         <CatalogFilmsSection
           films={films}
           isPending={filmsQuery.isPending}
@@ -378,7 +372,6 @@ function SearchPeoplePanel({
   searchQuery: UseQueryResult<Awaited<ReturnType<typeof searchCatalog>>>
 }) {
   const canSearch = debouncedPeopleQuery.length >= 2
-  const isDebouncing = peopleQuery.trim().length >= 2 && peopleQuery.trim() !== debouncedPeopleQuery
 
   const suggestionsError =
     suggestionsQuery.isError && suggestionsQuery.error instanceof ApiError
@@ -395,16 +388,13 @@ function SearchPeoplePanel({
         : null
 
   const users = searchQuery.data?.users ?? []
-  const showSearchSkeleton =
-    canSearch &&
-    (isDebouncing || searchQuery.isPending || (searchQuery.isFetching && !searchQuery.isSuccess))
+  const showSearchSkeleton = false
   const showUserEmpty = canSearch && searchQuery.isSuccess && users.length === 0
 
   return (
     <div className="flex flex-col gap-5">
       {!canSearch ? (
         <>
-          {suggestionsQuery.isPending ? <InlineLoadingState message="Загружаем идеи для вас…" /> : null}
           {suggestionsError ? (
             <div className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] px-4 py-4">
               <p className="text-[14px] text-(--tgui--destructive_text_color)">{suggestionsError}</p>

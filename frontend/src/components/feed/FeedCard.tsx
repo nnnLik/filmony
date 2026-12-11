@@ -1,6 +1,14 @@
 import { Avatar, Title } from '@telegram-apps/telegram-ui'
 import { Music } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type KeyboardEventHandler, type MouseEventHandler } from 'react'
+import {
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+  type MouseEventHandler,
+} from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { createMovieCardComment, listAllMovieCardComments, type WatchedInlinePickerItem } from '../../api/cardApi'
@@ -64,7 +72,7 @@ export type FeedCardProps = {
   ) => void
 }
 
-export function FeedCard({ card, viewerUserId = null, onCommentsState }: FeedCardProps) {
+function FeedCardComponent({ card, viewerUserId = null, onCommentsState }: FeedCardProps) {
   const navigate = useNavigate()
   const draftInputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState('')
@@ -602,3 +610,5 @@ export function FeedCard({ card, viewerUserId = null, onCommentsState }: FeedCar
     </MentionProfileLookupProvider>
   )
 }
+
+export const FeedCard = memo(FeedCardComponent)

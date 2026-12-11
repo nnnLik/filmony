@@ -1,8 +1,6 @@
 import { lazy, Suspense } from 'react'
 
 import type { RatedCardsListQuery } from '../../lib/ratedCardsListQuery'
-import { InlineLoadingState } from '../ui/InlineLoadingState'
-
 const ProfileStatsPanel = lazy(() =>
   import('./ProfileStatsPanel').then((m) => ({ default: m.ProfileStatsPanel })),
 )
@@ -28,7 +26,7 @@ export function ProfileStatsTab({
 }: ProfileStatsTabProps) {
   return (
     <div className={className}>
-      <Suspense fallback={<InlineLoadingState message="Загрузка статистики…" />}>
+      <Suspense fallback={null}>
         <ProfileStatsPanel
           userId={userId}
           cardsQuery={cardsQuery}

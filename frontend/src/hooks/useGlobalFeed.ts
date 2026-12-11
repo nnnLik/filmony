@@ -1,10 +1,11 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useQueryClient,
   type InfiniteData,
   type UseInfiniteQueryResult,
 } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { getGlobalFeedPage, getMovieCardFeedPage } from '../api/cardApi'
 import { ApiError, formatApiDetail } from '../api/client'
@@ -16,6 +17,12 @@ import {
   readCachedGlobalFeedPage,
   writeCachedGlobalFeedPage,
 } from '../lib/globalFeedCacheStorage'
+import { readAccessToken } from '../lib/filmonySession'
+import {
+  peekHydratedGlobalFeed,
+  rememberHydratedGlobalFeed,
+  subscribeGlobalFeedCacheHydration,
+} from '../lib/globalFeedCacheHydration'
 import { readGlobalFeedHideMine, writeGlobalFeedHideMine } from '../lib/globalFeedHideMine'
 import { consumeGlobalFeedHeadSse } from '../lib/globalFeedSse'
 import {
@@ -90,6 +97,23 @@ export function useGlobalFeed({
 
   const excludeOwn = auth.kind === 'ready' && hideMine
 
+  const resolvedViewerId = viewerUserIdString ?? readViewerUserIdFromCache()
+
+  const hydratedBlob = useSyncExternalStore(
+    subscribeGlobalFeedCacheHydration,
+    () => {
+      if (resolvedViewerId == null) {
+        return undefined
+      }
+      return peekHydratedGlobalFeed(resolvedViewerId, feedKind, excludeOwn)
+    },
+    () => undefined,
+  )
+
+  const feedQueryEnabled =
+    auth.kind === 'ready' ||
+    (auth.kind === 'loading' && readAccessToken() != null && hydratedBlob != null)
+
   useEffect(() => {
     queueMicrotask(() => {
       setHideMine(readGlobalFeedHideMine(viewerUserIdString))
@@ -145,9 +169,12 @@ export function useGlobalFeed({
       })
     },
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-    enabled: auth.kind === 'ready',
+    enabled: feedQueryEnabled,
     staleTime: 2 * 60_000,
     gcTime: 60 * 60_000,
+    placeholderData: keepPreviousData,
+    initialData: hydratedBlob?.payload,
+    initialDataUpdatedAt: hydratedBlob?.storedAt,
   })
 
   useEffect(() => {
@@ -167,6 +194,7 @@ export function useGlobalFeed({
       excludeOwn,
       feedQuery.data,
     )
+    rememberHydratedGlobalFeed(viewerUserIdString, feedKind, excludeOwn, feedQuery.data)
   }, [
     viewerUserIdString,
     feedKind,
@@ -202,7 +230,10 @@ export function useGlobalFeed({
 
   const hasNextPage = Boolean(feedQuery.hasNextPage)
   const showSkeleton =
-    auth.kind === 'loading' || (feedQuery.isPending && feedQuery.fetchStatus === 'fetching')
+    items.length === 0 &&
+    hydratedBlob == null &&
+    feedQuery.isPending &&
+    feedQuery.fetchStatus === 'fetching'
 
   const errorMessage =
     feedQuery.isError && feedQuery.error instanceof ApiError

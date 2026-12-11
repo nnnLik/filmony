@@ -12,7 +12,7 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import type { GlobalFeedKind } from '../api/profileTypes'
 import { FeedCard } from '../components/feed/FeedCard'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
-import { FeedCardSkeleton } from '../components/feed/FeedCardSkeleton'
+import { FeedVirtualizedList } from '../components/feed/FeedVirtualizedList'
 import { CreateActionSheet } from '../components/feed/CreateActionSheet'
 import { FeedTopFab } from '../components/feed/FeedTopFab'
 import { RecentCardsStrip } from '../components/feed/RecentCardsStrip'
@@ -41,6 +41,7 @@ import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { useFeedScrollDepthSecret } from '../hooks/useFeedScrollDepthSecret'
 import { useGlobalFeed } from '../hooks/useGlobalFeed'
 import { buildRouteKey, registerScrollContainer } from '../features/scrollRestore'
+import type { FeedMovieCardPage } from '../api/feedListPageTypes'
 
 import './FeedPage.css'
 
@@ -196,6 +197,40 @@ export function FeedPage() {
     }
   }, [refreshRecentStrip, refreshProfileBundle])
 
+  const renderFeedEntry = useCallback(
+    (entry: FeedMovieCardPage['items'][number]) => {
+      if (entry.kind === 'feed_post') {
+        const dim = isGlobalFeedPostDetailOpened(entry.id)
+        return (
+          <div className={dim ? 'opacity-[0.88]' : undefined}>
+            <FeedPostCard
+              post={entry}
+              viewerUserId={viewerUserIdString}
+              onCommentsState={onFeedPostCommentsState}
+              onPostDeleted={onFeedPostDeleted}
+            />
+          </div>
+        )
+      }
+      const dimC = isGlobalFeedCardDetailOpened(entry.id)
+      return (
+        <div className={dimC ? 'opacity-[0.88]' : undefined}>
+          <FeedCard
+            card={entry}
+            viewerUserId={viewerUserIdString}
+            onCommentsState={onCommentsState}
+          />
+        </div>
+      )
+    },
+    [
+      onCommentsState,
+      onFeedPostCommentsState,
+      onFeedPostDeleted,
+      viewerUserIdString,
+    ],
+  )
+
   if (auth.kind === 'error') {
     return (
       <div className="min-h-full px-4 py-12">
@@ -272,14 +307,6 @@ export function FeedPage() {
       >
         <div className="flex flex-col gap-5">
           {auth.kind === 'ready' ? <YearRecapFeedNotice /> : null}
-          {(authPending || showSkeleton) && items.length === 0 && (
-            <div className="flex flex-col gap-4">
-              <FeedCardSkeleton />
-              <FeedCardSkeleton />
-              <FeedCardSkeleton />
-            </div>
-          )}
-
           {!authPending && errorMessage != null && items.length === 0 && (
             <ListErrorState
               message={errorMessage}
@@ -319,50 +346,22 @@ export function FeedPage() {
             />
           ) : null}
 
-          {items.length > 0 && (
+          {items.length > 0 ? (
             <FeedAuthorBadgesProvider items={items} viewerUserId={viewerUserIdString}>
-              {items.map((entry) => {
-                if (entry.kind === 'feed_post') {
-                  const dim = isGlobalFeedPostDetailOpened(entry.id)
-                  return (
-                    <div
-                      key={`post-${entry.id}`}
-                      className={dim ? 'opacity-[0.88]' : undefined}
-                    >
-                      <FeedPostCard
-                        post={entry}
-                        viewerUserId={viewerUserIdString}
-                        onCommentsState={onFeedPostCommentsState}
-                        onPostDeleted={onFeedPostDeleted}
-                      />
-                    </div>
-                  )
-                }
-                const dimC = isGlobalFeedCardDetailOpened(entry.id)
-                return (
-                  <div key={`card-${entry.id}`} className={dimC ? 'opacity-[0.88]' : undefined}>
-                    <FeedCard
-                      card={entry}
-                      viewerUserId={viewerUserIdString}
-                      onCommentsState={onCommentsState}
-                    />
-                  </div>
-                )
-              })}
+              <FeedVirtualizedList
+                scrollRef={scrollContainerRef}
+                items={items}
+                renderItem={renderFeedEntry}
+              />
               {hasNextPage ? (
-                <>
-                  <div
-                    ref={feedLoadMoreSentinelRef}
-                    className="h-1 w-full shrink-0"
-                    aria-hidden
-                  />
-                  {feedQuery.isFetchingNextPage ? (
-                    <p className="pb-4 pt-2 text-center text-xs text-(--tgui--hint_color)">Подгружаем ленту…</p>
-                  ) : null}
-                </>
+                <div
+                  ref={feedLoadMoreSentinelRef}
+                  className="h-1 w-full shrink-0"
+                  aria-hidden
+                />
               ) : null}
             </FeedAuthorBadgesProvider>
-          )}
+          ) : null}
         </div>
       </main>
 
