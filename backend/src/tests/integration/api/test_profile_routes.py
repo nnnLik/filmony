@@ -152,6 +152,7 @@ async def test_app_bootstrap_returns_profile_and_feed_page(async_client: AsyncCl
         company='alone',
         mood_after='inspired',
         tags=['bootstrap'],
+        completed_at=datetime.now(tz=UTC),
     )
 
     r = await async_client.get('/api/me/bootstrap?feed_limit=5')
