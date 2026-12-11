@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { AppBootstrapPayload } from '../lib/appBootstrapHydration'
 import { runAuthBootstrap } from './authBootstrap'
 import type { AuthStatus } from './auth-context'
+
+const sampleBootstrap = (profileSlug = 'u1'): AppBootstrapPayload =>
+  ({
+    profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: profileSlug },
+    feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
+  }) as unknown as AppBootstrapPayload
 
 const mocks = vi.hoisted(() => ({
   writeAuthSessionFlag: vi.fn<(value: boolean) => void>(),
@@ -10,13 +17,12 @@ const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(),
   apiFetchCredentialsOnly: vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(),
   authTelegram: vi.fn<(raw: string) => Promise<Response>>(),
-  fetchAppBootstrap: vi.fn(() =>
-    Promise.resolve({
-      profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
-      feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
-    }),
+  fetchAppBootstrap: vi.fn<() => Promise<AppBootstrapPayload>>(() =>
+    Promise.resolve(sampleBootstrap()),
   ),
-  fetchAppBootstrapWithCredentials: vi.fn(() => Promise.resolve(null)),
+  fetchAppBootstrapWithCredentials: vi.fn<() => Promise<AppBootstrapPayload | null>>(() =>
+    Promise.resolve(null),
+  ),
 }))
 
 vi.mock('../api/client', () => ({
@@ -91,12 +97,7 @@ describe('runAuthBootstrap', () => {
     mocks.authTelegram.mockReset()
     mocks.fetchAppBootstrap.mockReset()
     mocks.fetchAppBootstrapWithCredentials.mockReset()
-    mocks.fetchAppBootstrap.mockImplementation(() =>
-      Promise.resolve({
-        profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
-        feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
-      }),
-    )
+    mocks.fetchAppBootstrap.mockImplementation(() => Promise.resolve(sampleBootstrap()))
     mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
     mocks.writeAuthSessionFlag.mockReset()
     mocks.writeAccessToken.mockReset()
@@ -129,10 +130,7 @@ describe('runAuthBootstrap', () => {
   it('resumes from cookie when bearer is stale but HttpOnly session is valid', async () => {
     mocks.readAccessToken.mockReturnValue('stale-token')
     mocks.apiFetch.mockResolvedValueOnce(mockBootstrapResponse(false, 401))
-    mocks.fetchAppBootstrapWithCredentials.mockResolvedValueOnce({
-      profile: { id: '00000000-0000-0000-0000-000000000002', profile_slug: 'u2' },
-      feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
-    })
+    mocks.fetchAppBootstrapWithCredentials.mockResolvedValueOnce(sampleBootstrap('u2'))
 
     await runAuthBootstrap({
       runId: 1,
