@@ -44,8 +44,16 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/watchlist/presence", d.handleMyWatchlistPresence)
 	r.With(require).Get("/me/watchlist/films/{film_id}", d.handleMyWatchlistFilmPresence)
 
+	r.Get("/reactions/asset/*", d.handleReactionAsset)
 	r.With(require).Get("/reactions/catalog", d.handleReactionCatalog)
 	r.With(require).Get("/reactions/actors", d.handleReactionActors)
+
+	r.With(require).Get("/me/achievements", d.handleMyAchievements)
+	r.With(require).Get("/me/gamification", d.handleMyGamification)
+	r.With(require).Get("/users/{user_id}/achievements/compare", d.handleCompareAchievements)
+	r.With(require).Get("/users/{user_id}/gamification/passport", d.handleUserGamificationPassport)
+	r.With(require).Get("/users/{user_id}/rated-directors", d.handleUserRatedDirectors)
+	r.With(require).Get("/users/{user_id}/rated-franchises", d.handleUserRatedFranchises)
 
 	r.With(require).Get("/search", d.handleSearchCatalog)
 	r.With(require).Get("/search/members", d.handleSearchMembers)
@@ -65,6 +73,8 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/franchises/*", d.handleFranchisePath)
 
 	r.With(require).Get("/catalog/films", d.handleCatalogFilms)
+	r.With(require).Get("/catalog/search", d.handleCatalogSearch)
+	r.With(require).Get("/catalog/candidates", d.handleCatalogCandidates)
 	r.With(require).Get("/catalog/items/{catalog_item_id}/community-cards", d.handleCatalogCommunityCards)
 	r.With(require).Get("/catalog/items/{catalog_item_id}/following-ratings", d.handleCatalogFollowingRatings)
 	r.With(require).Get("/catalog/items/{catalog_item_id}", d.handleCatalogItemDetail)

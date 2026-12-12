@@ -18,11 +18,39 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
+	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
 	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
 	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 )
+
+// HarnessOption mutates api.Deps before the test server starts.
+type HarnessOption func(*api.Deps)
+
+// WithCatalogProviderClients injects Kinopoisk/RAWG HTTP clients (e.g. httptest mock bases).
+func WithCatalogProviderClients(kp *kinopoisk.Client, rg *rawg.Client) HarnessOption {
+	return func(d *api.Deps) {
+		d.Kinopoisk = kp
+		d.RAWG = rg
+	}
+}
+
+// WithReactionMedia sets RustFS reaction proxy configuration on deps.
+func WithReactionMedia(cfg config.ReactionMedia) HarnessOption {
+	return func(d *api.Deps) {
+		d.Reaction = cfg
+	}
+}
+
+// WithReactionGetter injects a mock object store for GET /api/reactions/asset.
+func WithReactionGetter(getter platforms3.Getter) HarnessOption {
+	return func(d *api.Deps) {
+		d.ReactionGetter = getter
+	}
+}
 
 // Harness is an integration test HTTP client + DB against the pytest schema.
 type Harness struct {
@@ -33,7 +61,7 @@ type Harness struct {
 }
 
 // New resets DB schema, starts the Go API, and returns a harness.
-func New(t *testing.T) *Harness {
+func New(t *testing.T, opts ...HarnessOption) *Harness {
 	t.Helper()
 	if os.Getenv("SKIP_SCHEMA_RESET") != "1" {
 		resetSchemaDocker(t)
@@ -72,6 +100,10 @@ func New(t *testing.T) *Harness {
 			SessionCookieName: "filmony_session",
 		},
 	}
+	for _, opt := range opts {
+		opt(&deps)
+	}
+	_ = deps.InitReactionStore()
 
 	srv := transporthttp.NewServer(":0", slog.Default(), deps)
 	ht := httptest.NewServer(srv.Handler())

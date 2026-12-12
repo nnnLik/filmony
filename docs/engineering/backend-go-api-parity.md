@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **37** (GET only so far) |
-| **`GET` under `/api`** | **93** | **37** |
-| **Parity (all methods)** | — | **25.9%** (37 ÷ 143) |
-| **Parity (`GET` only)** | — | **39.8%** (37 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **46** (GET only so far) |
+| **`GET` under `/api`** | **93** | **46** |
+| **Parity (all methods)** | — | **32.2%** (46 ÷ 143) |
+| **Parity (`GET` only)** | — | **49.5%** (46 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (37)
+## Go-native `GET` routes (46)
 
 | Path | Notes |
 |------|--------|
@@ -32,8 +32,15 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/collections/{slug}` | optional session |
 | `/api/collections/{slug}/films` | cursor `sort_order:film_id` |
 | `/api/gate/status` | gate session JWT |
+| `/api/reactions/asset/{asset_key}` | RustFS/S3 proxy; no auth |
 | `/api/reactions/catalog` | |
 | `/api/reactions/actors` | |
+| `/api/me/achievements` | catalog + unlocks + progress |
+| `/api/me/gamification` | passport stamps + shelf physics |
+| `/api/users/{user_id}/achievements/compare` | |
+| `/api/users/{user_id}/gamification/passport` | unlocked stamps only |
+| `/api/users/{user_id}/rated-directors` | |
+| `/api/users/{user_id}/rated-franchises` | |
 | `/api/search` | |
 | `/api/search/members` | community member list |
 | `/api/search/suggestions` | |
@@ -47,6 +54,8 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/actors/{kinopoisk_id}/films` | user-scoped rated list + `rated_at` cursor |
 | `/api/franchises/*` | chi wildcard; `{franchise_key}` may contain `/`; `/films` suffix |
 | `/api/catalog/films` | sort, period, `q`, cursor, limit |
+| `/api/catalog/search` | `provider` kinopoisk/rawg; local-first + provider HTTP |
+| `/api/catalog/candidates` | mixed Kinopoisk + RAWG; `meta.degraded_sources` |
 | `/api/catalog/items/{catalog_item_id}` | film/game detail + `my_card_id` |
 | `/api/catalog/items/{catalog_item_id}/community-cards` | |
 | `/api/catalog/items/{catalog_item_id}/following-ratings` | |
