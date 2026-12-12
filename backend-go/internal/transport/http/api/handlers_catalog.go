@@ -4,17 +4,155 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
+	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 )
 
 type catalogItemDetailResponse struct {
 	catalog.ItemDetail
 	MyCardID *int `json:"my_card_id"`
+}
+
+func (d *Deps) handleCatalogSearch(w http.ResponseWriter, r *http.Request) {
+	if _, ok := d.loadCurrentUser(w, r); !ok {
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	provider := r.URL.Query().Get("provider")
+	q, ok := parseCatalogSearchQuery(w, r)
+	if !ok {
+		return
+	}
+	page, limit, ok := parseCatalogPageLimit(w, r)
+	if !ok {
+		return
+	}
+	keyword := catalog.NormalizeSearchQuery(q)
+
+	switch provider {
+	case "kinopoisk":
+		if utf8.RuneCountInString(keyword) < 3 {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "Query must contain at least 3 non-whitespace characters")
+			return
+		}
+		if d.Kinopoisk == nil {
+			apijson.DetailError(w, http.StatusBadGateway, "Kinopoisk client not configured")
+			return
+		}
+		result, err := catalog.SearchKinopoiskLocalFirst(r.Context(), d.DB.Pool, d.Kinopoisk, keyword, page, limit)
+		if err != nil {
+			var te *kinopoisk.TransportError
+			if errors.As(err, &te) {
+				apijson.DetailError(w, http.StatusBadGateway, te.Msg)
+				return
+			}
+			d.Logger.Error("catalog search kinopoisk", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		apijson.Write(w, http.StatusOK, result)
+	case "rawg":
+		if utf8.RuneCountInString(keyword) < 4 {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "Query must contain at least 4 non-whitespace characters for RAWG search")
+			return
+		}
+		if d.RAWG == nil {
+			apijson.DetailError(w, http.StatusBadGateway, "RAWG client not configured")
+			return
+		}
+		result, err := catalog.SearchRAWGGames(r.Context(), d.DB.Pool, d.RAWG, keyword, limit, page)
+		if err != nil {
+			var te *rawg.TransportError
+			if errors.As(err, &te) {
+				d.Logger.Error("RAWG catalog search failed", "err", err)
+				detail := strings.TrimSpace(te.Msg)
+				if detail == "" {
+					detail = "RAWG catalog search failed"
+				}
+				apijson.DetailError(w, http.StatusBadGateway, detail)
+				return
+			}
+			d.Logger.Error("catalog search rawg", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		apijson.Write(w, http.StatusOK, result)
+	default:
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid provider")
+	}
+}
+
+func (d *Deps) handleCatalogCandidates(w http.ResponseWriter, r *http.Request) {
+	if _, ok := d.loadCurrentUser(w, r); !ok {
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	q, ok := parseCatalogSearchQuery(w, r)
+	if !ok {
+		return
+	}
+	page, limit, ok := parseCatalogPageLimit(w, r)
+	if !ok {
+		return
+	}
+	if d.Kinopoisk == nil || d.RAWG == nil {
+		apijson.DetailError(w, http.StatusBadGateway, "catalog providers not configured")
+		return
+	}
+	result, err := catalog.SearchCandidates(r.Context(), d.DB.Pool, d.Kinopoisk, d.RAWG, q, page, limit)
+	if err != nil {
+		d.Logger.Error("catalog candidates", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, result)
+}
+
+func parseCatalogSearchQuery(w http.ResponseWriter, r *http.Request) (string, bool) {
+	q := r.URL.Query().Get("q")
+	if q == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "q is required")
+		return "", false
+	}
+	if utf8.RuneCountInString(q) > 128 {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "q too long")
+		return "", false
+	}
+	return q, true
+}
+
+func parseCatalogPageLimit(w http.ResponseWriter, r *http.Request) (page, limit int, ok bool) {
+	page = 1
+	if raw := r.URL.Query().Get("page"); raw != "" {
+		p, err := strconv.Atoi(raw)
+		if err != nil || p < 1 {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid page")
+			return 0, 0, false
+		}
+		page = p
+	}
+	limit = 15
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		l, err := strconv.Atoi(raw)
+		if err != nil || l < 1 || l > 40 {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid limit")
+			return 0, 0, false
+		}
+		limit = l
+	}
+	return page, limit, true
 }
 
 func (d *Deps) handleCatalogFilms(w http.ResponseWriter, r *http.Request) {

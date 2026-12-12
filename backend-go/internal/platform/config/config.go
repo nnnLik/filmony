@@ -16,6 +16,18 @@ type FeatureFlags struct {
 	YearRecapTelegramEnabled bool
 }
 
+// Kinopoisk mirrors Python KinopoiskSettings.
+type Kinopoisk struct {
+	APIKey  string
+	BaseURL string
+}
+
+// Rawg mirrors Python RawgSettings.
+type Rawg struct {
+	APIKey  string
+	BaseURL string
+}
+
 // ReactionMedia mirrors Python ReactionMediaSettings.
 type ReactionMedia struct {
 	PublicBaseURL          string
@@ -40,6 +52,8 @@ type Config struct {
 	SessionCookieName   string
 	FeatureFlags        FeatureFlags
 	ReactionMedia       ReactionMedia
+	Kinopoisk           Kinopoisk
+	Rawg                Rawg
 }
 
 // Load reads configuration from environment variables with sensible defaults for local dev.
@@ -70,6 +84,14 @@ func Load() (Config, error) {
 			RustfsBucket:          envOr("RUSTFS_BUCKET", "filmony-reactions"),
 			RustfsAccessKey:       os.Getenv("RUSTFS_ACCESS_KEY"),
 			RustfsSecretKey:       os.Getenv("RUSTFS_SECRET_KEY"),
+		},
+		Kinopoisk: Kinopoisk{
+			APIKey:  os.Getenv("KINOPOISK_API_KEY"),
+			BaseURL: os.Getenv("KINOPOISK_API_BASE_URL"),
+		},
+		Rawg: Rawg{
+			APIKey:  os.Getenv("RAWG_API_KEY"),
+			BaseURL: envOr("RAWG_API_BASE_URL", "https://api.rawg.io/api"),
 		},
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
