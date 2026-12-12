@@ -21,7 +21,7 @@ function AppRoutesGate() {
   const pendingStartParam = isTMA() && auth.kind === 'loading' ? getPendingStartParamRedirect() : null
 
   if (auth.kind === 'gate_pending') {
-    return <GatePendingPage displayName={auth.displayName} />
+    return <GatePendingPage />
   }
 
   if (pendingStartParam != null) {

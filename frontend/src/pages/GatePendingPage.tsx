@@ -2,72 +2,46 @@ import { Button } from '@telegram-apps/telegram-ui'
 import { useCallback, useState } from 'react'
 
 import { requestGateCool } from '../api/gateApi'
-import { ApiError, formatApiDetail } from '../api/client'
-import { MicroFunToast } from '../components/ui/MicroFunToast'
 
-type GatePendingPageProps = {
-  displayName?: string
+function showGateFeedback(message: string): void {
+  try {
+    window.Telegram?.WebApp?.showAlert?.(message)
+  } catch {
+    /* noop */
+  }
 }
 
-export function GatePendingPage({ displayName }: GatePendingPageProps) {
+export function GatePendingPage() {
   const [busy, setBusy] = useState(false)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const dismissToast = useCallback(() => {
-    setToastMessage(null)
-  }, [])
 
   const handleRequestCool = useCallback(async () => {
     setBusy(true)
-    setError(null)
     try {
       await requestGateCool()
-      setToastMessage('Скоро проверим')
-    } catch (e: unknown) {
-      setError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось отправить запрос')
+      showGateFeedback('Скоро проверим')
+    } catch {
+      showGateFeedback('Не удалось отправить. Попробуйте ещё раз.')
     } finally {
       setBusy(false)
     }
   }, [])
 
   return (
-    <div className="filmony-gate-page relative flex min-h-dvh flex-col text-(--tgui--text_color)">
-      <div className="filmony-gate-page__glow pointer-events-none absolute inset-0" aria-hidden />
-
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4">
-        {displayName ? (
-          <p className="mb-4 text-center text-sm font-medium text-(--tgui--hint_color)">{displayName}</p>
-        ) : null}
-
-        <div className="w-full max-w-[min(100%,22.5rem)] animate-[filmony-detail-fade-in_0.45s_ease-out]">
-          <div className="overflow-hidden rounded-2xl border border-(--tgui--divider) bg-(--tgui--secondary_bg_color) shadow-[0_20px_50px_-20px_rgba(0,0,0,0.65)]">
-            <img
-              src="/gate/pending.jpg"
-              alt=""
-              className="block w-full object-contain"
-              draggable={false}
-            />
-          </div>
-        </div>
-
-        {error != null ? (
-          <p className="mt-4 max-w-[22.5rem] text-center text-sm text-(--tgui--destructive_text_color)">{error}</p>
-        ) : null}
-      </div>
-
-      <div className="relative z-10 flex justify-center px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-2">
-        <Button
-          size="m"
-          disabled={busy}
-          className="min-w-[11rem] max-w-[13.5rem]"
-          onClick={() => void handleRequestCool()}
-        >
-          {busy ? 'Отправляем' : 'Я крутой'}
-        </Button>
-      </div>
-
-      <MicroFunToast message={toastMessage} onDismiss={dismissToast} />
+    <div className="filmony-gate-page flex min-h-dvh flex-col items-center justify-center gap-6 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <img
+        src="/gate/pending.jpg"
+        alt=""
+        className="w-full max-w-[min(100%,22.5rem)] rounded-2xl"
+        draggable={false}
+      />
+      <Button
+        size="m"
+        disabled={busy}
+        className="min-w-[11rem] max-w-[13.5rem]"
+        onClick={() => void handleRequestCool()}
+      >
+        Я крутой
+      </Button>
     </div>
   )
 }

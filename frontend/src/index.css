@@ -98,14 +98,6 @@ body {
     var(--filmony-ink, #06090d);
 }
 
-.filmony-gate-page__glow {
-  background: radial-gradient(
-    70% 50% at 50% 38%,
-    color-mix(in srgb, var(--filmony-mint) 10%, transparent),
-    transparent 70%
-  );
-}
-
 @keyframes yr-bar-grow {
   from {
     transform: scaleY(0);
