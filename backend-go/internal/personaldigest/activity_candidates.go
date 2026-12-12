@@ -8,6 +8,8 @@ import (
 	"math"
 	"math/rand"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,11 +18,10 @@ import (
 )
 
 const (
-	digestIntervalHours   = 48
-	minCandidateScore     = 40.0
-	maxCandidatePoolSize  = 30
-	digestItemCount       = 3
-	snippetMaxLen         = 120
+	minCandidateScore    = 40.0
+	maxCandidatePoolSize = 30
+	digestItemCount      = 3
+	snippetMaxLen        = 120
 )
 
 var inlineTokenRE = regexp.MustCompile(`⟦[^⟧]+⟧`)
@@ -28,34 +29,34 @@ var inlineTokenRE = regexp.MustCompile(`⟦[^⟧]+⟧`)
 type digestCandidateKind string
 
 const (
-	digestKindNewUserCard          digestCandidateKind = "new_user_card"
-	digestKindNewFeedPost          digestCandidateKind = "new_feed_post"
-	digestKindHighRatingCard       digestCandidateKind = "high_rating_card"
+	digestKindNewUserCard           digestCandidateKind = "new_user_card"
+	digestKindNewFeedPost           digestCandidateKind = "new_feed_post"
+	digestKindHighRatingCard        digestCandidateKind = "high_rating_card"
 	digestKindAuthorActivitySummary digestCandidateKind = "author_activity_summary"
 )
 
 type digestCandidate struct {
-	kind               digestCandidateKind
-	authorUserID       uuid.UUID
-	authorDisplay      string
-	score              float64
-	occurredAt         time.Time
-	lineHTML           string
-	entityKey          string
-	cardID             *int
-	feedPostID         *int
-	filmTitle          *string
-	filmYear           *int
-	filmGenres         []string
-	filmCountries      []string
-	primaryDirector    *string
-	tags               []string
-	rating             *float64
-	isFavorite         bool
-	moodAfter          *string
-	postSnippet        *string
-	activityCardCount  *int
-	activityPostCount  *int
+	kind              digestCandidateKind
+	authorUserID      uuid.UUID
+	authorDisplay     string
+	score             float64
+	occurredAt        time.Time
+	lineHTML          string
+	entityKey         string
+	cardID            *int
+	feedPostID        *int
+	filmTitle         *string
+	filmYear          *int
+	filmGenres        []string
+	filmCountries     []string
+	primaryDirector   *string
+	tags              []string
+	rating            *float64
+	isFavorite        bool
+	moodAfter         *string
+	postSnippet       *string
+	activityCardCount *int
+	activityPostCount *int
 }
 
 func ensureNaiveUTC(ts time.Time) time.Time {
@@ -126,20 +127,10 @@ func digestPayloadHash(candidates []digestCandidate) string {
 	for i, c := range candidates {
 		keys[i] = c.entityKey
 	}
-	sortStrings(keys)
+	sort.Strings(keys)
 	joined := strings.Join(keys, "|")
 	sum := sha256.Sum256([]byte(joined))
 	return hex.EncodeToString(sum[:])
-}
-
-func sortStrings(s []string) {
-	for i := 0; i < len(s); i++ {
-		for j := i + 1; j < len(s); j++ {
-			if s[j] < s[i] {
-				s[i], s[j] = s[j], s[i]
-			}
-		}
-	}
 }
 
 // collectSubscribedActivityDigestCandidates loads scored digest candidates for followed users.
@@ -360,45 +351,45 @@ func appendCardCandidates(
 		line := "<b>" + display + "</b> опубликовал(а) карточку «" + title + "» с оценкой " +
 			formatRatingInt(rating) + favSuffix
 		*candidates = append(*candidates, digestCandidate{
-			kind:           digestKindNewUserCard,
-			authorUserID:   row.userID,
-			authorDisplay:  display,
-			score:          baseScore,
-			occurredAt:     row.createdAt,
-			lineHTML:       line,
-			entityKey:      "card:" + itoa(cardID),
-			cardID:         &cardID,
-			filmTitle:      &titleRaw,
-			filmYear:       row.filmYear,
-			filmGenres:     genres,
-			filmCountries:  countries,
+			kind:            digestKindNewUserCard,
+			authorUserID:    row.userID,
+			authorDisplay:   display,
+			score:           baseScore,
+			occurredAt:      row.createdAt,
+			lineHTML:        line,
+			entityKey:       "card:" + strconv.Itoa(cardID),
+			cardID:          &cardID,
+			filmTitle:       &titleRaw,
+			filmYear:        row.filmYear,
+			filmGenres:      genres,
+			filmCountries:   countries,
 			primaryDirector: directorName,
-			tags:           tags,
-			rating:         &ratingCopy,
-			isFavorite:     row.isFavorite,
-			moodAfter:      &mood,
+			tags:            tags,
+			rating:          &ratingCopy,
+			isFavorite:      row.isFavorite,
+			moodAfter:       &mood,
 		})
 		if rating >= 9.0 {
 			highLine := "<b>" + display + "</b> поставил(а) «" + title + "» очень высокую оценку — " +
 				formatRatingInt(rating) + "/10"
 			*candidates = append(*candidates, digestCandidate{
-				kind:          digestKindHighRatingCard,
-				authorUserID:  row.userID,
-				authorDisplay: display,
-				score:         95.0 + freshness + (rating-9.0)*5.0,
-				occurredAt:    row.createdAt,
-				lineHTML:      highLine,
-				entityKey:     "high:" + itoa(cardID),
-				cardID:        &cardID,
-				filmTitle:     &titleRaw,
-				filmYear:      row.filmYear,
-				filmGenres:    genres,
-				filmCountries: countries,
+				kind:            digestKindHighRatingCard,
+				authorUserID:    row.userID,
+				authorDisplay:   display,
+				score:           95.0 + freshness + (rating-9.0)*5.0,
+				occurredAt:      row.createdAt,
+				lineHTML:        highLine,
+				entityKey:       "high:" + strconv.Itoa(cardID),
+				cardID:          &cardID,
+				filmTitle:       &titleRaw,
+				filmYear:        row.filmYear,
+				filmGenres:      genres,
+				filmCountries:   countries,
 				primaryDirector: directorName,
-				tags:          tags,
-				rating:        &ratingCopy,
-				isFavorite:    row.isFavorite,
-				moodAfter:     &mood,
+				tags:            tags,
+				rating:          &ratingCopy,
+				isFavorite:      row.isFavorite,
+				moodAfter:       &mood,
 			})
 		}
 	}
@@ -433,7 +424,7 @@ func appendPostCandidates(
 			score:         score,
 			occurredAt:    row.createdAt,
 			lineHTML:      "<b>" + display + "</b> опубликовал(а) пост: «" + safeSnippet + "»",
-			entityKey:     "post:" + itoa(postID),
+			entityKey:     "post:" + strconv.Itoa(postID),
 			feedPostID:    &postID,
 			postSnippet:   &snipCopy,
 		})
@@ -477,7 +468,7 @@ FROM "user" WHERE id = $1`, authorID).Scan(&username, &displayName, &firstName, 
 		if postCount > 0 {
 			pc = &postCount
 		}
-		line := "<b>" + display + "</b> был(а) особенно активен(а): " + itoa(total) +
+		line := "<b>" + display + "</b> был(а) особенно активен(а): " + strconv.Itoa(total) +
 			" новых событий за 48 часов"
 		*candidates = append(*candidates, digestCandidate{
 			kind:              digestKindAuthorActivitySummary,
@@ -632,29 +623,7 @@ func weightedChoice(rng *rand.Rand, eligible []digestCandidate, weights []float6
 }
 
 func formatRatingInt(r float64) string {
-	return itoa(int(math.Round(r)))
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	var buf [20]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
-	return string(buf[i:])
+	return strconv.Itoa(int(math.Round(r)))
 }
 
 func minInt(a, b int) int {
@@ -662,9 +631,4 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
-}
-
-// digestInterval is exported for tests/documentation parity with Python DIGEST_INTERVAL.
-func digestInterval() time.Duration {
-	return time.Duration(digestIntervalHours) * time.Hour
 }

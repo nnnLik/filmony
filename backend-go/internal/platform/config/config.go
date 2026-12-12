@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // FeatureFlags mirrors Python FeatureFlagSettings (env aliases).
@@ -56,6 +57,19 @@ type Config struct {
 	Rawg              Rawg
 	TelegramBotToken    string
 	TelegramBotUsername string
+	SentryDSN             string
+	SentryRelease         string
+	SentryTracesSampleRate float64
+}
+
+// IsProduction reports whether the app runs in a production-like environment.
+func (c Config) IsProduction() bool {
+	switch strings.ToLower(strings.TrimSpace(c.AppEnv)) {
+	case "production", "prod":
+		return true
+	default:
+		return false
+	}
 }
 
 // Load reads configuration from environment variables with sensible defaults for local dev.
@@ -69,7 +83,7 @@ func Load() (Config, error) {
 		S3AccessKey:       os.Getenv("S3_ACCESS_KEY"),
 		S3SecretKey:       os.Getenv("S3_SECRET_KEY"),
 		S3Bucket:          os.Getenv("S3_BUCKET"),
-		AppEnv:            envOr("APP_ENV", "development"),
+		AppEnv:            envOr("APP_ENV", envOr("ENV", "development")),
 		AuthJWTSecret:     envOr("AUTH_JWT_SECRET", "development-only-change-me-32chars!!"),
 		SessionCookieName: envOr("SESSION_COOKIE_NAME", "filmony_session"),
 		FeatureFlags: FeatureFlags{
@@ -97,6 +111,9 @@ func Load() (Config, error) {
 		},
 		TelegramBotToken:    envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
 		TelegramBotUsername: os.Getenv("TELEGRAM_BOT_USERNAME"),
+		SentryDSN:             os.Getenv("SENTRY_DSN"),
+		SentryRelease:         os.Getenv("SENTRY_RELEASE"),
+		SentryTracesSampleRate: envFloat("SENTRY_TRACES_SAMPLE_RATE", 0),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)
@@ -121,6 +138,18 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func envFloat(key string, fallback float64) float64 {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	f, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		return fallback
+	}
+	return f
 }
 
 // ParseIntEnv returns an int from env or default; invalid values return an error.

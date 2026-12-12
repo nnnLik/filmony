@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 	"github.com/filmony/filmony/backend-go/internal/platform/s3"
+	"github.com/filmony/filmony/backend-go/internal/platform/sentryx"
 	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
 	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 )
@@ -28,6 +28,8 @@ func main() {
 		panic(err)
 	}
 	logger := log.New(cfg.LogLevel)
+	sentryEnabled := sentryx.ConfigureFromConfig(cfg, logger)
+	defer sentryx.Flush()
 
 	ctx := context.Background()
 	var dbPool *postgres.Pool
@@ -60,7 +62,7 @@ func main() {
 		DB:               dbPool,
 		Redis:            redisClient,
 		FeedHead:         globalhead.New(redisClient),
-		IsProd:           strings.EqualFold(cfg.AppEnv, "production"),
+		IsProd:           cfg.IsProduction(),
 		Flags:            cfg.FeatureFlags,
 		Reaction:         cfg.ReactionMedia,
 		Kinopoisk:        kpClient,
@@ -76,7 +78,7 @@ func main() {
 		logger.Warn("reaction rustfs client", "err", err)
 	}
 
-	srv := transporthttp.NewServer(cfg.HTTPAddr, logger, deps)
+	srv := transporthttp.NewServer(cfg.HTTPAddr, logger, deps, sentryx.HTTPWrap(sentryEnabled))
 
 	go func() {
 		if err := srv.ListenAndServe(); err != nil {

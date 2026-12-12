@@ -11,6 +11,9 @@ x-backend: &backend
   image: ghcr.io/${GITHUB_REPO}/backend:latest
   env_file:
     - vars/.env.production
+  # SENTRY_RELEASE: set in deploy CI (git SHA). SENTRY_DSN: vars/.env.production on the host.
+  environment:
+    SENTRY_RELEASE: ${SENTRY_RELEASE:-}
   working_dir: /opt/filmony
   networks:
     - filmony

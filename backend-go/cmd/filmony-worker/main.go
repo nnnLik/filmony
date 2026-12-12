@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/log"
+	"github.com/filmony/filmony/backend-go/internal/platform/sentryx"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
 	"github.com/filmony/filmony/backend-go/internal/worker"
 )
@@ -20,6 +21,8 @@ func main() {
 		panic(err)
 	}
 	logger := log.New(cfg.LogLevel)
+	_ = sentryx.ConfigureFromConfig(cfg, logger)
+	defer sentryx.Flush()
 
 	if cfg.RedisURL == "" {
 		logger.Info("REDIS_URL not set; exiting (Asynq requires Redis)")

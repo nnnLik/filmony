@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/sentryx"
 )
 
 type ctxKey string
@@ -48,6 +50,7 @@ func Recoverer(logger *slog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				if rec := recover(); rec != nil {
+					sentryx.CapturePanic(rec)
 					logger.Error("panic", "recover", rec, "request_id", RequestIDFromContext(r.Context()))
 					http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 				}

@@ -114,7 +114,7 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 	}
 	_ = deps.InitReactionStore()
 
-	srv := transporthttp.NewServer(":0", slog.Default(), deps)
+	srv := transporthttp.NewServer(":0", slog.Default(), deps, nil)
 	ht := httptest.NewServer(srv.Handler())
 	t.Cleanup(ht.Close)
 

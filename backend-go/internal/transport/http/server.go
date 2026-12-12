@@ -21,8 +21,9 @@ type Server struct {
 	http   *http.Server
 }
 
-// NewServer builds the API router and http.Server.
-func NewServer(addr string, logger *slog.Logger, deps api.Deps) *Server {
+// NewServer builds the API router and http.Server. wrapHandler, when non-nil, wraps the root
+// handler (e.g. Sentry HTTP middleware for tracing).
+func NewServer(addr string, logger *slog.Logger, deps api.Deps, wrapHandler func(http.Handler) http.Handler) *Server {
 	r := chi.NewRouter()
 	r.Use(chimw.RealIP)
 	r.Use(RequestID)
@@ -41,9 +42,18 @@ func NewServer(addr string, logger *slog.Logger, deps api.Deps) *Server {
 		api.Mount(r, &deps)
 	})
 
+	if !deps.IsProd {
+		r.Get("/debug/sentry", handlers.SentryVerify)
+	}
+
+	root := http.Handler(r)
+	if wrapHandler != nil {
+		root = wrapHandler(root)
+	}
+
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           r,
+		Handler:           root,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	return &Server{addr: addr, logger: logger, http: srv}
