@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/controversy"
 	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
 )
 
@@ -89,8 +90,23 @@ func BuildWeeklyJSON(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, 
 		PeriodKey:   periodKey,
 		PeriodLabel: formatWeekPeriodLabel(start, end),
 		AllFilms:    allFilms,
-		Friends:     buildFriendsSection(),
+		Friends:     nil,
 		Controversy: nil,
+	}
+	if friends, err := buildFriendsSection(ctx, pool, userID, start, end); err != nil {
+		return nil, err
+	} else if friends != nil {
+		resp.Friends = friends
+	}
+	if data, err := controversy.ControversyInsightForDigest(ctx, pool, userID, end); err != nil {
+		return nil, err
+	} else if data != nil {
+		resp.Controversy = &controversyInsight{
+			FilmTitle:     data.FilmTitle,
+			FriendDisplay: data.FriendDisplay,
+			Spread:        data.Spread,
+			AnchorFilmID:  data.AnchorFilmID,
+		}
 	}
 	return json.Marshal(resp)
 }

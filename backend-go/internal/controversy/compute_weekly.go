@@ -1,0 +1,378 @@
+package controversy
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// DigestPrimary is the subset of WeeklyControversyResult used in personal digest.
+type DigestPrimary struct {
+	Title            string
+	Spread           float64
+	AnchorFilmID     *int
+	PolarLowDisplay  string
+	PolarHighDisplay string
+}
+
+type anchorKey struct {
+	kind string // "film" or "catalog"
+	id   int
+}
+
+type ratedCardRow struct {
+	cardID        int
+	userID        uuid.UUID
+	filmID        *int
+	catalogItemID *int
+	displayTitle  *string
+	rating        float64
+	completedAt   *time.Time
+}
+
+type spreadStats struct {
+	spread     float64
+	raterCount int
+	minRating  float64
+	maxRating  float64
+}
+
+type anchorCandidate struct {
+	anchor anchorKey
+	stats  spreadStats
+}
+
+// ComputeWeeklyBundle finds the most controversial title in the viewer's following circle.
+func ComputeWeeklyBundle(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, now time.Time) (*DigestPrimary, error) {
+	now = now.UTC()
+	following, err := listFollowing(ctx, pool, viewerID)
+	if err != nil || len(following) == 0 {
+		return nil, err
+	}
+	cards, err := loadCircleRatedCards(ctx, pool, following)
+	if err != nil || len(cards) == 0 {
+		return nil, err
+	}
+	windowStart := ratingWindowStart(now)
+	recentAnchors := anchorsWithRecentActivity(cards, windowStart)
+	if len(recentAnchors) == 0 {
+		return nil, nil
+	}
+
+	var candidates []anchorCandidate
+	for anchor := range recentAnchors {
+		stats := controversyForAnchor(cards, anchor, windowStart)
+		if stats != nil {
+			candidates = append(candidates, anchorCandidate{anchor: anchor, stats: *stats})
+		}
+	}
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+	sortCandidates(candidates)
+
+	userIDs := map[uuid.UUID]struct{}{viewerID: {}}
+	for _, c := range cards {
+		userIDs[c.userID] = struct{}{}
+	}
+	displays, err := loadUserDisplays(ctx, pool, userIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	best := candidates[0]
+	title, err := resolveAnchorTitle(ctx, pool, best.anchor, cards)
+	if err != nil {
+		return nil, err
+	}
+	anchorCards := filterAnchorCards(cards, best.anchor)
+	low, high := pickPolarDisplays(anchorCards, best.stats.minRating, best.stats.maxRating, displays)
+
+	var filmID *int
+	if best.anchor.kind == "film" {
+		id := best.anchor.id
+		filmID = &id
+	}
+	return &DigestPrimary{
+		Title:            title,
+		Spread:           best.stats.spread,
+		AnchorFilmID:     filmID,
+		PolarLowDisplay:  low,
+		PolarHighDisplay: high,
+	}, nil
+}
+
+func listFollowing(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := pool.Query(ctx, `SELECT following_user_id FROM user_subscription WHERE follower_user_id = $1`, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+func loadCircleRatedCards(ctx context.Context, pool *pgxpool.Pool, following []uuid.UUID) ([]ratedCardRow, error) {
+	rows, err := pool.Query(ctx, `
+SELECT id, user_id, film_id, catalog_item_id, display_title, rating, completed_at
+FROM user_card
+WHERE user_id = ANY($1)
+  AND is_planned IS FALSE
+  AND rating >= 1
+  AND (film_id IS NOT NULL OR catalog_item_id IS NOT NULL)`, following)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ratedCardRow
+	for rows.Next() {
+		var r ratedCardRow
+		if err := rows.Scan(&r.cardID, &r.userID, &r.filmID, &r.catalogItemID, &r.displayTitle, &r.rating, &r.completedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+func anchorFromParts(filmID, catalogID *int) *anchorKey {
+	if filmID != nil {
+		return &anchorKey{kind: "film", id: *filmID}
+	}
+	if catalogID != nil {
+		return &anchorKey{kind: "catalog", id: *catalogID}
+	}
+	return nil
+}
+
+func cardMatchesAnchor(card ratedCardRow, anchor anchorKey) bool {
+	key := anchorFromParts(card.filmID, card.catalogItemID)
+	return key != nil && *key == anchor
+}
+
+func anchorsWithRecentActivity(cards []ratedCardRow, windowStart time.Time) map[anchorKey]struct{} {
+	out := map[anchorKey]struct{}{}
+	for _, card := range cards {
+		if !isRecentCard(card, windowStart) {
+			continue
+		}
+		if key := anchorFromParts(card.filmID, card.catalogItemID); key != nil {
+			out[*key] = struct{}{}
+		}
+	}
+	return out
+}
+
+func isRecentCard(card ratedCardRow, windowStart time.Time) bool {
+	if card.completedAt == nil {
+		return false
+	}
+	return card.completedAt.UTC().After(windowStart) || card.completedAt.UTC().Equal(windowStart)
+}
+
+func controversyForAnchor(cards []ratedCardRow, anchor anchorKey, windowStart time.Time) *spreadStats {
+	anchorCards := filterAnchorCards(cards, anchor)
+	var recent []ratedCardRow
+	for _, c := range anchorCards {
+		if isRecentCard(c, windowStart) {
+			recent = append(recent, c)
+		}
+	}
+	if stats := spreadFromRatings(latestRatingsByUser(recent)); stats != nil {
+		return stats
+	}
+	return spreadFromRatings(latestRatingsByUser(anchorCards))
+}
+
+func filterAnchorCards(cards []ratedCardRow, anchor anchorKey) []ratedCardRow {
+	var out []ratedCardRow
+	for _, c := range cards {
+		if cardMatchesAnchor(c, anchor) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func latestRatingsByUser(cards []ratedCardRow) map[uuid.UUID]float64 {
+	latest := latestCardByUser(cards)
+	out := make(map[uuid.UUID]float64, len(latest))
+	for uid, card := range latest {
+		out[uid] = card.rating
+	}
+	return out
+}
+
+func latestCardByUser(cards []ratedCardRow) map[uuid.UUID]ratedCardRow {
+	picked := map[uuid.UUID]ratedCardRow{}
+	for _, card := range cards {
+		prev, ok := picked[card.userID]
+		if !ok {
+			picked[card.userID] = card
+			continue
+		}
+		if cardCompletedAt(card).After(cardCompletedAt(prev)) ||
+			(cardCompletedAt(card).Equal(cardCompletedAt(prev)) && card.cardID > prev.cardID) {
+			picked[card.userID] = card
+		}
+	}
+	return picked
+}
+
+func cardCompletedAt(card ratedCardRow) time.Time {
+	if card.completedAt == nil {
+		return time.Time{}
+	}
+	return card.completedAt.UTC()
+}
+
+func spreadFromRatings(ratings map[uuid.UUID]float64) *spreadStats {
+	if len(ratings) < minRaterCount {
+		return nil
+	}
+	var minR, maxR float64
+	first := true
+	for _, v := range ratings {
+		if first {
+			minR, maxR = v, v
+			first = false
+			continue
+		}
+		if v < minR {
+			minR = v
+		}
+		if v > maxR {
+			maxR = v
+		}
+	}
+	return &spreadStats{
+		spread:     maxR - minR,
+		raterCount: len(ratings),
+		minRating:  minR,
+		maxRating:  maxR,
+	}
+}
+
+func sortCandidates(c []anchorCandidate) {
+	for i := 0; i < len(c); i++ {
+		for j := i + 1; j < len(c); j++ {
+			a, b := c[i], c[j]
+			swap := b.stats.spread > a.stats.spread ||
+				(b.stats.spread == a.stats.spread && b.stats.raterCount > a.stats.raterCount) ||
+				(b.stats.spread == a.stats.spread && b.stats.raterCount == a.stats.raterCount &&
+					(b.anchor.kind > a.anchor.kind || (b.anchor.kind == a.anchor.kind && b.anchor.id < a.anchor.id)))
+			if swap {
+				c[i], c[j] = c[j], c[i]
+			}
+		}
+	}
+}
+
+func loadUserDisplays(ctx context.Context, pool *pgxpool.Pool, ids map[uuid.UUID]struct{}) (map[uuid.UUID]string, error) {
+	list := make([]uuid.UUID, 0, len(ids))
+	for id := range ids {
+		list = append(list, id)
+	}
+	rows, err := pool.Query(ctx, `
+SELECT id, display_name, first_name, last_name, profile_slug FROM "user" WHERE id = ANY($1)`, list)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]string{}
+	for rows.Next() {
+		var id uuid.UUID
+		var displayName, firstName, lastName *string
+		var slug string
+		if err := rows.Scan(&id, &displayName, &firstName, &lastName, &slug); err != nil {
+			return nil, err
+		}
+		out[id] = formatUserDisplay(displayName, firstName, lastName, slug)
+	}
+	return out, rows.Err()
+}
+
+func formatUserDisplay(displayName, firstName, lastName *string, slug string) string {
+	if displayName != nil && *displayName != "" {
+		return *displayName
+	}
+	var parts []string
+	if firstName != nil && *firstName != "" {
+		parts = append(parts, *firstName)
+	}
+	if lastName != nil && *lastName != "" {
+		parts = append(parts, *lastName)
+	}
+	if joined := joinTrim(parts); joined != "" {
+		return joined
+	}
+	if slug != "" {
+		return slug
+	}
+	return "Пользователь"
+}
+
+func joinTrim(parts []string) string {
+	s := ""
+	for i, p := range parts {
+		if i > 0 {
+			s += " "
+		}
+		s += p
+	}
+	return s
+}
+
+func resolveAnchorTitle(ctx context.Context, pool *pgxpool.Pool, anchor anchorKey, cards []ratedCardRow) (string, error) {
+	if anchor.kind == "film" {
+		var title *string
+		err := pool.QueryRow(ctx, `SELECT title FROM film WHERE id = $1`, anchor.id).Scan(&title)
+		if err == nil && title != nil && *title != "" {
+			return *title, nil
+		}
+	}
+	for _, card := range cards {
+		if cardMatchesAnchor(card, anchor) && card.displayTitle != nil && *card.displayTitle != "" {
+			return *card.displayTitle, nil
+		}
+	}
+	return "Без названия", nil
+}
+
+func pickPolarDisplays(cards []ratedCardRow, minRating, maxRating float64, displays map[uuid.UUID]string) (low, high string) {
+	latest := latestCardByUser(cards)
+	low = pickPolarDisplay(latest, minRating, displays)
+	high = pickPolarDisplay(latest, maxRating, displays)
+	return low, high
+}
+
+func pickPolarDisplay(latest map[uuid.UUID]ratedCardRow, target float64, displays map[uuid.UUID]string) string {
+	var best *ratedCardRow
+	for uid, card := range latest {
+		if card.rating != target {
+			continue
+		}
+		if best == nil || cardCompletedAt(card).After(cardCompletedAt(*best)) ||
+			(cardCompletedAt(card).Equal(cardCompletedAt(*best)) && card.cardID > best.cardID) {
+			c := card
+			best = &c
+			_ = uid
+		}
+	}
+	if best == nil {
+		return ""
+	}
+	if d, ok := displays[best.userID]; ok {
+		return d
+	}
+	return "Пользователь"
+}

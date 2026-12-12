@@ -11,19 +11,19 @@ import (
 
 // Item is the API controversy payload (subset of full compute result).
 type Item struct {
-	AnchorFilmID         *int     `json:"anchor_film_id"`
-	AnchorCatalogItemID  *int     `json:"anchor_catalog_item_id"`
-	Title                string   `json:"title"`
-	Spread               float64  `json:"spread"`
-	RaterCount           int      `json:"rater_count"`
-	MinRating            float64  `json:"min_rating"`
-	MaxRating            float64  `json:"max_rating"`
+	AnchorFilmID        *int    `json:"anchor_film_id"`
+	AnchorCatalogItemID *int    `json:"anchor_catalog_item_id"`
+	Title               string  `json:"title"`
+	Spread              float64 `json:"spread"`
+	RaterCount          int     `json:"rater_count"`
+	MinRating           float64 `json:"min_rating"`
+	MaxRating           float64 `json:"max_rating"`
 }
 
 // CurrentWeekResponse matches WeeklyControversyResponse.
 type CurrentWeekResponse struct {
-	WeekStart    string `json:"week_start"`
-	Controversy  *Item  `json:"controversy"`
+	WeekStart   string `json:"week_start"`
+	Controversy *Item  `json:"controversy"`
 }
 
 // GetCurrentWeek matches GetCurrentWeekControversyService for read path + empty circle.
@@ -85,17 +85,21 @@ WHERE user_id = $1 AND week_start = $2 AND title IS NOT NULL AND spread IS NOT N
 	return &item, nil
 }
 
-// computePrimary is a placeholder until full ComputeWeeklyControversyService port (TDD: extend tests).
 func computePrimary(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, now time.Time) (*Item, error) {
-	var n int
-	err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_subscription WHERE follower_user_id = $1`, viewerID).Scan(&n)
+	primary, err := ComputeWeeklyBundle(ctx, pool, viewerID, now.UTC())
 	if err != nil {
 		return nil, err
 	}
-	if n == 0 {
+	if primary == nil || primary.Spread < MinSpreadForTelegramDigest {
 		return nil, nil
 	}
-	_ = now
-	// TODO: port ComputeWeeklyControversyService (see test_weekly_controversy_routes.py)
-	return nil, nil
+	var catalogID *int
+	item := &Item{
+		AnchorFilmID: primary.AnchorFilmID,
+		Title:        primary.Title,
+		Spread:       primary.Spread,
+		RaterCount:   minRaterCount,
+	}
+	_ = catalogID
+	return item, nil
 }
