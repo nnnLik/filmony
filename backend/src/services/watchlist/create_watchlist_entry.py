@@ -111,6 +111,13 @@ class CreateWatchlistEntryService:
         if created_at.tzinfo is not None:
             created_at = created_at.astimezone(dt.UTC).replace(tzinfo=None)
 
+        if watch_with_user_id is not None and watch_with_user_id == actor_user_id:
+            raise self.NotMutualWatchPartnerError
+        if watch_with_user_ids:
+            for candidate in watch_with_user_ids:
+                if candidate == actor_user_id:
+                    raise self.NotMutualWatchPartnerError
+
         partner_ids = normalize_watch_with_user_ids(
             actor_user_id=actor_user_id,
             company=company,

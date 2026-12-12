@@ -292,10 +292,6 @@ async def test_following_ratings_includes_viewer_row_when_same_rawg_catalog(
     dave = await _login(async_client, telegram_user_id=93602)
     frank = await _login(async_client, telegram_user_id=93603)
 
-    await _login(async_client, telegram_user_id=93603)
-    sub = await async_client.post(f'/api/users/{dave["id"]}/subscriptions')
-    assert sub.status_code == 204
-
     catalog_item_id, ext_id = await _create_rawg_catalog_item_for_tests(rawg_numeric_id=9360101)
 
     await _login(async_client, telegram_user_id=93601)
@@ -352,10 +348,6 @@ async def test_following_ratings_includes_viewer_row_when_viewer_has_same_film_c
     alice = await _login(async_client, telegram_user_id=93301)
     dave = await _login(async_client, telegram_user_id=93302)
     frank = await _login(async_client, telegram_user_id=93303)
-
-    await _login(async_client, telegram_user_id=93303)
-    sub = await async_client.post(f'/api/users/{dave["id"]}/subscriptions')
-    assert sub.status_code == 204
 
     await _login(async_client, telegram_user_id=93301)
     alice_card_id = await _seed_movie_card(

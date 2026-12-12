@@ -348,7 +348,7 @@ async def test_create_watchlist_from_film_forwards_watch_with(
 
 
 @pytest.mark.asyncio
-async def test_create_watchlist_rejects_non_mutual_watch_with(
+async def test_create_watchlist_allows_any_member_as_watch_with(
     async_client: AsyncClient,
 ) -> None:
     await _create_user(telegram_user_id=910142, slug='wl-nonmutual-actor')
@@ -364,8 +364,8 @@ async def test_create_watchlist_rejects_non_mutual_watch_with(
         },
     )
 
-    assert response.status_code == 422
-    assert response.json()['detail'] == 'watch with user is not a mutual friend'
+    assert response.status_code == 201
+    assert response.json()['watch_with_user_id'] == str(other.id)
 
 
 @pytest.mark.asyncio

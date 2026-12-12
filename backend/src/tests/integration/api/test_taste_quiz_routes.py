@@ -68,9 +68,10 @@ async def test_can_play_requires_follow_without_invite(async_client: AsyncClient
     )
     assert response.status_code == 200
     payload = response.json()
-    assert payload['can_play'] is False
-    assert payload['reason'] == 'not_following'
+    assert payload['can_play'] is True
+    assert payload['reason'] is None
     assert payload['requires_follow'] is True
+    assert payload['guesser_follows_owner'] is True
 
 
 @pytest.mark.asyncio

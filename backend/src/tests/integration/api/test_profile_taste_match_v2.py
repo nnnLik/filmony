@@ -153,10 +153,6 @@ async def test_taste_match_v2_golden_scores(async_client: AsyncClient) -> None:
         tags=['drama'],
     )
 
-    for follower_tid in (5401, 5402, 5403):
-        await _login(async_client, telegram_user_id=follower_tid)
-        assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
     await _login(async_client, telegram_user_id=5400)
     r = await async_client.get(f'/api/users/{owner_id}/stats')
     assert r.status_code == 200

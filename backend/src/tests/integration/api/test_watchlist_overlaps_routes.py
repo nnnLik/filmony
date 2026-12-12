@@ -154,14 +154,16 @@ async def test_watchlist_overlaps_returns_shared_titles_with_partners(
     assert item['title'] == 'Shared Overlap Film'
     assert item['poster_url'] == 'https://example.com/overlap.jpg'
     assert item['film_id'] is not None
-    assert len(item['partners']) == 1
-    assert item['partners'][0]['slug'] == 'overlap-partner'
-    assert item['partners'][0]['display_name'] == 'Partner User'
-    assert item['partners'][0]['avatar_url'] == 'https://example.com/partner.jpg'
+    assert len(item['partners']) == 2
+    partner_slugs = {p['slug'] for p in item['partners']}
+    assert partner_slugs == {'overlap-partner', 'overlap-stranger'}
+    partner_by_slug = {p['slug']: p for p in item['partners']}
+    assert partner_by_slug['overlap-partner']['display_name'] == 'Partner User'
+    assert partner_by_slug['overlap-partner']['avatar_url'] == 'https://example.com/partner.jpg'
 
 
 @pytest.mark.asyncio
-async def test_watchlist_overlaps_excludes_one_way_follow(
+async def test_watchlist_overlaps_includes_one_way_follow_member(
     async_client: AsyncClient,
 ) -> None:
     actor = await _create_user(telegram_user_id=920020, slug='overlap-oneway-actor')
@@ -176,7 +178,10 @@ async def test_watchlist_overlaps_excludes_one_way_follow(
 
     async with session_factory() as session:
         page = await ListWatchlistOverlapsService.build(session).execute(actor.id, limit=20)
-    assert page.items == []
+    assert len(page.items) == 1
+    assert page.items[0].card_id == 'kp:22222'
+    assert len(page.items[0].partners) == 1
+    assert page.items[0].partners[0].slug == 'overlap-oneway-other'
 
 
 @pytest.mark.asyncio

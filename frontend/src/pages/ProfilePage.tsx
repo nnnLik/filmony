@@ -62,6 +62,8 @@ function toPublicShape(p: MyProfile): PublicProfile {
     favorites_count: p.favorites_count,
     watchlist_count: p.watchlist_count,
     friends_count: p.friends_count,
+    followers_count: p.followers_count,
+    following_count: p.following_count,
     pinned_achievements: [],
   }
 }

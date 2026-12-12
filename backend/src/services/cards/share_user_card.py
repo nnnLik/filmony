@@ -1,4 +1,4 @@
-"""Валидация «поделиться карточкой» только с подписчиками (followers)."""
+"""Валидация «поделиться карточкой» — адресаты должны существовать в ``user``."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.user import User
 from models.user_card import UserCard
-from models.user_subscription import UserSubscription
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,7 +41,7 @@ _MAX_RECIPIENTS = 100
 
 
 class ShareUserCardService:
-    """Проверяет владельца карточки и что все адресаты — подписчики автора."""
+    """Проверяет владельца карточки и что все адресаты существуют (не автор)."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -64,10 +64,10 @@ class ShareUserCardService:
         if card.user_id != actor_user_id:
             raise ShareUserCardForbiddenError()
 
-        stmt = select(UserSubscription.follower_user_id).where(
-            UserSubscription.following_user_id == actor_user_id,
-            UserSubscription.follower_user_id.in_(unique),
-        )
+        if actor_user_id in unique:
+            raise ShareRecipientsNotFollowersError()
+
+        stmt = select(User.id).where(User.id.in_(unique))
         rows = (await self._session.execute(stmt)).scalars().all()
         found = set(rows)
         if len(found) != len(unique):

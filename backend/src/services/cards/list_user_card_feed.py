@@ -24,7 +24,6 @@ from models.game import Game
 from models.user import User
 from models.user_card import UserCard
 from models.user_card_category import DEFAULT_USER_CARD_CATEGORY_NAME, UserCardCategory
-from models.user_subscription import UserSubscription
 from services.cards.batch_resolve_comment_inline_refs import batch_resolve_comment_inline_refs
 from services.cards.card_catalog_release_fields import universal_release_year_date
 from services.cards.inline_user_card_ref_tokens import ReferencedInlineUserCardSnippet
@@ -649,29 +648,15 @@ class ListUserCardFeedService:
         return {k: (list(v) if k in allowed else []) for k, v in streams.items()}
 
     async def _load_subscription_sets(self, viewer_id: UUID) -> tuple[set[UUID], set[UUID]]:
-        fol = (
-            (
-                await self._session.execute(
-                    select(UserSubscription.following_user_id).where(
-                        UserSubscription.follower_user_id == viewer_id
-                    )
-                )
-            )
+        from models.user import User
+
+        other_ids = (
+            (await self._session.execute(select(User.id).where(User.id != viewer_id)))
             .scalars()
             .all()
         )
-        sub = (
-            (
-                await self._session.execute(
-                    select(UserSubscription.follower_user_id).where(
-                        UserSubscription.following_user_id == viewer_id
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        )
-        return set(fol), set(sub)
+        network = set(other_ids)
+        return network, network
 
     async def _load_viewer_affinity_sets(self, viewer_id: UUID) -> tuple[set[str], set[str]]:
         genres_rows = (

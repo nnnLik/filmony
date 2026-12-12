@@ -9,8 +9,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.user import User
 from models.user_card import UserCard
-from models.user_subscription import UserSubscription
 from services.watchlist.list_watchlist_overlaps import (
     ListWatchlistOverlapsService,
     WatchlistOverlapItem,
@@ -87,18 +87,8 @@ class PickEveningForTwoFilmService:
         )
 
     async def _load_mutual_partner_ids(self, actor_user_id: UUID) -> set[UUID]:
-        followers_subq = select(UserSubscription.follower_user_id).where(
-            UserSubscription.following_user_id == actor_user_id
-        )
         rows = (
-            (
-                await self._session.execute(
-                    select(UserSubscription.following_user_id).where(
-                        UserSubscription.follower_user_id == actor_user_id,
-                        UserSubscription.following_user_id.in_(followers_subq),
-                    )
-                )
-            )
+            (await self._session.execute(select(User.id).where(User.id != actor_user_id)))
             .scalars()
             .all()
         )

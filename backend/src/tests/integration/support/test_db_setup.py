@@ -19,7 +19,7 @@ class _DummyConnection:
     async def run_sync(self, _: object) -> None:
         self.run_sync_called = True
 
-    async def execute(self, statement: object, parameters: object = None) -> _DummyResult:
+    async def execute(self, statement: object, _parameters: object = None) -> _DummyResult:
         self.statements.append(str(statement))
         return _DummyResult()
 

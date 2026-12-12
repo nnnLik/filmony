@@ -95,9 +95,10 @@ async def test_film_following_ratings_sorted_desc(async_client: AsyncClient) -> 
     res = await async_client.get(f'/api/films/{film_id}/following-ratings')
     assert res.status_code == 200
     items = res.json()['items']
-    assert len(items) == 2
+    assert len(items) == 3
     assert items[0]['rating'] == 10.0
     assert items[1]['rating'] == 9.0
+    assert items[2]['rating'] == 6.0
 
 
 @pytest.mark.asyncio

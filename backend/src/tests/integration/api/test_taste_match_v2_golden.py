@@ -120,13 +120,6 @@ async def test_taste_match_v2_golden(async_client: AsyncClient) -> None:
         tags=['noir'],
     )
 
-    await _login(async_client, telegram_user_id=54101)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-    await _login(async_client, telegram_user_id=54102)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-    await _login(async_client, telegram_user_id=54103)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
     await _login(async_client, telegram_user_id=54100)
     r = await async_client.get(f'/api/users/{owner_id}/stats')
     assert r.status_code == 200

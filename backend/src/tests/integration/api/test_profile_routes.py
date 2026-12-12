@@ -555,7 +555,8 @@ async def test_user_stats_aggregates(async_client: AsyncClient) -> None:
     assert 'unique_actors_count' not in insights
 
     social = body['social']
-    assert social['mutual_subscriptions_count'] == 0
+    # Friends-only mode: every other member counts as a mutual subscription (peer via login).
+    assert social['mutual_subscriptions_count'] == 1
     assert social['taste_peers'] == []
 
     contrast = body['rating_contrast']
@@ -1282,25 +1283,12 @@ async def test_user_stats_social_insights(async_client: AsyncClient) -> None:
         tags=['gamma'],
     )
 
-    await _login(async_client, telegram_user_id=5291)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-    await _login(async_client, telegram_user_id=5290)
-    assert (
-        await async_client.post(f'/api/users/{peer_high["id"]}/subscriptions')
-    ).status_code == 204
-
-    await _login(async_client, telegram_user_id=5292)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
-    await _login(async_client, telegram_user_id=5293)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
     await _login(async_client, telegram_user_id=5290)
     r = await async_client.get(f'/api/users/{owner_id}/stats')
     assert r.status_code == 200
     body = r.json()
 
-    assert body['social']['mutual_subscriptions_count'] == 1
+    assert body['social']['mutual_subscriptions_count'] == 3
     peers = body['social']['taste_peers']
     assert len(peers) == 2
     assert peers[0]['score_v2'] >= peers[1]['score_v2']
