@@ -32,6 +32,7 @@ func ListGlobal(
 	cursor *string,
 	limit int,
 	excludeOwn bool,
+	feedHeadVersion int,
 ) (cards.FeedPage, error) {
 	if limit < 1 {
 		limit = 20
@@ -98,7 +99,7 @@ func ListGlobal(
 	if out == nil {
 		out = []cards.FeedPageItem{}
 	}
-	return cards.FeedPage{Items: out, NextCursor: next, FeedHeadVersion: 0}, nil
+	return cards.FeedPage{Items: out, NextCursor: next, FeedHeadVersion: feedHeadVersion}, nil
 }
 
 type globalEntry struct {

@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **85** (GET only so far) |
-| **`GET` under `/api`** | **93** | **85** |
-| **Parity (all methods)** | — | **59.4%** (85 ÷ 143) |
-| **Parity (`GET` only)** | — | **91.4%** (85 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **93** (GET only so far) |
+| **`GET` under `/api`** | **93** | **93** |
+| **Parity (all methods)** | — | **65.0%** (93 ÷ 143) |
+| **Parity (`GET` only)** | — | **100%** (93 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (85)
+## Go-native `GET` routes (93)
 
 | Path | Notes |
 |------|--------|
@@ -33,6 +33,12 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/me/watchlist/evening-for-two` | `partner_user_id` query |
 | `/api/me/watchlist/presence` | `card_id` query |
 | `/api/me/watchlist/films/{film_id}` | Kinopoisk card_id mapping |
+| `/api/me/recap/latest` | monthly recap; Python bridge (`DIGEST_RECAP_PYTHON` ≠ `0`) |
+| `/api/me/recap/{year}/{month}` | |
+| `/api/me/digest/week/latest` | weekly personal digest; Python bridge |
+| `/api/me/digest/week/{period_key}` | ISO week key e.g. `2026-W19` |
+| `/api/me/digest/month/latest` | same payload shape as monthly recap |
+| `/api/me/digest/month/{year}/{month}` | |
 | `/api/me/year-recap/banners` | `YEAR_RECAP_ENABLED` (+ dev bypass) |
 | `/api/me/year-recap/latest` | |
 | `/api/me/year-recap/{year}` | snapshot read; build via `YEAR_RECAP_PYTHON_BUILD=1` bridge when missing |
@@ -101,7 +107,8 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/cards/{card_id}/comments/{comment_id}/replies` | threaded replies |
 | `/api/cards/{card_id}/following-ratings` | same film among subscriptions |
 | `/api/cards/media/{media_key}` | RustFS proxy (no auth); `nosniff` |
-| `/api/feed/global` | `kind`, `exclude_own`, `cursor`, `limit`; `feed_head_version` = 0 (SSE head TODO) |
+| `/api/feed/global` | `feed_head_version` from Redis key `filmony:feed:global:head` or in-process fallback |
+| `/api/feed/global/events` | SSE `{"version":n}`; max 2 streams per user → 429 |
 
 Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/ready`.
 
@@ -111,8 +118,8 @@ Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/re
 - Reactions on cards/comments/posts: empty `counts` / `my_reaction_type_ids` until reaction aggregation ports.
 - Inline `referenced_movie_cards` / mentions in feed post comments: empty arrays.
 - Year recap payload **build** in pure Go: not ported; optional `YEAR_RECAP_PYTHON_BUILD=1` docker bridge or precomputed snapshots.
-- `GET /api/feed/events` SSE: not ported (TODO).
-- Global `feed_head_version` for SSE: returns `0`.
+- Monthly recap / personal digest **build** in pure Go: not ported; docker Python bridge when `DIGEST_RECAP_PYTHON` ≠ `0` (set `DIGEST_RECAP_PYTHON=0` to disable).
+- Global feed head **bump** on new cards/posts: not wired in Go write paths yet (read/SSE only).
 
 ## Product removals (Go returns 404)
 

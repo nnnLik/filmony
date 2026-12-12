@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
@@ -26,6 +27,7 @@ type Deps struct {
 	Kinopoisk      *kinopoisk.Client
 	RAWG               *rawg.Client
 	TelegramBotToken   string
+	FeedHead           *globalhead.Broker
 }
 
 // InitReactionStore builds the RustFS client from Reaction settings unless ReactionGetter is set.

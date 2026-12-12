@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 )
 
@@ -25,6 +26,12 @@ var nativeGETPaths = []string{
 	"/api/me/developer-mode",
 	"/api/me/feature-flags",
 	"/api/me/weekly-controversy",
+	"/api/me/recap/latest",
+	"/api/me/recap/2025/11",
+	"/api/me/digest/week/latest",
+	"/api/me/digest/week/2025-W45",
+	"/api/me/digest/month/latest",
+	"/api/me/digest/month/2025/11",
 	"/api/reactions/asset/reactions/pepe/9137-gasp.png",
 	"/api/reactions/catalog",
 	"/api/reactions/actors",
@@ -80,6 +87,7 @@ var nativeGETPaths = []string{
 	"/api/cards/1/comments/1/replies",
 	"/api/cards/1",
 	"/api/feed/global",
+	"/api/feed/global/events",
 	"/api/me/year-recap/banners",
 	"/api/me/year-recap/latest",
 	"/api/me/year-recap/2026",
@@ -97,7 +105,7 @@ var nativeGETPaths = []string{
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {
-	deps := &api.Deps{Logger: slog.Default()}
+	deps := &api.Deps{Logger: slog.Default(), FeedHead: globalhead.New(nil)}
 	r := chi.NewRouter()
 	r.Route("/api", func(r chi.Router) {
 		api.Mount(r, deps)
@@ -114,7 +122,7 @@ func TestNativeGETRoutesNot501(t *testing.T) {
 }
 
 func TestRemovedRoutes404(t *testing.T) {
-	deps := &api.Deps{Logger: slog.Default()}
+	deps := &api.Deps{Logger: slog.Default(), FeedHead: globalhead.New(nil)}
 	r := chi.NewRouter()
 	r.Route("/api", func(r chi.Router) {
 		api.Mount(r, deps)

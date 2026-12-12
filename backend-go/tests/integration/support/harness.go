@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
@@ -98,10 +99,11 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 	redisClient, _ := platformredis.NewOptional(ctx, redisURL)
 
 	deps := api.Deps{
-		Logger: slog.Default(),
-		DB:     pg,
-		Redis:  redisClient,
-		Flags:  config.FeatureFlags{},
+		Logger:   slog.Default(),
+		DB:       pg,
+		Redis:    redisClient,
+		FeedHead: globalhead.New(redisClient),
+		Flags:    config.FeatureFlags{},
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:         jwtSecret(),
 			SessionCookieName: "filmony_session",

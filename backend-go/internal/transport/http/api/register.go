@@ -49,6 +49,13 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/watchlist/presence", d.handleMyWatchlistPresence)
 	r.With(require).Get("/me/watchlist/films/{film_id}", d.handleMyWatchlistFilmPresence)
 
+	r.With(require).Get("/me/recap/latest", d.handleMyLatestMonthlyRecap)
+	r.With(require).Get("/me/recap/{year}/{month}", d.handleMyMonthlyRecap)
+	r.With(require).Get("/me/digest/week/latest", d.handleMyLatestWeeklyDigest)
+	r.With(require).Get("/me/digest/week/{period_key}", d.handleMyWeeklyDigest)
+	r.With(require).Get("/me/digest/month/latest", d.handleMyLatestMonthlyDigest)
+	r.With(require).Get("/me/digest/month/{year}/{month}", d.handleMyMonthlyDigest)
+
 	r.With(require).Get("/me/year-recap/banners", d.handleMyYearRecapBanners)
 	r.With(require).Get("/me/year-recap/latest", d.handleMyYearRecapLatest)
 	r.With(require).Get("/me/year-recap/{year}", d.handleMyYearRecapByYear)
@@ -130,6 +137,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/cards/{card_id}", d.handleCardByID)
 
 	r.With(require).Get("/feed/global", d.handleGlobalFeed)
+	r.With(require).Get("/feed/global/events", d.handleGlobalFeedEvents)
 
 	r.NotFound(d.handleAPINotFound)
 }

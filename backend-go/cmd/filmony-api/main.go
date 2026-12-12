@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/log"
@@ -57,6 +58,7 @@ func main() {
 		Logger:    logger,
 		DB:        dbPool,
 		Redis:     redisClient,
+		FeedHead:  globalhead.New(redisClient),
 		IsProd:    strings.EqualFold(cfg.AppEnv, "production"),
 		Flags:     cfg.FeatureFlags,
 		Reaction:  cfg.ReactionMedia,
