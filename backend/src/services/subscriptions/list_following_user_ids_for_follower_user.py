@@ -23,10 +23,6 @@ class ListFollowingUserIdsForFollowerUserService:
         return cls(_session=session)
 
     async def execute(self, follower_user_id: UUID) -> tuple[UUID, ...]:
-        stmt = (
-            select(User.id)
-            .where(User.id != follower_user_id)
-            .order_by(User.id.asc())
-        )
+        stmt = select(User.id).where(User.id != follower_user_id).order_by(User.id.asc())
         rows = (await self._session.execute(stmt)).scalars().all()
         return tuple(dict.fromkeys(rows))

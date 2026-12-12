@@ -555,7 +555,8 @@ async def test_user_stats_aggregates(async_client: AsyncClient) -> None:
     assert 'unique_actors_count' not in insights
 
     social = body['social']
-    assert social['mutual_subscriptions_count'] == 0
+    # Friends-only mode: every other member counts as a mutual subscription (peer via login).
+    assert social['mutual_subscriptions_count'] == 1
     assert social['taste_peers'] == []
 
     contrast = body['rating_contrast']

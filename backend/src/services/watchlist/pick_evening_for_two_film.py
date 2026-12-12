@@ -88,11 +88,7 @@ class PickEveningForTwoFilmService:
 
     async def _load_mutual_partner_ids(self, actor_user_id: UUID) -> set[UUID]:
         rows = (
-            (
-                await self._session.execute(
-                    select(User.id).where(User.id != actor_user_id)
-                )
-            )
+            (await self._session.execute(select(User.id).where(User.id != actor_user_id)))
             .scalars()
             .all()
         )

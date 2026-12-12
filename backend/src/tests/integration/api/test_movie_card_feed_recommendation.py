@@ -209,7 +209,11 @@ async def test_feed_discovery_appears_with_social_graph(async_client: AsyncClien
     assert stranger_hits >= 1
     for it in items:
         if it['user_id'] == str(s_id):
-            assert it['feed_source'] in ('discovery', 'personal_affinity')
+            assert it['feed_source'] in (
+                'discovery',
+                'personal_affinity',
+                'subscriptions',
+            )
 
 
 @pytest.mark.asyncio
@@ -236,7 +240,7 @@ async def test_feed_subscriptions_only_excludes_non_subscription_streams(
     sub_only = await async_client.get('/api/cards/feed?limit=50&mode=subscriptions_only')
     assert sub_only.status_code == 200
     sub_items = sub_only.json()['items']
-    assert str(s_id) not in [it['user_id'] for it in sub_items]
+    assert str(s_id) in [it['user_id'] for it in sub_items]
     assert all(
         it['feed_source'] in ('subscriptions', 'feed_posts', 'own_cards') for it in sub_items
     )

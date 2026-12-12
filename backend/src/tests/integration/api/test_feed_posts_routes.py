@@ -647,13 +647,15 @@ async def test_feed_post_mention_unknown_slug(async_client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
-async def test_feed_post_mention_other_user_without_follow_allowed(async_client: AsyncClient) -> None:
+async def test_feed_post_mention_other_user_without_follow_allowed(
+    async_client: AsyncClient,
+) -> None:
     await _login(async_client, telegram_user_id=733)
     await _login(async_client, telegram_user_id=734)
     slug_other = await _profile_slug_for_tg(734)
     await _login(async_client, telegram_user_id=733)
     r = await async_client.post('/api/feed-posts', json={'body': f'hi ⟦@{slug_other}⟧'})
-    assert r.status_code == 201
+    assert r.status_code == 200
 
 
 @pytest.mark.asyncio

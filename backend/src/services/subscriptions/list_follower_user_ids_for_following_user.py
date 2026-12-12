@@ -28,11 +28,7 @@ class ListFollowerUserIdsForFollowingUserService:
         *,
         exclude_user_ids: frozenset[UUID] | None = None,
     ) -> tuple[UUID, ...]:
-        stmt = (
-            select(User.id)
-            .where(User.id != following_user_id)
-            .order_by(User.id.asc())
-        )
+        stmt = select(User.id).where(User.id != following_user_id).order_by(User.id.asc())
         if exclude_user_ids:
             stmt = stmt.where(User.id.notin_(exclude_user_ids))
         rows = (await self._session.execute(stmt)).scalars().all()
