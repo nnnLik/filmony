@@ -62,10 +62,7 @@ export function WatchPartyRedirectPage() {
         }
 
         if (!cancelled) {
-          void navigate(
-            `/films/${snap.film_id}/watch?party=${encodeURIComponent(snap.invite_slug)}`,
-            { replace: true },
-          )
+          void navigate(`/films/${encodeURIComponent(String(snap.film_id))}`, { replace: true })
         }
       } catch {
         if (!cancelled) {

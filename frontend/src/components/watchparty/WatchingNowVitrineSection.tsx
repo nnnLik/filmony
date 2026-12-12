@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 
 import { getFollowingWatchingNow } from '../../api/watchPartyWatchingApi'
 import type { FollowingWatchingNowItem } from '../../api/watchPartyTypes'
-import { filmWatchPath } from '../../lib/openFilmWatchInBrowser'
 import { profileInitials } from '../../lib/profileDisplay'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 
@@ -20,7 +19,7 @@ function cardInitials(item: FollowingWatchingNowItem): string {
 }
 
 function WatchingNowCard({ item }: { item: FollowingWatchingNowItem }) {
-  const watchHref = filmWatchPath(item.film_id, item.invite_slug)
+  const watchHref = `/films/${encodeURIComponent(String(item.film_id))}`
 
   return (
     <Link

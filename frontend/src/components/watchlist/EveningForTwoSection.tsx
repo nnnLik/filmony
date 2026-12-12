@@ -8,7 +8,6 @@ import { getEveningForTwoPick } from '../../api/eveningForTwoApi'
 import type { EveningForTwoPick, SubscriptionListItem } from '../../api/profileTypes'
 import { loadCommunityMembers } from '../../lib/communityMembers'
 import { displayNameFromProfile, profileInitials } from '../../lib/profileDisplay'
-import { onWatchCtaClick } from '../../lib/openFilmWatchInBrowser'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 
 function toPublicFromSubscription(row: SubscriptionListItem) {
@@ -201,14 +200,11 @@ export function EveningForTwoSection({ enabled = true }: EveningForTwoSectionPro
                 С {partnerLabel(pickQuery.data)} из общего «Позже»
               </p>
               <Link
-                to={`/films/${encodeURIComponent(String(pickQuery.data.film_id))}/watch`}
+                to={`/films/${encodeURIComponent(String(pickQuery.data.film_id))}`}
                 className="mt-3 block no-underline"
-                onClick={(event) => {
-                  void onWatchCtaClick(event, pickQuery.data.film_id)
-                }}
               >
-                <Button size="s" stretched>
-                  Смотреть
+                <Button size="s" stretched mode="gray">
+                  Открыть в каталоге
                 </Button>
               </Link>
             </div>

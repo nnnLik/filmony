@@ -74,7 +74,6 @@ import {
   movieCardReleasePrimaryLabel,
 } from '../lib/movieCardDisplay'
 import { kinopoiskTitleUrlFromCard, openExternalUrl } from '../lib/openExternalUrl'
-import { onWatchCtaClick } from '../lib/openFilmWatchInBrowser'
 import { markGlobalFeedCardDetailOpened } from '../lib/globalFeedViewedIds'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
@@ -947,10 +946,8 @@ function MovieCardDetailLoadedBody({
 
   const filmIdForCollections =
     card.film_id != null && card.film_id > 0 ? card.film_id : null
-  const filmIdForWatch =
-    filmIdForCollections != null && showKinopoiskLink ? filmIdForCollections : null
   const filmIdForFollowingCommunity =
-    filmIdForWatch ?? (card.film_id != null && card.film_id > 0 ? card.film_id : null)
+    filmIdForCollections ?? (card.film_id != null && card.film_id > 0 ? card.film_id : null)
   const filmCollectionsQuery = useQuery<CollectionSummary[], Error>({
     queryKey: filmCollectionsQueryKey(filmIdForCollections ?? 0),
     queryFn: async () => {
@@ -1398,18 +1395,6 @@ function MovieCardDetailLoadedBody({
                 ) : null}
               </div>
             </div>
-
-            {filmIdForWatch != null ? (
-              <>
-                <Link
-                  to={`/films/${encodeURIComponent(String(filmIdForWatch))}/watch`}
-                  className="filmony-card-detail-panel-enter block no-underline"
-                  onClick={(event) => { void onWatchCtaClick(event, filmIdForWatch) }}
-                >
-                  <Button stretched>Смотреть</Button>
-                </Link>
-              </>
-            ) : null}
 
             {!isPlannedCard ? (
               <FollowingRatingsPanel

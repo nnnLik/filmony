@@ -35,7 +35,6 @@ import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUs
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { onWatchCtaClick } from '../lib/openFilmWatchInBrowser'
 import { formatRating } from '../components/feed/feedCardUtils'
 import { filmRateCardPath } from '../lib/watchLeaveRatePrompt'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
@@ -419,13 +418,6 @@ export function FilmDetailPage() {
   const watchlistActions =
     auth.kind === 'ready' && film != null ? (
       <>
-        {film.kinopoisk_id >= 1 ? (
-          <>
-            <Link to={`/films/${encodeURIComponent(String(film.id))}/watch`} className="no-underline" onClick={(event) => { void onWatchCtaClick(event, film.id) }}>
-              <Button stretched>Смотреть</Button>
-            </Link>
-          </>
-        ) : null}
         {hasMyRatedCard ? (
           <>
             <p className="text-sm text-(--tgui--hint_color)">Эта тема уже в ваших оценённых карточках.</p>
