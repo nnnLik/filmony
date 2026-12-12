@@ -640,7 +640,7 @@ async def test_create_card_watch_note_rejects_legacy_spoiler_tokens(
             'watch_note': '⟦S⟧финал с твистом⟦/S⟧',
         },
     )
-    assert created.status_code == 400
+    assert created.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -691,7 +691,7 @@ async def test_create_card_watch_note_rejects_legacy_reaction_tokens(
             'watch_note': f'вау ⟦r{rx}⟧',
         },
     )
-    assert created.status_code == 400
+    assert created.status_code == 422
 
 
 @pytest.mark.asyncio
