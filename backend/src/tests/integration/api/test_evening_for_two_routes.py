@@ -115,7 +115,7 @@ async def _mark_film_rated(*, user_id, film_id: int, rating: float = 8.0) -> Non
 async def test_evening_for_two_without_shared_watchlist_returns_not_found(
     async_client: AsyncClient,
 ) -> None:
-    actor = await _create_user(telegram_user_id=940001, slug='evening-actor')
+    await _create_user(telegram_user_id=940001, slug='evening-actor')
     other = await _create_user(telegram_user_id=940002, slug='evening-other')
 
     await _login(async_client, telegram_user_id=940001)

@@ -9,8 +9,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.user_card import UserCard
 from models.user import User
+from models.user_card import UserCard
 from services.watchlist.list_watchlist_overlaps import (
     ListWatchlistOverlapsService,
     WatchlistOverlapItem,
