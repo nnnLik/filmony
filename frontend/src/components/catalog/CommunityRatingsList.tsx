@@ -1,5 +1,4 @@
 import { Avatar, Button } from '@telegram-apps/telegram-ui'
-import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import type { FilmCommunityCardItem } from '../../api/profileTypes'
@@ -43,7 +42,6 @@ type CommunityRatingsListProps = {
   tasteQuizKnowledgeByAuthor: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
   watchingByUserId?: Record<string, WatchingNowBatchItem>
-  followingUserIds?: ReadonlySet<string>
   onLoadMore: () => void
 }
 
@@ -57,20 +55,8 @@ export function CommunityRatingsList({
   tasteQuizKnowledgeByAuthor,
   streakByUserId,
   watchingByUserId = {},
-  followingUserIds,
   onLoadMore,
 }: CommunityRatingsListProps) {
-  const displayItems = useMemo(() => {
-    if (followingUserIds == null) {
-      return items
-    }
-    return items.filter(
-      (row) =>
-        followingUserIds.has(row.author.id) ||
-        (viewerId != null && row.author.id === viewerId),
-    )
-  }, [items, followingUserIds, viewerId])
-
   return (
     <div className="px-3 py-3">
       {loading ? (
@@ -81,20 +67,14 @@ export function CommunityRatingsList({
       ) : null}
       {!loading && error == null && items.length === 0 ? (
         <p className="text-[14px] leading-relaxed text-(--tgui--hint_color)">
-          Пока никто не оценил эту тему в Filmony — станьте первым.
+          Пока никто из друзей не оценил эту тему.
         </p>
       ) : null}
-      {!loading && error == null && items.length > 0 && displayItems.length === 0 && followingUserIds != null ? (
-        <p className="text-[14px] leading-relaxed text-(--tgui--hint_color)">
-          Пока никто из ваших подписок не оценил эту тему.
-        </p>
-      ) : null}
-      {!loading && error == null && displayItems.length > 0 ? (
+      {!loading && error == null && items.length > 0 ? (
         <ul className="flex flex-col gap-3">
-          {displayItems.map((row) => {
+          {items.map((row) => {
             const name = displayNameFromAuthorFields(row.author)
             const meta = `${formatRating(row.rating)} · ${companyLabel(row.company)} · ${moodBeforeLabel(row.mood_before)} → ${moodAfterLabel(row.mood_after)}`
-            const isFriend = followingUserIds?.has(row.author.id) === true
             return (
               <li
                 key={row.id}
@@ -120,11 +100,6 @@ export function CommunityRatingsList({
                       >
                         {name}
                       </Link>
-                      {isFriend ? (
-                        <span className="shrink-0 rounded-md border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_38%,transparent)] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_10%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold text-(--tgui--text_color)">
-                          Подписка
-                        </span>
-                      ) : null}
                       <TasteQuizCommentAuthorBadge
                         knowledgeByAuthor={tasteQuizKnowledgeByAuthor}
                         authorId={row.author.id}

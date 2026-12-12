@@ -24,7 +24,6 @@ export type TitleCommunityDetailLayoutProps = {
   overlapPlacement?: 'above-section' | 'below-description'
   overlapBanner?: ReactNode
   watchlistActions?: ReactNode
-  followingRatings?: ReactNode
   communityRatings: ReactNode
   ready?: boolean
 }
@@ -229,7 +228,6 @@ export function TitleCommunityDetailLayout({
   overlapPlacement = 'below-description',
   overlapBanner,
   watchlistActions,
-  followingRatings,
   communityRatings,
   ready = true,
 }: TitleCommunityDetailLayoutProps) {
@@ -271,8 +269,7 @@ export function TitleCommunityDetailLayout({
             )}
           </Section>
 
-          {followingRatings}
-          <Section header="Оценки в Filmony">{communityRatings}</Section>
+          <Section header="Друзья оценили">{communityRatings}</Section>
         </>
       ) : null}
     </CatalogPageShell>

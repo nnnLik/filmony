@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { getFilmById, getFilmCommunityCardsPage, getFollowingRatingsForFilm } from '../api/cardApi'
+import { getFilmById, getFilmCommunityCardsPage } from '../api/cardApi'
 import { getMyWeeklyControversy } from '../api/controversyApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import {
@@ -17,17 +17,12 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import { CommunityRatingsList } from '../components/catalog/CommunityRatingsList'
 import { TitleCommunityDetailLayout } from '../components/catalog/TitleCommunityDetailLayout'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
 import { FilmGenreChips } from '../components/films/FilmGenreChips'
 import { FilmCatalogMetadata } from '../components/films/FilmCatalogMetadata'
 import { OscarReleaseYearRow } from '../components/films/OscarReleaseYearLabel'
 import { releaseYearLabel } from '../lib/filmAwardBadgeDisplay'
 import { DirectorChip } from '../components/films/DirectorChip'
 import { FranchiseChip } from '../components/films/FranchiseChip'
-import {
-  buildFollowingRatingDisplayRows,
-  type FollowingRatingRow,
-} from '../lib/followingRatingsDisplay'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
@@ -69,7 +64,6 @@ export function FilmDetailPage() {
   const [communityLoading, setCommunityLoading] = useState(false)
   const [communityErr, setCommunityErr] = useState<string | null>(null)
   const [communityMoreBusy, setCommunityMoreBusy] = useState(false)
-  const [followingRatings, setFollowingRatings] = useState<FollowingRatingRow[] | null>(null)
   const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
 
   const communityAuthorIds = useMemo(
@@ -88,16 +82,6 @@ export function FilmDetailPage() {
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
-  const followingUserIds = useMemo(() => {
-    if (followingRatings == null) return undefined
-    const ids = new Set<string>()
-    for (const row of followingRatings) {
-      if (row.is_viewer !== true) {
-        ids.add(row.user_id)
-      }
-    }
-    return ids
-  }, [followingRatings])
   const [descExpanded, setDescExpanded] = useState(false)
 
   const controversyQuery = useQuery({
@@ -196,29 +180,6 @@ export function FilmDetailPage() {
       alive = false
     }
   }, [film, filmId])
-
-  useEffect(() => {
-    if (auth.kind !== 'ready' || filmId < 1) {
-      queueMicrotask(() => setFollowingRatings(null))
-      return
-    }
-    let alive = true
-    queueMicrotask(() => {
-      if (alive) setFollowingRatings(null)
-    })
-    void getFollowingRatingsForFilm(filmId)
-      .then((data) => {
-        if (!alive) return
-        setFollowingRatings(buildFollowingRatingDisplayRows(data.viewer_rating ?? null, data.items))
-      })
-      .catch(() => {
-        if (!alive) return
-        setFollowingRatings([])
-      })
-    return () => {
-      alive = false
-    }
-  }, [auth.kind, filmId])
 
   useEffect(() => {
     let alive = true
@@ -496,7 +457,6 @@ export function FilmDetailPage() {
         ) : null
       }
       watchlistActions={watchlistActions}
-      followingRatings={auth.kind === 'ready' ? <FollowingRatingsPanel rows={followingRatings} /> : null}
       communityRatings={
         <CommunityRatingsList
           items={community}
@@ -508,7 +468,6 @@ export function FilmDetailPage() {
           tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
-          followingUserIds={followingUserIds}
           onLoadMore={() => void loadMoreCommunity()}
         />
       }

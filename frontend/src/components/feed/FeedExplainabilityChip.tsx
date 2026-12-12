@@ -56,6 +56,9 @@ export function FeedExplainabilityChip(props: FeedExplainabilityChipProps) {
   const label = isCard
     ? feedCardSourceBadge(props.card, viewerUserId)
     : feedPostSourceBadge(props.post, viewerUserId)
+  if (label == null || label === '') {
+    return null
+  }
   const title = feedSourceTitle(feedSource, isOwn, props.variant)
 
   const cardStyles =

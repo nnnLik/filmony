@@ -1,7 +1,10 @@
 import type { FeedPostInFeed } from '../../api/feedInFeedTypes'
 
 /** Бейдж источника для текстового поста в ленте */
-export function feedPostSourceBadge(post: FeedPostInFeed, viewerUserId: string | null): string {
+export function feedPostSourceBadge(
+  post: FeedPostInFeed,
+  viewerUserId: string | null,
+): string | null {
   const isOwn =
     viewerUserId != null && viewerUserId !== '' && post.user_id === viewerUserId
   if (isOwn) {
@@ -9,7 +12,7 @@ export function feedPostSourceBadge(post: FeedPostInFeed, viewerUserId: string |
   }
   switch (post.feed_source) {
     case 'subscriptions':
-      return 'Подписка'
+      return null
     case 'subscribers':
       return 'Подписчики'
     case 'personal_affinity':

@@ -2,7 +2,7 @@ import { Button } from '@telegram-apps/telegram-ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { getCatalogCommunityCardsPage, getCatalogItemById, getFollowingRatingsForCatalogItem } from '../api/cardApi'
+import { getCatalogCommunityCardsPage, getCatalogItemById } from '../api/cardApi'
 import type { CatalogItemDetail, CommunityCardItem } from '../api/catalogTypes'
 import { ApiError, formatApiDetail } from '../api/client'
 import {
@@ -17,12 +17,7 @@ import { TitleCommunityDetailLayout } from '../components/catalog/TitleCommunity
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
-import {
-  buildFollowingRatingDisplayRows,
-  type FollowingRatingRow,
-} from '../lib/followingRatingsDisplay'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
@@ -54,7 +49,6 @@ export function CatalogDetailPage() {
   const [communityLoading, setCommunityLoading] = useState(false)
   const [communityErr, setCommunityErr] = useState<string | null>(null)
   const [communityMoreBusy, setCommunityMoreBusy] = useState(false)
-  const [followingRatings, setFollowingRatings] = useState<FollowingRatingRow[] | null>(null)
   const [inWatchlist, setInWatchlist] = useState<boolean | null>(null)
   const [plannedUserCardId, setPlannedUserCardId] = useState<number | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
@@ -82,17 +76,6 @@ export function CatalogDetailPage() {
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
-  const followingUserIds = useMemo(() => {
-    if (followingRatings == null) return undefined
-    const ids = new Set<string>()
-    for (const row of followingRatings) {
-      if (row.is_viewer !== true) {
-        ids.add(row.user_id)
-      }
-    }
-    return ids
-  }, [followingRatings])
-
   useEffect(() => {
     let alive = true
     void (async () => {
@@ -166,29 +149,6 @@ export function CatalogDetailPage() {
       alive = false
     }
   }, [item, catalogItemId])
-
-  useEffect(() => {
-    if (auth.kind !== 'ready' || catalogItemId < 1) {
-      queueMicrotask(() => setFollowingRatings(null))
-      return
-    }
-    let alive = true
-    queueMicrotask(() => {
-      if (alive) setFollowingRatings(null)
-    })
-    void getFollowingRatingsForCatalogItem(catalogItemId)
-      .then((data) => {
-        if (!alive) return
-        setFollowingRatings(buildFollowingRatingDisplayRows(data.viewer_rating ?? null, data.items))
-      })
-      .catch(() => {
-        if (!alive) return
-        setFollowingRatings([])
-      })
-    return () => {
-      alive = false
-    }
-  }, [auth.kind, catalogItemId])
 
   useEffect(() => {
     let alive = true
@@ -434,7 +394,6 @@ export function CatalogDetailPage() {
         ) : null
       }
       watchlistActions={watchlistActions}
-      followingRatings={auth.kind === 'ready' ? <FollowingRatingsPanel rows={followingRatings} /> : null}
       communityRatings={
         <CommunityRatingsList
           items={community}
@@ -446,7 +405,6 @@ export function CatalogDetailPage() {
           tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
-          followingUserIds={followingUserIds}
           onLoadMore={() => void loadMoreCommunity()}
         />
       }

@@ -68,11 +68,6 @@ export function FollowingRatingsPanel({
           >
             Друзья оценили
           </p>
-          {!compact ? (
-            <p className="mt-1 text-[11px] leading-snug text-(--tgui--secondary_hint_color)">
-              Сравнить с подписками.
-            </p>
-          ) : null}
         </div>
         {communityLink != null ? (
           <Link
@@ -87,14 +82,9 @@ export function FollowingRatingsPanel({
         <FollowingRatingsSkeleton />
       ) : rows.length === 0 ? (
         compact ? null : (
-          <div className="mt-3 space-y-2">
-            <p className="text-sm text-(--tgui--hint_color)">
-              Пока никто из подписок не оценил эту тему.
-            </p>
-            <Link to="/search?tab=people" className="text-sm font-semibold text-(--tgui--link_color) no-underline">
-              Найти друзей в подписках →
-            </Link>
-          </div>
+          <p className="mt-3 text-sm text-(--tgui--hint_color)">
+            Пока никто из друзей не оценил эту карточку.
+          </p>
         )
       ) : (
         <ul className="mt-3 list-none space-y-1.5 p-0">

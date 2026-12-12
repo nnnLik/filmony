@@ -35,7 +35,10 @@ export const MOOD_AFTER_SHORT: Record<CardMoodAfter, string> = {
 }
 
 /** Короткий текст бейджа источника ленты (без длинных подписей в шапке карточки) */
-export function feedCardSourceBadge(card: FeedMovieCard, viewerUserId: string | null): string {
+export function feedCardSourceBadge(
+  card: FeedMovieCard,
+  viewerUserId: string | null,
+): string | null {
   const isOwn =
     viewerUserId != null && viewerUserId !== '' && card.user_id === viewerUserId
   if (isOwn) {
@@ -43,7 +46,7 @@ export function feedCardSourceBadge(card: FeedMovieCard, viewerUserId: string | 
   }
   switch (card.feed_source) {
     case 'subscriptions':
-      return 'Подписка'
+      return null
     case 'subscribers':
       return 'Подписчики'
     case 'personal_affinity':
