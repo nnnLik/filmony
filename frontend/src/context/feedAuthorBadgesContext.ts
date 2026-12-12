@@ -2,12 +2,10 @@ import { createContext } from 'react'
 
 import type { StreakBatchItem } from '../api/streaksTypes'
 import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
-import type { WatchingNowBatchItem } from '../api/watchPartyTypes'
 
 export type FeedAuthorBadgesDataValue = {
   knowledgeByOwnerId: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
-  watchingByUserId: Record<string, WatchingNowBatchItem>
 }
 
 export type FeedAuthorBadgesRegistrationValue = {

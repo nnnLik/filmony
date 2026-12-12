@@ -33,9 +33,6 @@ def _resolve_redis_url() -> str | None:
     catalog = (settings.catalog_cache.redis_url or '').strip()
     if catalog:
         return catalog
-    watch_party = (settings.watch_party.redis_url or '').strip()
-    if watch_party:
-        return watch_party
     return None
 
 

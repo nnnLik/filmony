@@ -22,7 +22,6 @@ import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistO
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { readMyProfileBundleCache, clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { watchlistBindingFromCatalogItemId } from '../lib/watchlistBinding'
 
@@ -70,11 +69,6 @@ export function CatalogDetailPage() {
   )
   const { streakByUserId } = useRatingStreaksOfUsers(communityAuthorIds, {
     enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
-  })
-  const { watchingByUserId } = useWatchingNowOfUsers(communityAuthorIds, {
-    enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
   })
   useEffect(() => {
     let alive = true
@@ -404,7 +398,6 @@ export function CatalogDetailPage() {
           viewerId={viewerId}
           tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
-          watchingByUserId={watchingByUserId}
           onLoadMore={() => void loadMoreCommunity()}
         />
       }

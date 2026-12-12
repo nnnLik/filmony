@@ -22,7 +22,6 @@ from services.text.spoiler_tokens import (
     SpoilerTokenValidationError,
     validate_spoiler_tokens,
 )
-from services.watch_sessions.create_watch_session import CreateWatchSessionService
 from services.watchlist.assert_mutual_watch_partner import AssertMutualWatchPartnerService
 from services.watchlist.normalize_watch_with_partners import (
     normalize_watch_with_user_ids,
@@ -145,7 +144,7 @@ class CreateWatchlistEntryService:
             await self._session.rollback()
             raise self.WatchlistEntryAlreadyExistsError from exc
 
-        planned_card = await self._planned_card_service.execute(
+        await self._planned_card_service.execute(
             actor_user_id,
             card_id,
             provider_meta,
@@ -153,20 +152,6 @@ class CreateWatchlistEntryService:
             category_id=category_id,
             watch_note=normalized_note,
         )
-
-        if partner_ids:
-            anchor_film_id = int(planned_card.film_id) if planned_card.film_id is not None else None
-            anchor_catalog_item_id = None
-            if anchor_film_id is None and planned_card.catalog_item_id is not None:
-                anchor_catalog_item_id = int(planned_card.catalog_item_id)
-            if anchor_film_id is not None or anchor_catalog_item_id is not None:
-                await CreateWatchSessionService.build(self._session).execute(
-                    initiator_user_id=actor_user_id,
-                    partner_user_ids=partner_ids,
-                    anchor_film_id=anchor_film_id,
-                    anchor_catalog_item_id=anchor_catalog_item_id,
-                    source_watchlist_entry_id=int(actor_entry.id),
-                )
 
         invited_entries: list[WatchlistEntry] = []
         invitee_planned_card_ids: dict[UUID, int] = {}

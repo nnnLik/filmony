@@ -32,7 +32,6 @@ from services.feed_posts.list_feed_post_comments import FeedPostCommentItem
 from services.profile.batch_resolve_inline_mentions import ReferencedMentionSnippet
 from services.reactions import GetReactionSummariesForTargetsService
 from services.reactions.types import ReactionTargetSummary
-from services.watch_sessions.list_co_view_splits import CoViewSplit
 
 CURSOR_PREFIX = 'v1.'
 
@@ -319,10 +318,7 @@ async def attach_feed_post_list_engagement(
         )
         for idx, it in enumerate(items)
     ]
-    with_source = await enrich_feed_posts_source_comments(session, merged)
-    from services.watch_sessions.attach_co_view_splits import attach_co_view_splits_to_feed_posts
-
-    return await attach_co_view_splits_to_feed_posts(session, with_source)
+    return await enrich_feed_posts_source_comments(session, merged)
 
 
 def _norm_genre(g: str) -> str:
@@ -427,7 +423,6 @@ class FeedPostFeedItem:
     body_referenced_inline_user_cards: tuple[ReferencedInlineUserCardSnippet, ...] = ()
     body_referenced_mentions: tuple[ReferencedMentionSnippet, ...] = ()
     source_comment: FeedPostSourceCommentSnippet | None = None
-    co_view_splits: tuple[CoViewSplit, ...] = ()
     achievement_slug: str | None = None
     achievement_title: str | None = None
     achievement_rarity_percent: float | None = None

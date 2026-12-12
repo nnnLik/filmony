@@ -28,10 +28,9 @@ import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { formatRating } from '../components/feed/feedCardUtils'
-import { filmRateCardPath } from '../lib/watchLeaveRatePrompt'
+import { filmRateCardPath } from '../lib/filmRateCardPath'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
 import { peekPrefetchedFilm, storePrefetchedFilm } from '../lib/detailResourcePrefetch'
 
@@ -76,11 +75,6 @@ export function FilmDetailPage() {
   )
   const { streakByUserId } = useRatingStreaksOfUsers(communityAuthorIds, {
     enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
-  })
-  const { watchingByUserId } = useWatchingNowOfUsers(communityAuthorIds, {
-    enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
   })
   const [descExpanded, setDescExpanded] = useState(false)
 
@@ -467,7 +461,6 @@ export function FilmDetailPage() {
           viewerId={viewerId}
           tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
-          watchingByUserId={watchingByUserId}
           onLoadMore={() => void loadMoreCommunity()}
         />
       }

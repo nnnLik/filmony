@@ -15,7 +15,6 @@ def test_resolve_redis_url_prefers_celery_broker() -> None:
     with patch('services.health.check_backend_readiness.settings') as settings:
         settings.celery.broker_url = 'redis://broker:6379/0'
         settings.catalog_cache.redis_url = 'redis://catalog:6379/0'
-        settings.watch_party.redis_url = ''
         assert _resolve_redis_url() == 'redis://broker:6379/0'
 
 

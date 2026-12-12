@@ -23,7 +23,6 @@ import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPan
 import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
@@ -45,7 +44,6 @@ import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
-import { WatchingNowVitrineSection } from '../components/watchparty/WatchingNowVitrineSection'
 import './ProfilePage.css'
 
 function toPublicShape(p: MyProfile): PublicProfile {
@@ -159,12 +157,6 @@ export function ProfilePage() {
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
-  const { watchingByUserId } = useWatchingNowOfUsers(streakUserIds, {
-    enabled: streakUserIds.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  })
-
   const gamificationQuery = useGamification({
     enabled:
       authReady &&
@@ -335,7 +327,6 @@ export function ProfilePage() {
           avatarEditable
           showTasteQuizBadge={false}
           streakByUserId={streakByUserId}
-          watchingByUserId={watchingByUserId}
           metrics={{
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,
@@ -346,8 +337,6 @@ export function ProfilePage() {
           }}
           className="mb-3"
         />
-
-        <WatchingNowVitrineSection className="mt-4" />
 
         {profile.bio ? (
           <p className="filmony-text-panel mt-3 text-left text-sm leading-relaxed text-(--tgui--hint_color)">

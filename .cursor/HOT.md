@@ -1,5 +1,5 @@
 # HOT — Cursor session memory
-Updated: 2026-12-12T213600Z
+Updated: 2026-12-12T230800Z
 
 Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
 
@@ -7,10 +7,10 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
 1. `profile-heatmap-stats-regroup` — move heatmap to profile; regroup stats sub-tabs (Обзор / Вкус / Сообщество) without losing analytics blocks
    - Feature: `.cursor/features/profile-heatmap-stats-regroup/feature.md`
    - Active: `.cursor/active/profile-heatmap-stats-regroup/`
-3. `film-radarr-playback` — rework playback via Prowlarr + Radarr + qBittorrent + Jellyfin (RU 4K prod stack)
-   - Feature: `.cursor/features/film-radarr-playback/feature.md`
-   - Active: `.cursor/active/film-radarr-playback/`
-   - Spec: `docs/superpowers/specs/2026-08-10-film-radarr-torrent-stack-design.md`
+3. `remove-watch-parties-playback` — Phase B Go rewrite: drop watch parties / in-app playback (BE+FE+migration)
+   - Feature: `.cursor/features/remove-watch-parties-playback/feature.md`
+   - Active: `.cursor/active/remove-watch-parties-playback/`
+   - Docs: `docs/features/remove-watch-parties-playback.md`
 4. `collections-core` — curated film collections with rated-only progress tracking
    - Feature: `.cursor/features/collections-core/feature.md`
    - Active: `.cursor/active/collections-core/`
@@ -28,24 +28,26 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
    - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
 
 ## recent_completed
-1. `colon-shortcode-markup` — closed 2026-12-12T213600Z
+1. `film-radarr-playback` — cancelled/superseded 2026-12-12T230800Z (Go rewrite Phase B — no in-app playback)
+   - Feature: `.cursor/features/film-radarr-playback/feature.md`
+   - Active: `.cursor/active/film-radarr-playback/`
+   - Superseded by: `docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md`
+2. `colon-shortcode-markup` — closed 2026-12-12T213600Z
    - Feature: `.cursor/features/colon-shortcode-markup/feature.md`
    - Active: `.cursor/active/colon-shortcode-markup/`
    - Docs: `docs/features/colon-shortcode-markup.md`
-2. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
+3. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
    - Feature: `.cursor/features/year-recap-personal-audio-ux/feature.md`
    - Active: `.cursor/active/year-recap-personal-audio-ux/`
    - Docs: `docs/features/year-recap.md`
-3. `year-recap-visual-polish` — closed 2026-12-10T131500Z
+4. `year-recap-visual-polish` — closed 2026-12-10T131500Z
    - Feature: `.cursor/features/year-recap/feature.md`
    - Active: `.cursor/active/year-recap-visual-polish/`
    - Docs: `docs/features/year-recap.md`
-   - Feature: `.cursor/features/profile-custom-avatar/feature.md`
-   - Active: `.cursor/active/profile-custom-avatar/`
-   - Docs: `docs/features/profile-custom-avatar.md`
 
 ## evicted (queue for archive)
-- `profile-custom-avatar` — evicted from recent_completed top-3 on 2026-12-12T213600Z (was #3)
+- `profile-custom-avatar` — evicted from recent_completed top-3 on 2026-12-12T230800Z (was bundled in recent_completed top-3)
+- `film-radarr-playback` — moved to recent_completed as cancelled on 2026-12-12T230800Z
 - `profile-rating-contrast-stats` — evicted from recent_completed top-3 on 2026-12-11T120500Z (was #3)
 - `film-catalog-metadata-ui` — evicted from recent_completed top-3 on 2026-12-10T131500Z (was #3)
 - `tma-watch-open-browser` — evicted from recent_completed top-3 on 2026-11-27T214500Z (was #3)
