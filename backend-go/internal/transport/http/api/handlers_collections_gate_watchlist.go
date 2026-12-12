@@ -215,7 +215,7 @@ func (d *Deps) handleMyWatchlistFilmPresence(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	var kinopoiskID int
-	err := d.DB.Pool.QueryRow(r.Context(), `SELECT kinopoisk_id FROM film WHERE id = $1`, filmID).Scan(&kinopoiskID)
+	err := d.DB.QueryRow(r.Context(), `SELECT kinopoisk_id FROM film WHERE id = $1`, filmID).Scan(&kinopoiskID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			apijson.Write(w, http.StatusOK, watchlist.MembershipResponse{InWatchlist: false})

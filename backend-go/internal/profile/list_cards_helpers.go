@@ -3,6 +3,7 @@ package profile
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -249,9 +250,7 @@ func mapCardRow(r cardRow, catNames map[int]string, tags []string) UserCardItem 
 	if r.filmYear != nil {
 		releaseYear = r.filmYear
 	} else if r.gameReleased != nil && len(*r.gameReleased) >= 4 {
-		y := 0
-		fmt.Sscanf((*r.gameReleased)[:4], "%d", &y)
-		if y > 0 {
+		if y, err := strconv.Atoi((*r.gameReleased)[:4]); err == nil && y > 0 {
 			releaseYear = &y
 		}
 		d := *r.gameReleased

@@ -135,7 +135,7 @@ func parseFilmID(w http.ResponseWriter, r *http.Request) (int, bool) {
 
 func (d *Deps) ensureFilmExists(w http.ResponseWriter, r *http.Request, filmID int) bool {
 	var one int
-	err := d.DB.Pool.QueryRow(r.Context(), `SELECT 1 FROM film WHERE id = $1`, filmID).Scan(&one)
+	err := d.DB.QueryRow(r.Context(), `SELECT 1 FROM film WHERE id = $1`, filmID).Scan(&one)
 	if err != nil {
 		apijson.DetailError(w, http.StatusNotFound, "film not found")
 		return false

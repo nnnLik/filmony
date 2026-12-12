@@ -87,7 +87,7 @@ func (d *Deps) finishTelegramAuth(w http.ResponseWriter, r *http.Request, tu aut
 	}
 	ctx := r.Context()
 	var id uuid.UUID
-	err := d.DB.Pool.QueryRow(ctx, `SELECT id FROM "user" WHERE telegram_user_id = $1`, tu.TelegramUserID).Scan(&id)
+	err := d.DB.QueryRow(ctx, `SELECT id FROM "user" WHERE telegram_user_id = $1`, tu.TelegramUserID).Scan(&id)
 	if err == nil {
 		tok, err := auth.IssueSessionJWT(d.Auth.JWTSecret, id, 86400)
 		if err != nil {
@@ -100,7 +100,7 @@ func (d *Deps) finishTelegramAuth(w http.ResponseWriter, r *http.Request, tu aut
 		return
 	}
 	gateID := uuid.New()
-	err = d.DB.Pool.QueryRow(ctx, `
+	err = d.DB.QueryRow(ctx, `
 INSERT INTO gate_access_request (id, telegram_user_id, username, first_name, last_name, photo_url, language_code)
 VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT (telegram_user_id) DO UPDATE SET
@@ -171,7 +171,7 @@ func (d *Deps) handleGateRequestCool(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `
+	tag, err := d.DB.Exec(r.Context(), `
 UPDATE gate_access_request SET cool_requested_at = now(), updated_at = now() WHERE id = $1`, gateID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "gate request not found")
@@ -193,7 +193,7 @@ func (d *Deps) handleApproveGateRequest(w http.ResponseWriter, r *http.Request) 
 	}
 	var tg int64
 	var username, first, last, photo, lang *string
-	err = d.DB.Pool.QueryRow(r.Context(), `
+	err = d.DB.QueryRow(r.Context(), `
 SELECT telegram_user_id, username, first_name, last_name, photo_url, language_code
 FROM gate_access_request WHERE id = $1`, gateID).Scan(&tg, &username, &first, &last, &photo, &lang)
 	if err != nil {
@@ -202,7 +202,7 @@ FROM gate_access_request WHERE id = $1`, gateID).Scan(&tg, &username, &first, &l
 	}
 	id := uuid.New()
 	slug := fmt.Sprintf("u%d", tg)
-	_, err = d.DB.Pool.Exec(r.Context(), `
+	_, err = d.DB.Exec(r.Context(), `
 INSERT INTO "user" (id, telegram_user_id, profile_slug, username, first_name, last_name, photo_url, language_code)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
 ON CONFLICT (telegram_user_id) DO NOTHING`, id, tg, slug, username, first, last, photo, lang)
@@ -210,7 +210,7 @@ ON CONFLICT (telegram_user_id) DO NOTHING`, id, tg, slug, username, first, last,
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	_, _ = d.DB.Pool.Exec(r.Context(), `DELETE FROM gate_access_request WHERE id = $1`, gateID)
+	_, _ = d.DB.Exec(r.Context(), `DELETE FROM gate_access_request WHERE id = $1`, gateID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -247,7 +247,7 @@ func (d *Deps) handlePatchDeveloperMode(w http.ResponseWriter, r *http.Request) 
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	_, err := d.DB.Pool.Exec(r.Context(), `UPDATE "user" SET developer_mode = $2 WHERE id = $1`, profile.ID, body.Enabled)
+	_, err := d.DB.Exec(r.Context(), `UPDATE "user" SET developer_mode = $2 WHERE id = $1`, profile.ID, body.Enabled)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
@@ -269,7 +269,7 @@ func (d *Deps) handleSetReaction(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `
+	tag, err := d.DB.Exec(r.Context(), `
 DELETE FROM user_reaction
 WHERE user_id = $1 AND target_kind = $2 AND target_id = $3 AND reaction_type_id = $4`,
 		profile.ID, body.TargetKind, body.TargetID, body.ReactionTypeID)
@@ -279,7 +279,7 @@ WHERE user_id = $1 AND target_kind = $2 AND target_id = $3 AND reaction_type_id 
 	}
 	active := false
 	if tag.RowsAffected() == 0 {
-		_, err = d.DB.Pool.Exec(r.Context(), `
+		_, err = d.DB.Exec(r.Context(), `
 INSERT INTO user_reaction (user_id, reaction_type_id, target_kind, target_id)
 VALUES ($1,$2,$3,$4)`, profile.ID, body.ReactionTypeID, body.TargetKind, body.TargetID)
 		if err != nil {
@@ -317,7 +317,7 @@ func (d *Deps) handleCreateFeedPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id int
-	err := d.DB.Pool.QueryRow(r.Context(), `
+	err := d.DB.QueryRow(r.Context(), `
 INSERT INTO feed_post (user_id, body) VALUES ($1,$2) RETURNING id`, profile.ID, body.Body).Scan(&id)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -359,7 +359,7 @@ func (d *Deps) handlePatchFeedPost(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `UPDATE feed_post SET body = $3 WHERE id = $1 AND user_id = $2`, postID, profile.ID, body.Body)
+	tag, err := d.DB.Exec(r.Context(), `UPDATE feed_post SET body = $3 WHERE id = $1 AND user_id = $2`, postID, profile.ID, body.Body)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -373,7 +373,7 @@ func (d *Deps) handleDeleteFeedPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	postID, _ := strconv.Atoi(chi.URLParam(r, "post_id"))
-	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM feed_post WHERE id = $1 AND user_id = $2`, postID, profile.ID)
+	tag, err := d.DB.Exec(r.Context(), `DELETE FROM feed_post WHERE id = $1 AND user_id = $2`, postID, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -387,7 +387,7 @@ func (d *Deps) handleDeleteCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
-	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
+	tag, err := d.DB.Exec(r.Context(), `DELETE FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -425,7 +425,7 @@ func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, fk, 
 	ctx := r.Context()
 	if table == "card_comment" {
 		if body.ParentCommentID == nil {
-			err := d.DB.Pool.QueryRow(ctx, `
+			err := d.DB.QueryRow(ctx, `
 INSERT INTO card_comment (user_id, card_id, text) VALUES ($1,$2,$3) RETURNING id`,
 				profile.ID, parent, body.Text).Scan(&id)
 			if err != nil {
@@ -438,7 +438,7 @@ INSERT INTO card_comment (user_id, card_id, text) VALUES ($1,$2,$3) RETURNING id
 				"comment_text":  body.Text,
 			})
 		} else {
-			err := d.DB.Pool.QueryRow(ctx, `
+			err := d.DB.QueryRow(ctx, `
 INSERT INTO card_comment (user_id, card_id, parent_comment_id, text) VALUES ($1,$2,$3,$4) RETURNING id`,
 				profile.ID, parent, *body.ParentCommentID, body.Text).Scan(&id)
 			if err != nil {
@@ -462,7 +462,7 @@ INSERT INTO card_comment (user_id, card_id, parent_comment_id, text) VALUES ($1,
 		}
 	} else {
 		if body.ParentCommentID == nil {
-			err := d.DB.Pool.QueryRow(ctx, `
+			err := d.DB.QueryRow(ctx, `
 INSERT INTO feed_post_comment (user_id, feed_post_id, text) VALUES ($1,$2,$3) RETURNING id`,
 				profile.ID, parent, body.Text).Scan(&id)
 			if err != nil {
@@ -475,7 +475,7 @@ INSERT INTO feed_post_comment (user_id, feed_post_id, text) VALUES ($1,$2,$3) RE
 				"comment_text":  body.Text,
 			})
 		} else {
-			err := d.DB.Pool.QueryRow(ctx, `
+			err := d.DB.QueryRow(ctx, `
 INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) VALUES ($1,$2,$3,$4) RETURNING id`,
 				profile.ID, parent, *body.ParentCommentID, body.Text).Scan(&id)
 			if err != nil {
@@ -523,7 +523,7 @@ func (d *Deps) patchComment(w http.ResponseWriter, r *http.Request, table string
 		return
 	}
 	q := fmt.Sprintf(`UPDATE %s SET text = $3 WHERE id = $1 AND user_id = $2`, table)
-	tag, err := d.DB.Pool.Exec(r.Context(), q, id, profile.ID, body.Text)
+	tag, err := d.DB.Exec(r.Context(), q, id, profile.ID, body.Text)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -546,7 +546,7 @@ func (d *Deps) deleteOwned(w http.ResponseWriter, r *http.Request, table, param 
 	}
 	id, _ := strconv.Atoi(chi.URLParam(r, param))
 	q := fmt.Sprintf(`DELETE FROM %s WHERE id = $1 AND user_id = $2`, table)
-	tag, err := d.DB.Pool.Exec(r.Context(), q, id, profile.ID)
+	tag, err := d.DB.Exec(r.Context(), q, id, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -567,7 +567,7 @@ func (d *Deps) handlePatchProfile(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	_, err := d.DB.Pool.Exec(r.Context(), `
+	_, err := d.DB.Exec(r.Context(), `
 UPDATE "user" SET display_name = COALESCE($2, display_name), bio = COALESCE($3, bio), updated_at = now()
 WHERE id = $1`, profile.ID, body.DisplayName, body.Bio)
 	if err != nil {
@@ -582,7 +582,7 @@ func (d *Deps) handleDeleteAvatar(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE "user" SET photo_url = NULL WHERE id = $1`, profile.ID)
+	_, _ = d.DB.Exec(r.Context(), `UPDATE "user" SET photo_url = NULL WHERE id = $1`, profile.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -599,7 +599,7 @@ func (d *Deps) handleCreateCardCategory(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	var id int
-	err := d.DB.Pool.QueryRow(r.Context(), `
+	err := d.DB.QueryRow(r.Context(), `
 INSERT INTO user_card_category (user_id, name) VALUES ($1,$2) RETURNING id`, profile.ID, body.Name).Scan(&id)
 	if err != nil {
 		apijson.DetailError(w, http.StatusConflict, "category exists")
@@ -621,7 +621,7 @@ func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) 
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `UPDATE user_card_category SET name = $3 WHERE id = $1 AND user_id = $2`, id, profile.ID, body.Name)
+	tag, err := d.DB.Exec(r.Context(), `UPDATE user_card_category SET name = $3 WHERE id = $1 AND user_id = $2`, id, profile.ID, body.Name)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -644,7 +644,7 @@ func (d *Deps) setCollectionPin(w http.ResponseWriter, r *http.Request, pin bool
 	}
 	slug := chi.URLParam(r, "slug")
 	if pin {
-		_, err := d.DB.Pool.Exec(r.Context(), `
+		_, err := d.DB.Exec(r.Context(), `
 INSERT INTO user_collection_pin (user_id, collection_slug) VALUES ($1,$2)
 ON CONFLICT DO NOTHING`, profile.ID, slug)
 		if err != nil {
@@ -652,7 +652,7 @@ ON CONFLICT DO NOTHING`, profile.ID, slug)
 			return
 		}
 	} else {
-		_, _ = d.DB.Pool.Exec(r.Context(), `DELETE FROM user_collection_pin WHERE user_id = $1 AND collection_slug = $2`, profile.ID, slug)
+		_, _ = d.DB.Exec(r.Context(), `DELETE FROM user_collection_pin WHERE user_id = $1 AND collection_slug = $2`, profile.ID, slug)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -670,7 +670,7 @@ func (d *Deps) handleYearRecapVisibility(w http.ResponseWriter, r *http.Request)
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `
+	tag, err := d.DB.Exec(r.Context(), `
 UPDATE year_recap_snapshot SET visibility = $3 WHERE user_id = $1 AND year = $2`, profile.ID, year, body.Visibility)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
@@ -684,7 +684,7 @@ func (d *Deps) handleExportCardsCSV(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := d.DB.Pool.Query(r.Context(), `
+	rows, err := d.DB.Query(r.Context(), `
 SELECT id, rating, watch_note FROM user_card WHERE user_id = $1 ORDER BY id`, profile.ID)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -744,21 +744,21 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case body.FilmID != nil:
 		filmID = body.FilmID
-		err := d.DB.Pool.QueryRow(ctx, `SELECT id, external_id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&catalogID, &externalID)
+		err := d.DB.QueryRow(ctx, `SELECT id, external_id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&catalogID, &externalID)
 		if err != nil {
 			apijson.DetailError(w, http.StatusNotFound, "film not found")
 			return
 		}
 	case body.CatalogItemID != nil:
 		catalogID = *body.CatalogItemID
-		err := d.DB.Pool.QueryRow(ctx, `SELECT film_id, external_id, provider FROM catalog_item WHERE id = $1`, catalogID).Scan(&filmID, &externalID, &provider)
+		err := d.DB.QueryRow(ctx, `SELECT film_id, external_id, provider FROM catalog_item WHERE id = $1`, catalogID).Scan(&filmID, &externalID, &provider)
 		if err != nil {
 			apijson.DetailError(w, http.StatusNotFound, "catalog item not found")
 			return
 		}
 	case body.ExternalID != nil && *body.ExternalID != "":
 		externalID = *body.ExternalID
-		_ = d.DB.Pool.QueryRow(ctx, `SELECT id, film_id FROM catalog_item WHERE provider = $1 AND external_id = $2`, provider, externalID).Scan(&catalogID, &filmID)
+		_ = d.DB.QueryRow(ctx, `SELECT id, film_id FROM catalog_item WHERE provider = $1 AND external_id = $2`, provider, externalID).Scan(&catalogID, &filmID)
 	default:
 		if body.DisplayTitle == nil || *body.DisplayTitle == "" {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "display_title is required")
@@ -770,9 +770,9 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	if body.CategoryID != nil {
 		catID = *body.CategoryID
 	} else {
-		_ = d.DB.Pool.QueryRow(ctx, `SELECT id FROM user_card_category WHERE user_id = $1 ORDER BY id LIMIT 1`, profile.ID).Scan(&catID)
+		_ = d.DB.QueryRow(ctx, `SELECT id FROM user_card_category WHERE user_id = $1 ORDER BY id LIMIT 1`, profile.ID).Scan(&catID)
 		if catID == 0 {
-			_ = d.DB.Pool.QueryRow(ctx, `INSERT INTO user_card_category (user_id, name) VALUES ($1,'Основная') RETURNING id`, profile.ID).Scan(&catID)
+			_ = d.DB.QueryRow(ctx, `INSERT INTO user_card_category (user_id, name) VALUES ($1,'Основная') RETURNING id`, profile.ID).Scan(&catID)
 		}
 	}
 	var cardID int
@@ -780,7 +780,7 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	if catalogID > 0 {
 		catalogArg = catalogID
 	}
-	err := d.DB.Pool.QueryRow(ctx, `
+	err := d.DB.QueryRow(ctx, `
 INSERT INTO user_card (
   user_id, film_id, catalog_item_id, provider, user_card_category_id,
   rating, company, mood_before, mood_after, watch_note, external_id, display_title, is_planned
@@ -815,7 +815,7 @@ func (d *Deps) handleDeleteWatchlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := strconv.Atoi(chi.URLParam(r, "entry_id"))
-	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM watchlist_entry WHERE id = $1 AND user_id = $2`, id, profile.ID)
+	tag, err := d.DB.Exec(r.Context(), `DELETE FROM watchlist_entry WHERE id = $1 AND user_id = $2`, id, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -829,7 +829,7 @@ func (d *Deps) handleDeleteWatchlistFilm(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	filmID, _ := strconv.Atoi(chi.URLParam(r, "film_id"))
-	_, err := d.DB.Pool.Exec(r.Context(), `
+	_, err := d.DB.Exec(r.Context(), `
 DELETE FROM watchlist_entry we
 USING catalog_item ci
 WHERE we.user_id = $1 AND we.card_id = ci.id AND ci.film_id = $2`, profile.ID, filmID)
