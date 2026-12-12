@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppBootstrapPayload } from '../lib/appBootstrapHydration'
+import type * as ProfileApiModule from '../api/profileApi'
 import { runAuthBootstrap } from './authBootstrap'
 import type { AuthStatus } from './auth-context'
 
@@ -31,7 +32,7 @@ vi.mock('../api/client', () => ({
 }))
 
 vi.mock('../api/profileApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/profileApi')>()
+  const actual = await importOriginal<typeof ProfileApiModule>()
   return {
     ...actual,
     authTelegram: mocks.authTelegram,
