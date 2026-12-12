@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from uuid import UUID
 
 from sqlalchemy import select
@@ -15,17 +14,17 @@ from services.profile.validate_inline_mention_tokens import (
     MentionTokenValidationError,
     validate_and_canonicalize_mentions,
 )
-from services.text.reaction_shortcodes import (
-    UnknownReactionTokenError,
-    rewrite_reaction_tokens,
+from services.text.markup_format import (
+    LegacyMarkupNotAllowedError,
+    assert_no_legacy_markup,
 )
+from services.text.reaction_shortcodes import rewrite_reaction_tokens
 from services.text.spoiler_tokens import (
     SpoilerTokenValidationError,
     validate_spoiler_tokens,
 )
 
 COMMENT_TEXT_MAX_LEN = 250
-REACTION_TOKEN_RE = re.compile(r'⟦r(\d+)⟧')
 
 
 class CommentReactionTokenError(ValueError):
@@ -45,18 +44,20 @@ async def validate_comment_text_with_reaction_tokens(
     if len(body) > COMMENT_TEXT_MAX_LEN:
         raise CommentReactionTokenError(f'comment text max length is {COMMENT_TEXT_MAX_LEN}')
 
-    if ':' in body or '⟦r' in body or '[[r' in body:
+    try:
+        assert_no_legacy_markup(body)
+    except LegacyMarkupNotAllowedError as e:
+        raise CommentReactionTokenError(str(e)) from e
+
+    if ':' in body:
         rows = (await session.execute(select(ReactionType.id, ReactionType.shortcode))).all()
         id_to_shortcode = {int(row_id): str(shortcode) for row_id, shortcode in rows}
         known_shortcodes = set(id_to_shortcode.values())
-        try:
-            body = rewrite_reaction_tokens(
-                body,
-                id_to_shortcode=id_to_shortcode,
-                known_shortcodes=known_shortcodes,
-            )
-        except UnknownReactionTokenError as e:
-            raise CommentReactionTokenError('unknown reaction type in comment') from e
+        body = rewrite_reaction_tokens(
+            body,
+            id_to_shortcode=id_to_shortcode,
+            known_shortcodes=known_shortcodes,
+        )
         if len(body) > COMMENT_TEXT_MAX_LEN:
             raise CommentReactionTokenError(f'comment text max length is {COMMENT_TEXT_MAX_LEN}')
 

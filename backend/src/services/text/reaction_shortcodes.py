@@ -7,10 +7,7 @@ SHORTCODE_MAX_LEN = 32
 SHORTCODE_TOKEN_RE = re.compile(r':([a-z][a-z0-9_+-]{0,31}):')
 LEGACY_UNICODE_REACTION_RE = re.compile(r'⟦r(\d+)⟧')
 LEGACY_ASCII_REACTION_RE = re.compile(r'\[\[r(\d+)\]\]')
-
-_LEADING_DIGITS_HYPHEN_RE = re.compile(r'^\d+-')
-_ALLOWED_SHORTCODE_CHARS_RE = re.compile(r'[^a-z0-9_+-]')
-_TOKEN_SCAN_RE = re.compile(
+_LEGACY_TOKEN_SCAN_RE = re.compile(
     r':([a-z][a-z0-9_+-]{0,31}):|⟦r(\d+)⟧|\[\[r(\d+)\]\]',
 )
 
@@ -53,15 +50,32 @@ def rewrite_reaction_tokens(
     id_to_shortcode: dict[int, str],
     known_shortcodes: set[str],
 ) -> str:
-    """Replace legacy reaction tokens with `:shortcode:` forms, left-to-right.
-
-    `:name:` is kept when `name` is known and left literal when unknown. Legacy
-    `⟦r{id}⟧` / `[[r{id}]]` map through `id_to_shortcode` or raise
-    UnknownReactionTokenError.
-    """
+    """Normalize known `:shortcode:` tokens; unknown `:foo:` stays literal."""
+    _ = id_to_shortcode
     pieces: list[str] = []
     last = 0
-    for match in _TOKEN_SCAN_RE.finditer(body):
+    for match in SHORTCODE_TOKEN_RE.finditer(body):
+        pieces.append(body[last : match.start()])
+        name = match.group(1)
+        if name in known_shortcodes:
+            pieces.append(f':{name}:')
+        else:
+            pieces.append(match.group(0))
+        last = match.end()
+    pieces.append(body[last:])
+    return ''.join(pieces)
+
+
+def migrate_legacy_reaction_tokens(
+    body: str,
+    *,
+    id_to_shortcode: dict[int, str],
+    known_shortcodes: set[str],
+) -> str:
+    """One-off migration: map legacy `⟦r{id}⟧` / `[[r{id}]]` to `:shortcode:`."""
+    pieces: list[str] = []
+    last = 0
+    for match in _LEGACY_TOKEN_SCAN_RE.finditer(body):
         pieces.append(body[last : match.start()])
         pieces.append(
             _rewrite_one_match(
@@ -73,6 +87,10 @@ def rewrite_reaction_tokens(
         last = match.end()
     pieces.append(body[last:])
     return ''.join(pieces)
+
+
+_LEADING_DIGITS_HYPHEN_RE = re.compile(r'^\d+-')
+_ALLOWED_SHORTCODE_CHARS_RE = re.compile(r'[^a-z0-9_+-]')
 
 
 def _ensure_letter_prefix(stem: str) -> str:

@@ -1,6 +1,6 @@
 # Colon-shortcode markup
 
-Readable `:shortcode:` reaction tokens and Discord-style `||spoiler||` blocks in comments, feed post bodies, and watch notes. Complete catalog shortcodes render as reaction images immediately; incomplete or unknown names stay as plain text. On write, the backend canonicalizes reactions to `:shortcode:` and spoilers to `||…||`. Legacy `⟦r{id}⟧` / `⟦S⟧…⟦/S⟧` still parse on read.
+Readable `:shortcode:` reaction tokens and Discord-style `||spoiler||` blocks in comments, feed post bodies, and watch notes. Complete catalog shortcodes render as reaction images immediately; incomplete or unknown names stay as plain text. **Only** `:shortcode:` and `||…||` are accepted on read and write; legacy `⟦r{id}⟧` / `[[r{id}]]` / `⟦S⟧…⟦/S⟧` are rejected on write and rewritten in stored text via a one-time migration.
 
 ## `:shortcode:` syntax
 
@@ -25,7 +25,7 @@ Text is stored as a plain string with inline markers (same family as reactions a
 ```
 
 - Backend checks balance, forbids nesting, and rejects empty inner text after strip.
-- Mixing `||…||` and legacy `⟦S⟧…⟦/S⟧` in one string is allowed if blocks are not nested.
+- Only `||…||` spoiler blocks are supported.
 - Published view uses `SpoilerRevealBlock` (hidden until tap).
 - Composer / draft overlay shows markers and inner text as visible characters — spoilers are not hidden while editing.
 
@@ -36,19 +36,20 @@ Text is stored as a plain string with inline markers (same family as reactions a
 | Known `:shortcode:` | Reaction image immediately | Reaction image |
 | Incomplete / unknown `:name:` | Readable text | Readable text |
 | `||inner||` | `||` markers + inner text visible | `SpoilerRevealBlock` |
-| Legacy `⟦r{id}⟧` / `⟦S⟧…⟦/S⟧` | Parsed; on **enter edit**, known reaction ids expand to `:shortcode:` | Same parsers; spoilers hidden |
+Tokens are not atomic: backspace deletes by letter so a shortcode can be repaired.
 
-Tokens are not atomic: backspace deletes by letter so a shortcode can be repaired. Entering comment or feed-post body edit loads the catalog and expands `⟦r{id}⟧` / `[[r{id}]]` to `:shortcode:` when the id is known; catalog load failure leaves legacy markers.
+## DB migration (legacy rows)
 
-## Legacy `⟦r⟧` / `⟦S⟧`
+Run inside the backend container:
 
-> **Deprecation:** `⟦r{id}⟧` and `[[r{id}]]` will be removed after a DB backfill to `:shortcode:` (see [`backend-go-rewrite.md`](backend-go-rewrite.md)). Spoiler legacy `⟦S⟧…⟦/S⟧` is unchanged unless a separate migration is scheduled.
+```bash
+docker compose exec -w /opt/app backend python src/manage_migrate_legacy_markup.py --dry-run
+docker compose exec -w /opt/app backend python src/manage_migrate_legacy_markup.py --apply
+```
 
-- Read and published render still accept `⟦r{id}⟧`, ASCII `[[r{id}]]`, and `⟦S⟧…⟦/S⟧`.
-- Unknown legacy reaction **id** still fails write validation.
-- Comments: unknown `⟦r{id}⟧` → **422**.
-- Feed post body: unknown `⟦r{id}⟧` → **400** (`FeedPostBodyValidationError`, not 422).
-- Existing rows are not bulk-migrated yet. Canonical form is written on the next create/update; bulk backfill is planned before parser removal.
+Prod (homelab): same commands via `ssh homelab 'cd /opt/filmony && docker compose exec -T -w /opt/app backend python src/manage_migrate_legacy_markup.py --dry-run'`.
+
+Touches: `card_comment.text`, `feed_post_comment.text`, `feed_post.body`, `user_card.watch_note`, `taste_quiz_session_card.snapshot_watch_note`. Rows with unknown legacy reaction ids are skipped and logged.
 
 ## Catalog `shortcode` field
 
@@ -58,13 +59,7 @@ Tokens are not atomic: backspace deletes by letter so a shortcode can be repaire
 
 ## Canonicalize on write
 
-When the body contains `:`, `⟦r`, or `[[r`, validators load id→shortcode maps and call `rewrite_reaction_tokens`:
-
-- Known `:name:` stays `:name:`.
-- Unknown `:foo:` stays literal.
-- Known `⟦r{id}⟧` / `[[r{id}]]` become `:shortcode:`.
-- Unknown legacy id raises; max length is re-checked after rewrite.
-- `validate_spoiler_tokens` then rewrites every valid spoiler block to `||inner||`.
+Write path rejects legacy reaction/spoiler markers (`LegacyMarkupNotAllowedError`). When the body contains `:`, validators load known shortcodes and normalize known `:name:` tokens; unknown `:foo:` stays literal. `validate_spoiler_tokens` accepts balanced `||inner||` only.
 - Mentions `⟦@slug⟧` and card-refs `⟦c{id}⟧` are unchanged.
 
 Applies to comments, feed post bodies, and watch notes (card create/update, planned cards, watchlist create/update).
@@ -85,14 +80,13 @@ After a standalone `:` with no space (Discord-like), `parseActiveShortcodeQuery`
 - Arrow / Enter insert `:shortcode:` (`useReactionShortcodePicker` + `ReactionShortcodeSuggestPortal`).
 - Closing an already complete `:gasp:` does not reopen the picker; `10:30` / `hello:` are rejected.
 - Mention picker wins keydown when both are open.
-- Toolbar EyeOff inserts `||спойлер||` (placeholder) instead of `⟦S⟧спойлер⟦/S⟧`.
+- Toolbar EyeOff inserts `||спойлер||` (placeholder).
 
 ## Out of scope
 
 - Mentions (`⟦@slug⟧`) and card-ref (`⟦c{id}⟧`) syntax.
 - Bio, watch-party chat, and share-to-Telegram HTML.
 - Atomic backspace on reaction chips.
-- Bulk SQL migration of existing `⟦r{id}⟧` rows to shortcode form.
 
 ## Technical files
 

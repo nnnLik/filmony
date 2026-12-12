@@ -11,11 +11,10 @@
 - `:shortcode:` emoji syntax uses the catalog shortcode with no spaces; a complete known shortcode renders as the reaction image immediately.
 - A broken shortcode stays readable text (for example `:gas` after deleting a letter) until it is completed again.
 - Spoilers use `||text||` in the composer as visible text (markers stay visible; inner text is not hidden); published output uses `SpoilerRevealBlock`.
-- Legacy `⟦r{id}⟧` and `⟦S⟧…⟦/S⟧` still parse on read and in published render.
 - Surfaces: comments, feed post body, and watch notes (the existing `CommentDraftMirrorField` / `CommentBodyWithReactionTokens` paths).
-- On write, canonicalize reactions to `:shortcode:` and spoilers to `||…||`.
+- On write, only `:shortcode:` reactions and `||…||` spoilers; legacy markers rejected.
 - Unknown `:foo:` stays literal text (not HTTP 422).
-- Unknown `⟦r{id}⟧` still returns 422 on write.
+- One-time DB migration rewrites stored legacy markers to canonical form.
 
 ## Out of scope
 - Mentions (`⟦@slug⟧`) and card-ref (`⟦c{id}⟧`) syntax.

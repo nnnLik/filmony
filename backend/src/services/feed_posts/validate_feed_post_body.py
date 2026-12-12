@@ -14,10 +14,11 @@ from services.profile.validate_inline_mention_tokens import (
     MentionTokenValidationError,
     validate_and_canonicalize_mentions,
 )
-from services.text.reaction_shortcodes import (
-    UnknownReactionTokenError,
-    rewrite_reaction_tokens,
+from services.text.markup_format import (
+    LegacyMarkupNotAllowedError,
+    assert_no_legacy_markup,
 )
+from services.text.reaction_shortcodes import rewrite_reaction_tokens
 from services.text.spoiler_tokens import (
     SpoilerTokenValidationError,
     validate_spoiler_tokens,
@@ -44,18 +45,20 @@ async def validate_feed_post_body(
     if len(body) > FEED_POST_BODY_MAX_LEN:
         raise FeedPostBodyValidationError(f'body max length is {FEED_POST_BODY_MAX_LEN}')
 
-    if ':' in body or '⟦r' in body or '[[r' in body:
+    try:
+        assert_no_legacy_markup(body)
+    except LegacyMarkupNotAllowedError as e:
+        raise FeedPostBodyValidationError(str(e)) from e
+
+    if ':' in body:
         rows = (await session.execute(select(ReactionType.id, ReactionType.shortcode))).all()
         id_to_shortcode = {int(row_id): str(shortcode) for row_id, shortcode in rows}
         known_shortcodes = set(id_to_shortcode.values())
-        try:
-            body = rewrite_reaction_tokens(
-                body,
-                id_to_shortcode=id_to_shortcode,
-                known_shortcodes=known_shortcodes,
-            )
-        except UnknownReactionTokenError as e:
-            raise FeedPostBodyValidationError('unknown reaction type in body') from e
+        body = rewrite_reaction_tokens(
+            body,
+            id_to_shortcode=id_to_shortcode,
+            known_shortcodes=known_shortcodes,
+        )
         if len(body) > FEED_POST_BODY_MAX_LEN:
             raise FeedPostBodyValidationError(f'body max length is {FEED_POST_BODY_MAX_LEN}')
 

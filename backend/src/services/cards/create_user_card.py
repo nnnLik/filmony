@@ -25,13 +25,8 @@ from services.cast.ensure_film_cast import EnsureFilmCastService
 from services.collections.meaningful_rated_card import is_meaningful_rated_card
 from services.collections.refresh_progress_for_film import RefreshProgressForFilmService
 from services.kinopoisk.resolve_kinopoisk_film import ResolveKinopoiskFilmService
-from services.text.reaction_shortcodes import (
-    LEGACY_ASCII_REACTION_RE,
-    LEGACY_UNICODE_REACTION_RE,
-    SHORTCODE_TOKEN_RE,
-    UnknownReactionTokenError,
-    rewrite_reaction_tokens,
-)
+from services.text.markup_format import LegacyMarkupNotAllowedError, assert_no_legacy_markup
+from services.text.reaction_shortcodes import SHORTCODE_TOKEN_RE, rewrite_reaction_tokens
 from services.text.spoiler_tokens import (
     SpoilerTokenValidationError,
     validate_spoiler_tokens,
@@ -115,16 +110,13 @@ def _normalize_tags(tags: Sequence[str]) -> list[str]:
 
 
 def _watch_note_may_contain_reaction_tokens(text: str) -> bool:
-    return (
-        SHORTCODE_TOKEN_RE.search(text) is not None
-        or LEGACY_UNICODE_REACTION_RE.search(text) is not None
-        or LEGACY_ASCII_REACTION_RE.search(text) is not None
-    )
+    return SHORTCODE_TOKEN_RE.search(text) is not None
 
 
 async def _normalize_watch_note(session: AsyncSession, raw: str) -> str:
     s = (raw or '').strip()
     try:
+        assert_no_legacy_markup(s)
         if _watch_note_may_contain_reaction_tokens(s):
             rows = (await session.execute(select(ReactionType.id, ReactionType.shortcode))).all()
             id_to_shortcode = {int(rid): str(code) for rid, code in rows}
@@ -134,7 +126,7 @@ async def _normalize_watch_note(session: AsyncSession, raw: str) -> str:
                 known_shortcodes=set(id_to_shortcode.values()),
             )
         return validate_spoiler_tokens(s)
-    except (SpoilerTokenValidationError, UnknownReactionTokenError) as e:
+    except (SpoilerTokenValidationError, LegacyMarkupNotAllowedError) as e:
         raise UserCardValidationError(str(e)) from e
 
 

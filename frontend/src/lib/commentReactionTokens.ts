@@ -1,20 +1,15 @@
 /** Matches backend `services/cards/comment_reaction_tokens.COMMENT_TEXT_MAX_LEN`. */
 export const COMMENT_BODY_MAX_LEN = 250
 
-export function reactionTokenFromId(reactionTypeId: number): string {
-  return `⟦r${reactionTypeId}⟧`
-}
-
 export function reactionTokenFromShortcode(shortcode: string): string {
   return `:${shortcode}:`
 }
 
-/** Prefer `:shortcode:` when the catalog name is known; otherwise legacy `⟦r{id}⟧`. */
-export function reactionTokenForInsert(id: number, shortcode: string | undefined): string {
-  if (shortcode != null && shortcode !== '') {
-    return reactionTokenFromShortcode(shortcode)
+export function reactionTokenForInsert(_id: number, shortcode: string | undefined): string {
+  if (shortcode == null || shortcode === '') {
+    throw new Error('reaction shortcode is required')
   }
-  return reactionTokenFromId(id)
+  return reactionTokenFromShortcode(shortcode)
 }
 
 /** Inline reference to viewer's card (matches backend `inline_movie_card_ref_tokens`). */
@@ -44,11 +39,7 @@ export type CommentTextSegmentWithRange =
   | { type: 'mention'; profileSlug: string; rangeStart: number; rangeEnd: number }
   | { type: 'card_ref'; movieCardId: number; rangeStart: number; rangeEnd: number }
 
-/** Canonical inline reaction marker (matches backend `REACTION_TOKEN_RE`). */
-const UNICODE_TOKEN_RE = /⟦r(\d+)⟧/g
-/** Legacy / mistyped ASCII bracket form sometimes stored or pasted as `[[r12]]`. */
-const ASCII_TOKEN_RE = /\[\[r(\d+)\]\]/g
-/** Readable `:shortcode:` (matches backend `SHORTCODE_TOKEN_RE`); reaction only if in catalog map. */
+/** Readable `:shortcode:` (matches backend `SHORTCODE_TOKEN_RE`). */
 const SHORTCODE_TOKEN_RE = /:([a-z][a-z0-9_+-]{0,31}):/g
 /** Feed @mention token `⟦@profile_slug⟧` (matches backend). */
 const UNICODE_MENTION_RE = /⟦@([^⟧]+)⟧/g
@@ -83,32 +74,6 @@ function collectSegmentHits(
           reactionTypeId: id,
         })
       }
-    }
-  }
-
-  UNICODE_TOKEN_RE.lastIndex = 0
-  while ((m = UNICODE_TOKEN_RE.exec(text)) != null) {
-    const id = Number(m[1])
-    if (Number.isInteger(id) && id > 0) {
-      hits.push({
-        index: m.index,
-        len: m[0].length,
-        kind: 'reaction',
-        reactionTypeId: id,
-      })
-    }
-  }
-
-  ASCII_TOKEN_RE.lastIndex = 0
-  while ((m = ASCII_TOKEN_RE.exec(text)) != null) {
-    const id = Number(m[1])
-    if (Number.isInteger(id) && id > 0) {
-      hits.push({
-        index: m.index,
-        len: m[0].length,
-        kind: 'reaction',
-        reactionTypeId: id,
-      })
     }
   }
 
@@ -228,27 +193,6 @@ export function splitCommentTextIntoSegmentsWithRanges(
   shortcodeToId?: ReadonlyMap<string, number>,
 ): CommentTextSegmentWithRange[] {
   return splitCommentTextIntoSegmentsWithRangesImpl(text, shortcodeToId)
-}
-
-const UNICODE_EXPAND_RE = /⟦r(\d+)⟧/g
-const ASCII_EXPAND_RE = /\[\[r(\d+)\]\]/g
-
-/** Replace legacy `⟦r{id}⟧` / `[[r{id}]]` with `:shortcode:` when the id is in the map. */
-export function expandLegacyReactionTokens(
-  text: string,
-  idToShortcode: ReadonlyMap<number, string>,
-): string {
-  const replaceKnown = (full: string, idRaw: string): string => {
-    const id = Number(idRaw)
-    const shortcode = idToShortcode.get(id)
-    if (shortcode == null || shortcode === '') {
-      return full
-    }
-    return `:${shortcode}:`
-  }
-  UNICODE_EXPAND_RE.lastIndex = 0
-  ASCII_EXPAND_RE.lastIndex = 0
-  return text.replace(UNICODE_EXPAND_RE, replaceKnown).replace(ASCII_EXPAND_RE, replaceKnown)
 }
 
 export function insertSnippetAtCaret(

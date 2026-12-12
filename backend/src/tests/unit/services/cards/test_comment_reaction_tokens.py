@@ -21,26 +21,25 @@ def _catalog_session(rows: list[tuple[int, str]]) -> AsyncMock:
 
 
 @pytest.mark.asyncio
-async def test_validate_comment_rewrites_legacy_unicode_token() -> None:
+async def test_validate_comment_rejects_legacy_unicode_token() -> None:
     session = _catalog_session([(12, 'gasp')])
-    body, mentions = await validate_comment_text_with_reaction_tokens(
-        'вау ⟦r12⟧ класс',
-        session,
-        author_user_id=uuid4(),
-    )
-    assert body == 'вау :gasp: класс'
-    assert mentions == ()
+    with pytest.raises(CommentReactionTokenError, match='legacy reaction'):
+        await validate_comment_text_with_reaction_tokens(
+            'вау ⟦r12⟧ класс',
+            session,
+            author_user_id=uuid4(),
+        )
 
 
 @pytest.mark.asyncio
-async def test_validate_comment_rewrites_legacy_ascii_token() -> None:
+async def test_validate_comment_rejects_legacy_ascii_token() -> None:
     session = _catalog_session([(12, 'gasp')])
-    body, _mentions = await validate_comment_text_with_reaction_tokens(
-        '[[r12]]',
-        session,
-        author_user_id=uuid4(),
-    )
-    assert body == ':gasp:'
+    with pytest.raises(CommentReactionTokenError, match='legacy reaction'):
+        await validate_comment_text_with_reaction_tokens(
+            '[[r12]]',
+            session,
+            author_user_id=uuid4(),
+        )
 
 
 @pytest.mark.asyncio
@@ -55,18 +54,29 @@ async def test_validate_comment_keeps_unknown_colon_shortcode() -> None:
 
 
 @pytest.mark.asyncio
-async def test_validate_comment_unknown_legacy_id_errors() -> None:
+async def test_validate_comment_accepts_known_shortcode() -> None:
     session = _catalog_session([(12, 'gasp')])
-    with pytest.raises(CommentReactionTokenError, match='unknown reaction type in comment'):
+    body, _mentions = await validate_comment_text_with_reaction_tokens(
+        'вау :gasp: класс',
+        session,
+        author_user_id=uuid4(),
+    )
+    assert body == 'вау :gasp: класс'
+
+
+@pytest.mark.asyncio
+async def test_validate_comment_rejects_legacy_spoiler() -> None:
+    session = _catalog_session([])
+    with pytest.raises(CommentReactionTokenError, match='legacy spoiler'):
         await validate_comment_text_with_reaction_tokens(
-            '⟦r99⟧',
+            '⟦S⟧секрет⟦/S⟧',
             session,
             author_user_id=uuid4(),
         )
 
 
 @pytest.mark.asyncio
-async def test_validate_comment_skips_catalog_load_without_markers() -> None:
+async def test_validate_comment_skips_catalog_load_without_colon() -> None:
     session = AsyncMock()
     session.execute = AsyncMock()
     body, _mentions = await validate_comment_text_with_reaction_tokens(
@@ -98,21 +108,3 @@ async def test_validate_comment_rejects_empty_and_oversize_before_rewrite() -> N
             author_user_id=uuid4(),
         )
     session.execute.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_validate_comment_rechecks_max_length_after_rewrite() -> None:
-    shortcode = 'g' * 32
-    session = _catalog_session([(12, shortcode)])
-    prefix = 'x' * (COMMENT_TEXT_MAX_LEN - 5)
-    body = f'{prefix}⟦r12⟧'
-    assert len(body) == COMMENT_TEXT_MAX_LEN
-    with pytest.raises(
-        CommentReactionTokenError,
-        match=f'comment text max length is {COMMENT_TEXT_MAX_LEN}',
-    ):
-        await validate_comment_text_with_reaction_tokens(
-            body,
-            session,
-            author_user_id=uuid4(),
-        )

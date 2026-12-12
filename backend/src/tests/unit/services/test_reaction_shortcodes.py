@@ -7,6 +7,7 @@ from services.text.reaction_shortcodes import (
     UnknownReactionTokenError,
     allocate_unique_shortcodes,
     derive_shortcode_stem,
+    migrate_legacy_reaction_tokens,
     rewrite_reaction_tokens,
 )
 
@@ -54,8 +55,8 @@ def test_rewrite_keeps_known_shortcode_and_unknown_literal() -> None:
     assert rewritten == body
 
 
-def test_rewrite_unicode_legacy_token_to_shortcode() -> None:
-    rewritten = rewrite_reaction_tokens(
+def test_migrate_unicode_legacy_token_to_shortcode() -> None:
+    rewritten = migrate_legacy_reaction_tokens(
         'вау ⟦r12⟧ класс',
         id_to_shortcode={12: 'gasp'},
         known_shortcodes={'gasp'},
@@ -63,8 +64,8 @@ def test_rewrite_unicode_legacy_token_to_shortcode() -> None:
     assert rewritten == 'вау :gasp: класс'
 
 
-def test_rewrite_ascii_legacy_token_to_shortcode() -> None:
-    rewritten = rewrite_reaction_tokens(
+def test_migrate_ascii_legacy_token_to_shortcode() -> None:
+    rewritten = migrate_legacy_reaction_tokens(
         '[[r12]]',
         id_to_shortcode={12: 'gasp'},
         known_shortcodes={'gasp'},
@@ -72,9 +73,9 @@ def test_rewrite_ascii_legacy_token_to_shortcode() -> None:
     assert rewritten == ':gasp:'
 
 
-def test_rewrite_unknown_legacy_token_raises() -> None:
+def test_migrate_unknown_legacy_token_raises() -> None:
     with pytest.raises(UnknownReactionTokenError, match='unknown reaction type'):
-        rewrite_reaction_tokens(
+        migrate_legacy_reaction_tokens(
             '⟦r99⟧',
             id_to_shortcode={12: 'gasp'},
             known_shortcodes={'gasp'},

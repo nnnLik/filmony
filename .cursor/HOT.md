@@ -1,13 +1,10 @@
 # HOT — Cursor session memory
-Updated: 2026-12-12T183000Z
+Updated: 2026-12-12T213600Z
 
 Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
 
 ## in_progress
-1. `colon-shortcode-markup` — readable `:shortcode:` emoji syntax and `||spoiler||` in comments, feed posts, and watch notes
-   - Feature: `.cursor/features/colon-shortcode-markup/feature.md`
-   - Active: `.cursor/active/colon-shortcode-markup/`
-2. `profile-heatmap-stats-regroup` — move heatmap to profile; regroup stats sub-tabs (Обзор / Вкус / Сообщество) without losing analytics blocks
+1. `profile-heatmap-stats-regroup` — move heatmap to profile; regroup stats sub-tabs (Обзор / Вкус / Сообщество) without losing analytics blocks
    - Feature: `.cursor/features/profile-heatmap-stats-regroup/feature.md`
    - Active: `.cursor/active/profile-heatmap-stats-regroup/`
 3. `film-radarr-playback` — rework playback via Prowlarr + Radarr + qBittorrent + Jellyfin (RU 4K prod stack)
@@ -31,20 +28,24 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
    - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
 
 ## recent_completed
-1. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
+1. `colon-shortcode-markup` — closed 2026-12-12T213600Z
+   - Feature: `.cursor/features/colon-shortcode-markup/feature.md`
+   - Active: `.cursor/active/colon-shortcode-markup/`
+   - Docs: `docs/features/colon-shortcode-markup.md`
+2. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
    - Feature: `.cursor/features/year-recap-personal-audio-ux/feature.md`
    - Active: `.cursor/active/year-recap-personal-audio-ux/`
    - Docs: `docs/features/year-recap.md`
-2. `year-recap-visual-polish` — closed 2026-12-10T131500Z
+3. `year-recap-visual-polish` — closed 2026-12-10T131500Z
    - Feature: `.cursor/features/year-recap/feature.md`
    - Active: `.cursor/active/year-recap-visual-polish/`
    - Docs: `docs/features/year-recap.md`
-3. `profile-custom-avatar` — closed 2026-11-27T214500Z
    - Feature: `.cursor/features/profile-custom-avatar/feature.md`
    - Active: `.cursor/active/profile-custom-avatar/`
    - Docs: `docs/features/profile-custom-avatar.md`
 
 ## evicted (queue for archive)
+- `profile-custom-avatar` — evicted from recent_completed top-3 on 2026-12-12T213600Z (was #3)
 - `profile-rating-contrast-stats` — evicted from recent_completed top-3 on 2026-12-11T120500Z (was #3)
 - `film-catalog-metadata-ui` — evicted from recent_completed top-3 on 2026-12-10T131500Z (was #3)
 - `tma-watch-open-browser` — evicted from recent_completed top-3 on 2026-11-27T214500Z (was #3)

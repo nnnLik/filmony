@@ -925,26 +925,10 @@ async def test_feed_post_create_long_body(async_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_feed_post_body_canonicalizes_legacy_reaction_tokens(
+async def test_feed_post_body_accepts_shortcodes_and_rejects_legacy_markup(
     async_client: AsyncClient,
 ) -> None:
     await _login(async_client, telegram_user_id=8905)
-    session_factory = get_session_factory()
-    async with session_factory() as session:
-        rt = ReactionType(
-            image_url='https://example.com/gasp.png',
-            category_slug='pepe',
-            asset_key='reactions/pepe/9137-gasp.png',
-            shortcode='gasp',
-        )
-        session.add(rt)
-        await session.commit()
-        await session.refresh(rt)
-        rid = int(rt.id)
-
-    ok = await async_client.post('/api/feed-posts', json={'body': f'вау ⟦r{rid}⟧ класс'})
-    assert ok.status_code == 200
-    assert ok.json()['body'] == 'вау :gasp: класс'
 
     pipe_combo = await async_client.post(
         '/api/feed-posts',
@@ -953,13 +937,6 @@ async def test_feed_post_body_canonicalizes_legacy_reaction_tokens(
     assert pipe_combo.status_code == 200
     assert pipe_combo.json()['body'] == '||секрет|| вау :gasp: класс'
 
-    legacy_combo = await async_client.post(
-        '/api/feed-posts',
-        json={'body': f'⟦S⟧секрет⟦/S⟧ вау ⟦r{rid}⟧ класс'},
-    )
-    assert legacy_combo.status_code == 200
-    assert legacy_combo.json()['body'] == '||секрет|| вау :gasp: класс'
-
     unknown_shortcode = await async_client.post(
         '/api/feed-posts',
         json={'body': 'hello :foo: there'},
@@ -967,9 +944,19 @@ async def test_feed_post_body_canonicalizes_legacy_reaction_tokens(
     assert unknown_shortcode.status_code == 200
     assert unknown_shortcode.json()['body'] == 'hello :foo: there'
 
-    bad = await async_client.post('/api/feed-posts', json={'body': '⟦r999999999⟧ нет'})
-    assert bad.status_code == 400
-    assert 'unknown reaction type' in str(bad.json()['detail']).lower()
+    legacy_reaction = await async_client.post(
+        '/api/feed-posts',
+        json={'body': 'вау ⟦r12⟧ класс'},
+    )
+    assert legacy_reaction.status_code == 400
+    assert 'legacy reaction' in str(legacy_reaction.json()['detail']).lower()
+
+    legacy_spoiler = await async_client.post(
+        '/api/feed-posts',
+        json={'body': '⟦S⟧секрет⟦/S⟧'},
+    )
+    assert legacy_spoiler.status_code == 400
+    assert 'legacy spoiler' in str(legacy_spoiler.json()['detail']).lower()
 
 
 @pytest.mark.asyncio

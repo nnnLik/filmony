@@ -26,9 +26,7 @@ import {
   formatRating,
   normalizeRating,
 } from '../../lib/createCardBinding'
-import { expandLegacyReactionTokens, insertSnippetAtCaret, reactionTokenForInsert } from '../../lib/commentReactionTokens'
-import { idToShortcodeMapFromCatalog } from '../../lib/commentShortcodeCompose'
-import { loadReactionCatalog } from '../../lib/reactionCatalogCache'
+import { insertSnippetAtCaret, reactionTokenForInsert } from '../../lib/commentReactionTokens'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { useMicroFunLine } from '../../lib/microFun'
 import { usePepeExtremeRatingJudge } from '../../hooks/usePepeExtremeRatingJudge'
@@ -484,7 +482,6 @@ function CardWatchNoteContent({
   watchNoteDisabled: disabled,
 }: Pick<CardFormFieldsProps, 'variant' | 'watchNote' | 'onWatchNoteChange' | 'viewerUserId' | 'watchNoteDisabled'>) {
   const watchNoteRef = useRef<HTMLTextAreaElement>(null)
-  const skipNextLegacyExpandRef = useRef(false)
   const watchNotePlaceholder = useMicroFunLine(
     'watch_note_placeholder',
     'Например: неожиданно тихий финал…',
@@ -517,32 +514,6 @@ function CardWatchNoteContent({
     fieldRef: watchNoteRef,
     onApply: applyShortcodePick,
   })
-
-  useEffect(() => {
-    if (skipNextLegacyExpandRef.current) {
-      skipNextLegacyExpandRef.current = false
-      return
-    }
-    if (!watchNote.includes('⟦r') && !watchNote.includes('[[r')) return
-    const snapshot = watchNote
-    let alive = true
-    void loadReactionCatalog()
-      .then((catalog) => {
-        if (!alive) return
-        const expanded = expandLegacyReactionTokens(snapshot, idToShortcodeMapFromCatalog(catalog))
-        if (expanded === snapshot) return
-        skipNextLegacyExpandRef.current = true
-        queueMicrotask(() => {
-          if (alive) onWatchNoteChange(expanded)
-        })
-      })
-      .catch(() => {
-        /* leave legacy tokens; overlay still renders them */
-      })
-    return () => {
-      alive = false
-    }
-  }, [onWatchNoteChange, watchNote])
 
   const handleWatchNoteChange = useCallback(
     (value: string, meta?: { caret: number }) => {

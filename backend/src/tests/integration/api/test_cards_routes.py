@@ -621,10 +621,11 @@ async def test_create_card_watch_note_roundtrip(async_client: AsyncClient) -> No
 
 
 @pytest.mark.asyncio
-async def test_create_card_watch_note_accepts_spoiler_tokens(async_client: AsyncClient) -> None:
+async def test_create_card_watch_note_rejects_legacy_spoiler_tokens(
+    async_client: AsyncClient,
+) -> None:
     await _login(async_client, telegram_user_id=6291)
     film = await _create_film(kinopoisk_id=1006291)
-    note = '⟦S⟧финал с твистом⟦/S⟧'
     created = await async_client.post(
         '/api/cards',
         json={
@@ -636,16 +637,10 @@ async def test_create_card_watch_note_accepts_spoiler_tokens(async_client: Async
             'mood_before': 'relax',
             'mood_after': 'enjoyed',
             'custom_tags': [],
-            'watch_note': note,
+            'watch_note': '⟦S⟧финал с твистом⟦/S⟧',
         },
     )
-    assert created.status_code == 200
-    card_id = created.json()['id']
-    stored = '||финал с твистом||'
-    assert created.json()['watch_note'] == stored
-    fetched = await async_client.get(f'/api/cards/{card_id}')
-    assert fetched.status_code == 200
-    assert fetched.json()['watch_note'] == stored
+    assert created.status_code == 400
 
 
 @pytest.mark.asyncio
@@ -676,7 +671,7 @@ async def test_create_card_watch_note_accepts_pipe_spoilers(async_client: AsyncC
 
 
 @pytest.mark.asyncio
-async def test_create_card_watch_note_canonicalizes_legacy_reaction_tokens(
+async def test_create_card_watch_note_rejects_legacy_reaction_tokens(
     async_client: AsyncClient,
 ) -> None:
     await _login(async_client, telegram_user_id=6295)
@@ -696,13 +691,7 @@ async def test_create_card_watch_note_canonicalizes_legacy_reaction_tokens(
             'watch_note': f'вау ⟦r{rx}⟧',
         },
     )
-    assert created.status_code == 200
-    card_id = created.json()['id']
-    stored = 'вау :watch-note-embed-6295:'
-    assert created.json()['watch_note'] == stored
-    fetched = await async_client.get(f'/api/cards/{card_id}')
-    assert fetched.status_code == 200
-    assert fetched.json()['watch_note'] == stored
+    assert created.status_code == 400
 
 
 @pytest.mark.asyncio
@@ -1601,7 +1590,7 @@ async def test_create_and_list_comments_flat(async_client: AsyncClient) -> None:
 
     spoiler = await async_client.post(
         f'/api/cards/{card_id}/comments',
-        json={'text': '⟦S⟧неожиданный финал⟦/S⟧'},
+        json={'text': '||неожиданный финал||'},
     )
     assert spoiler.status_code == 200
     assert spoiler.json()['text'] == '||неожиданный финал||'
@@ -1809,10 +1798,10 @@ async def test_comment_reaction_embedded_tokens(async_client: AsyncClient) -> No
     )
     assert created.status_code == 200
     card_id = created.json()['id']
-    rx1 = await _insert_reaction_type(asset_key='comment-embed-707-a')
+    await _insert_reaction_type(asset_key='comment-embed-707-a')
     ok = await async_client.post(
         f'/api/cards/{card_id}/comments',
-        json={'text': f'вау ⟦r{rx1}⟧ класс'},
+        json={'text': 'вау :comment-embed-707-a: класс'},
     )
     assert ok.status_code == 200
     assert ok.json()['text'] == 'вау :comment-embed-707-a: класс'
@@ -1830,12 +1819,17 @@ async def test_comment_reaction_embedded_tokens(async_client: AsyncClient) -> No
     )
     assert bad.status_code == 422
 
-    rx2 = await _insert_reaction_type(asset_key='comment-embed-707-b')
-    rx3 = await _insert_reaction_type(asset_key='comment-embed-707-c')
-    rx4 = await _insert_reaction_type(asset_key='comment-embed-707-d')
+    await _insert_reaction_type(asset_key='comment-embed-707-b')
+    await _insert_reaction_type(asset_key='comment-embed-707-c')
+    await _insert_reaction_type(asset_key='comment-embed-707-d')
     many_tokens = await async_client.post(
         f'/api/cards/{card_id}/comments',
-        json={'text': f'⟦r{rx1}⟧⟦r{rx2}⟧⟦r{rx3}⟧⟦r{rx4}⟧ много'},
+        json={
+            'text': (
+                ':comment-embed-707-a::comment-embed-707-b::comment-embed-707-c:'
+                ':comment-embed-707-d: много'
+            ),
+        },
     )
     assert many_tokens.status_code == 200
     assert many_tokens.json()['text'] == (

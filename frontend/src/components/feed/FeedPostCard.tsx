@@ -31,13 +31,10 @@ import { MentionProfileLookupProvider } from '../../context/MentionProfileLookup
 import { displayNameFromAuthorFields } from '../../lib/authorDisplayName'
 import {
   COMMENT_BODY_MAX_LEN,
-  expandLegacyReactionTokens,
   insertSnippetAtCaret,
   movieCardRefTokenFromId,
   reactionTokenForInsert,
 } from '../../lib/commentReactionTokens'
-import { idToShortcodeMapFromCatalog } from '../../lib/commentShortcodeCompose'
-import { loadReactionCatalog } from '../../lib/reactionCatalogCache'
 import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePicker'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { inlineMovieCardRefMapFromSnippets, type InlineMovieCardRefMeta } from '../../lib/inlineMovieCardRefMap'
@@ -351,32 +348,6 @@ function FeedPostCardComponent({
     setEditError(null)
     setDeleteError(null)
   }, [displayBody])
-
-  const wasEditingRef = useRef(false)
-  useEffect(() => {
-    const entering = editingPost && !wasEditingRef.current
-    wasEditingRef.current = editingPost
-    if (!entering) {
-      return
-    }
-    const original = displayBody
-    let alive = true
-    void loadReactionCatalog()
-      .then((catalog) => {
-        if (!alive) return
-        const expanded = expandLegacyReactionTokens(original, idToShortcodeMapFromCatalog(catalog))
-        if (expanded === original) return
-        queueMicrotask(() => {
-          if (alive) setEditBody(expanded)
-        })
-      })
-      .catch(() => {
-        /* leave legacy tokens; overlay still renders them */
-      })
-    return () => {
-      alive = false
-    }
-  }, [displayBody, editingPost])
 
   const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
     setDraft(nextValue)
