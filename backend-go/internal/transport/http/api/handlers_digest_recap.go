@@ -75,9 +75,9 @@ func (d *Deps) serveMonthlyRecap(w http.ResponseWriter, r *http.Request, year, m
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid year")
 			return
 		}
-		body, err = monthlyrecap.BuildJSON(r.Context(), id, *year, *month)
+		body, err = monthlyrecap.BuildJSON(r.Context(), d.DB.Pool, id, *year, *month)
 	} else {
-		body, err = monthlyrecap.BuildLatestJSON(r.Context(), id)
+		body, err = monthlyrecap.BuildLatestJSON(r.Context(), d.DB.Pool, id)
 	}
 	if err != nil {
 		if errors.Is(err, monthlyrecap.ErrInvalidMonth) {
@@ -111,9 +111,9 @@ func (d *Deps) serveWeeklyDigest(w http.ResponseWriter, r *http.Request, periodK
 		err  error
 	)
 	if periodKey == "" {
-		body, err = personaldigest.BuildLatestWeeklyJSON(r.Context(), id)
+		body, err = personaldigest.BuildLatestWeeklyJSON(r.Context(), d.DB.Pool, id)
 	} else {
-		body, err = personaldigest.BuildWeeklyJSON(r.Context(), id, periodKey)
+		body, err = personaldigest.BuildWeeklyJSON(r.Context(), d.DB.Pool, id, periodKey)
 	}
 	if err != nil {
 		if errors.Is(err, personaldigest.ErrInvalidPeriod) {

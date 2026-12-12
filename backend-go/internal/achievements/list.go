@@ -23,22 +23,22 @@ ORDER BY sort_order, slug`)
 	defer achRows.Close()
 
 	type achRow struct {
-		id            int
-		slug          string
-		kind          string
-		familySlug    *string
-		tier          *int
-		targetValue   *int
+		id             int
+		slug           string
+		kind           string
+		familySlug     *string
+		tier           *int
+		targetValue    *int
 		progressMetric *string
-		sortOrder     int
+		sortOrder      int
 		collectionSlug *string
-		title         string
-		description   *string
-		iconKey       *string
-		holders       int
-		eligible      int
-		rarityPct     *float64
-		rarityCalcAt  *time.Time
+		title          string
+		description    *string
+		iconKey        *string
+		holders        int
+		eligible       int
+		rarityPct      *float64
+		rarityCalcAt   *time.Time
 	}
 	var catalog []achRow
 	var achievementIDs []int
@@ -121,8 +121,8 @@ ORDER BY sort_order, slug`)
 			RarityTier:         RarityTierForPercent(a.rarityPct),
 			IsPinned:           pinned,
 			PinSlotIndex:       pinSlot,
-			SortOrder:            a.sortOrder,
-			RarityCalculatedAt:   timePtr(derefTime(a.rarityCalcAt)),
+			SortOrder:          a.sortOrder,
+			RarityCalculatedAt: timePtr(derefTime(a.rarityCalcAt)),
 		}
 		if isUnlocked {
 			item.UnlockedAt = timePtr(unlockedRow.unlockedAt)

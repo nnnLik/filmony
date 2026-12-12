@@ -9,8 +9,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/collections"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
@@ -290,10 +292,10 @@ VALUES ($1,$2,$3,$4)`, profile.ID, body.ReactionTypeID, body.TargetKind, body.Ta
 	}
 	if active && d.Jobs != nil {
 		d.enqueue(r.Context(), jobs.TypeTelegramNotifyReactionAdded, map[string]any{
-			"actor_user_id":     profile.ID.String(),
-			"target_kind":       body.TargetKind,
-			"target_id":         body.TargetID,
-			"reaction_type_id":  body.ReactionTypeID,
+			"actor_user_id":    profile.ID.String(),
+			"target_kind":      body.TargetKind,
+			"target_id":        body.TargetID,
+			"reaction_type_id": body.ReactionTypeID,
 		})
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"active": active})
@@ -446,10 +448,10 @@ INSERT INTO card_comment (user_id, card_id, parent_comment_id, text) VALUES ($1,
 				return
 			}
 			d.enqueue(ctx, jobs.TypeTelegramNotifyCommentReply, map[string]any{
-				"actor_user_id":       profile.ID.String(),
-				"card_id":             parent,
-				"parent_comment_id":   *body.ParentCommentID,
-				"reply_text":          body.Text,
+				"actor_user_id":     profile.ID.String(),
+				"card_id":           parent,
+				"parent_comment_id": *body.ParentCommentID,
+				"reply_text":        body.Text,
 			})
 		}
 		if mentionIDs, err := mentionparse.RecipientUserIDs(ctx, d.DB.Pool, profile.ID, body.Text); err == nil && len(mentionIDs) > 0 {
@@ -483,10 +485,10 @@ INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) V
 				return
 			}
 			d.enqueue(ctx, jobs.TypeTelegramNotifyFeedPostCommentReply, map[string]any{
-				"actor_user_id":       profile.ID.String(),
-				"feed_post_id":        parent,
-				"parent_comment_id":   *body.ParentCommentID,
-				"reply_text":          body.Text,
+				"actor_user_id":     profile.ID.String(),
+				"feed_post_id":      parent,
+				"parent_comment_id": *body.ParentCommentID,
+				"reply_text":        body.Text,
 			})
 		}
 		if mentionIDs, err := mentionparse.RecipientUserIDs(ctx, d.DB.Pool, profile.ID, body.Text); err == nil && len(mentionIDs) > 0 {
@@ -717,17 +719,17 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		FilmID         *int    `json:"film_id"`
-		CatalogItemID  *int    `json:"catalog_item_id"`
-		Provider       string  `json:"provider"`
-		ExternalID     *string `json:"external_id"`
-		DisplayTitle   *string `json:"display_title"`
-		Rating         float64 `json:"rating"`
-		Company        string  `json:"company"`
-		MoodBefore     string  `json:"mood_before"`
-		MoodAfter      string  `json:"mood_after"`
-		WatchNote      string  `json:"watch_note"`
-		CategoryID     *int    `json:"category_id"`
+		FilmID        *int    `json:"film_id"`
+		CatalogItemID *int    `json:"catalog_item_id"`
+		Provider      string  `json:"provider"`
+		ExternalID    *string `json:"external_id"`
+		DisplayTitle  *string `json:"display_title"`
+		Rating        float64 `json:"rating"`
+		Company       string  `json:"company"`
+		MoodBefore    string  `json:"mood_before"`
+		MoodAfter     string  `json:"mood_after"`
+		WatchNote     string  `json:"watch_note"`
+		CategoryID    *int    `json:"category_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Rating < 1 {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "rating is required")
@@ -794,10 +796,24 @@ RETURNING id`,
 	d.bumpFeed(r)
 	if followers := d.listFollowerIDs(ctx, profile.ID); len(followers) > 0 {
 		d.enqueue(ctx, jobs.TypeTelegramNotifyFollowersNewUserCard, map[string]any{
-			"actor_user_id":            profile.ID.String(),
-			"card_id":                  cardID,
-			"recipient_user_ids_json":  recipientUserIDsJSON(followers),
+			"actor_user_id":           profile.ID.String(),
+			"card_id":                 cardID,
+			"recipient_user_ids_json": recipientUserIDsJSON(followers),
 		})
+	}
+	if filmID != nil && body.Rating >= 1 && d.DB != nil && d.DB.Pool != nil {
+		_ = collections.RefreshProgressForFilm(ctx, d.DB.Pool, profile.ID, *filmID, false)
+		if unlocked, err := achievements.Evaluate(ctx, d.DB.Pool, profile.ID); err == nil && len(unlocked) > 0 {
+			slugs := make([]string, len(unlocked))
+			for i, u := range unlocked {
+				slugs[i] = u.Slug
+			}
+			raw, _ := json.Marshal(slugs)
+			d.enqueue(ctx, jobs.TypeAchievementsNotifyUnlocked, map[string]any{
+				"user_id":                profile.ID.String(),
+				"achievement_slugs_json": string(raw),
+			})
+		}
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
 }

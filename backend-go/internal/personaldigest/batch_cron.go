@@ -111,7 +111,7 @@ ORDER BY u.id ASC`, start, end, periodKey)
 }
 
 func sendWeeklyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, periodKey string) error {
-	if _, err := BuildWeeklyJSON(ctx, userID, periodKey); err != nil {
+	if _, err := BuildWeeklyJSON(ctx, pool, userID, periodKey); err != nil {
 		return nil
 	}
 	chat, ok, err := tg.TelegramChatID(ctx, pool, userID)
@@ -131,7 +131,7 @@ ON CONFLICT (user_id, period, period_key) DO NOTHING`, userID, periodKey, time.N
 }
 
 func sendMonthlyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, year, month int, periodKey string) error {
-	_, err := monthlyrecap.BuildJSON(ctx, userID, year, month)
+	_, err := monthlyrecap.BuildJSON(ctx, pool, userID, year, month)
 	if err != nil {
 		return nil
 	}

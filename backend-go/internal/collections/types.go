@@ -35,13 +35,13 @@ type FilmAwardBadge struct {
 
 // FilmItem matches CollectionFilmItemResponse.
 type FilmItem struct {
-	FilmID          int              `json:"film_id"`
-	Title           string           `json:"title"`
-	Year            *int             `json:"year"`
-	PosterURL       *string          `json:"poster_url"`
-	ViewerHasRated  *bool            `json:"viewer_has_rated"`
-	ViewerCardID    *int             `json:"viewer_card_id"`
-	AwardBadges     []FilmAwardBadge `json:"award_badges"`
+	FilmID         int              `json:"film_id"`
+	Title          string           `json:"title"`
+	Year           *int             `json:"year"`
+	PosterURL      *string          `json:"poster_url"`
+	ViewerHasRated *bool            `json:"viewer_has_rated"`
+	ViewerCardID   *int             `json:"viewer_card_id"`
+	AwardBadges    []FilmAwardBadge `json:"award_badges"`
 }
 
 // FilmsPage matches CollectionFilmsPageResponse.

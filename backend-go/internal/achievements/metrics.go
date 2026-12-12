@@ -19,15 +19,15 @@ var horrorMarkers = map[string]struct{}{
 
 // Metrics holds per-user achievement progress inputs.
 type Metrics struct {
-	RatedCount          int
-	CountriesCount      int
-	GenresCount         int
-	DecadesCount        int
-	BingeDaysCount      int
-	HorrorCount         int
-	ContrarianCount     int
-	DirectorMarathon    int
-	FranchiseMarathon   int
+	RatedCount        int
+	CountriesCount    int
+	GenresCount       int
+	DecadesCount      int
+	BingeDaysCount    int
+	HorrorCount       int
+	ContrarianCount   int
+	DirectorMarathon  MarathonContext
+	FranchiseMarathon MarathonContext
 }
 
 func (m Metrics) valueFor(metric string) int {
@@ -47,9 +47,9 @@ func (m Metrics) valueFor(metric string) int {
 	case "contrarian_count":
 		return m.ContrarianCount
 	case "director_marathon_count":
-		return m.DirectorMarathon
+		return m.DirectorMarathon.Count
 	case "franchise_marathon_count":
-		return m.FranchiseMarathon
+		return m.FranchiseMarathon.Count
 	default:
 		return 0
 	}
@@ -59,7 +59,7 @@ func (m Metrics) valueFor(metric string) int {
 func ComputeMetrics(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (Metrics, error) {
 	rows, err := pool.Query(ctx, `
 SELECT uc.id, uc.rating, uc.completed_at, uc.created_at,
-       f.year, f.genres, f.countries, f.primary_director_kinopoisk_id, f.franchise_key
+       f.year, f.genres, f.countries, f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
 FROM user_card uc
 JOIN film f ON f.id = uc.film_id
 WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_id IS NOT NULL`, userID)
@@ -69,21 +69,22 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 	defer rows.Close()
 
 	type ratedRow struct {
-		id        int64
-		rating    float64
-		completed *time.Time
-		created   time.Time
-		year      *int
-		genres    []string
-		countries []string
-		director  *int
-		franchise *string
+		id           int64
+		rating       float64
+		completed    *time.Time
+		created      time.Time
+		year         *int
+		genres       []string
+		countries    []string
+		director     *int
+		directorName *string
+		franchise    *string
 	}
 
 	var cards []ratedRow
 	for rows.Next() {
 		var r ratedRow
-		if err := rows.Scan(&r.id, &r.rating, &r.completed, &r.created, &r.year, &r.genres, &r.countries, &r.director, &r.franchise); err != nil {
+		if err := rows.Scan(&r.id, &r.rating, &r.completed, &r.created, &r.year, &r.genres, &r.countries, &r.director, &r.directorName, &r.franchise); err != nil {
 			return Metrics{}, err
 		}
 		cards = append(cards, r)
@@ -97,7 +98,10 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 	decades := map[int]struct{}{}
 	horrorCount := 0
 	byDay := map[string]int{}
-	directorGroups := map[int]int{}
+	directorGroups := map[int]struct {
+		name  string
+		count int
+	}{}
 	franchiseGroups := map[string]int{}
 
 	for _, row := range cards {
@@ -128,7 +132,12 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 		day := completed.UTC().Format("2006-01-02")
 		byDay[day]++
 		if row.director != nil {
-			directorGroups[*row.director]++
+			g := directorGroups[*row.director]
+			if row.directorName != nil && strings.TrimSpace(*row.directorName) != "" {
+				g.name = strings.TrimSpace(*row.directorName)
+			}
+			g.count++
+			directorGroups[*row.director] = g
 		}
 		if row.franchise != nil && strings.TrimSpace(*row.franchise) != "" {
 			franchiseGroups[strings.TrimSpace(*row.franchise)]++
@@ -147,6 +156,9 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 		return Metrics{}, err
 	}
 
+	dirMarathon := bestDirectorMarathon(directorGroups)
+	frMarathon := bestFranchiseMarathon(franchiseGroups)
+
 	return Metrics{
 		RatedCount:        len(cards),
 		CountriesCount:    len(countries),
@@ -155,9 +167,51 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 		BingeDaysCount:    binge,
 		HorrorCount:       horrorCount,
 		ContrarianCount:   contrarian,
-		DirectorMarathon:  maxMap(directorGroups),
-		FranchiseMarathon: maxMapString(franchiseGroups),
+		DirectorMarathon:  dirMarathon,
+		FranchiseMarathon: frMarathon,
 	}, nil
+}
+
+func bestDirectorMarathon(groups map[int]struct {
+	name  string
+	count int
+}) MarathonContext {
+	bestID := 0
+	best := 0
+	bestName := ""
+	for id, g := range groups {
+		if g.count > best {
+			best = g.count
+			bestID = id
+			bestName = g.name
+		}
+	}
+	if best == 0 {
+		return MarathonContext{}
+	}
+	ctx := map[string]any{"director_kinopoisk_id": bestID}
+	if bestName != "" {
+		ctx["director_name"] = bestName
+	}
+	return MarathonContext{Count: best, Context: ctx}
+}
+
+func bestFranchiseMarathon(groups map[string]int) MarathonContext {
+	bestKey := ""
+	best := 0
+	for key, n := range groups {
+		if n > best {
+			best = n
+			bestKey = key
+		}
+	}
+	if best == 0 {
+		return MarathonContext{}
+	}
+	return MarathonContext{
+		Count:   best,
+		Context: map[string]any{"franchise_key": bestKey},
+	}
 }
 
 func isHorror(genres []string) bool {
@@ -167,26 +221,6 @@ func isHorror(genres []string) bool {
 		}
 	}
 	return false
-}
-
-func maxMap(m map[int]int) int {
-	best := 0
-	for _, n := range m {
-		if n > best {
-			best = n
-		}
-	}
-	return best
-}
-
-func maxMapString(m map[string]int) int {
-	best := 0
-	for _, n := range m {
-		if n > best {
-			best = n
-		}
-	}
-	return best
 }
 
 func countContrarian(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (int, error) {
