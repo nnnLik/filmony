@@ -27,7 +27,7 @@ import {
 } from '../api/cardApi'
 import { uploadMovieCardCommentImage } from '../api/movieCardCommentImageApi'
 import type { WatchedInlinePickerItem } from '../api/watchedInlinePickerTypes'
-import { getUserSubscriptions } from '../api/profileApi'
+import { communityMembersQueryKey, loadCommunityMembers } from '../lib/communityMembers'
 import { deleteMyWatchlistEntry, getMyWatchlistPresence, getUserWatchlist } from '../api/profileApi'
 import type { ReactionCatalogItem, SubscriptionListItem } from '../api/profileTypes'
 import { ApiError, formatApiDetail } from '../api/client'
@@ -264,13 +264,13 @@ export function MovieCardDetailPage() {
   })
 
   const followingForMentionsQuery = useQuery({
-    queryKey: ['userSubscriptions', viewerId, 'following'],
-    queryFn: () => getUserSubscriptions(viewerId as string, 'following'),
+    queryKey: communityMembersQueryKey,
+    queryFn: () => loadCommunityMembers(),
     enabled: viewerId != null,
     staleTime: 60_000,
   })
   const followingMentionItems = useMemo(
-    () => followingForMentionsQuery.data?.items ?? [],
+    () => followingForMentionsQuery.data ?? [],
     [followingForMentionsQuery.data],
   )
 

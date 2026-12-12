@@ -1,5 +1,5 @@
 # HOT — Cursor session memory
-Updated: 2026-12-11T120500Z
+Updated: 2026-12-12T183000Z
 
 Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
 
@@ -26,10 +26,7 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
 7. `feed-created-sort` — sort feed and profile by completed_at (rated-card creation), not updated_at
    - Feature: `.cursor/features/feed-created-sort/feature.md`
    - Active: `.cursor/active/feed-created-sort/`
-8. `watch-leave-rate-create-flow` — after watch, Rate goes to create unless a rated card already exists; planned later cards use fromCard+intent=rate
-   - Feature: `.cursor/features/watch-leave-rate-create-flow/feature.md`
-   - Active: `.cursor/active/watch-leave-rate-create-flow/`
-9. `achievements-v2-unified` — one achievement system: ~12–15 tiered families (milestones/marathons/collections), persisted unlocks, unlock toast + Telegram DM, progress on locked, rarity for all, pins for any kind, rarest achievement, share to feed, compare with friend; absorbs passport stamps + marathons
+8. `achievements-v2-unified` — one achievement system: ~12–15 tiered families (milestones/marathons/collections), persisted unlocks, unlock toast + Telegram DM, progress on locked, rarity for all, pins for any kind, rarest achievement, share to feed, compare with friend; absorbs passport stamps + marathons
    - Feature: `.cursor/features/achievements-v2-unified/feature.md`
    - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
 

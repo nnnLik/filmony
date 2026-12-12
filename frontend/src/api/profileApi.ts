@@ -14,8 +14,6 @@ import type {
   MyUserCardCategory,
   MyUserCardCategoryListResponse,
   PublicProfile,
-  SubscriptionListResponse,
-  SubscriptionListType,
   UserActivityHeatmap,
   UserMovieCardStats,
   MonthlyRecap,
@@ -503,17 +501,6 @@ export async function authTelegramWidget(payload: TelegramWidgetAuthPayload): Pr
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-}
-
-/** Legacy route name: returns all community members except the profile owner. */
-export async function getUserSubscriptions(
-  userId: string,
-  type: SubscriptionListType,
-): Promise<SubscriptionListResponse> {
-  const q = new URLSearchParams({ type })
-  return apiJson<SubscriptionListResponse>(
-    `/api/users/${encodeURIComponent(userId)}/subscriptions?${q.toString()}`,
-  )
 }
 
 export type MovieCardsExportCsvResponse = {

@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { createTasteQuizInvite } from '../api/tasteQuizApi'
-import { getMyProfile, getUserSubscriptions } from '../api/profileApi'
+import { getMyProfile } from '../api/profileApi'
+import { loadCommunityMembers } from '../lib/communityMembers'
 import type { SubscriptionListItem } from '../api/profileTypes'
 import { ShareFollowersPicker } from '../components/share/ShareFollowersPicker'
 import { PageErrorState } from '../components/ui/PageErrorState'
@@ -39,9 +40,9 @@ export function TasteQuizInvitePage() {
         const me = await getMyProfile()
         if (!alive) return
         setOwnerName(displayNameFromProfile(me))
-        const subs = await getUserSubscriptions(me.id, 'followers')
+        const members = await loadCommunityMembers()
         if (!alive) return
-        setFollowers(subs.items.filter((x) => x.relation_type === 'follower'))
+        setFollowers(members)
         const invite = await createTasteQuizInvite()
         if (!alive) return
         setInviteToken(invite.invite_token)
@@ -134,7 +135,7 @@ export function TasteQuizInvitePage() {
                 title: 'Угадай мой вкус',
                 yearLabel: 'Taste Quiz',
               }}
-              hint="Выберите подписчиков и отправьте им ссылку на квиз в Telegram. Можно скопировать deep link и поделиться вручную."
+              hint="Выберите друзей и отправьте им ссылку на квиз в Telegram. Можно скопировать deep link и поделиться вручную."
               followers={followers}
               loading={false}
               selected={selected}
@@ -152,7 +153,7 @@ export function TasteQuizInvitePage() {
 
             {selected.size > 0 ? (
               <p className="filmony-text-panel text-center text-xs text-(--tgui--hint_color)">
-                Выбрано подписчиков: {selected.size}. Отправьте им ссылку через Telegram.
+                Выбрано друзей: {selected.size}. Отправьте им ссылку через Telegram.
               </p>
             ) : null}
           </div>

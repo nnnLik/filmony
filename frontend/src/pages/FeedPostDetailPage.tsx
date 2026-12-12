@@ -11,7 +11,8 @@ import {
   getFeedPostComments,
   updateFeedPostComment,
 } from '../api/feedPostApi'
-import { getMyProfile, getUserSubscriptions } from '../api/profileApi'
+import { getMyProfile } from '../api/profileApi'
+import { communityMembersQueryKey, loadCommunityMembers } from '../lib/communityMembers'
 import { ApiError, formatApiDetail } from '../api/client'
 import type { FeedPostInFeed } from '../api/feedInFeedTypes'
 import type { FeedPostComment } from '../api/profileTypes'
@@ -107,13 +108,13 @@ export function FeedPostDetailPage() {
   })
 
   const followingForMentionsQuery = useQuery({
-    queryKey: ['userSubscriptions', viewerId, 'following'],
-    queryFn: () => getUserSubscriptions(viewerId as string, 'following'),
+    queryKey: communityMembersQueryKey,
+    queryFn: () => loadCommunityMembers(),
     enabled: viewerId != null,
     staleTime: 60_000,
   })
   const followingMentionItems = useMemo(
-    () => followingForMentionsQuery.data?.items ?? [],
+    () => followingForMentionsQuery.data ?? [],
     [followingForMentionsQuery.data],
   )
 

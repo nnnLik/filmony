@@ -1,6 +1,8 @@
 import { listCommunityMembers } from '../api/searchApi'
 import type { SubscriptionListItem } from '../api/profileTypes'
 
+export const communityMembersQueryKey = ['communityMembers'] as const
+
 /** All community members except the viewer, for pickers that still use subscription list shapes. */
 export async function loadCommunityMembers(): Promise<SubscriptionListItem[]> {
   const { items } = await listCommunityMembers()

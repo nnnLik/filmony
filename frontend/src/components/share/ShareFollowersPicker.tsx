@@ -43,7 +43,7 @@ export type ShareFollowersPickerProps = {
 
 export function ShareFollowersPicker({
   preview,
-  hint = 'Выберите подписчиков — им уйдёт сообщение в Telegram с постером, оценкой и тегами карточки.',
+  hint = 'Выберите друзей — им уйдёт сообщение в Telegram с постером, оценкой и тегами карточки.',
   followers,
   loading,
   selected,
@@ -89,12 +89,12 @@ export function ShareFollowersPicker({
       <p className="filmony-text-panel text-sm leading-relaxed text-(--tgui--hint_color)">{hint}</p>
 
       {loading ? (
-        <p className="filmony-text-panel py-6 text-center text-sm text-(--tgui--hint_color)">Загрузка подписчиков…</p>
+        <p className="filmony-text-panel py-6 text-center text-sm text-(--tgui--hint_color)">Загрузка…</p>
       ) : null}
 
       {!loading && followers.length === 0 ? (
         <p className="filmony-text-panel text-center text-sm text-(--tgui--hint_color)">
-          Пока нет подписчиков. Когда кто-то подпишется на вас, вы сможете делиться здесь.
+          Пока некому отправить — в сообществе никого кроме вас.
         </p>
       ) : null}
 

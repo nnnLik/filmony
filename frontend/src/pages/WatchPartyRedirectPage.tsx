@@ -82,5 +82,5 @@ export function WatchPartyRedirectPage() {
     return <PageLoadingState authPending className="min-h-dvh bg-black" />
   }
 
-  return <PageLoadingState message="Открываем комнату…" className="min-h-dvh bg-black" />
+  return <PageLoadingState message="Открываем фильм…" className="min-h-dvh bg-black" />
 }

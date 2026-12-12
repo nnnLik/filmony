@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
-import { getUserSubscriptions } from '../api/profileApi'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { MentionProfileLookupProvider } from '../context/MentionProfileLookupProvider'
+import { communityMembersQueryKey, loadCommunityMembers } from '../lib/communityMembers'
 import { authorLikeToMentionRow } from '../lib/mentionProfileLookupUtils'
 import { subscriptionToMentionRow } from '../lib/subscriptionToMentionRow'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { scheduleIdleWork } from '../lib/scheduleIdleWork'
 
 /**
- * Регистрирует профили из «мои подписки» и кэша своего профиля, чтобы @упоминания
+ * Регистрирует профили друзей сообщества и кэша своего профиля, чтобы @упоминания
  * в ленте/черновиках могли показать username и вести на `/u/:id`.
  */
 export function MentionProfileLookupBootstrap({ children }: { children: ReactNode }) {
@@ -27,8 +27,8 @@ export function MentionProfileLookupBootstrap({ children }: { children: ReactNod
   }, [])
 
   const followingQuery = useQuery({
-    queryKey: ['userSubscriptions', myUserId, 'following'],
-    queryFn: () => getUserSubscriptions(myUserId as string, 'following'),
+    queryKey: communityMembersQueryKey,
+    queryFn: () => loadCommunityMembers(),
     enabled: myUserId != null && deferReady,
     staleTime: 60_000,
   })
@@ -39,7 +39,7 @@ export function MentionProfileLookupBootstrap({ children }: { children: ReactNod
     if (bundle?.profile != null) {
       rows.push(authorLikeToMentionRow(bundle.profile))
     }
-    for (const it of followingQuery.data?.items ?? []) {
+    for (const it of followingQuery.data ?? []) {
       rows.push(subscriptionToMentionRow(it))
     }
     return rows

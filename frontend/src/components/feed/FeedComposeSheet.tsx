@@ -14,9 +14,8 @@ import { createPortal } from 'react-dom'
 
 import type { WatchedInlinePickerItem } from '../../api/cardApi'
 import { createFeedPost, uploadFeedPostImage } from '../../api/feedPostApi'
-import { getMyProfile, getUserSubscriptions } from '../../api/profileApi'
 import { ApiError, formatApiDetail, resolveApiUrl } from '../../api/client'
-import type { SubscriptionListItem, SubscriptionListResponse } from '../../api/profileTypes'
+import type { SubscriptionListItem } from '../../api/profileTypes'
 import { useAuthStatus } from '../../auth/useAuthStatus'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
 import { CommentDraftMultiline } from '../comments/CommentDraftMirrorField'
@@ -37,7 +36,7 @@ import { filterFollowingForMentionQuery } from '../../lib/mentionFollowingFilter
 import type { FeedComposeSourceCommentPreview } from '../../compose/feedComposeTypes'
 import { globalFeedQueryRootKey } from '../../feed/feedQueryKeys'
 import { inlineMovieCardRefMapFromSnippets } from '../../lib/inlineMovieCardRefMap'
-import { readMyProfileBundleCache } from '../../lib/myProfileBundleCache'
+import { communityMembersQueryKey, loadCommunityMembers } from '../../lib/communityMembers'
 import { displayNameFromProfile } from '../../lib/profileDisplay'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useMentionPopoverLayout } from '../../lib/useMentionPopoverLayout'
@@ -124,46 +123,15 @@ export function FeedComposeSheet({
     dismissMention: dismissMentionPicker,
   })
 
-  const [subscriptionsUserId, setSubscriptionsUserId] = useState<string | null>(
-    () => readMyProfileBundleCache()?.profile.id ?? null,
-  )
-
-  useEffect(() => {
-    if (auth.kind !== 'ready') return
-    const cached = readMyProfileBundleCache()?.profile.id ?? null
-    if (cached != null) {
-      queueMicrotask(() => {
-        setSubscriptionsUserId(cached)
-      })
-      return
-    }
-    let alive = true
-    void getMyProfile().then(
-      (p) => {
-        if (alive) {
-          queueMicrotask(() => {
-            setSubscriptionsUserId(p.id)
-          })
-        }
-      },
-      () => {
-        void 0
-      },
-    )
-    return () => {
-      alive = false
-    }
-  }, [auth.kind])
-
-  const followingQuery = useQuery<SubscriptionListResponse, Error>({
-    queryKey: ['userSubscriptions', subscriptionsUserId, 'following'],
-    queryFn: () => getUserSubscriptions(subscriptionsUserId as string, 'following'),
-    enabled: subscriptionsUserId != null,
+  const followingQuery = useQuery<SubscriptionListItem[], Error>({
+    queryKey: communityMembersQueryKey,
+    queryFn: () => loadCommunityMembers(),
+    enabled: auth.kind === 'ready',
     staleTime: 60_000,
   })
 
   const followingItems = useMemo((): SubscriptionListItem[] => {
-    const raw = followingQuery.data?.items
+    const raw = followingQuery.data
     return Array.isArray(raw) ? raw : []
   }, [followingQuery.data])
 
@@ -532,15 +500,15 @@ export function FeedComposeSheet({
                         maxHeight: mentionPopoverLayout.maxHeight,
                       }}
                       role="listbox"
-                      aria-label="Упомянуть подписку"
+                      aria-label="Упомянуть друга"
                     >
                       {followingQuery.isPending ? (
                         <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Загрузка…</p>
                       ) : followingQuery.isError ? (
-                        <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Не удалось загрузить подписки</p>
+                        <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Не удалось загрузить список друзей</p>
                       ) : followingItems.length === 0 ? (
                         <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">
-                          Подпишитесь на пользователей — здесь появятся упоминания.
+                          Пока некого упомянуть — в сообществе никого кроме вас.
                         </p>
                       ) : mentionFiltered.length === 0 ? (
                         <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Нет совпадений</p>

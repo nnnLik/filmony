@@ -244,17 +244,17 @@ export function CommentComposeBar({
                       maxHeight: mentionPopoverLayout.maxHeight,
                     }}
                     role="listbox"
-                    aria-label="Упомянуть подписку"
+                    aria-label="Упомянуть друга"
                   >
                     {followingMentionQueryPending ? (
                       <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Загрузка…</p>
                     ) : followingMentionQueryError ? (
                       <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">
-                        Не удалось загрузить подписки
+                        Не удалось загрузить список друзей
                       </p>
                     ) : followingMentionItemsCount === 0 ? (
                       <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">
-                        Подпишитесь на пользователей — здесь появятся упоминания.
+                        Пока некого упомянуть — в сообществе никого кроме вас.
                       </p>
                     ) : mentionFiltered.length === 0 ? (
                       <p className="px-3 py-2 text-[12px] text-(--tgui--hint_color)">Нет совпадений</p>

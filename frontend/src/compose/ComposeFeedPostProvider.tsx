@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { getUserSubscriptions } from '../api/profileApi'
+import { communityMembersQueryKey, loadCommunityMembers } from '../lib/communityMembers'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { ComposeFeedPostContext } from './composeFeedPostContext'
 import type { FeedComposeSourceCommentPreview, OpenComposeFeedPostPayload } from './feedComposeTypes'
@@ -24,8 +24,8 @@ export function ComposeFeedPostProvider({ children }: { children: ReactNode }) {
     const myUserId = readMyProfileBundleCache()?.profile.id ?? null
     if (myUserId != null) {
       void queryClient.prefetchQuery({
-        queryKey: ['userSubscriptions', myUserId, 'following'],
-        queryFn: () => getUserSubscriptions(myUserId, 'following'),
+        queryKey: communityMembersQueryKey,
+        queryFn: () => loadCommunityMembers(),
         staleTime: 60_000,
       })
     }

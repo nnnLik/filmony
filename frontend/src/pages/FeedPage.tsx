@@ -311,7 +311,7 @@ export function FeedPage() {
         subtitle={
           <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
             {isPersonalFeed
-              ? 'Персональная лента: подписки, похожие теги и рекомендации.'
+              ? 'Персональная лента: друзья, похожие теги и рекомендации.'
               : 'Публичная лента приложения по времени публикации.'}
           </p>
         }

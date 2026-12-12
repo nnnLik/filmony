@@ -5,7 +5,8 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { getMovieCardById, shareMovieCardWithFollowers } from '../api/cardApi'
-import { getMyProfile, getUserSubscriptions } from '../api/profileApi'
+import { getMyProfile } from '../api/profileApi'
+import { loadCommunityMembers } from '../lib/communityMembers'
 import type { MovieCard, SubscriptionListItem } from '../api/profileTypes'
 import { ShareFollowersPicker } from '../components/share/ShareFollowersPicker'
 import { PageErrorState } from '../components/ui/PageErrorState'
@@ -56,9 +57,9 @@ export function ShareMovieCardPage() {
           return
         }
         setCard(c)
-        const subs = await getUserSubscriptions(me.id, 'followers')
+        const members = await loadCommunityMembers()
         if (!alive) return
-        setFollowers(subs.items.filter((x) => x.relation_type === 'follower'))
+        setFollowers(members)
       } catch (error: unknown) {
         if (!alive) return
         setError(error instanceof ApiError ? formatApiDetail(error.detail) : 'Не удалось загрузить данные')
