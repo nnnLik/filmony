@@ -73,6 +73,7 @@ func main() {
 			JWTSecret:         cfg.AuthJWTSecret,
 			SessionCookieName: cfg.SessionCookieName,
 		},
+		CORSAllowOrigins: cfg.CORSAllowOrigins,
 	}
 	if err := deps.InitReactionStore(); err != nil {
 		logger.Warn("reaction rustfs client", "err", err)

@@ -112,8 +112,9 @@ jobs:
             export GITHUB_ACTOR="${{ github.actor }}"
             echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             export SENTRY_RELEASE="${{ github.sha }}"
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" docker compose -f compose.yml pull
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" docker compose -f compose.yml up -d
+            export CORS_ALLOW_ORIGINS='["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]'
+            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" docker compose -f compose.yml pull
+            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" docker compose -f compose.yml up -d
             GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml exec -T backend filmony-cli migrate up
             docker image prune -f
 

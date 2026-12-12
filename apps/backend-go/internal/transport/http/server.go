@@ -25,6 +25,7 @@ type Server struct {
 func NewServer(addr string, logger *slog.Logger, deps api.Deps, wrapHandler func(http.Handler) http.Handler) *Server {
 	r := chi.NewRouter()
 	r.Use(RequestID)
+	r.Use(CORS(deps.CORSAllowOrigins))
 	r.Use(Recoverer(logger))
 	r.Use(AccessLog(logger))
 

@@ -60,6 +60,8 @@ type Config struct {
 	SentryDSN             string
 	SentryRelease         string
 	SentryTracesSampleRate float64
+	CORSAllowOrigins    []string
+	CORSAllowCredentials bool
 }
 
 // IsProduction reports whether the app runs in a production-like environment.
@@ -114,6 +116,8 @@ func Load() (Config, error) {
 		SentryDSN:             os.Getenv("SENTRY_DSN"),
 		SentryRelease:         os.Getenv("SENTRY_RELEASE"),
 		SentryTracesSampleRate: envFloat("SENTRY_TRACES_SAMPLE_RATE", 0),
+		CORSAllowOrigins:     parseCORSAllowOrigins(os.Getenv("CORS_ALLOW_ORIGINS")),
+		CORSAllowCredentials: envBool("CORS_ALLOW_CREDENTIALS", true),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)
@@ -131,6 +135,34 @@ func envBool(key string, fallback bool) bool {
 		return fallback
 	}
 	return b
+}
+
+func parseCORSAllowOrigins(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return []string{
+			"http://localhost:5173",
+			"http://localhost:5176",
+			"http://127.0.0.1:5173",
+			"http://127.0.0.1:5176",
+			"https://filmony.admin-garbata.lol",
+			"https://filmony.rslmakhmudov.workers.dev",
+		}
+	}
+	if strings.HasPrefix(raw, "[") {
+		raw = strings.TrimPrefix(raw, "[")
+		raw = strings.TrimSuffix(raw, "]")
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		p = strings.Trim(p, `"'`)
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func envOr(key, fallback string) string {

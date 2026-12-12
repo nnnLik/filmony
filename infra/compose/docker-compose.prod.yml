@@ -14,6 +14,7 @@ x-backend: &backend
   # SENTRY_RELEASE: set in deploy CI (git SHA). SENTRY_DSN: vars/.env.production on the host.
   environment:
     SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+    CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]}
   working_dir: /opt/filmony
   networks:
     - filmony

@@ -108,6 +108,10 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 			JWTSecret:         jwtSecret(),
 			SessionCookieName: "filmony_session",
 		},
+		CORSAllowOrigins: []string{
+			"http://localhost:5176",
+			"https://filmony.admin-garbata.lol",
+		},
 	}
 	for _, opt := range opts {
 		opt(&deps)

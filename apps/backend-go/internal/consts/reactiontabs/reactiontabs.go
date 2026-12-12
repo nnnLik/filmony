@@ -14,4 +14,5 @@ var Order = []Tab{
 	{Slug: "cats", LabelRU: "Котики", EmojiDir: "80599-cats-emojigg-pack"},
 	{Slug: "cat_memes", LabelRU: "Больше котиков", EmojiDir: "89312-cat-memes-essentials-emojigg-pack"},
 	{Slug: "frieren", LabelRU: "Гей?", EmojiDir: "643214-frieren-emojigg-pack"},
+	{Slug: "miyu", LabelRU: "Мию", EmojiDir: "cioci-ciocino-miyu-emojigg-pack"},
 }

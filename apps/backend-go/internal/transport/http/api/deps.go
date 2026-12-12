@@ -30,6 +30,7 @@ type Deps struct {
 	TelegramBotToken string
 	FeedHead         *globalhead.Broker
 	Jobs             *jobs.Enqueuer
+	CORSAllowOrigins []string
 }
 
 // MediaClient is the configured RustFS client, if any.
