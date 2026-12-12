@@ -1,0 +1,307 @@
+package cards
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// FeedMode for GET /api/cards/feed.
+type FeedMode string
+
+const (
+	FeedModeDefault      FeedMode = "default"
+	FeedModeFollowing    FeedMode = "following"
+	FeedModeFollowers    FeedMode = "followers"
+	cursorPrefixPersonal          = "pf1."
+)
+
+type mergedEntry struct {
+	Kind   string // card | post
+	ID     int
+	SortAt time.Time
+	Rank   int
+}
+
+// ListPersonalFeed serves GET /api/cards/feed (simplified merge vs Python multi-stream).
+func ListPersonalFeed(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, cursor *string, limit int, mode FeedMode) (FeedPage, error) {
+	if limit < 1 {
+		limit = 20
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	if mode == "" {
+		mode = FeedModeDefault
+	}
+	excludeOwnMovies := mode == FeedModeFollowing || mode == FeedModeFollowers
+	entries, err := fetchMergedEntries(ctx, pool, viewerID, excludeOwnMovies, limit+1, cursor)
+	if err != nil {
+		return FeedPage{}, err
+	}
+	hasMore := len(entries) > limit
+	if hasMore {
+		entries = entries[:limit]
+	}
+	cardIDs := make([]int, 0)
+	postIDs := make([]int, 0)
+	for _, e := range entries {
+		if e.Kind == "card" {
+			cardIDs = append(cardIDs, e.ID)
+		} else {
+			postIDs = append(postIDs, e.ID)
+		}
+	}
+	cardItems, err := hydrateFeedCards(ctx, pool, cardIDs, "subscriptions")
+	if err != nil {
+		return FeedPage{}, err
+	}
+	postItems, err := hydrateFeedPosts(ctx, pool, postIDs, "feed_posts")
+	if err != nil {
+		return FeedPage{}, err
+	}
+	cardByID := map[int]FeedPageItem{}
+	for _, it := range cardItems {
+		if id, ok := it["id"].(int); ok {
+			cardByID[id] = it
+		}
+	}
+	postByID := map[int]FeedPageItem{}
+	for _, it := range postItems {
+		if id, ok := it["id"].(int); ok {
+			postByID[id] = it
+		}
+	}
+	out := make([]FeedPageItem, 0, len(entries))
+	for _, e := range entries {
+		if e.Kind == "card" {
+			if it, ok := cardByID[e.ID]; ok {
+				out = append(out, it)
+			}
+		} else if it, ok := postByID[e.ID]; ok {
+			out = append(out, it)
+		}
+	}
+	var next *string
+	if hasMore && len(entries) > 0 {
+		last := entries[len(entries)-1]
+		cur := encodePersonalCursor(last.SortAt, last.Rank, last.ID)
+		next = &cur
+	}
+	if out == nil {
+		out = []FeedPageItem{}
+	}
+	return FeedPage{Items: out, NextCursor: next, FeedHeadVersion: 0}, nil
+}
+
+func fetchMergedEntries(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, excludeOwnMovies bool, limit int, cursor *string) ([]mergedEntry, error) {
+	cur := decodePersonalCursor(cursor)
+	cardFilter := `uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL`
+	if excludeOwnMovies {
+		cardFilter += ` AND uc.user_id != $1`
+	}
+	q := fmt.Sprintf(`
+WITH u AS (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') AS sort_at
+  FROM user_card uc
+  WHERE %s
+  UNION ALL
+  SELECT 'post', 1, fp.id, date_trunc('second', fp.created_at AT TIME ZONE 'UTC')
+  FROM feed_post fp
+)
+SELECT kind, kind_rank, eid, sort_at FROM u
+WHERE 1=1`, cardFilter)
+	args := []any{viewerID}
+	argn := 2
+	if cur != nil {
+		q += fmt.Sprintf(`
+  AND (
+    sort_at < $%d
+    OR (sort_at = $%d AND kind_rank < $%d)
+    OR (sort_at = $%d AND kind_rank = $%d AND eid < $%d)
+  )`, argn, argn, argn+1, argn, argn+1, argn+2)
+		args = append(args, cur.SortAt, cur.Rank, cur.ID)
+		argn += 3
+	}
+	q += fmt.Sprintf(` ORDER BY sort_at DESC, kind_rank DESC, eid DESC LIMIT %d`, limit)
+
+	rows, err := pool.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []mergedEntry
+	for rows.Next() {
+		var e mergedEntry
+		if err := rows.Scan(&e.Kind, &e.Rank, &e.ID, &e.SortAt); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, ids []int, feedSource string) ([]FeedPageItem, error) {
+	rows, err := loadRowsByIDs(ctx, pool, ids)
+	if err != nil {
+		return nil, err
+	}
+	catIDs := make([]int, 0, len(rows))
+	cardIDs := make([]int, 0, len(rows))
+	for _, r := range rows {
+		catIDs = append(catIDs, r.catID)
+		cardIDs = append(cardIDs, r.id)
+	}
+	catNames, err := loadCategoryNames(ctx, pool, catIDs)
+	if err != nil {
+		return nil, err
+	}
+	tagsByCard, err := loadTagsForCards(ctx, pool, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := commentCounts(ctx, pool, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]FeedPageItem, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, rowToFeedCard(r, catNames[r.catID], tagsByCard[r.id], feedSource, counts[r.id]))
+	}
+	return out, nil
+}
+
+func commentCounts(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (map[int]int, error) {
+	if len(cardIDs) == 0 {
+		return map[int]int{}, nil
+	}
+	rows, err := pool.Query(ctx, `
+SELECT card_id, COUNT(*)::int FROM card_comment WHERE card_id = ANY($1) GROUP BY card_id`, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int]int{}
+	for rows.Next() {
+		var cid, n int
+		if err := rows.Scan(&cid, &n); err != nil {
+			return nil, err
+		}
+		out[cid] = n
+	}
+	return out, rows.Err()
+}
+
+func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, ids []int, feedSource string) ([]FeedPageItem, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q := `
+SELECT fp.id, fp.user_id, fp.body, fp.image_url, fp.referenced_card_id, fp.source_comment_id, fp.created_at,
+       u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
+FROM feed_post fp
+JOIN "user" u ON u.id = fp.user_id
+WHERE fp.id = ANY($1)`
+	rows, err := pool.Query(ctx, q, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byID := map[int]FeedPageItem{}
+	order := make([]FeedPageItem, 0)
+	for rows.Next() {
+		var id int
+		var userID uuid.UUID
+		var body string
+		var img *string
+		var refCard, sourceComment *int
+		var created time.Time
+		var author CommentAuthor
+		if err := rows.Scan(
+			&id, &userID, &body, &img, &refCard, &sourceComment, &created,
+			&author.ProfileSlug, &author.Username, &author.FirstName, &author.LastName, &author.PhotoURL, &author.DisplayName,
+		); err != nil {
+			return nil, err
+		}
+		author.ID = userID
+		var refMovie *int
+		if refCard != nil {
+			refMovie = refCard
+		}
+		item := FeedPageItem{
+			"kind":                        "feed_post",
+			"id":                          id,
+			"user_id":                     userID,
+			"author":                      author,
+			"body":                        body,
+			"image_url":                   img,
+			"referenced_movie_card_id":    refMovie,
+			"source_comment_id":           sourceComment,
+			"created_at":                  created,
+			"feed_source":                 feedSource,
+			"referenced_card":             nil,
+			"reactions":                   emptyReactions(),
+			"comments_count":              0,
+			"comments_preview":            []any{},
+			"body_referenced_movie_cards": []any{},
+			"body_referenced_mentions":    []any{},
+			"source_comment":              nil,
+			"achievement_slug":            nil,
+			"achievement_title":           nil,
+			"achievement_rarity_percent":  nil,
+		}
+		byID[id] = item
+	}
+	for _, id := range ids {
+		if it, ok := byID[id]; ok {
+			order = append(order, it)
+		}
+	}
+	return order, rows.Err()
+}
+
+type personalCursor struct {
+	SortAt time.Time
+	Rank   int
+	ID     int
+}
+
+func encodePersonalCursor(sortAt time.Time, rank, id int) string {
+	payload, _ := json.Marshal(map[string]any{
+		"v": 1, "t": sortAt.UTC().Format(time.RFC3339), "kr": rank, "id": id,
+	})
+	b64 := base64.RawURLEncoding.EncodeToString(payload)
+	return cursorPrefixPersonal + b64
+}
+
+func decodePersonalCursor(cursor *string) *personalCursor {
+	if cursor == nil || *cursor == "" {
+		return nil
+	}
+	s := *cursor
+	if len(s) < len(cursorPrefixPersonal) || s[:len(cursorPrefixPersonal)] != cursorPrefixPersonal {
+		return nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(s[len(cursorPrefixPersonal):])
+	if err != nil {
+		return nil
+	}
+	var data map[string]any
+	if json.Unmarshal(raw, &data) != nil {
+		return nil
+	}
+	ts, _ := data["t"].(string)
+	krF, _ := data["kr"].(float64)
+	idF, _ := data["id"].(float64)
+	t, err := time.Parse(time.RFC3339, ts)
+	if err != nil {
+		return nil
+	}
+	return &personalCursor{SortAt: t.UTC(), Rank: int(krF), ID: int(idF)}
+}

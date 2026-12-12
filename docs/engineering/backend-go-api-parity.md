@@ -6,19 +6,24 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **58** (GET only so far) |
-| **`GET` under `/api`** | **93** | **58** |
-| **Parity (all methods)** | — | **40.6%** (58 ÷ 143) |
-| **Parity (`GET` only)** | — | **62.4%** (58 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **71** (GET only so far) |
+| **`GET` under `/api`** | **93** | **71** |
+| **Parity (all methods)** | — | **49.7%** (71 ÷ 143) |
+| **Parity (`GET` only)** | — | **76.3%** (71 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (58)
+## Go-native `GET` routes (71)
 
 | Path | Notes |
 |------|--------|
 | `/api/hello` | |
 | `/api/me` | |
+| `/api/me/profile` | `MyProfileResponse` + counts |
+| `/api/me/bootstrap` | profile + first `feed_for_you` page |
+| `/api/me/card-categories` | owner shelves |
+| `/api/me/movie-card-tags` | tag frequency (`limit` query) |
+| `/api/me/gate-access-requests` | developer allowlist only |
 | `/api/me/streak` | |
 | `/api/me/developer-mode` | |
 | `/api/me/feature-flags` | |
@@ -75,8 +80,24 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/users/{user_id}/stats` | `UserCardStatsApiResponse` |
 | `/api/users/{user_id}/subscriptions` | list other members (writes disabled) |
 | `/api/profiles/{user_id}/collections` | pinned collection summaries |
+| `/api/cards/feed` | personal mixed feed (`mode`, `cursor`, `limit`); simplified merge vs Python multi-stream |
+| `/api/cards/watched-inline-picker` | `q`, `limit` |
+| `/api/cards/{card_id}` | `UserCardDetailResponse` |
+| `/api/cards/{card_id}/comments` | flat list (`cursor` id, `limit`) |
+| `/api/cards/{card_id}/comments/{comment_id}/replies` | threaded replies |
+| `/api/cards/{card_id}/following-ratings` | same film among subscriptions |
+| `/api/cards/media/{media_key}` | RustFS proxy (no auth); `nosniff` |
+| `/api/feed/global` | `kind`, `exclude_own`, `cursor`, `limit`; `feed_head_version` = 0 (SSE head TODO) |
 
 Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/ready`.
+
+## Known gaps (this batch)
+
+- Personal `/api/cards/feed`: no full Python multi-stream merge / affinity scoring; JSON shape aligned, `feed_source` simplified.
+- Reactions on cards/comments/posts: empty `counts` / `my_reaction_type_ids` until reaction aggregation ports.
+- Inline `referenced_movie_cards` / mentions in comments and feed posts: empty arrays.
+- `GET /api/feed/events` SSE: not ported (TODO).
+- Global `feed_head_version` for SSE: returns `0`.
 
 ## Product removals (Go returns 404)
 

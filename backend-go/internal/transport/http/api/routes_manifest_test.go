@@ -16,6 +16,11 @@ import (
 var nativeGETPaths = []string{
 	"/api/hello",
 	"/api/me",
+	"/api/me/profile",
+	"/api/me/bootstrap",
+	"/api/me/card-categories",
+	"/api/me/movie-card-tags",
+	"/api/me/gate-access-requests",
 	"/api/me/streak",
 	"/api/me/developer-mode",
 	"/api/me/feature-flags",
@@ -67,6 +72,14 @@ var nativeGETPaths = []string{
 	"/api/me/watchlist/evening-for-two?partner_user_id=00000000-0000-0000-0000-000000000001",
 	"/api/me/watchlist/presence?card_id=kp:1",
 	"/api/me/watchlist/films/1",
+	"/api/cards/feed",
+	"/api/cards/watched-inline-picker",
+	"/api/cards/media/user_media/movie_card_audio/x",
+	"/api/cards/1/following-ratings",
+	"/api/cards/1/comments",
+	"/api/cards/1/comments/1/replies",
+	"/api/cards/1",
+	"/api/feed/global",
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {

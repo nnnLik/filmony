@@ -34,6 +34,11 @@ func Mount(r chi.Router, d *Deps) {
 	r.Get("/gate/status", d.handleGateStatus)
 
 	r.With(require).Get("/me", d.handleMe)
+	r.With(require).Get("/me/profile", d.handleMyProfile)
+	r.With(require).Get("/me/bootstrap", d.handleMyBootstrap)
+	r.With(require).Get("/me/card-categories", d.handleMyCardCategories)
+	r.With(require).Get("/me/movie-card-tags", d.handleMyMovieCardTags)
+	r.With(require).Get("/me/gate-access-requests", d.handleGateAccessRequests)
 	r.With(require).Get("/me/streak", d.handleMyStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
@@ -97,6 +102,16 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/films/{film_id}/following-ratings", d.handleFilmFollowingRatings)
 	r.With(require).Get("/films/{film_id}/collections", d.handleFilmCollections)
 	r.With(require).Get("/films/{film_id}", d.handleFilmByID)
+
+	r.With(require).Get("/cards/feed", d.handleCardsFeed)
+	r.With(require).Get("/cards/watched-inline-picker", d.handleWatchedInlinePicker)
+	r.Get("/cards/media/*", d.handleCardMedia)
+	r.With(require).Get("/cards/{card_id}/following-ratings", d.handleCardFollowingRatings)
+	r.With(require).Get("/cards/{card_id}/comments/{comment_id}/replies", d.handleCardCommentReplies)
+	r.With(require).Get("/cards/{card_id}/comments", d.handleCardComments)
+	r.With(require).Get("/cards/{card_id}", d.handleCardByID)
+
+	r.With(require).Get("/feed/global", d.handleGlobalFeed)
 
 	r.NotFound(d.handleAPINotFound)
 }
