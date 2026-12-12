@@ -13,6 +13,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -310,6 +311,11 @@ func (d *Deps) handleCreateFeedPost(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
+	mentionIDs, mentionErr := mentionparse.RecipientUserIDs(r.Context(), d.DB.Pool, profile.ID, body.Body)
+	if mentionErr != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, mentionErr.Error())
+		return
+	}
 	var id int
 	err := d.DB.Pool.QueryRow(r.Context(), `
 INSERT INTO feed_post (user_id, body) VALUES ($1,$2) RETURNING id`, profile.ID, body.Body).Scan(&id)
@@ -318,8 +324,20 @@ INSERT INTO feed_post (user_id, body) VALUES ($1,$2) RETURNING id`, profile.ID, 
 		return
 	}
 	d.bumpFeed(r)
-	if followers := d.listFollowerIDs(r.Context(), profile.ID); len(followers) > 0 {
-		d.enqueue(r.Context(), jobs.TypeTelegramNotifyFollowersNewFeedPost, map[string]any{
+	ctx := r.Context()
+	mentionExclude := map[uuid.UUID]struct{}{}
+	if len(mentionIDs) > 0 {
+		for _, uid := range mentionIDs {
+			mentionExclude[uid] = struct{}{}
+		}
+		d.enqueue(ctx, jobs.TypeTelegramNotifyFeedPostMentions, map[string]any{
+			"actor_user_id":           profile.ID.String(),
+			"feed_post_id":            id,
+			"recipient_user_ids_json": recipientUserIDsJSON(mentionIDs),
+		})
+	}
+	if followers := excludeUserIDs(d.listFollowerIDs(ctx, profile.ID), mentionExclude); len(followers) > 0 {
+		d.enqueue(ctx, jobs.TypeTelegramNotifyFollowersNewFeedPost, map[string]any{
 			"actor_user_id":           profile.ID.String(),
 			"feed_post_id":            id,
 			"recipient_user_ids_json": recipientUserIDsJSON(followers),
@@ -399,6 +417,10 @@ func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, fk, 
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
+	if _, err := mentionparse.RecipientUserIDs(r.Context(), d.DB.Pool, profile.ID, body.Text); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
 	var id int
 	ctx := r.Context()
 	if table == "card_comment" {
@@ -430,6 +452,14 @@ INSERT INTO card_comment (user_id, card_id, parent_comment_id, text) VALUES ($1,
 				"reply_text":          body.Text,
 			})
 		}
+		if mentionIDs, err := mentionparse.RecipientUserIDs(ctx, d.DB.Pool, profile.ID, body.Text); err == nil && len(mentionIDs) > 0 {
+			d.enqueue(ctx, jobs.TypeTelegramNotifyMovieCardCommentMentions, map[string]any{
+				"actor_user_id":           profile.ID.String(),
+				"card_id":                 parent,
+				"comment_id":              id,
+				"recipient_user_ids_json": recipientUserIDsJSON(mentionIDs),
+			})
+		}
 	} else {
 		if body.ParentCommentID == nil {
 			err := d.DB.Pool.QueryRow(ctx, `
@@ -457,6 +487,14 @@ INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) V
 				"feed_post_id":        parent,
 				"parent_comment_id":   *body.ParentCommentID,
 				"reply_text":          body.Text,
+			})
+		}
+		if mentionIDs, err := mentionparse.RecipientUserIDs(ctx, d.DB.Pool, profile.ID, body.Text); err == nil && len(mentionIDs) > 0 {
+			d.enqueue(ctx, jobs.TypeTelegramNotifyFeedPostCommentMentions, map[string]any{
+				"actor_user_id":           profile.ID.String(),
+				"feed_post_id":            parent,
+				"comment_id":              id,
+				"recipient_user_ids_json": recipientUserIDsJSON(mentionIDs),
 			})
 		}
 	}

@@ -34,6 +34,20 @@ func (d *Deps) enqueueTelegramActor(ctx context.Context, taskType, actorID strin
 	d.enqueue(ctx, taskType, payload)
 }
 
+func excludeUserIDs(ids []uuid.UUID, exclude map[uuid.UUID]struct{}) []uuid.UUID {
+	if len(exclude) == 0 {
+		return ids
+	}
+	out := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if _, skip := exclude[id]; skip {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
+}
+
 func (d *Deps) listFollowerIDs(ctx context.Context, userID uuid.UUID) []uuid.UUID {
 	if d.DB == nil || d.DB.Pool == nil {
 		return nil
