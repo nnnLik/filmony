@@ -1,5 +1,5 @@
 import { Button, Section } from '@telegram-apps/telegram-ui'
-import { useCallback, useEffect, useMemo, useRef, type KeyboardEventHandler, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, type KeyboardEventHandler, type ReactNode } from 'react'
 
 import type {
   CardCompany,

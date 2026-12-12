@@ -409,6 +409,8 @@ async def test_search_members_lists_other_users_with_card_counts(async_client: A
                 external_id=str(film.kinopoisk_id),
                 rating=8.0,
                 company='alone',
+                mood_before='relax',
+                mood_after='enjoyed',
                 is_planned=False,
             ),
         )
