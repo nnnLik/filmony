@@ -61,7 +61,8 @@ func main() {
 		Flags:     cfg.FeatureFlags,
 		Reaction:  cfg.ReactionMedia,
 		Kinopoisk: kpClient,
-		RAWG:      rawgClient,
+		RAWG:               rawgClient,
+		TelegramBotToken:   cfg.TelegramBotToken,
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:         cfg.AuthJWTSecret,
 			SessionCookieName: cfg.SessionCookieName,

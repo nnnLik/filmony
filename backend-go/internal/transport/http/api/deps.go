@@ -24,7 +24,8 @@ type Deps struct {
 	ReactionGetter platforms3.Getter
 	reactionClient *platforms3.ReactionClient
 	Kinopoisk      *kinopoisk.Client
-	RAWG           *rawg.Client
+	RAWG               *rawg.Client
+	TelegramBotToken   string
 }
 
 // InitReactionStore builds the RustFS client from Reaction settings unless ReactionGetter is set.

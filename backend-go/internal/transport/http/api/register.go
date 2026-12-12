@@ -48,6 +48,20 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/reactions/catalog", d.handleReactionCatalog)
 	r.With(require).Get("/reactions/actors", d.handleReactionActors)
 
+	r.Get("/users/avatar-media/*", d.handleUserAvatarMedia)
+	r.With(require).Get("/users/{user_id}/telegram-avatar", d.handleUserTelegramAvatar)
+	r.With(require).Get("/users/{user_id}/movie-card-tags", d.handleUserMovieCardTags)
+	r.With(require).Get("/users/{user_id}/card-categories", d.handleUserCardCategories)
+	r.With(require).Get("/users/{user_id}/cards", d.handleUserCards)
+	r.With(require).Get("/users/{user_id}/watchlist", d.handleUserWatchlist)
+	r.With(require).Get("/users/{user_id}/feed-posts", d.handleUserFeedPosts)
+	r.With(require).Get("/users/{user_id}/activity-heatmap", d.handleUserActivityHeatmap)
+	r.With(require).Get("/users/{user_id}/stats", d.handleUserCardStats)
+	r.With(require).Get("/users/{user_id}/subscriptions", d.handleUserSubscriptions)
+	r.With(require).Get("/users/{user_id}", d.handlePublicUserByID)
+
+	r.With(require).Get("/profiles/{user_id}/collections", d.handleProfilePinnedCollections)
+
 	r.With(require).Get("/me/achievements", d.handleMyAchievements)
 	r.With(require).Get("/me/gamification", d.handleMyGamification)
 	r.With(require).Get("/users/{user_id}/achievements/compare", d.handleCompareAchievements)

@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **46** (GET only so far) |
-| **`GET` under `/api`** | **93** | **46** |
-| **Parity (all methods)** | — | **32.2%** (46 ÷ 143) |
-| **Parity (`GET` only)** | — | **49.5%** (46 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **58** (GET only so far) |
+| **`GET` under `/api`** | **93** | **58** |
+| **Parity (all methods)** | — | **40.6%** (58 ÷ 143) |
+| **Parity (`GET` only)** | — | **62.4%** (58 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (46)
+## Go-native `GET` routes (58)
 
 | Path | Notes |
 |------|--------|
@@ -63,6 +63,18 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/films/{film_id}/community-cards` | |
 | `/api/films/{film_id}/following-ratings` | |
 | `/api/films/{film_id}/collections` | viewer progress when logged in |
+| `/api/users/avatar-media/{media_key}` | custom avatar bytes from RustFS |
+| `/api/users/{user_id}/telegram-avatar` | proxied Telegram photo (404 without bot token / photo) |
+| `/api/users/{user_id}` | `PublicProfileResponse` |
+| `/api/users/{user_id}/movie-card-tags` | tag frequency for profile filters |
+| `/api/users/{user_id}/card-categories` | shelves for public profile |
+| `/api/users/{user_id}/cards` | `ListUserCardsService` filters + pagination |
+| `/api/users/{user_id}/watchlist` | hydrated watchlist page |
+| `/api/users/{user_id}/feed-posts` | profile posts tab |
+| `/api/users/{user_id}/activity-heatmap` | 30-day heatmap + shelf counts |
+| `/api/users/{user_id}/stats` | `UserCardStatsApiResponse` |
+| `/api/users/{user_id}/subscriptions` | list other members (writes disabled) |
+| `/api/profiles/{user_id}/collections` | pinned collection summaries |
 
 Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/ready`.
 
