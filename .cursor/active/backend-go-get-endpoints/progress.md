@@ -7,7 +7,7 @@
 
 - `de61c08` — actors, franchises, search/members (20 GET)
 - `4b8c3e8` — catalog + film browse (28 GET, ~30% GET parity)
-- _(pending)_ — collections, gate, watchlist GET batch (9 routes → 37 GET, ~40% parity)
+- `a606b3f` — collections, gate, watchlist GET batch (9 routes → 37 GET, ~40% parity)
 
 ## Latest slice
 
