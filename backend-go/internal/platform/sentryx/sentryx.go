@@ -42,8 +42,18 @@ func Init(opts Options) (bool, error) {
 		Release:          opts.Release,
 		EnableTracing:    true,
 		TracesSampleRate: sampleRate,
-		SendDefaultPII:   false,
-		BeforeSend:       scrubBeforeSend(opts.TelegramBotToken),
+		// Prefer DataCollection over deprecated SendDefaultPII=false.
+		DataCollection: &sentry.DataCollection{
+			UserInfo:   sentry.Set(false),
+			HTTPBodies: []sentry.BodyType{},
+			Cookies:    &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionOff},
+			HTTPHeaders: &sentry.HeaderCollectionConfig{
+				Request:  &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionDenyList},
+				Response: &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionDenyList},
+			},
+			QueryParams: &sentry.KeyValueCollectionBehavior{Mode: sentry.CollectionDenyList},
+		},
+		BeforeSend: scrubBeforeSend(opts.TelegramBotToken),
 	}
 	if err := sentry.Init(clientOpts); err != nil {
 		return false, fmt.Errorf("sentry.Init: %w", err)
