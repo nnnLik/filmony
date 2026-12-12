@@ -30,31 +30,31 @@ type Rawg struct {
 
 // ReactionMedia mirrors Python ReactionMediaSettings.
 type ReactionMedia struct {
-	PublicBaseURL          string
-	RustfsInternalBaseURL  string
-	RustfsBucket           string
-	RustfsAccessKey        string
-	RustfsSecretKey        string
+	PublicBaseURL         string
+	RustfsInternalBaseURL string
+	RustfsBucket          string
+	RustfsAccessKey       string
+	RustfsSecretKey       string
 }
 
 // Config holds process-wide settings loaded from the environment.
 type Config struct {
-	HTTPAddr            string
-	DatabaseURL         string
-	RedisURL            string
-	LogLevel            string
-	S3Endpoint          string
-	S3AccessKey         string
-	S3SecretKey         string
-	S3Bucket            string
-	AppEnv              string
-	AuthJWTSecret       string
-	SessionCookieName   string
-	FeatureFlags        FeatureFlags
-	ReactionMedia       ReactionMedia
-	Kinopoisk           Kinopoisk
-	Rawg                Rawg
-	TelegramBotToken    string
+	HTTPAddr          string
+	DatabaseURL       string
+	RedisURL          string
+	LogLevel          string
+	S3Endpoint        string
+	S3AccessKey       string
+	S3SecretKey       string
+	S3Bucket          string
+	AppEnv            string
+	AuthJWTSecret     string
+	SessionCookieName string
+	FeatureFlags      FeatureFlags
+	ReactionMedia     ReactionMedia
+	Kinopoisk         Kinopoisk
+	Rawg              Rawg
+	TelegramBotToken  string
 }
 
 // Load reads configuration from environment variables with sensible defaults for local dev.
@@ -94,7 +94,7 @@ func Load() (Config, error) {
 			APIKey:  os.Getenv("RAWG_API_KEY"),
 			BaseURL: envOr("RAWG_API_BASE_URL", "https://api.rawg.io/api"),
 		},
-		TelegramBotToken: os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TelegramBotToken: envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)

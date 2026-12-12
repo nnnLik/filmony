@@ -149,6 +149,11 @@ INSERT INTO feed_post (user_id, body, achievement_id) VALUES ($1,$2,$3) RETURNIN
 		return
 	}
 	d.bumpFeed(r)
+	if d.Jobs != nil {
+		_ = d.Jobs.EnqueueJSON(r.Context(), "filmony:achievements:notify", map[string]any{
+			"user_id": profile.ID, "text": body,
+		})
+	}
 	apijson.Write(w, http.StatusOK, map[string]int{"feed_post_id": postID})
 }
 
@@ -556,6 +561,12 @@ WHERE id = $1`, body.SessionCardID, guess, points, verdict)
 	completed := left == 0
 	if completed {
 		_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE taste_quiz_session SET status = 'completed' WHERE id = $1`, sid)
+		var owner uuid.UUID
+		if err := d.DB.Pool.QueryRow(r.Context(), `SELECT owner_user_id FROM taste_quiz_session WHERE id = $1`, sid).Scan(&owner); err == nil && d.Jobs != nil {
+			_ = d.Jobs.EnqueueJSON(r.Context(), "filmony:telegram:notify", map[string]any{
+				"user_id": owner, "text": "Квиз вкуса завершён",
+			})
+		}
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{
 		"session_completed": completed,
@@ -587,11 +598,40 @@ func (d *Deps) handleTasteQuizKnowledgeBatch(w http.ResponseWriter, r *http.Requ
 	if _, ok := d.loadCurrentUser(w, r); !ok {
 		return
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"items": map[string]any{}})
+	var body struct {
+		OwnerID        uuid.UUID   `json:"owner_id"`
+		GuesserUserIDs []uuid.UUID `json:"guesser_user_ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	items, err := tastequiz.BatchKnowledge(r.Context(), d.DB.Pool, body.OwnerID, body.GuesserUserIDs)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (d *Deps) handleTasteQuizKnowledgeBatchGuesser(w http.ResponseWriter, r *http.Request) {
-	d.handleTasteQuizKnowledgeBatch(w, r)
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		OwnerUserIDs []uuid.UUID `json:"owner_user_ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	items, err := tastequiz.BatchKnowledgeAsGuesser(r.Context(), d.DB.Pool, profile.ID, body.OwnerUserIDs)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (d *Deps) handleCreateTasteQuizInvite(w http.ResponseWriter, r *http.Request) {

@@ -8,7 +8,11 @@ import (
 
 	"github.com/hibiken/asynq"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	"github.com/filmony/filmony/backend-go/internal/telegram"
 )
 
 const TypePing = "filmony:ping"
@@ -19,7 +23,7 @@ type PingPayload struct {
 }
 
 // Register mounts default task handlers on the mux.
-func Register(mux *asynq.ServeMux, logger *slog.Logger) {
+func Register(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, botToken string) {
 	mux.HandleFunc(TypePing, func(ctx context.Context, t *asynq.Task) error {
 		var p PingPayload
 		if len(t.Payload()) > 0 {
@@ -30,18 +34,26 @@ func Register(mux *asynq.ServeMux, logger *slog.Logger) {
 		logger.Info("asynq ping", "message", p.Message)
 		return nil
 	})
-	logTask := func(taskType string) func(context.Context, *asynq.Task) error {
-		return func(_ context.Context, t *asynq.Task) error {
-			logger.Info("asynq task", "type", taskType, "bytes", len(t.Payload()))
-			return nil
+	deliver := func(_ context.Context, t *asynq.Task) error {
+		var p struct {
+			UserID uuid.UUID `json:"user_id"`
+			Text   string    `json:"text"`
 		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return err
+		}
+		if err := telegram.NotifyUser(context.Background(), pool, botToken, p.UserID, p.Text); err != nil {
+			logger.Error("telegram notify", "err", err)
+			return err
+		}
+		return nil
 	}
-	mux.HandleFunc(jobs.TypeTelegramNotify, logTask(jobs.TypeTelegramNotify))
-	mux.HandleFunc(jobs.TypeAchievementDM, logTask(jobs.TypeAchievementDM))
+	mux.HandleFunc(jobs.TypeTelegramNotify, deliver)
+	mux.HandleFunc(jobs.TypeAchievementDM, deliver)
 }
 
 // NewServer creates an Asynq server from Redis URL.
-func NewServer(redisURL string, logger *slog.Logger) (*asynq.Server, *asynq.ServeMux, error) {
+func NewServer(redisURL string, logger *slog.Logger, pool *pgxpool.Pool, botToken string) (*asynq.Server, *asynq.ServeMux, error) {
 	opt, err := asynq.ParseRedisURI(redisURL)
 	if err != nil {
 		return nil, nil, fmt.Errorf("parse redis: %w", err)
@@ -53,6 +65,6 @@ func NewServer(redisURL string, logger *slog.Logger) (*asynq.Server, *asynq.Serv
 		},
 	})
 	mux := asynq.NewServeMux()
-	Register(mux, logger)
+	Register(mux, logger, pool, botToken)
 	return srv, mux, nil
 }

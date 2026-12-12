@@ -1,0 +1,1895 @@
+{
+  "meta": {
+    "status": "complete",
+    "benchmark_profile": "short",
+    "profile_slug": "u83128ffb7116",
+    "user_id": "1a13c856-18c6-4082-aa25-d4316eb60e96",
+    "username": "makhm_ra",
+    "iterations_default": 50,
+    "transport": "asgi_in_process",
+    "timestamp_utc": "2026-12-11T20:21:26Z",
+    "endpoint_count": 99,
+    "endpoints_recorded": 99,
+    "endpoints_tested": 98,
+    "container_mem_mib_overall_avg": 346.1835950652357
+  },
+  "results": [
+    {
+      "method": "GET",
+      "path_template": "/",
+      "path_resolved": "/",
+      "auth": false,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 8.398612138504783,
+      "latency_ms_p50": 3.866524901241064,
+      "latency_ms_p95": 8.312084944918752,
+      "body_bytes_avg": 27,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 332.06354166666665
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/actors/{kinopoisk_id}",
+      "path_resolved": "/api/actors/478135",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 37.57900232449174,
+      "latency_ms_p50": 35.665420815348625,
+      "latency_ms_p95": 59.10269194282591,
+      "body_bytes_avg": 163,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 332.4127604166667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/actors/{kinopoisk_id}/films",
+      "path_resolved": "/api/actors/478135/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 32.442292384803295,
+      "latency_ms_p50": 28.599021025002003,
+      "latency_ms_p95": 44.00337394326925,
+      "body_bytes_avg": 344,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 332.258203125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/feed",
+      "path_resolved": "/api/cards/feed",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 280.72210028767586,
+      "latency_ms_p50": 259.43198218010366,
+      "latency_ms_p95": 281.56067011877894,
+      "body_bytes_avg": 57309,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 338.929296875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/media/{media_key:path}",
+      "path_resolved": "/api/cards/media/benchmark-probe/unlikely",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 1.9659190438687801,
+      "latency_ms_p50": 1.5418052207678556,
+      "latency_ms_p95": 1.7409049905836582,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.03125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/watched-inline-picker",
+      "path_resolved": "/api/cards/watched-inline-picker",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 20.160820878421266,
+      "latency_ms_p50": 18.762744031846523,
+      "latency_ms_p95": 26.072326116263866,
+      "body_bytes_avg": 2656,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.03684895833334
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/{card_id}",
+      "path_resolved": "/api/cards/868",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 48.65016766513387,
+      "latency_ms_p50": 37.320076022297144,
+      "latency_ms_p95": 78.13882594928145,
+      "body_bytes_avg": 3083,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.065625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/{card_id}/comments",
+      "path_resolved": "/api/cards/868/comments",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 29.96437791734934,
+      "latency_ms_p50": 28.34031987003982,
+      "latency_ms_p95": 31.23376681469381,
+      "body_bytes_avg": 31,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 339.9734375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/{card_id}/comments/{comment_id}/replies",
+      "path_resolved": "/api/cards/868/comments/486/replies",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 17.47442022897303,
+      "latency_ms_p50": 18.43511499464512,
+      "latency_ms_p95": 23.500417126342654,
+      "body_bytes_avg": 30,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.008203125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/cards/{card_id}/following-ratings",
+      "path_resolved": "/api/cards/868/following-ratings",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 26.22831123881042,
+      "latency_ms_p50": 21.381408907473087,
+      "latency_ms_p95": 39.31660600937903,
+      "body_bytes_avg": 33,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.00494791666665
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/candidates",
+      "path_resolved": "/api/catalog/candidates",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 10.849762195721269,
+      "latency_ms_p50": 9.919370990246534,
+      "latency_ms_p95": 14.86464194022119,
+      "body_bytes_avg": 87,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 339.94140625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/films",
+      "path_resolved": "/api/catalog/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 123.74755602019529,
+      "latency_ms_p50": 107.80678014270961,
+      "latency_ms_p95": 139.5047700498253,
+      "body_bytes_avg": 5932,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 341.978125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/items/{catalog_item_id}",
+      "path_resolved": "/api/catalog/items/610",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 32.82736398590108,
+      "latency_ms_p50": 30.80210485495627,
+      "latency_ms_p95": 63.73813399113715,
+      "body_bytes_avg": 302,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.2942708333333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/items/{catalog_item_id}/community-cards",
+      "path_resolved": "/api/catalog/items/610/community-cards",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 19.669845141470432,
+      "latency_ms_p50": 16.46227901801467,
+      "latency_ms_p95": 24.632680928334594,
+      "body_bytes_avg": 1292,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.278515625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/items/{catalog_item_id}/following-ratings",
+      "path_resolved": "/api/catalog/items/610/following-ratings",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 23.993236230065424,
+      "latency_ms_p50": 21.638577803969383,
+      "latency_ms_p95": 35.57726787403226,
+      "body_bytes_avg": 356,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.284375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/catalog/search",
+      "path_resolved": "/api/catalog/search",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 5
+      },
+      "latency_ms_avg": 13.608642760664225,
+      "latency_ms_p50": 12.656587874516845,
+      "latency_ms_p95": 13.873118907213211,
+      "body_bytes_avg": 169,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.25390625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/collections",
+      "path_resolved": "/api/collections",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 25.638690513248246,
+      "latency_ms_p50": 22.47980097308755,
+      "latency_ms_p95": 40.43120704591274,
+      "body_bytes_avg": 14380,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.2838541666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/collections/{slug}",
+      "path_resolved": "/api/collections/letterboxd-top-500",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 23.788805042083066,
+      "latency_ms_p50": 22.98352704383433,
+      "latency_ms_p95": 35.782139049842954,
+      "body_bytes_avg": 466,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.313671875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/collections/{slug}/films",
+      "path_resolved": "/api/collections/letterboxd-top-500/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 68.84162242834766,
+      "latency_ms_p50": 68.28788900747895,
+      "latency_ms_p95": 82.81997218728065,
+      "body_bytes_avg": 5393,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.28333333333336
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/directors",
+      "path_resolved": "/api/directors",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 26.76014844328165,
+      "latency_ms_p50": 26.252069976180792,
+      "latency_ms_p95": 33.47085393033922,
+      "body_bytes_avg": 3653,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.28893229166664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/directors/{kinopoisk_id}",
+      "path_resolved": "/api/directors/300848",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 21.03109392337501,
+      "latency_ms_p50": 19.832080928608775,
+      "latency_ms_p95": 31.27766796387732,
+      "body_bytes_avg": 180,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.20234375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/directors/{kinopoisk_id}/films",
+      "path_resolved": "/api/directors/300848/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 33.30038025354346,
+      "latency_ms_p50": 25.756097864359617,
+      "latency_ms_p95": 84.68180103227496,
+      "body_bytes_avg": 313,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.24049479166666
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed-posts/media/{media_key:path}",
+      "path_resolved": "/api/feed-posts/media/benchmark-probe/unlikely",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 2.140199253335595,
+      "latency_ms_p50": 1.8984181806445122,
+      "latency_ms_p95": 2.2648689337074757,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.23046875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed-posts/{post_id}",
+      "path_resolved": "/api/feed-posts/97",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 40.96919260919094,
+      "latency_ms_p50": 42.32874303124845,
+      "latency_ms_p95": 44.0183118917048,
+      "body_bytes_avg": 1225,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.316015625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed-posts/{post_id}/comments",
+      "path_resolved": "/api/feed-posts/97/comments",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 29.505090601742268,
+      "latency_ms_p50": 29.048024909570813,
+      "latency_ms_p95": 31.01787599734962,
+      "body_bytes_avg": 31,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.153125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed-posts/{post_id}/comments/{comment_id}/replies",
+      "path_resolved": "/api/feed-posts/97/comments/486/replies",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 21.897550160065293,
+      "latency_ms_p50": 20.42127586901188,
+      "latency_ms_p95": 23.370774928480387,
+      "body_bytes_avg": 30,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.178515625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed/global",
+      "path_resolved": "/api/feed/global",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 175.0333132687956,
+      "latency_ms_p50": 169.27117994055152,
+      "latency_ms_p95": 188.15289600752294,
+      "body_bytes_avg": 58372,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.283203125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/feed/global/events",
+      "path_resolved": "",
+      "auth": true,
+      "iterations": 0,
+      "status_mode": 0,
+      "status_counts": {},
+      "latency_ms_avg": null,
+      "latency_ms_p50": null,
+      "latency_ms_p95": null,
+      "body_bytes_avg": null,
+      "errors": 0,
+      "skipped": true,
+      "skip_reason": "excluded_asgi_hang_use_http",
+      "container_mem_mib_avg": 327.12890625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/films/{film_id}",
+      "path_resolved": "/api/films/3255",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 24.311717335755628,
+      "latency_ms_p50": 19.435480004176497,
+      "latency_ms_p95": 28.235394973307848,
+      "body_bytes_avg": 1055,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 334.0787760416667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/films/{film_id}/collections",
+      "path_resolved": "/api/films/3255/collections",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 24.535478589435417,
+      "latency_ms_p50": 23.176745977252722,
+      "latency_ms_p95": 29.087213799357414,
+      "body_bytes_avg": 410,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 334.208203125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/films/{film_id}/community-cards",
+      "path_resolved": "/api/films/3255/community-cards",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 40.81328338943422,
+      "latency_ms_p50": 32.14069618843496,
+      "latency_ms_p95": 43.63629687577486,
+      "body_bytes_avg": 1025,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 334.2859375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/films/{film_id}/following-ratings",
+      "path_resolved": "/api/films/3255/following-ratings",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 27.811896055936813,
+      "latency_ms_p50": 26.002464117482305,
+      "latency_ms_p95": 49.6478620916605,
+      "body_bytes_avg": 664,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 334.30455729166664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/films/{film_id}/playback",
+      "path_resolved": "/api/films/3255/playback",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 502,
+      "status_counts": {
+        "502": 15
+      },
+      "latency_ms_avg": 3462.64456929639,
+      "latency_ms_p50": 3437.2416099067777,
+      "latency_ms_p95": 3651.9804859999567,
+      "body_bytes_avg": 36,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 335.00768229166664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/franchises/{franchise_key:path}",
+      "path_resolved": "/api/franchises/kp_franchise:63836",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 16.807018655041855,
+      "latency_ms_p50": 13.923133024945855,
+      "latency_ms_p95": 20.602754084393382,
+      "body_bytes_avg": 156,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 335.0522135416667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/franchises/{franchise_key:path}/films",
+      "path_resolved": "/api/franchises/kp_franchise:63836/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 40.02006400066117,
+      "latency_ms_p50": 34.37855211086571,
+      "latency_ms_p95": 72.45595986023545,
+      "body_bytes_avg": 313,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 335.0364583333333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/genres",
+      "path_resolved": "/api/genres",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 95.89565627587338,
+      "latency_ms_p50": 85.3434621822089,
+      "latency_ms_p95": 106.5817610360682,
+      "body_bytes_avg": 1696,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 335.526171875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/genres/{slug}",
+      "path_resolved": "/api/genres/biografiya",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 202.9687757914265,
+      "latency_ms_p50": 153.70582090690732,
+      "latency_ms_p95": 406.79236804135144,
+      "body_bytes_avg": 130,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 340.2213541666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/genres/{slug}/films",
+      "path_resolved": "/api/genres/biografiya/films",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 400.35890305104357,
+      "latency_ms_p50": 319.00461693294346,
+      "latency_ms_p95": 631.5671429038048,
+      "body_bytes_avg": 5576,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.18932291666664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/hello",
+      "path_resolved": "/api/hello",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 9.288563796629509,
+      "latency_ms_p50": 4.372260067611933,
+      "latency_ms_p95": 14.71922593191266,
+      "body_bytes_avg": 40,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.4955729166667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me",
+      "path_resolved": "/api/me",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 19.92124686948955,
+      "latency_ms_p50": 18.086913973093033,
+      "latency_ms_p95": 31.292779138311744,
+      "body_bytes_avg": 269,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.503515625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/achievements",
+      "path_resolved": "/api/me/achievements",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 115.17526788326602,
+      "latency_ms_p50": 103.89154404401779,
+      "latency_ms_p95": 210.16614907421172,
+      "body_bytes_avg": 22266,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 342.46328125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/bootstrap",
+      "path_resolved": "/api/me/bootstrap",
+      "auth": true,
+      "iterations": 3,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 3
+      },
+      "latency_ms_avg": 633.9463686260084,
+      "latency_ms_p50": 612.2793359681964,
+      "latency_ms_p95": null,
+      "body_bytes_avg": 57853,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 343.8854166666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/card-categories",
+      "path_resolved": "/api/me/card-categories",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 20.51869191539784,
+      "latency_ms_p50": 18.74274597503245,
+      "latency_ms_p95": 32.13160298764706,
+      "body_bytes_avg": 493,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 344.18580729166666
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/developer-mode",
+      "path_resolved": "/api/me/developer-mode",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 19.937827857211232,
+      "latency_ms_p50": 19.096325850114226,
+      "latency_ms_p95": 29.47945916093886,
+      "body_bytes_avg": 37,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 344.188671875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/digest/month/latest",
+      "path_resolved": "/api/me/digest/month/latest",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 158.51547926043472,
+      "latency_ms_p50": 136.20297983288765,
+      "latency_ms_p95": 225.1103629823774,
+      "body_bytes_avg": 3261,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 344.2375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/digest/month/{year}/{month}",
+      "path_resolved": "/api/me/digest/month/2025/12",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 16.630873720472056,
+      "latency_ms_p50": 17.7688910625875,
+      "latency_ms_p95": 21.47589111700654,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 344.2846354166667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/digest/week/latest",
+      "path_resolved": "/api/me/digest/week/latest",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 322.57526732670766,
+      "latency_ms_p50": 322.13400886394083,
+      "latency_ms_p95": 391.9211821630597,
+      "body_bytes_avg": 4598,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 344.8098958333333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/digest/week/{period_key}",
+      "path_resolved": "/api/me/digest/week/2026-W49",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 385.38123161221546,
+      "latency_ms_p50": 350.22841999307275,
+      "latency_ms_p95": 559.2450939584523,
+      "body_bytes_avg": 4598,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.2221354166667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/feature-flags",
+      "path_resolved": "/api/me/feature-flags",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 31.3947310205549,
+      "latency_ms_p50": 20.599606912583113,
+      "latency_ms_p95": 34.12462607957423,
+      "body_bytes_avg": 228,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.4184895833333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/gamification",
+      "path_resolved": "/api/me/gamification",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 77.83431061543524,
+      "latency_ms_p50": 39.29411177523434,
+      "latency_ms_p95": 127.8972839936614,
+      "body_bytes_avg": 5117,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.477734375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/movie-card-tags",
+      "path_resolved": "/api/me/movie-card-tags",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 18.772870829949778,
+      "latency_ms_p50": 15.348508022725582,
+      "latency_ms_p95": 31.579904025420547,
+      "body_bytes_avg": 6131,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.52317708333334
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/planned-card",
+      "path_resolved": "/api/me/planned-card",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 18.57819186213116,
+      "latency_ms_p50": 17.751898849382997,
+      "latency_ms_p95": 26.23117296025157,
+      "body_bytes_avg": 57,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.443359375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/profile",
+      "path_resolved": "/api/me/profile",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 22.604118768746655,
+      "latency_ms_p50": 19.93213198147714,
+      "latency_ms_p95": 32.90372109040618,
+      "body_bytes_avg": 516,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.330078125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/recap/latest",
+      "path_resolved": "/api/me/recap/latest",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 106.55578348475198,
+      "latency_ms_p50": 102.99162101000547,
+      "latency_ms_p95": 130.92695106752217,
+      "body_bytes_avg": 3261,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.49596354166664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/recap/{year}/{month}",
+      "path_resolved": "/api/me/recap/2025/12",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 21.489151039471228,
+      "latency_ms_p50": 17.327228095382452,
+      "latency_ms_p95": 35.939209163188934,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.43763020833336
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/streak",
+      "path_resolved": "/api/me/streak",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 23.701278135801356,
+      "latency_ms_p50": 21.958719938993454,
+      "latency_ms_p95": 35.049421014264226,
+      "body_bytes_avg": 13,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.489453125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/watchlist/evening-for-two",
+      "path_resolved": "/api/me/watchlist/evening-for-two",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 6.47820505934457,
+      "latency_ms_p50": 6.416919874027371,
+      "latency_ms_p95": 7.421504007652402,
+      "body_bytes_avg": 101,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.489453125
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/watchlist/films/{film_id}",
+      "path_resolved": "/api/me/watchlist/films/3255",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 18.155917168284457,
+      "latency_ms_p50": 17.14898506179452,
+      "latency_ms_p95": 29.596134088933468,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.49388020833334
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/watchlist/overlaps",
+      "path_resolved": "/api/me/watchlist/overlaps",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 64.87156079771619,
+      "latency_ms_p50": 65.0417641736567,
+      "latency_ms_p95": 90.11088195256889,
+      "body_bytes_avg": 10334,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.49583333333334
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/watchlist/presence",
+      "path_resolved": "/api/me/watchlist/presence",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 15.062617991740504,
+      "latency_ms_p50": 12.191022979095578,
+      "latency_ms_p95": 25.244053918868303,
+      "body_bytes_avg": 93,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.54283854166664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/weekly-controversy",
+      "path_resolved": "/api/me/weekly-controversy",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 85.65588537603617,
+      "latency_ms_p50": 76.61242107860744,
+      "latency_ms_p95": 102.98430710099638,
+      "body_bytes_avg": 213,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.47057291666664
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/year-recap/banners",
+      "path_resolved": "/api/me/year-recap/banners",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 121.13166586495936,
+      "latency_ms_p50": 111.2832548096776,
+      "latency_ms_p95": 159.3820988200605,
+      "body_bytes_avg": 166,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.554296875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/year-recap/latest",
+      "path_resolved": "/api/me/year-recap/latest",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 99.13553660735488,
+      "latency_ms_p50": 87.02269615605474,
+      "latency_ms_p95": 96.90704802051187,
+      "body_bytes_avg": 31343,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.605859375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/me/year-recap/{year}",
+      "path_resolved": "/api/me/year-recap/2025",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 93.67814771831036,
+      "latency_ms_p50": 88.46193714998662,
+      "latency_ms_p95": 93.55713380500674,
+      "body_bytes_avg": 33,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.509375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/profiles/{user_id}/collections",
+      "path_resolved": "/api/profiles/1a13c856-18c6-4082-aa25-d4316eb60e96/collections",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 30.83845168973009,
+      "latency_ms_p50": 29.626892181113362,
+      "latency_ms_p95": 41.04636795818806,
+      "body_bytes_avg": 1762,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.45546875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/reactions/actors",
+      "path_resolved": "/api/reactions/actors",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 19.348215591162443,
+      "latency_ms_p50": 20.68479498848319,
+      "latency_ms_p95": 28.065491933375597,
+      "body_bytes_avg": 270,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.57434895833336
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/reactions/asset/{asset_key:path}",
+      "path_resolved": "/api/reactions/asset/reactions/benchmark-probe",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 2.271138054008285,
+      "latency_ms_p50": 1.7826620023697615,
+      "latency_ms_p95": 3.8702329620718956,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.5234375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/reactions/catalog",
+      "path_resolved": "/api/reactions/catalog",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 31.663400990267593,
+      "latency_ms_p50": 24.30823794566095,
+      "latency_ms_p95": 38.37147098965943,
+      "body_bytes_avg": 17557,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.529296875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/search",
+      "path_resolved": "/api/search",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 5
+      },
+      "latency_ms_avg": 12.117528403177857,
+      "latency_ms_p50": 10.411336086690426,
+      "latency_ms_p95": 13.832092052325606,
+      "body_bytes_avg": 87,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.47265625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/search/suggestions",
+      "path_resolved": "/api/search/suggestions",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 42.142685083672404,
+      "latency_ms_p50": 42.989548994228244,
+      "latency_ms_p95": 47.477876069024205,
+      "body_bytes_avg": 64,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.36171875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/taste-quiz/can-play",
+      "path_resolved": "/api/taste-quiz/can-play",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 422,
+      "status_counts": {
+        "422": 15
+      },
+      "latency_ms_avg": 10.598072642460465,
+      "latency_ms_p50": 10.708709945902228,
+      "latency_ms_p95": 12.18087482266128,
+      "body_bytes_avg": 94,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.41796875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/taste-quiz/invites/{token}",
+      "path_resolved": "/api/taste-quiz/invites/WA57nqdGBLklgTiLpK-Bg0Nb-JqnqOV5",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 19.21827221910159,
+      "latency_ms_p50": 16.932321013882756,
+      "latency_ms_p95": 26.83468791656196,
+      "body_bytes_avg": 473,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.4329427083333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/taste-quiz/knowledge",
+      "path_resolved": "/api/taste-quiz/knowledge",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 33.167831879109144,
+      "latency_ms_p50": 22.140799090266228,
+      "latency_ms_p95": 101.1663768440485,
+      "body_bytes_avg": 996,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.63177083333335
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/taste-quiz/sessions/{session_id}",
+      "path_resolved": "/api/taste-quiz/sessions/e7ba501c-9e72-4075-81cf-b1cfcd7556eb",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 28.531410405412316,
+      "latency_ms_p50": 27.056791121140122,
+      "latency_ms_p95": 35.863036988303065,
+      "body_bytes_avg": 4420,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.5950520833333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/avatar-media/{media_key:path}",
+      "path_resolved": "/api/users/avatar-media/benchmark-probe/unlikely",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 2.3473511139551797,
+      "latency_ms_p50": 1.88276800327003,
+      "latency_ms_p95": 3.4917588345706463,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.7994791666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 32.31302717079719,
+      "latency_ms_p50": 31.48712986148894,
+      "latency_ms_p95": 41.103554191067815,
+      "body_bytes_avg": 517,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.65846354166666
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/achievements/compare",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/achievements/compare",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 25.617056991904974,
+      "latency_ms_p50": 24.480368942022324,
+      "latency_ms_p95": 35.33902997151017,
+      "body_bytes_avg": 47,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.5141927083333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/activity-heatmap",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/activity-heatmap",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 30.444181555261213,
+      "latency_ms_p50": 26.642458979040384,
+      "latency_ms_p95": 53.97263099439442,
+      "body_bytes_avg": 736,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.523046875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/card-categories",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/card-categories",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 26.17490120852987,
+      "latency_ms_p50": 25.045232148841023,
+      "latency_ms_p95": 38.97706000134349,
+      "body_bytes_avg": 493,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 345.505859375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/cards",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/cards",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 180.3349835642924,
+      "latency_ms_p50": 172.46024194173515,
+      "latency_ms_p95": 218.93229288980365,
+      "body_bytes_avg": 28068,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.2065104166667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/feed-posts",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/feed-posts",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 138.0190213676542,
+      "latency_ms_p50": 137.91559194214642,
+      "latency_ms_p95": 145.19353886134923,
+      "body_bytes_avg": 42180,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.328515625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/gamification/passport",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/gamification/passport",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 40.63837433544298,
+      "latency_ms_p50": 36.97613999247551,
+      "latency_ms_p95": 66.46644719876349,
+      "body_bytes_avg": 5036,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.36640625
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/movie-card-tags",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/movie-card-tags",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 20.52926253527403,
+      "latency_ms_p50": 19.285877933725715,
+      "latency_ms_p95": 24.905642028898,
+      "body_bytes_avg": 6131,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.5891927083333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/rated-directors",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/rated-directors",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 30.996828402082127,
+      "latency_ms_p50": 32.904891995713115,
+      "latency_ms_p95": 39.93905195966363,
+      "body_bytes_avg": 18325,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.3834635416667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/rated-franchises",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/rated-franchises",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 1585.0256358118106,
+      "latency_ms_p50": 1518.5595590155572,
+      "latency_ms_p95": 1896.4831449557096,
+      "body_bytes_avg": 30340,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 348.87799479166665
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/stats",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/stats",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 580.2890334123125,
+      "latency_ms_p50": 470.62481101602316,
+      "latency_ms_p95": 886.6688651032746,
+      "body_bytes_avg": 46162,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 360.7651041666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/subscriptions",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/subscriptions",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 28.673473217835028,
+      "latency_ms_p50": 27.264437172561884,
+      "latency_ms_p95": 36.23046795837581,
+      "body_bytes_avg": 4323,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 364.7553385416667
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/telegram-avatar",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/telegram-avatar",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 110.13260271089773,
+      "latency_ms_p50": 99.4948111474514,
+      "latency_ms_p95": 141.80406904779375,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 366.08997395833336
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/watchlist",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/watchlist",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 75.8428954674552,
+      "latency_ms_p50": 48.943351954221725,
+      "latency_ms_p95": 113.01441001705825,
+      "body_bytes_avg": 13187,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.25885416666665
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/year-recap/latest",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/year-recap/latest",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 5
+      },
+      "latency_ms_avg": 71.00549964234233,
+      "latency_ms_p50": 67.243249155581,
+      "latency_ms_p95": 71.43382006324828,
+      "body_bytes_avg": 31343,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.246484375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/users/{user_id}/year-recap/{year}",
+      "path_resolved": "/api/users/1a13c856-18c6-4082-aa25-d4316eb60e96/year-recap/2025",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 90.07327654398978,
+      "latency_ms_p50": 76.75865502096713,
+      "latency_ms_p95": 77.85709202289581,
+      "body_bytes_avg": 33,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.343359375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/watch-parties/by-slug/{invite_slug}",
+      "path_resolved": "/api/watch-parties/by-slug/iNNI4TSVha68HGvAH4ih8A",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 17.12432107888162,
+      "latency_ms_p50": 15.247859060764313,
+      "latency_ms_p95": 28.60652795061469,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.182421875
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/watch-parties/watching/following",
+      "path_resolved": "/api/watch-parties/watching/following",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 14.461606042459607,
+      "latency_ms_p50": 14.494214905425906,
+      "latency_ms_p95": 18.78972095437348,
+      "body_bytes_avg": 12,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.37278645833334
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/watch-parties/{party_id}",
+      "path_resolved": "/api/watch-parties/cc41c511-4d79-470c-b9f7-706794b4520b",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 15.552246244624257,
+      "latency_ms_p50": 13.198158936575055,
+      "latency_ms_p95": 22.315531969070435,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.2532552083333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/watch-parties/{party_id}/events",
+      "path_resolved": "/api/watch-parties/cc41c511-4d79-470c-b9f7-706794b4520b/events",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 11.826785126080116,
+      "latency_ms_p50": 10.373844997957349,
+      "latency_ms_p95": 18.57451000250876,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.180859375
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/watch-parties/{party_id}/messages",
+      "path_resolved": "/api/watch-parties/cc41c511-4d79-470c-b9f7-706794b4520b/messages",
+      "auth": true,
+      "iterations": 15,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 15
+      },
+      "latency_ms_avg": 16.77502724342048,
+      "latency_ms_p50": 16.19711797684431,
+      "latency_ms_p95": 22.323767188936472,
+      "body_bytes_avg": 28,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.1341145833333
+    },
+    {
+      "method": "GET",
+      "path_template": "/api/year-recap/music/{kinopoisk_id}.mp3",
+      "path_resolved": "/api/year-recap/music/63836.mp3",
+      "auth": true,
+      "iterations": 5,
+      "status_mode": 404,
+      "status_counts": {
+        "404": 5
+      },
+      "latency_ms_avg": 2.7374074328690767,
+      "latency_ms_p50": 2.2972910664975643,
+      "latency_ms_p95": 2.37701996229589,
+      "body_bytes_avg": 22,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.2578125
+    },
+    {
+      "method": "GET",
+      "path_template": "/health",
+      "path_resolved": "/health",
+      "auth": false,
+      "iterations": 15,
+      "status_mode": 200,
+      "status_counts": {
+        "200": 15
+      },
+      "latency_ms_avg": 3.278930795689424,
+      "latency_ms_p50": 3.035979112610221,
+      "latency_ms_p95": 4.718774929642677,
+      "body_bytes_avg": 15,
+      "errors": 0,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.4057291666667
+    },
+    {
+      "method": "GET",
+      "path_template": "/health/ready",
+      "path_resolved": "/health/ready",
+      "auth": false,
+      "iterations": 15,
+      "status_mode": 0,
+      "status_counts": {},
+      "latency_ms_avg": null,
+      "latency_ms_p50": null,
+      "latency_ms_p95": null,
+      "body_bytes_avg": null,
+      "errors": 15,
+      "skipped": false,
+      "skip_reason": null,
+      "container_mem_mib_avg": 369.4993489583333
+    }
+  ]
+}

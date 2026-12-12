@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/log"
+	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
 	"github.com/filmony/filmony/backend-go/internal/worker"
 )
 
@@ -22,7 +26,18 @@ func main() {
 		os.Exit(0)
 	}
 
-	srv, mux, err := worker.NewServer(cfg.RedisURL, logger)
+	var raw *pgxpool.Pool
+	if cfg.DatabaseURL != "" {
+		pool, err := postgres.NewPool(context.Background(), cfg.DatabaseURL)
+		if err != nil {
+			logger.Error("postgres", "err", err)
+			os.Exit(1)
+		}
+		defer pool.Close()
+		raw = pool.Pool
+	}
+
+	srv, mux, err := worker.NewServer(cfg.RedisURL, logger, raw, cfg.TelegramBotToken)
 	if err != nil {
 		logger.Error("worker init failed", "err", err)
 		os.Exit(1)

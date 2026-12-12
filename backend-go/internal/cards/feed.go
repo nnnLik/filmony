@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 // FeedMode for GET /api/cards/feed.
@@ -57,11 +59,11 @@ func ListPersonalFeed(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUI
 			postIDs = append(postIDs, e.ID)
 		}
 	}
-	cardItems, err := hydrateFeedCards(ctx, pool, cardIDs, "subscriptions")
+	cardItems, err := hydrateFeedCards(ctx, pool, viewerID, cardIDs, "subscriptions")
 	if err != nil {
 		return FeedPage{}, err
 	}
-	postItems, err := hydrateFeedPosts(ctx, pool, postIDs, "feed_posts")
+	postItems, err := hydrateFeedPosts(ctx, pool, viewerID, postIDs, "feed_posts")
 	if err != nil {
 		return FeedPage{}, err
 	}
@@ -147,7 +149,7 @@ WHERE 1=1`, cardFilter)
 	return out, rows.Err()
 }
 
-func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, ids []int, feedSource string) ([]FeedPageItem, error) {
+func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, ids []int, feedSource string) ([]FeedPageItem, error) {
 	rows, err := loadRowsByIDs(ctx, pool, ids)
 	if err != nil {
 		return nil, err
@@ -170,9 +172,23 @@ func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, ids []int, feedSo
 	if err != nil {
 		return nil, err
 	}
+	sums, err := reactions.Load(ctx, pool, viewer, "card", cardIDs)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]FeedPageItem, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, rowToFeedCard(r, catNames[r.catID], tagsByCard[r.id], feedSource, counts[r.id]))
+		src := feedSource
+		if r.userID == viewer {
+			src = "own"
+		} else if feedSource == "subscriptions" {
+			src = "discovery"
+		}
+		item := rowToFeedCard(r, catNames[r.catID], tagsByCard[r.id], src, counts[r.id])
+		if s, ok := sums[r.id]; ok {
+			item["reactions"] = s
+		}
+		out = append(out, item)
 	}
 	return out, nil
 }
@@ -198,7 +214,7 @@ SELECT card_id, COUNT(*)::int FROM card_comment WHERE card_id = ANY($1) GROUP BY
 	return out, rows.Err()
 }
 
-func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, ids []int, feedSource string) ([]FeedPageItem, error) {
+func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, ids []int, feedSource string) ([]FeedPageItem, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -234,6 +250,10 @@ WHERE fp.id = ANY($1)`
 		if refCard != nil {
 			refMovie = refCard
 		}
+		src := feedSource
+		if userID == viewer {
+			src = "own"
+		}
 		item := FeedPageItem{
 			"kind":                        "feed_post",
 			"id":                          id,
@@ -244,7 +264,7 @@ WHERE fp.id = ANY($1)`
 			"referenced_movie_card_id":    refMovie,
 			"source_comment_id":           sourceComment,
 			"created_at":                  created,
-			"feed_source":                 feedSource,
+			"feed_source":                 src,
 			"referenced_card":             nil,
 			"reactions":                   emptyReactions(),
 			"comments_count":              0,
@@ -258,8 +278,15 @@ WHERE fp.id = ANY($1)`
 		}
 		byID[id] = item
 	}
+	sums, err := reactions.Load(ctx, pool, viewer, "feed_post", ids)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range ids {
 		if it, ok := byID[id]; ok {
+			if s, ok := sums[id]; ok {
+				it["reactions"] = s
+			}
 			order = append(order, it)
 		}
 	}

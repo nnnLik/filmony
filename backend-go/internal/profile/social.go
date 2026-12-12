@@ -14,8 +14,12 @@ func SocialInsights(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (
 	if err != nil {
 		return ProfileSocialInsights{}, err
 	}
+	peers, err := TastePeers(ctx, pool, userID)
+	if err != nil {
+		return ProfileSocialInsights{}, err
+	}
 	return ProfileSocialInsights{
 		MutualSubscriptionsCount: mutual,
-		TastePeers:               []TastePeerItem{},
+		TastePeers:               peers,
 	}, nil
 }

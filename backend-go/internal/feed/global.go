@@ -60,11 +60,11 @@ func ListGlobal(
 			postIDs = append(postIDs, e.id)
 		}
 	}
-	cardItems, err := cards.HydrateGlobalCards(ctx, pool, cardIDs)
+	cardItems, err := cards.HydrateGlobalCards(ctx, pool, viewerID, cardIDs)
 	if err != nil {
 		return cards.FeedPage{}, err
 	}
-	postItems, err := cards.HydrateGlobalPosts(ctx, pool, postIDs)
+	postItems, err := cards.HydrateGlobalPosts(ctx, pool, viewerID, postIDs)
 	if err != nil {
 		return cards.FeedPage{}, err
 	}

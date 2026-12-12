@@ -31,6 +31,9 @@ func GetOrBuild(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year 
 		}
 		return *existing, nil
 	}
+	if built, err := BuildNative(ctx, pool, userID, year); err == nil {
+		return built, nil
+	}
 	root := repoRootFromWD()
 	if root != "" {
 		_ = TryPythonBuild(ctx, root, userID, year)

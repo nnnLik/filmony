@@ -10,15 +10,16 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
+	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/log"
-	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 	"github.com/filmony/filmony/backend-go/internal/platform/s3"
-	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
+	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 )
 
 func main() {
@@ -55,16 +56,17 @@ func main() {
 	}
 
 	deps := api.Deps{
-		Logger:    logger,
-		DB:        dbPool,
-		Redis:     redisClient,
-		FeedHead:  globalhead.New(redisClient),
-		IsProd:    strings.EqualFold(cfg.AppEnv, "production"),
-		Flags:     cfg.FeatureFlags,
-		Reaction:  cfg.ReactionMedia,
-		Kinopoisk: kpClient,
-		RAWG:               rawgClient,
-		TelegramBotToken:   cfg.TelegramBotToken,
+		Logger:           logger,
+		DB:               dbPool,
+		Redis:            redisClient,
+		FeedHead:         globalhead.New(redisClient),
+		IsProd:           strings.EqualFold(cfg.AppEnv, "production"),
+		Flags:            cfg.FeatureFlags,
+		Reaction:         cfg.ReactionMedia,
+		Kinopoisk:        kpClient,
+		RAWG:             rawgClient,
+		TelegramBotToken: cfg.TelegramBotToken,
+		Jobs:             jobs.New(cfg.RedisURL, logger),
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:         cfg.AuthJWTSecret,
 			SessionCookieName: cfg.SessionCookieName,
