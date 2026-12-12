@@ -14,6 +14,7 @@ import (
 // Mount registers GET /api routes implemented in Go (parity with Python FastAPI).
 func Mount(r chi.Router, d *Deps) {
 	require := auth.RequireUser(d.Auth)
+	optional := auth.OptionalUser(d.Auth)
 
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -26,11 +27,22 @@ func Mount(r chi.Router, d *Deps) {
 	})
 
 	r.Get("/hello", d.handleHello)
+	r.With(optional).Get("/collections", d.handleCollectionsList)
+	r.With(optional).Get("/collections/{slug}/films", d.handleCollectionFilms)
+	r.With(optional).Get("/collections/{slug}", d.handleCollectionBySlug)
+
+	r.Get("/gate/status", d.handleGateStatus)
+
 	r.With(require).Get("/me", d.handleMe)
 	r.With(require).Get("/me/streak", d.handleMyStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
 	r.With(require).Get("/me/weekly-controversy", d.handleWeeklyControversy)
+	r.With(require).Get("/me/planned-card", d.handleMyPlannedCard)
+	r.With(require).Get("/me/watchlist/overlaps", d.handleMyWatchlistOverlaps)
+	r.With(require).Get("/me/watchlist/evening-for-two", d.handleMyWatchlistEveningForTwo)
+	r.With(require).Get("/me/watchlist/presence", d.handleMyWatchlistPresence)
+	r.With(require).Get("/me/watchlist/films/{film_id}", d.handleMyWatchlistFilmPresence)
 
 	r.With(require).Get("/reactions/catalog", d.handleReactionCatalog)
 	r.With(require).Get("/reactions/actors", d.handleReactionActors)

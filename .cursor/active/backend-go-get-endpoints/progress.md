@@ -1,10 +1,21 @@
 # backend-go-get-endpoints — progress
 
-Status: `in_progress`
+**Branch:** `feat/backend-go-get-endpoints`  
+**Status:** `in_progress`
 
-## 2026-12-12
-- Added integration tests: `get_catalog_test.go`, `get_films_test.go`
-- Implemented catalog browse/detail/community/following-ratings packages and HTTP handlers
-- Implemented film detail, community cards, following-ratings, collections endpoints
-- Verification: `go test ./internal/transport/http/api/ -run TestNativeGETRoutesNot501` OK; `go test -tags=integration ./tests/integration/... -count=0` compiles
-- `make backend-go-test-integration` skipped: Postgres host `homelab-postgres` unreachable from Docker backend container in this environment
+## Commits
+
+- `de61c08` — actors, franchises, search/members (20 GET)
+- `4b8c3e8` — catalog + film browse (28 GET, ~30% GET parity)
+- _(pending)_ — collections, gate, watchlist GET batch (9 routes → 37 GET, ~40% parity)
+
+## Latest slice
+
+- Added `internal/collections`, `internal/gate`, `internal/watchlist` + HTTP handlers
+- Integration tests: `get_collections_gate_watchlist_test.go`
+- `TestNativeGETRoutesNot501` updated; `go build ./...` OK
+- Integration suite: run `make backend-go-test-integration` when homelab Postgres is reachable
+
+## Next
+
+- Deferred: `GET /api/catalog/search`, `GET /api/catalog/candidates` (Kinopoisk/RAWG HTTP)

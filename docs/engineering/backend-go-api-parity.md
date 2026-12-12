@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **28** (GET only so far) |
-| **`GET` under `/api`** | **93** | **28** |
-| **Parity (all methods)** | — | **19.6%** (28 ÷ 143) |
-| **Parity (`GET` only)** | — | **30.1%** (28 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **37** (GET only so far) |
+| **`GET` under `/api`** | **93** | **37** |
+| **Parity (all methods)** | — | **25.9%** (37 ÷ 143) |
+| **Parity (`GET` only)** | — | **39.8%** (37 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (28)
+## Go-native `GET` routes (37)
 
 | Path | Notes |
 |------|--------|
@@ -23,6 +23,15 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/me/developer-mode` | |
 | `/api/me/feature-flags` | |
 | `/api/me/weekly-controversy` | persisted state; full compute WIP |
+| `/api/me/planned-card` | `card_id` / `film_id` / `catalog_item_id` |
+| `/api/me/watchlist/overlaps` | mutual «Позже» overlaps |
+| `/api/me/watchlist/evening-for-two` | `partner_user_id` query |
+| `/api/me/watchlist/presence` | `card_id` query |
+| `/api/me/watchlist/films/{film_id}` | Kinopoisk card_id mapping |
+| `/api/collections` | optional session; `kind` filter |
+| `/api/collections/{slug}` | optional session |
+| `/api/collections/{slug}/films` | cursor `sort_order:film_id` |
+| `/api/gate/status` | gate session JWT |
 | `/api/reactions/catalog` | |
 | `/api/reactions/actors` | |
 | `/api/search` | |

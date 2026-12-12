@@ -37,6 +37,15 @@ var nativeGETPaths = []string{
 	"/api/films/1/community-cards",
 	"/api/films/1/following-ratings",
 	"/api/films/1/collections",
+	"/api/collections",
+	"/api/collections/test-slug",
+	"/api/collections/test-slug/films",
+	"/api/gate/status",
+	"/api/me/planned-card?film_id=1",
+	"/api/me/watchlist/overlaps",
+	"/api/me/watchlist/evening-for-two?partner_user_id=00000000-0000-0000-0000-000000000001",
+	"/api/me/watchlist/presence?card_id=kp:1",
+	"/api/me/watchlist/films/1",
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {
