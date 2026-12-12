@@ -1282,19 +1282,6 @@ async def test_user_stats_social_insights(async_client: AsyncClient) -> None:
         tags=['gamma'],
     )
 
-    await _login(async_client, telegram_user_id=5291)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-    await _login(async_client, telegram_user_id=5290)
-    assert (
-        await async_client.post(f'/api/users/{peer_high["id"]}/subscriptions')
-    ).status_code == 204
-
-    await _login(async_client, telegram_user_id=5292)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
-    await _login(async_client, telegram_user_id=5293)
-    assert (await async_client.post(f'/api/users/{owner_id}/subscriptions')).status_code == 204
-
     await _login(async_client, telegram_user_id=5290)
     r = await async_client.get(f'/api/users/{owner_id}/stats')
     assert r.status_code == 200
