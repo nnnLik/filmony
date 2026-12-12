@@ -3,7 +3,15 @@
 **Host:** `homelab` (`/opt/filmony`)  
 **Timezone:** UTC
 
-**Planned (Go cutover):** Celery `call` jobs move to `filmony-cli` via the same crontab. See [`docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md`](../superpowers/specs/2026-12-11-backend-go-rewrite-design.md).
+**Target after Go cutover** (container `filmony-backend` runs `filmony-cli`):
+
+| Schedule (UTC) | Command |
+|----------------|---------|
+| `0 10 * * 1` | `docker exec filmony-backend filmony-cli personal-digest weekly` |
+| `0 10 1 * *` | `docker exec filmony-backend filmony-cli personal-digest monthly` |
+| `0 4 * * *` | `docker exec filmony-backend filmony-cli achievements recalculate-rarity` |
+
+Do not switch the live crontab until those CLI commands persist data (they are still stubs). See [`go-cutover-runbook.md`](go-cutover-runbook.md).
 
 ## Active jobs
 

@@ -1,0 +1,727 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/filmony/filmony/backend-go/internal/apijson"
+	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
+	"github.com/filmony/filmony/backend-go/internal/user"
+)
+
+func (d *Deps) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     d.Auth.SessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   d.IsProd,
+		SameSite: http.SameSiteLaxMode,
+	})
+	w.Header().Set("Cache-Control", "no-store")
+	apijson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (d *Deps) handleAuthTelegram(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		InitData string `json:"init_data"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	tu, err := auth.VerifyTelegramInitData(d.TelegramBotToken, body.InitData, 900)
+	if err != nil {
+		apijson.DetailError(w, http.StatusUnauthorized, "invalid init data")
+		return
+	}
+	d.finishTelegramAuth(w, r, tu)
+}
+
+func (d *Deps) handleAuthTelegramWidget(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	fields := map[string]string{}
+	for _, k := range []string{"id", "auth_date", "hash", "first_name", "last_name", "username", "photo_url"} {
+		switch v := body[k].(type) {
+		case string:
+			fields[k] = v
+		case float64:
+			fields[k] = strconv.FormatInt(int64(v), 10)
+		}
+	}
+	uid, _ := strconv.ParseInt(fields["id"], 10, 64)
+	ad, _ := strconv.ParseInt(fields["auth_date"], 10, 64)
+	tu, err := auth.VerifyTelegramLoginWidget(d.TelegramBotToken, uid, ad, fields["hash"], strField(fields, "first_name"), strField(fields, "last_name"), strField(fields, "username"), strField(fields, "photo_url"), 86400)
+	if err != nil {
+		apijson.DetailError(w, http.StatusUnauthorized, "invalid telegram login widget data")
+		return
+	}
+	d.finishTelegramAuth(w, r, tu)
+}
+
+func strField(m map[string]string, k string) *string {
+	v := m[k]
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
+func (d *Deps) finishTelegramAuth(w http.ResponseWriter, r *http.Request, tu auth.TelegramProfile) {
+	if d.DB == nil || d.DB.Pool == nil {
+		apijson.DetailError(w, http.StatusServiceUnavailable, "database unavailable")
+		return
+	}
+	ctx := r.Context()
+	var id uuid.UUID
+	err := d.DB.Pool.QueryRow(ctx, `SELECT id FROM "user" WHERE telegram_user_id = $1`, tu.TelegramUserID).Scan(&id)
+	if err == nil {
+		tok, err := auth.IssueSessionJWT(d.Auth.JWTSecret, id, 86400)
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		d.setSessionCookie(w, tok)
+		prof, _ := user.GetByID(ctx, d.DB.Pool, id)
+		apijson.Write(w, http.StatusOK, memberAuth(tok, prof))
+		return
+	}
+	gateID := uuid.New()
+	err = d.DB.Pool.QueryRow(ctx, `
+INSERT INTO gate_access_request (id, telegram_user_id, username, first_name, last_name, photo_url, language_code)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
+ON CONFLICT (telegram_user_id) DO UPDATE SET
+  username = EXCLUDED.username,
+  first_name = EXCLUDED.first_name,
+  last_name = EXCLUDED.last_name,
+  photo_url = EXCLUDED.photo_url,
+  language_code = EXCLUDED.language_code,
+  updated_at = now()
+RETURNING id`, gateID, tu.TelegramUserID, tu.Username, tu.FirstName, tu.LastName, tu.PhotoURL, tu.LanguageCode).Scan(&gateID)
+	if err != nil {
+		d.Logger.Error("gate upsert", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	tok, err := auth.IssueGateSessionJWT(d.Auth.JWTSecret, gateID, 86400)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	d.setSessionCookie(w, tok)
+	apijson.Write(w, http.StatusOK, map[string]any{
+		"account_kind":     "gate_pending",
+		"access_token":     tok,
+		"id":               nil,
+		"gate_request_id":  gateID,
+		"telegram_user_id": tu.TelegramUserID,
+		"username":         tu.Username,
+		"first_name":       tu.FirstName,
+		"last_name":        tu.LastName,
+		"photo_url":        tu.PhotoURL,
+		"language_code":    tu.LanguageCode,
+	})
+}
+
+func memberAuth(tok string, p user.Profile) map[string]any {
+	return map[string]any{
+		"account_kind":     "member",
+		"access_token":     tok,
+		"id":               p.ID,
+		"gate_request_id":  nil,
+		"telegram_user_id": p.TelegramUserID,
+		"username":         p.Username,
+		"first_name":       p.FirstName,
+		"last_name":        p.LastName,
+		"photo_url":        p.PhotoURL,
+		"language_code":    p.LanguageCode,
+	}
+}
+
+func (d *Deps) setSessionCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     d.Auth.SessionCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   86400,
+		HttpOnly: true,
+		Secure:   d.IsProd,
+		SameSite: http.SameSiteLaxMode,
+	})
+	w.Header().Set("Cache-Control", "no-store")
+}
+
+func (d *Deps) handleGateRequestCool(w http.ResponseWriter, r *http.Request) {
+	raw := d.Auth.TokenFromRequest(r)
+	gateID, err := auth.DecodeGateSessionJWT(d.Auth.JWTSecret, raw)
+	if err != nil {
+		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+	tag, err := d.DB.Pool.Exec(r.Context(), `
+UPDATE gate_access_request SET cool_requested_at = now(), updated_at = now() WHERE id = $1`, gateID)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "gate request not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleApproveGateRequest(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	_ = profile
+	gateID, err := uuid.Parse(chi.URLParam(r, "gate_request_id"))
+	if err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid id")
+		return
+	}
+	var tg int64
+	var username, first, last, photo, lang *string
+	err = d.DB.Pool.QueryRow(r.Context(), `
+SELECT telegram_user_id, username, first_name, last_name, photo_url, language_code
+FROM gate_access_request WHERE id = $1`, gateID).Scan(&tg, &username, &first, &last, &photo, &lang)
+	if err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "gate request not found")
+		return
+	}
+	id := uuid.New()
+	slug := fmt.Sprintf("u%d", tg)
+	_, err = d.DB.Pool.Exec(r.Context(), `
+INSERT INTO "user" (id, telegram_user_id, profile_slug, username, first_name, last_name, photo_url, language_code)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+ON CONFLICT (telegram_user_id) DO NOTHING`, id, tg, slug, username, first, last, photo, lang)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	_, _ = d.DB.Pool.Exec(r.Context(), `DELETE FROM gate_access_request WHERE id = $1`, gateID)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) bumpFeed(r *http.Request) {
+	if d.FeedHead == nil {
+		return
+	}
+	d.FeedHead.Bump(r.Context())
+}
+
+func (d *Deps) handleNotificationsPing(w http.ResponseWriter, r *http.Request) {
+	if _, ok := d.loadCurrentUser(w, r); !ok {
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (d *Deps) handleStreaksBatch(w http.ResponseWriter, r *http.Request) {
+	if _, ok := d.loadCurrentUser(w, r); !ok {
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"items": []any{}})
+}
+
+func (d *Deps) handlePatchDeveloperMode(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	_, err := d.DB.Pool.Exec(r.Context(), `UPDATE "user" SET developer_mode = $2 WHERE id = $1`, profile.ID, body.Enabled)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]bool{"enabled": body.Enabled})
+}
+
+func (d *Deps) handleSetReaction(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		TargetKind     string `json:"target_kind"`
+		TargetID       int    `json:"target_id"`
+		ReactionTypeID int    `json:"reaction_type_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.TargetKind == "" || body.TargetID < 1 || body.ReactionTypeID < 1 {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	tag, err := d.DB.Pool.Exec(r.Context(), `
+DELETE FROM user_reaction
+WHERE user_id = $1 AND target_kind = $2 AND target_id = $3 AND reaction_type_id = $4`,
+		profile.ID, body.TargetKind, body.TargetID, body.ReactionTypeID)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	active := false
+	if tag.RowsAffected() == 0 {
+		_, err = d.DB.Pool.Exec(r.Context(), `
+INSERT INTO user_reaction (user_id, reaction_type_id, target_kind, target_id)
+VALUES ($1,$2,$3,$4)`, profile.ID, body.ReactionTypeID, body.TargetKind, body.TargetID)
+		if err != nil {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid reaction")
+			return
+		}
+		active = true
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"active": active})
+}
+
+func (d *Deps) handleCreateFeedPost(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Body string `json:"body"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Body == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	var id int
+	err := d.DB.Pool.QueryRow(r.Context(), `
+INSERT INTO feed_post (user_id, body) VALUES ($1,$2) RETURNING id`, profile.ID, body.Body).Scan(&id)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	d.bumpFeed(r)
+	apijson.Write(w, http.StatusOK, map[string]any{"id": id})
+}
+
+func (d *Deps) handlePatchFeedPost(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	postID, _ := strconv.Atoi(chi.URLParam(r, "post_id"))
+	var body struct {
+		Body string `json:"body"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	tag, err := d.DB.Pool.Exec(r.Context(), `UPDATE feed_post SET body = $3 WHERE id = $1 AND user_id = $2`, postID, profile.ID, body.Body)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleDeleteFeedPost(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	postID, _ := strconv.Atoi(chi.URLParam(r, "post_id"))
+	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM feed_post WHERE id = $1 AND user_id = $2`, postID, profile.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleDeleteCard(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
+	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleCreateCardComment(w http.ResponseWriter, r *http.Request) {
+	d.insertComment(w, r, "card_comment", "card_id", chi.URLParam(r, "card_id"))
+}
+
+func (d *Deps) handleCreateFeedPostComment(w http.ResponseWriter, r *http.Request) {
+	d.insertComment(w, r, "feed_post_comment", "feed_post_id", chi.URLParam(r, "post_id"))
+}
+
+func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, fk, rawID string) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	parent, _ := strconv.Atoi(rawID)
+	var body struct {
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Text == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	var id int
+	q := fmt.Sprintf(`INSERT INTO %s (user_id, %s, text) VALUES ($1,$2,$3) RETURNING id`, table, fk)
+	if err := d.DB.Pool.QueryRow(r.Context(), q, profile.ID, parent, body.Text).Scan(&id); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "text": body.Text})
+}
+
+func (d *Deps) handlePatchCardComment(w http.ResponseWriter, r *http.Request) {
+	d.patchComment(w, r, "card_comment")
+}
+
+func (d *Deps) handlePatchFeedPostComment(w http.ResponseWriter, r *http.Request) {
+	d.patchComment(w, r, "feed_post_comment")
+}
+
+func (d *Deps) patchComment(w http.ResponseWriter, r *http.Request, table string) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "comment_id"))
+	var body struct {
+		Text string `json:"text"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	q := fmt.Sprintf(`UPDATE %s SET text = $3 WHERE id = $1 AND user_id = $2`, table)
+	tag, err := d.DB.Pool.Exec(r.Context(), q, id, profile.ID, body.Text)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleDeleteCardComment(w http.ResponseWriter, r *http.Request) {
+	d.deleteOwned(w, r, "card_comment", "comment_id")
+}
+
+func (d *Deps) handleDeleteFeedPostComment(w http.ResponseWriter, r *http.Request) {
+	d.deleteOwned(w, r, "feed_post_comment", "comment_id")
+}
+
+func (d *Deps) deleteOwned(w http.ResponseWriter, r *http.Request, table, param string) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, param))
+	q := fmt.Sprintf(`DELETE FROM %s WHERE id = $1 AND user_id = $2`, table)
+	tag, err := d.DB.Pool.Exec(r.Context(), q, id, profile.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handlePatchProfile(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		DisplayName *string `json:"display_name"`
+		Bio         *string `json:"bio"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	_, err := d.DB.Pool.Exec(r.Context(), `
+UPDATE "user" SET display_name = COALESCE($2, display_name), bio = COALESCE($3, bio), updated_at = now()
+WHERE id = $1`, profile.ID, body.DisplayName, body.Bio)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (d *Deps) handleDeleteAvatar(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE "user" SET photo_url = NULL WHERE id = $1`, profile.ID)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleCreateCardCategory(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Name == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	var id int
+	err := d.DB.Pool.QueryRow(r.Context(), `
+INSERT INTO user_card_category (user_id, name) VALUES ($1,$2) RETURNING id`, profile.ID, body.Name).Scan(&id)
+	if err != nil {
+		apijson.DetailError(w, http.StatusConflict, "category exists")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "name": body.Name})
+}
+
+func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "category_id"))
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Name == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	tag, err := d.DB.Pool.Exec(r.Context(), `UPDATE user_card_category SET name = $3 WHERE id = $1 AND user_id = $2`, id, profile.ID, body.Name)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handlePinCollection(w http.ResponseWriter, r *http.Request) {
+	d.setCollectionPin(w, r, true)
+}
+
+func (d *Deps) handleUnpinCollection(w http.ResponseWriter, r *http.Request) {
+	d.setCollectionPin(w, r, false)
+}
+
+func (d *Deps) setCollectionPin(w http.ResponseWriter, r *http.Request, pin bool) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	slug := chi.URLParam(r, "slug")
+	if pin {
+		_, err := d.DB.Pool.Exec(r.Context(), `
+INSERT INTO user_collection_pin (user_id, collection_slug) VALUES ($1,$2)
+ON CONFLICT DO NOTHING`, profile.ID, slug)
+		if err != nil {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid collection")
+			return
+		}
+	} else {
+		_, _ = d.DB.Pool.Exec(r.Context(), `DELETE FROM user_collection_pin WHERE user_id = $1 AND collection_slug = $2`, profile.ID, slug)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleYearRecapVisibility(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	year, _ := strconv.Atoi(chi.URLParam(r, "year"))
+	var body struct {
+		Visibility string `json:"visibility"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Visibility == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	tag, err := d.DB.Pool.Exec(r.Context(), `
+UPDATE year_recap_snapshot SET visibility = $3 WHERE user_id = $1 AND year = $2`, profile.ID, year, body.Visibility)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleExportCardsCSV(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	rows, err := d.DB.Pool.Query(r.Context(), `
+SELECT id, rating, watch_note FROM user_card WHERE user_id = $1 ORDER BY id`, profile.ID)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	defer rows.Close()
+	w.Header().Set("Content-Type", "text/csv")
+	_, _ = w.Write([]byte("id,rating,watch_note\n"))
+	for rows.Next() {
+		var id int
+		var rating float64
+		var note string
+		if err := rows.Scan(&id, &rating, &note); err != nil {
+			continue
+		}
+		_, _ = fmt.Fprintf(w, "%d,%.1f,%q\n", id, rating, note)
+	}
+}
+
+func (d *Deps) handleSetAchievementPins(w http.ResponseWriter, r *http.Request) {
+	if _, ok := d.loadCurrentUser(w, r); !ok {
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		FilmID         *int    `json:"film_id"`
+		CatalogItemID  *int    `json:"catalog_item_id"`
+		Provider       string  `json:"provider"`
+		ExternalID     *string `json:"external_id"`
+		DisplayTitle   *string `json:"display_title"`
+		Rating         float64 `json:"rating"`
+		Company        string  `json:"company"`
+		MoodBefore     string  `json:"mood_before"`
+		MoodAfter      string  `json:"mood_after"`
+		WatchNote      string  `json:"watch_note"`
+		CategoryID     *int    `json:"category_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Rating < 1 {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "rating is required")
+		return
+	}
+	ctx := r.Context()
+	var catalogID int
+	var externalID string
+	var filmID *int
+	provider := body.Provider
+	if provider == "" {
+		provider = "kinopoisk"
+	}
+	switch {
+	case body.FilmID != nil:
+		filmID = body.FilmID
+		err := d.DB.Pool.QueryRow(ctx, `SELECT id, external_id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&catalogID, &externalID)
+		if err != nil {
+			apijson.DetailError(w, http.StatusNotFound, "film not found")
+			return
+		}
+	case body.CatalogItemID != nil:
+		catalogID = *body.CatalogItemID
+		err := d.DB.Pool.QueryRow(ctx, `SELECT film_id, external_id, provider FROM catalog_item WHERE id = $1`, catalogID).Scan(&filmID, &externalID, &provider)
+		if err != nil {
+			apijson.DetailError(w, http.StatusNotFound, "catalog item not found")
+			return
+		}
+	case body.ExternalID != nil && *body.ExternalID != "":
+		externalID = *body.ExternalID
+		_ = d.DB.Pool.QueryRow(ctx, `SELECT id, film_id FROM catalog_item WHERE provider = $1 AND external_id = $2`, provider, externalID).Scan(&catalogID, &filmID)
+	default:
+		if body.DisplayTitle == nil || *body.DisplayTitle == "" {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "display_title is required")
+			return
+		}
+		provider = "no_provider"
+	}
+	catID := 0
+	if body.CategoryID != nil {
+		catID = *body.CategoryID
+	} else {
+		_ = d.DB.Pool.QueryRow(ctx, `SELECT id FROM user_card_category WHERE user_id = $1 ORDER BY id LIMIT 1`, profile.ID).Scan(&catID)
+		if catID == 0 {
+			_ = d.DB.Pool.QueryRow(ctx, `INSERT INTO user_card_category (user_id, name) VALUES ($1,'Основная') RETURNING id`, profile.ID).Scan(&catID)
+		}
+	}
+	var cardID int
+	var catalogArg any
+	if catalogID > 0 {
+		catalogArg = catalogID
+	}
+	err := d.DB.Pool.QueryRow(ctx, `
+INSERT INTO user_card (
+  user_id, film_id, catalog_item_id, provider, user_card_category_id,
+  rating, company, mood_before, mood_after, watch_note, external_id, display_title, is_planned
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false)
+RETURNING id`,
+		profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle).Scan(&cardID)
+	if err != nil {
+		apijson.DetailError(w, http.StatusConflict, "card already exists")
+		return
+	}
+	d.bumpFeed(r)
+	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
+}
+
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func (d *Deps) handleDeleteWatchlist(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	id, _ := strconv.Atoi(chi.URLParam(r, "entry_id"))
+	tag, err := d.DB.Pool.Exec(r.Context(), `DELETE FROM watchlist_entry WHERE id = $1 AND user_id = $2`, id, profile.ID)
+	if err != nil || tag.RowsAffected() == 0 {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (d *Deps) handleDeleteWatchlistFilm(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	filmID, _ := strconv.Atoi(chi.URLParam(r, "film_id"))
+	_, err := d.DB.Pool.Exec(r.Context(), `
+DELETE FROM watchlist_entry we
+USING catalog_item ci
+WHERE we.user_id = $1 AND we.card_id = ci.id AND ci.film_id = $2`, profile.ID, filmID)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Ensure globalhead import stays used if Bump signature changes.
+var _ = globalhead.Broker{}

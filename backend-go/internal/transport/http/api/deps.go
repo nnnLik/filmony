@@ -30,6 +30,11 @@ type Deps struct {
 	FeedHead           *globalhead.Broker
 }
 
+// MediaClient is the configured RustFS client, if any.
+func (d *Deps) MediaClient() *platforms3.ReactionClient {
+	return d.reactionClient
+}
+
 // InitReactionStore builds the RustFS client from Reaction settings unless ReactionGetter is set.
 func (d *Deps) InitReactionStore() error {
 	if d.ReactionGetter != nil {

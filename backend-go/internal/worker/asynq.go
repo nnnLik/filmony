@@ -7,6 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/hibiken/asynq"
+
+	"github.com/filmony/filmony/backend-go/internal/jobs"
 )
 
 const TypePing = "filmony:ping"
@@ -28,6 +30,14 @@ func Register(mux *asynq.ServeMux, logger *slog.Logger) {
 		logger.Info("asynq ping", "message", p.Message)
 		return nil
 	})
+	logTask := func(taskType string) func(context.Context, *asynq.Task) error {
+		return func(_ context.Context, t *asynq.Task) error {
+			logger.Info("asynq task", "type", taskType, "bytes", len(t.Payload()))
+			return nil
+		}
+	}
+	mux.HandleFunc(jobs.TypeTelegramNotify, logTask(jobs.TypeTelegramNotify))
+	mux.HandleFunc(jobs.TypeAchievementDM, logTask(jobs.TypeAchievementDM))
 }
 
 // NewServer creates an Asynq server from Redis URL.

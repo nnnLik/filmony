@@ -139,6 +139,8 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/feed/global", d.handleGlobalFeed)
 	r.With(require).Get("/feed/global/events", d.handleGlobalFeedEvents)
 
+	MountWrites(r, d)
+
 	r.NotFound(d.handleAPINotFound)
 }
 
