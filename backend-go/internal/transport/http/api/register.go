@@ -36,6 +36,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/reactions/actors", d.handleReactionActors)
 
 	r.With(require).Get("/search", d.handleSearchCatalog)
+	r.With(require).Get("/search/members", d.handleSearchMembers)
 	r.With(require).Get("/search/suggestions", d.handleSearchSuggestions)
 
 	r.With(require).Get("/genres", d.handleGenresList)
@@ -45,6 +46,11 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/directors", d.handleDirectorsList)
 	r.With(require).Get("/directors/{kinopoisk_id}", d.handleDirectorSummary)
 	r.With(require).Get("/directors/{kinopoisk_id}/films", d.handleDirectorFilms)
+
+	r.With(require).Get("/actors/{kinopoisk_id}", d.handleActorSummary)
+	r.With(require).Get("/actors/{kinopoisk_id}/films", d.handleActorFilms)
+
+	r.With(require).Get("/franchises/*", d.handleFranchisePath)
 
 	r.NotFound(d.handleAPINotFound)
 }

@@ -82,6 +82,24 @@ func queryInt(r *http.Request, key string) int {
 	return n
 }
 
+func (d *Deps) handleSearchMembers(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	limit := queryInt(r, "limit")
+	page, err := search.ListCommunityMembers(r.Context(), d.DB.Pool, profile.ID, limit)
+	if err != nil {
+		d.Logger.Error("search members", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, page)
+}
+
 func clampSearchLimit(value int) int {
 	if value == 0 {
 		return searchLimitDefault

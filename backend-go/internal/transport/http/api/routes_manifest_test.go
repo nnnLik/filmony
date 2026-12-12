@@ -19,7 +19,16 @@ var nativeGETPaths = []string{
 	"/api/me/streak",
 	"/api/me/developer-mode",
 	"/api/me/feature-flags",
+	"/api/me/weekly-controversy",
 	"/api/reactions/catalog",
+	"/api/reactions/actors",
+	"/api/search",
+	"/api/search/members",
+	"/api/search/suggestions",
+	"/api/genres",
+	"/api/directors",
+	"/api/actors/1",
+	"/api/franchises/kp_franchise:1",
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {

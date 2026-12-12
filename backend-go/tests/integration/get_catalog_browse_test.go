@@ -16,7 +16,7 @@ func TestDirectorsCatalogIndex(t *testing.T) {
 	suffix := 42
 	directorKP := 60000 + suffix
 	userID, tok := h.InsertUser(t, 93001)
-	support.SeedRatedFilm(h.Pool, userID, 700000+suffix, "Browse Film", []string{"драма"}, directorKP, "Browse Director")
+	support.SeedRatedFilm(t, h.Pool, userID, 700000+suffix, "Browse Film", []string{"драма"}, directorKP, "Browse Director")
 
 	resp := h.GET(t, "/api/directors", tok)
 	if resp.StatusCode != http.StatusOK {
@@ -45,7 +45,7 @@ func TestGenresCatalogAndFilms(t *testing.T) {
 	genre := "фантастика"
 	slug := genreslug.Slug(genre)
 	userID, tok := h.InsertUser(t, 93101)
-	filmID := support.SeedRatedFilm(h.Pool, userID, 800042, "Sci Fi Browse", []string{genre, "приключения"}, 70042, "Genre Director")
+	filmID := support.SeedRatedFilm(t, h.Pool, userID, 800042, "Sci Fi Browse", []string{genre, "приключения"}, 70042, "Genre Director")
 
 	resp := h.GET(t, "/api/genres", tok)
 	if resp.StatusCode != http.StatusOK {
