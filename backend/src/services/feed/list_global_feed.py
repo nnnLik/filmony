@@ -17,6 +17,7 @@ from uuid import UUID
 import orjson
 from sqlalchemy import Integer, String, and_, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.sql import literal
 
 from models.feed_post import FeedPost
@@ -71,9 +72,9 @@ def _decode_cursor(cursor: str | None) -> tuple[dt.datetime, int, int] | None:
     return result
 
 
-def _viewer_has_rated_same_topic(viewer_user_id: UUID, peer_card: type[UserCard]) -> object:
+def _viewer_has_rated_same_topic(viewer_user_id: UUID, peer_card) -> object:
     """True if the viewer already has a rated card for peer_card's film or catalog item."""
-    viewer_card = UserCard
+    viewer_card = aliased(UserCard, name='viewer_rated_for_topic')
     rated = and_(
         viewer_card.user_id == viewer_user_id,
         viewer_card.is_planned.is_(False),
@@ -127,7 +128,7 @@ def _union_subquery(kind: GlobalFeedKind, viewer_user_id: UUID, *, exclude_own: 
     if exclude_own:
         post_branch = post_branch.where(FeedPost.user_id != viewer_user_id)
     if kind == 'not_seen':
-        ref = UserCard
+        ref = aliased(UserCard, name='feed_post_ref_card')
         post_branch = (
             post_branch.join(ref, FeedPost.referenced_card_id == ref.id)
             .where(FeedPost.referenced_card_id.isnot(None))
