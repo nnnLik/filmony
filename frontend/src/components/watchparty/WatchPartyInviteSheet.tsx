@@ -4,10 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { inviteWatchPartyMembers } from '../../api/watchPartyApi'
-import { getMyProfile, getUserSubscriptions } from '../../api/profileApi'
 import { ApiError, formatApiDetail } from '../../api/client'
+import { loadCommunityMembers } from '../../lib/communityMembers'
 import { MutualWatchFriendsMultiPicker } from '../watchlist/MutualWatchFriendsMultiPicker'
-import { filterMutualSubscriptions } from '../../lib/mutualSubscriptionFilter'
 
 export type WatchPartyInviteSheetProps = {
   open: boolean
@@ -18,7 +17,7 @@ export type WatchPartyInviteSheetProps = {
 export function WatchPartyInviteSheet({ open, partyId, onClose }: WatchPartyInviteSheetProps) {
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [loadingFriends, setLoadingFriends] = useState(false)
-  const [friends, setFriends] = useState<ReturnType<typeof filterMutualSubscriptions>>([])
+  const [friends, setFriends] = useState<Awaited<ReturnType<typeof loadCommunityMembers>>>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,10 +33,9 @@ export function WatchPartyInviteSheet({ open, partyId, onClose }: WatchPartyInvi
     })
     void (async () => {
       try {
-        const me = await getMyProfile()
-        const subs = await getUserSubscriptions(me.id, 'both')
+        const members = await loadCommunityMembers()
         if (!alive) return
-        setFriends(filterMutualSubscriptions(subs.items))
+        setFriends(members)
       } catch {
         if (!alive) return
         setFriends([])

@@ -13,8 +13,6 @@ import {
 import {
   createMyCardCategory,
   getMyCardCategories,
-  getMyProfile,
-  getUserSubscriptions,
   patchMyWatchlistEntry,
   postCreateWatchlistEntry,
   type PatchWatchlistEntryBody,
@@ -30,7 +28,7 @@ import { myCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { useCatalogCandidates } from '../../hooks/useCatalogCandidates'
 import { createManualBinding, bindingFromResolveByUrl, mapResolveError } from '../../lib/createCardBinding'
 import { clearMyProfileBundleCache } from '../../lib/myProfileBundleCache'
-import { filterMutualSubscriptions } from '../../lib/mutualSubscriptionFilter'
+import { loadCommunityMembers } from '../../lib/communityMembers'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
 import {
@@ -194,11 +192,9 @@ export function WatchlistForm({
     void (async () => {
       setMutualFriendsLoading(true)
       try {
-        const me = await getMyProfile()
+        const members = await loadCommunityMembers()
         if (!alive) return
-        const subs = await getUserSubscriptions(me.id, 'both')
-        if (!alive) return
-        setMutualFriends(filterMutualSubscriptions(subs.items))
+        setMutualFriends(members)
       } catch {
         if (!alive) return
         setMutualFriends([])

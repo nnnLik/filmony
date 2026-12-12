@@ -91,7 +91,7 @@ export function FollowingRatingsPanel({
             <p className="text-sm text-(--tgui--hint_color)">
               Пока никто из подписок не оценил эту тему.
             </p>
-            <Link to="/profile/subscriptions" className="text-sm font-semibold text-(--tgui--link_color) no-underline">
+            <Link to="/search?tab=people" className="text-sm font-semibold text-(--tgui--link_color) no-underline">
               Найти друзей в подписках →
             </Link>
           </div>

@@ -35,7 +35,7 @@ class UserProfileSocialInsights:
 
 @dataclass
 class GetUserProfileSocialInsightsService:
-    """Computes mutual subscriptions and weighted taste-peer overlap for profile analytics."""
+    """Community size and weighted taste-peer overlap for profile analytics."""
 
     _session: AsyncSession
 

@@ -81,3 +81,11 @@ export async function searchCatalog(
 export async function searchSuggestions(): Promise<SearchSuggestionsResponse> {
   return apiJson<SearchSuggestionsResponse>('/api/search/suggestions')
 }
+
+export type CommunityMembersResponse = {
+  items: SearchUserItem[]
+}
+
+export async function listCommunityMembers(): Promise<CommunityMembersResponse> {
+  return apiJson<CommunityMembersResponse>('/api/search/members')
+}

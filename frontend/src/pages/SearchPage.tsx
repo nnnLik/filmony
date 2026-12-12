@@ -1,7 +1,7 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import {
@@ -10,29 +10,16 @@ import {
   type CatalogFilmsPeriod,
   type CatalogFilmsSort,
 } from '../api/catalogApi'
-import {
-  searchCatalog,
-  searchSuggestions,
-  type SearchSuggestionsResponse,
-  type SearchUserItem,
-} from '../api/searchApi'
-import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
-import type { StreakBatchItem } from '../api/streaksTypes'
+import { listCommunityMembers, type SearchUserItem } from '../api/searchApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import { CatalogFilmsSection } from '../components/catalog/CatalogFilmsSection'
 import type { CatalogRatedFilm } from '../components/catalog/CatalogRatedFilmRow'
-import { UserSuggestionChipsStrip } from '../components/search/UserSuggestionChipsStrip'
-import { SearchResultsSkeleton } from '../components/search/SearchResultsSkeleton'
-import { TasteQuizCommentAuthorBadge } from '../components/tasteQuiz/TasteQuizCommentAuthorBadge'
-import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
 import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { TabEmptyState } from '../components/ui/TabEmptyState'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useCursorInfiniteList } from '../hooks/useCursorInfiniteList'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
-import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { CATALOG_SEARCH_DEBOUNCE_MS } from '../lib/catalogSearchTiming'
 import { formatQueryError } from '../lib/formatQueryError'
@@ -90,75 +77,26 @@ function toCatalogRatedFilm(item: CatalogFilmItem): CatalogRatedFilm {
   }
 }
 
-function UserSuggestionRow({
-  user,
-  knowledgeByOwnerId,
-  streakByUserId,
-  viewerId,
-}: {
-  user: SearchUserItem
-  knowledgeByOwnerId: Record<string, TasteQuizKnowledgeBatchItem>
-  streakByUserId: Record<string, StreakBatchItem>
-  viewerId: string | null
-}) {
+function CommunityMemberRow({ user }: { user: SearchUserItem }) {
   const label = userListLabel(user)
   const initials = profileInitials({
     display_name: user.display_name,
     first_name: null,
     username: user.username,
   })
+  const cardsCount = user.movie_cards_count ?? 0
   return (
     <Link
       to={`/u/${encodeURIComponent(user.id)}`}
-      className="flex min-h-[52px] items-center gap-3 rounded-xl px-2.5 py-2 no-underline text-(--tgui--text_color) transition-colors hover:bg-[color-mix(in_srgb,var(--tgui--hint_color)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--tgui--hint_color)_14%,transparent)]"
+      className="flex min-h-[56px] items-center gap-3 border-b border-(--tgui--divider_color) px-1 py-2.5 no-underline text-(--tgui--text_color) last:border-b-0 active:opacity-80"
     >
-      <Avatar size={40} src={userPhotoSrc(user.photo_url)} acronym={initials} />
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <div className="truncate font-medium">{label}</div>
-          <TasteQuizCommentAuthorBadge
-            knowledgeByAuthor={knowledgeByOwnerId}
-            authorId={user.id}
-            viewerId={viewerId}
-          />
-          <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={user.id} />
-        </div>
-        <div className="truncate text-sm text-(--tgui--hint_color)">@{user.profile_slug}</div>
+      <Avatar size={44} src={userPhotoSrc(user.photo_url)} acronym={initials} />
+      <div className="min-w-0 flex-1 truncate font-medium">{label}</div>
+      <div className="shrink-0 text-right text-sm tabular-nums text-(--tgui--hint_color)">
+        <span className="font-semibold text-(--tgui--text_color)">{cardsCount}</span>
+        <span className="ml-1">карт.</span>
       </div>
     </Link>
-  )
-}
-
-function SearchSuggestionsBlocks({ data }: { data: SearchSuggestionsResponse }) {
-  const hasAny =
-    data.mutual_circle.length + data.popular_authors.length + data.random_with_cards.length > 0
-  if (!hasAny) {
-    return (
-      <div className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] px-4 py-5 text-center">
-        <p className="text-[14px] leading-relaxed text-(--tgui--hint_color)">
-          Пока мало данных для подсказок — добавьте подписки и карточки, сообщество подрастёт.
-        </p>
-      </div>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <UserSuggestionChipsStrip
-        title="Рядом с вашим кругом"
-        hint="Те, с кем похожие подписки — возможные новые знакомства"
-        users={data.mutual_circle}
-      />
-      <UserSuggestionChipsStrip
-        title="Активные в ленте"
-        hint="За последнюю неделю по новым карточкам"
-        users={data.popular_authors}
-      />
-      <UserSuggestionChipsStrip
-        title="Случайные с карточками"
-        hint="Живой каталог — загляните в профиль"
-        users={data.random_with_cards}
-      />
-    </div>
   )
 }
 
@@ -219,26 +157,6 @@ function SearchField({
         />
       </div>
     </div>
-  )
-}
-
-function ResultsSection({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string
-  subtitle?: string
-  children: ReactNode
-}) {
-  return (
-    <section className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.03)]">
-      <div className="mb-2 px-0.5">
-        <h3 className="text-[15px] font-semibold tracking-tight text-(--tgui--text_color)">{title}</h3>
-        {subtitle ? <p className="mt-0.5 text-[12px] text-(--tgui--hint_color)">{subtitle}</p> : null}
-      </div>
-      {children}
-    </section>
   )
 }
 
@@ -352,99 +270,47 @@ function SearchCardsPanel({
   )
 }
 
-function SearchPeoplePanel({
-  peopleQuery,
-  debouncedPeopleQuery,
-  onPeopleQueryChange,
-  viewerId,
-  knowledgeByOwnerId,
-  streakByUserId,
-  suggestionsQuery,
-  searchQuery,
-}: {
-  peopleQuery: string
-  debouncedPeopleQuery: string
-  onPeopleQueryChange: (query: string) => void
-  viewerId: string | null
-  knowledgeByOwnerId: Record<string, TasteQuizKnowledgeBatchItem>
-  streakByUserId: Record<string, StreakBatchItem>
-  suggestionsQuery: UseQueryResult<SearchSuggestionsResponse>
-  searchQuery: UseQueryResult<Awaited<ReturnType<typeof searchCatalog>>>
-}) {
-  const canSearch = debouncedPeopleQuery.length >= 2
+function SearchPeoplePanel() {
+  const auth = useAuthStatus()
+  const membersQuery = useQuery({
+    queryKey: ['community-members'],
+    queryFn: listCommunityMembers,
+    enabled: auth.kind === 'ready',
+    staleTime: 60_000,
+  })
 
-  const suggestionsError =
-    suggestionsQuery.isError && suggestionsQuery.error instanceof ApiError
-      ? formatApiDetail(suggestionsQuery.error.detail)
-      : suggestionsQuery.isError
-        ? 'Не удалось загрузить подсказки'
+  const err =
+    membersQuery.isError && membersQuery.error instanceof ApiError
+      ? formatApiDetail(membersQuery.error.detail)
+      : membersQuery.isError
+        ? 'Не удалось загрузить список'
         : null
 
-  const searchError =
-    searchQuery.isError && searchQuery.error instanceof ApiError
-      ? formatApiDetail(searchQuery.error.detail)
-      : searchQuery.isError
-        ? 'Ошибка поиска'
-        : null
+  if (membersQuery.isPending) {
+    return <PageLoadingState className="min-h-[40vh] bg-transparent" />
+  }
 
-  const users = searchQuery.data?.users ?? []
-  const showSearchSkeleton = false
-  const showUserEmpty = canSearch && searchQuery.isSuccess && users.length === 0
+  if (err != null) {
+    return (
+      <ListErrorState
+        message={err}
+        onRetry={() => {
+          void membersQuery.refetch()
+        }}
+      />
+    )
+  }
+
+  const users = membersQuery.data?.items ?? []
+  if (users.length === 0) {
+    return <p className="text-sm text-(--tgui--hint_color)">Пока никого нет.</p>
+  }
 
   return (
-    <div className="flex flex-col gap-5">
-      {!canSearch ? (
-        <>
-          {suggestionsError ? (
-            <div className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] px-4 py-4">
-              <p className="text-[14px] text-(--tgui--destructive_text_color)">{suggestionsError}</p>
-            </div>
-          ) : null}
-          {suggestionsQuery.isSuccess && suggestionsQuery.data ? (
-            <SearchSuggestionsBlocks data={suggestionsQuery.data} />
-          ) : null}
-        </>
-      ) : null}
-
-      <SearchField
-        id="search-people-input"
-        placeholder="Имя или @username…"
-        value={peopleQuery}
-        onChange={onPeopleQueryChange}
-      />
-
-      {!canSearch && peopleQuery.trim().length > 0 ? (
-        <p className="px-0.5 text-[12px] text-(--tgui--hint_color)">Ещё один символ — и покажем результаты.</p>
-      ) : null}
-
-      {showSearchSkeleton ? <SearchResultsSkeleton /> : null}
-      {searchError ? (
-        <p className="px-0.5 text-[13px] text-(--tgui--destructive_text_color)">{searchError}</p>
-      ) : null}
-
-      {canSearch && searchQuery.isSuccess ? (
-        <ResultsSection title="Люди" subtitle="По имени, нику или адресу профиля">
-          {showUserEmpty ? (
-            <TabEmptyState
-              fallback="Пользователей с таким именем не нашли."
-              userId={viewerId}
-              className="rounded-xl bg-[color-mix(in_srgb,var(--tgui--hint_color)_08%,transparent)] px-3 py-4"
-            />
-          ) : (
-            <div className="flex flex-col gap-0.5">
-              {users.map((user) => (
-                <UserSuggestionRow
-                  key={user.id}
-                  user={user}
-                  knowledgeByOwnerId={knowledgeByOwnerId}
-                  streakByUserId={streakByUserId}
-                  viewerId={viewerId}
-                />
-              ))}
-            </div>
-          )}
-        </ResultsSection>
-      ) : null}
+    <div className="flex flex-col">
+      {users.map((user) => (
+        <CommunityMemberRow key={user.id} user={user} />
+      ))}
     </div>
   )
 }
@@ -464,9 +330,7 @@ export function SearchPage() {
       : ''
 
   const [cardsQuery, setCardsQuery] = useState(initialCardsQuery)
-  const [peopleQuery, setPeopleQuery] = useState('')
   const [debouncedCardsQuery, setDebouncedCardsQuery] = useState('')
-  const [debouncedPeopleQuery, setDebouncedPeopleQuery] = useState('')
   const [sort, setSort] = useState<CatalogFilmsSort>('popularity')
   const [period, setPeriod] = useState<CatalogFilmsPeriod>('all_time')
   const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
@@ -497,49 +361,6 @@ export function SearchPage() {
     return () => window.clearTimeout(id)
   }, [cardsQuery])
 
-  useEffect(() => {
-    const id = window.setTimeout(() => setDebouncedPeopleQuery(peopleQuery.trim()), CATALOG_SEARCH_DEBOUNCE_MS)
-    return () => window.clearTimeout(id)
-  }, [peopleQuery])
-
-  const suggestionsQuery = useQuery({
-    queryKey: ['search-suggestions'],
-    queryFn: searchSuggestions,
-    enabled: auth.kind === 'ready' && tab === 'people',
-    staleTime: 5 * 60_000,
-  })
-
-  const peopleSearchQuery = useQuery({
-    queryKey: ['search-catalog-users', debouncedPeopleQuery],
-    queryFn: () => searchCatalog(debouncedPeopleQuery, { limit_cards: 0, limit_films: 0 }),
-    enabled: auth.kind === 'ready' && tab === 'people' && debouncedPeopleQuery.length >= 2,
-    staleTime: 30_000,
-  })
-
-  const tasteQuizOwnerIds = useMemo(() => {
-    const ids = new Set<string>()
-    const searchUsers = peopleSearchQuery.data?.users
-    if (searchUsers != null) {
-      for (const user of searchUsers) {
-        ids.add(user.id)
-      }
-    }
-    const suggestions = suggestionsQuery.data
-    if (suggestions != null) {
-      for (const user of suggestions.mutual_circle) ids.add(user.id)
-      for (const user of suggestions.popular_authors) ids.add(user.id)
-      for (const user of suggestions.random_with_cards) ids.add(user.id)
-    }
-    return [...ids]
-  }, [peopleSearchQuery.data, suggestionsQuery.data])
-
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: auth.kind === 'ready' && tasteQuizOwnerIds.length > 0,
-  })
-  const { streakByUserId } = useRatingStreaksOfUsers(tasteQuizOwnerIds, {
-    enabled: auth.kind === 'ready' && tasteQuizOwnerIds.length > 0,
-  })
-
   const setTab = (next: SearchTab) => {
     const nextParams = new URLSearchParams(searchParams)
     if (next === 'cards') {
@@ -550,8 +371,7 @@ export function SearchPage() {
     setSearchParams(nextParams, { replace: true })
   }
 
-  const headerSubtitle =
-    tab === 'cards' ? 'Каталог фильмов сообщества' : 'Кого найти в сообществе Filmony'
+  const headerSubtitle = tab === 'cards' ? 'Каталог фильмов сообщества' : 'Участники Filmony'
 
   if (auth.kind === 'loading') {
     return <PageLoadingState authPending className="min-h-full bg-(--tgui--bg_color)" />
@@ -604,16 +424,7 @@ export function SearchPage() {
               viewerId={viewerId}
             />
           ) : (
-            <SearchPeoplePanel
-              peopleQuery={peopleQuery}
-              debouncedPeopleQuery={debouncedPeopleQuery}
-              onPeopleQueryChange={setPeopleQuery}
-              viewerId={viewerId}
-              knowledgeByOwnerId={knowledgeByOwnerId}
-              streakByUserId={streakByUserId}
-              suggestionsQuery={suggestionsQuery}
-              searchQuery={peopleSearchQuery}
-            />
+            <SearchPeoplePanel />
           )}
         </div>
       </main>

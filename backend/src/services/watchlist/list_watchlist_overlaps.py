@@ -46,7 +46,7 @@ class WatchlistOverlapPage:
 
 @dataclass
 class ListWatchlistOverlapsService:
-    """Lists watchlist titles the user shares with mutual subscription partners."""
+    """Lists watchlist titles the user shares with other community members."""
 
     _session: AsyncSession
 

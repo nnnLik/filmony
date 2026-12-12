@@ -245,7 +245,6 @@ export function PublicProfilePage() {
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
           metrics={{
-            friends_count: profile.friends_count,
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,
             favorites_count: profile.favorites_count,

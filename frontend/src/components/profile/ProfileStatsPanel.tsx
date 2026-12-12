@@ -830,7 +830,7 @@ export function ProfileStatsPanel({
   }, [stats, cardsQuery.moodAfter])
 
   const tastePeers = stats?.social?.taste_peers ?? []
-  const mutualSubscriptionsCount = stats?.social?.mutual_subscriptions_count ?? 0
+  const communityMembersCount = stats?.social?.mutual_subscriptions_count ?? 0
 
   const topMoviesDisplay = needsFilteredRankings
     ? (rankingsQuery.data?.top ?? [])
@@ -1100,10 +1100,10 @@ export function ProfileStatsPanel({
             </ProfileStatsSectionCard>
           ) : null}
 
-          <ProfileStatsSectionCard title="Взаимные подписки">
+          <ProfileStatsSectionCard title="Сообщество">
             <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-2">
-              <p className="text-[10px] text-(--tgui--hint_color)">Люди, с которыми вы подписаны друг на друга</p>
-              <p className="text-lg font-semibold tabular-nums">{mutualSubscriptionsCount}</p>
+              <p className="text-[10px] text-(--tgui--hint_color)">Других участников Filmony</p>
+              <p className="text-lg font-semibold tabular-nums">{communityMembersCount}</p>
             </div>
           </ProfileStatsSectionCard>
 

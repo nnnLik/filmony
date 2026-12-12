@@ -54,30 +54,22 @@ function MetricTextRow({ items }: { items: MetricItem[] }) {
 }
 
 export type ProfileCompactMetricsProps = {
-  friends_count?: number
   cards_count?: number
   watchlist_count?: number
   favorites_count?: number
-  onFriendsClick?: () => void
   onRatedClick?: () => void
   onWatchlistClick?: () => void
   onFavoritesClick?: () => void
 }
 
 export function ProfileCompactMetrics({
-  friends_count,
   cards_count,
   watchlist_count,
   favorites_count,
-  onFriendsClick,
   onRatedClick,
   onWatchlistClick,
   onFavoritesClick,
 }: ProfileCompactMetricsProps) {
-  const socialItems: MetricItem[] = [
-    { key: 'friends', value: friends_count, label: 'друзей', onClick: onFriendsClick },
-  ]
-
   const libraryItems: MetricItem[] = [
     { key: 'rated', value: cards_count, label: 'оценено', onClick: onRatedClick },
     { key: 'later', value: watchlist_count, label: 'позже', onClick: onWatchlistClick },
@@ -85,10 +77,7 @@ export function ProfileCompactMetrics({
   ]
 
   return (
-    <div className="mt-2 flex flex-col gap-1" role="list" aria-label="Сводка профиля">
-      <div role="listitem">
-        <MetricTextRow items={socialItems} />
-      </div>
+    <div className="mt-2" role="list" aria-label="Сводка профиля">
       <div role="listitem">
         <MetricTextRow items={libraryItems} />
       </div>

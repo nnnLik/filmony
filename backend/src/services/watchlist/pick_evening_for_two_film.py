@@ -29,7 +29,7 @@ class EveningForTwoPick:
 
 @dataclass
 class PickEveningForTwoFilmService:
-    """Picks a shared watchlist film for two mutual subscribers who have not rated it."""
+    """Picks a shared watchlist film for two members who have not rated it."""
 
     _session: AsyncSession
 

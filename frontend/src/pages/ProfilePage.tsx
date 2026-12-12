@@ -337,11 +337,9 @@ export function ProfilePage() {
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
           metrics={{
-            friends_count: profile.friends_count,
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,
             favorites_count: profile.favorites_count,
-            onFriendsClick: () => void navigate('/profile/subscriptions?tab=following'),
             onRatedClick: drillToRatedSegment,
             onWatchlistClick: drillToWatchlist,
             onFavoritesClick: drillToRatedSegment,

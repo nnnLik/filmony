@@ -379,3 +379,47 @@ async def test_popular_uses_cards_within_seven_days(async_client: AsyncClient) -
     assert r.status_code == 200
     popular_ids = [u['id'] for u in r.json()['popular_authors']]
     assert str(author) not in popular_ids
+
+
+@pytest.mark.asyncio
+async def test_search_members_lists_other_users_with_card_counts(async_client: AsyncClient) -> None:
+    me = await _login(async_client, telegram_user_id=7601)
+    other = await _login(async_client, telegram_user_id=7602)
+    me_id = UUID(str(me['id']))
+    other_id = UUID(str(other['id']))
+
+    session_factory = get_session_factory()
+    async with session_factory() as session:
+        film = Film(
+            kinopoisk_id=910_760,
+            title='MembersListFilm',
+            year=2021,
+            poster_url=None,
+            genres=[],
+        )
+        session.add(film)
+        await session.flush()
+        cat = await ensure_default_category(session, other_id)
+        session.add(
+            UserCard(
+                user_id=other_id,
+                film_id=film.id,
+                category_id=cat,
+                provider=CatalogProvider.kinopoisk,
+                external_id=str(film.kinopoisk_id),
+                rating=8.0,
+                company='alone',
+                is_planned=False,
+            ),
+        )
+        await session.commit()
+
+    await _login(async_client, telegram_user_id=7601)
+    r = await async_client.get('/api/search/members')
+    assert r.status_code == 200
+    items = r.json()['items']
+    ids = {item['id'] for item in items}
+    assert str(me_id) not in ids
+    assert str(other_id) in ids
+    other_row = next(item for item in items if item['id'] == str(other_id))
+    assert other_row['movie_cards_count'] >= 1

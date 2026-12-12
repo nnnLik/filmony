@@ -4,6 +4,7 @@ from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.search.schemas import (
@@ -14,6 +15,7 @@ from api.search.schemas import (
 )
 from core.database import get_db
 from deps.auth import CurrentUser
+from services.search.list_community_members import ListCommunityMembersService
 from services.search.search_catalog_cards import SearchCatalogCardsService
 from services.search.search_catalog_users import SearchCatalogUsersService
 from services.search.search_user_suggestions import SearchUserSuggestionsService
@@ -64,6 +66,22 @@ async def search_catalog(
         cards=serialized_cards,
         films=serialized_cards,
         users=[SearchUserItemResponse(**asdict(u)) for u in users],
+    )
+
+
+class CommunityMembersResponse(BaseModel):
+    items: list[SearchUserItemResponse] = Field(default_factory=list)
+
+
+@router.get('/members', response_model=CommunityMembersResponse)
+async def list_community_members(
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: Annotated[int | None, Query(ge=1, le=500)] = None,
+) -> CommunityMembersResponse:
+    members = await ListCommunityMembersService.build(db).execute(user.id, limit=limit)
+    return CommunityMembersResponse(
+        items=[SearchUserItemResponse(**asdict(m)) for m in members],
     )
 
 

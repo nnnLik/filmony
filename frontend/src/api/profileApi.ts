@@ -505,20 +505,7 @@ export async function authTelegramWidget(payload: TelegramWidgetAuthPayload): Pr
   })
 }
 
-export async function subscribeToUser(userId: string): Promise<void> {
-  const res = await apiFetch(`/api/users/${encodeURIComponent(userId)}/subscriptions`, {
-    method: 'POST',
-  })
-  await assertActionOk(res)
-}
-
-export async function unsubscribeFromUser(userId: string): Promise<void> {
-  const res = await apiFetch(`/api/users/${encodeURIComponent(userId)}/subscriptions`, {
-    method: 'DELETE',
-  })
-  await assertActionOk(res)
-}
-
+/** Legacy route name: returns all community members except the profile owner. */
 export async function getUserSubscriptions(
   userId: string,
   type: SubscriptionListType,

@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 
 import { RequireAuth } from './auth/RequireAuth'
 import { AppShell } from './layout/AppShell'
@@ -18,10 +18,6 @@ const CreateCardPage = lazy(async () => {
 const ProfileEditPage = lazy(async () => {
   const m = await import('./pages/ProfileEditPage')
   return { default: m.ProfileEditPage }
-})
-const SubscriptionsPage = lazy(async () => {
-  const m = await import('./pages/SubscriptionsPage')
-  return { default: m.SubscriptionsPage }
 })
 const PublicProfilePage = lazy(async () => {
   const m = await import('./pages/PublicProfilePage')
@@ -186,16 +182,7 @@ export function AppRoutes() {
             </LazyRoute>
           }
         />
-        <Route
-          path="profile/subscriptions"
-          element={
-            <LazyRoute>
-              <RequireAuth>
-                <SubscriptionsPage />
-              </RequireAuth>
-            </LazyRoute>
-          }
-        />
+        <Route path="profile/subscriptions" element={<Navigate to="/search?tab=people" replace />} />
       </Route>
       <Route
         path="/u/:userId"
@@ -205,16 +192,7 @@ export function AppRoutes() {
           </LazyRoute>
         }
       />
-      <Route
-        path="/u/:userId/subscriptions"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <SubscriptionsPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
+      <Route path="/u/:userId/subscriptions" element={<Navigate to="/search?tab=people" replace />} />
       <Route
         path="/u/:userId/year/:year"
         element={

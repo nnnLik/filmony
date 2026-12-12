@@ -5,9 +5,8 @@ import { Link } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../../api/client'
 import { getEveningForTwoPick } from '../../api/eveningForTwoApi'
-import { getMyProfile, getUserSubscriptions } from '../../api/profileApi'
 import type { EveningForTwoPick, SubscriptionListItem } from '../../api/profileTypes'
-import { filterMutualSubscriptions } from '../../lib/mutualSubscriptionFilter'
+import { loadCommunityMembers } from '../../lib/communityMembers'
 import { displayNameFromProfile, profileInitials } from '../../lib/profileDisplay'
 import { onWatchCtaClick } from '../../lib/openFilmWatchInBrowser'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
@@ -63,13 +62,11 @@ export function EveningForTwoSection({ enabled = true }: EveningForTwoSectionPro
     })
     void (async () => {
       try {
-        const me = await getMyProfile()
-        const subs = await getUserSubscriptions(me.id, 'both')
+        const members = await loadCommunityMembers()
         if (!alive) return
-        const mutual = filterMutualSubscriptions(subs.items)
-        setFriends(mutual)
-        if (mutual.length === 1) {
-          setSelectedPartnerId(mutual[0].id)
+        setFriends(members)
+        if (members.length === 1) {
+          setSelectedPartnerId(members[0].id)
         }
       } catch {
         if (!alive) return
@@ -101,7 +98,7 @@ export function EveningForTwoSection({ enabled = true }: EveningForTwoSectionPro
         return 'Нет подходящих фильмов — добавьте общие тайтлы в «Позже» или выберите другого друга.'
       }
       if (error.status === 403) {
-        return 'Нужна взаимная подписка с выбранным другом.'
+        return 'Этого участника нельзя выбрать.'
       }
       return formatApiDetail(error.detail)
     }
@@ -127,7 +124,7 @@ export function EveningForTwoSection({ enabled = true }: EveningForTwoSectionPro
 
       {!friendsLoading && friends.length === 0 ? (
         <p className="px-1 text-xs text-(--tgui--hint_color)">
-          Нужны взаимные подписки — тогда можно выбрать друга и подобрать фильм на вечер.
+          Пока некого выбрать — в сообществе кроме вас никого нет.
         </p>
       ) : null}
 
