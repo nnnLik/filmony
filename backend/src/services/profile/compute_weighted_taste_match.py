@@ -4,13 +4,12 @@ from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
-from sqlalchemy import select, union
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.card_tag import CardTag
 from models.user import User
 from models.user_card import UserCard
-from models.user_subscription import UserSubscription
 
 TASTE_PEERS_LIMIT = 5
 MIN_PEER_RATED_CARDS = 3
@@ -195,15 +194,16 @@ class ComputeWeightedTasteMatchService:
         return candidates[:TASTE_PEERS_LIMIT]
 
     async def _load_network_peer_ids(self, owner_id: UUID) -> list[UUID]:
-        followers = select(UserSubscription.follower_user_id.label('peer_id')).where(
-            UserSubscription.following_user_id == owner_id
+        rows = (
+            (
+                await self._session.execute(
+                    select(User.id).where(User.id != owner_id).order_by(User.id.asc())
+                )
+            )
+            .scalars()
+            .all()
         )
-        following = select(UserSubscription.following_user_id.label('peer_id')).where(
-            UserSubscription.follower_user_id == owner_id
-        )
-        network = union(followers, following).subquery()
-        rows = (await self._session.execute(select(network.c.peer_id))).all()
-        return [row[0] for row in rows]
+        return list(rows)
 
     async def _load_users(self, user_ids: list[UUID]) -> dict[UUID, User]:
         if not user_ids:

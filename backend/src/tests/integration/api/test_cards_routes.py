@@ -2084,7 +2084,7 @@ async def test_comment_root_mention_card_owner_no_mention_celery(
 
 
 @pytest.mark.asyncio
-async def test_comment_mention_not_following_rejected(async_client: AsyncClient) -> None:
+async def test_comment_mention_other_user_without_follow_allowed(async_client: AsyncClient) -> None:
     await _login(async_client, telegram_user_id=90222)
     await _login(async_client, telegram_user_id=90223)
     slug_other = await _profile_slug_for_telegram(90223)
@@ -2111,7 +2111,7 @@ async def test_comment_mention_not_following_rejected(async_client: AsyncClient)
         f'/api/cards/{card_id}/comments',
         json={'text': f'⟦@{slug_other}⟧'},
     )
-    assert r.status_code == 422
+    assert r.status_code == 200
 
 
 @pytest.mark.asyncio

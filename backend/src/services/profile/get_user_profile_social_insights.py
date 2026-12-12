@@ -4,8 +4,10 @@ from dataclasses import dataclass
 from typing import Self
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.user import User
 from services.profile.compute_weighted_taste_match import (
     ComputeWeightedTasteMatchService,
     TasteMatchBreakdown,
@@ -42,22 +44,13 @@ class GetUserProfileSocialInsightsService:
         return cls(_session=session)
 
     async def execute(self, user_id: UUID) -> UserProfileSocialInsights:
-        from sqlalchemy import func, select, union
-
-        from models.user_subscription import UserSubscription
-
-        followers = select(UserSubscription.follower_user_id).where(
-            UserSubscription.following_user_id == user_id
+        mutual_count = int(
+            (
+                await self._session.execute(
+                    select(func.count()).select_from(User).where(User.id != user_id)
+                )
+            ).scalar_one()
         )
-        stmt = (
-            select(func.count())
-            .select_from(UserSubscription)
-            .where(
-                UserSubscription.follower_user_id == user_id,
-                UserSubscription.following_user_id.in_(followers),
-            )
-        )
-        mutual_count = int((await self._session.execute(stmt)).scalar_one())
 
         weighted_peers = await ComputeWeightedTasteMatchService.build(self._session).execute(
             user_id

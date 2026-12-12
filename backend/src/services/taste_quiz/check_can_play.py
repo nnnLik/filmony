@@ -12,7 +12,6 @@ from models.taste_quiz_enums import TasteQuizSessionStatus
 from models.taste_quiz_invite import TasteQuizInvite
 from models.taste_quiz_session import TasteQuizSession
 from models.user import User
-from models.user_subscription import UserSubscription
 from services.taste_quiz.card_pool import count_meaningful_rated_cards
 from services.taste_quiz.constants import GATE_MIN_RATED_CARDS
 
@@ -122,15 +121,10 @@ class CheckTasteQuizCanPlayService:
         guesser_user_id: UUID,
         owner_user_id: UUID,
     ) -> bool:
-        row = (
-            await self._session.execute(
-                select(UserSubscription.id).where(
-                    UserSubscription.follower_user_id == guesser_user_id,
-                    UserSubscription.following_user_id == owner_user_id,
-                )
-            )
-        ).scalar_one_or_none()
-        return row is not None
+        if guesser_user_id == owner_user_id:
+            return False
+        owner = await self._session.get(User, owner_user_id)
+        return owner is not None
 
     async def _active_session_id(
         self,

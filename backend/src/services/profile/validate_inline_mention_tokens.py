@@ -1,4 +1,4 @@
-"""Shared validation for ⟦@profile_slug⟧ mentions (followers only)."""
+"""Shared validation for ⟦@profile_slug⟧ mentions (any existing profile)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.user import User
-from models.user_subscription import UserSubscription
 
 _MENTION_TOKEN_RE = re.compile(r'⟦@([^⟧]+)⟧')
 _SLUG_IN_MENTION_RE = re.compile(r'^[A-Za-z0-9_-]{1,32}$')
@@ -57,22 +56,6 @@ async def validate_and_canonicalize_mentions(
     mentioned_user_ids = {by_lower[s][0] for s in normalized_slugs}
     if author_user_id in mentioned_user_ids:
         raise MentionTokenValidationError('cannot mention yourself')
-
-    sub_rows = (
-        (
-            await session.execute(
-                select(UserSubscription.following_user_id).where(
-                    UserSubscription.follower_user_id == author_user_id,
-                    UserSubscription.following_user_id.in_(mentioned_user_ids),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    allowed = set(sub_rows)
-    if not mentioned_user_ids.issubset(allowed):
-        raise MentionTokenValidationError('mentions are limited to users you follow')
 
     def _mention_repl(match: re.Match[str]) -> str:
         key = match.group(1).strip().lower()

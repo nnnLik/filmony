@@ -1,4 +1,4 @@
-"""Resolve following user ids for a subscriber (`UserSubscription.follower_user_id`)."""
+"""Resolve following user ids for a subscriber (friends-only: every other member)."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.user_subscription import UserSubscription
+from models.user import User
 
 
 @dataclass
 class ListFollowingUserIdsForFollowerUserService:
-    """Lists distinct users that ``follower_user_id`` follows."""
+    """Lists distinct users other than ``follower_user_id``."""
 
     _session: AsyncSession
 
@@ -24,9 +24,9 @@ class ListFollowingUserIdsForFollowerUserService:
 
     async def execute(self, follower_user_id: UUID) -> tuple[UUID, ...]:
         stmt = (
-            select(UserSubscription.following_user_id)
-            .where(UserSubscription.follower_user_id == follower_user_id)
-            .order_by(UserSubscription.following_user_id.asc())
+            select(User.id)
+            .where(User.id != follower_user_id)
+            .order_by(User.id.asc())
         )
         rows = (await self._session.execute(stmt)).scalars().all()
         return tuple(dict.fromkeys(rows))

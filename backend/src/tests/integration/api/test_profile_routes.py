@@ -1300,7 +1300,7 @@ async def test_user_stats_social_insights(async_client: AsyncClient) -> None:
     assert r.status_code == 200
     body = r.json()
 
-    assert body['social']['mutual_subscriptions_count'] == 1
+    assert body['social']['mutual_subscriptions_count'] == 3
     peers = body['social']['taste_peers']
     assert len(peers) == 2
     assert peers[0]['score_v2'] >= peers[1]['score_v2']

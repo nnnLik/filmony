@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.user import User
 from models.user_card import UserCard
-from models.user_subscription import UserSubscription
 from services.cards.following_ratings_shared import (
     FOLLOWING_RATINGS_TOP_LIMIT,
     FollowingRatingRow,
@@ -63,11 +62,6 @@ class ListFollowingRatingsForTitleService:
         stmt = (
             select(User, UserCard.rating, UserCard.id, UserCard.is_planned)
             .join(UserCard, UserCard.user_id == User.id)
-            .join(
-                UserSubscription,
-                (UserSubscription.following_user_id == UserCard.user_id)
-                & (UserSubscription.follower_user_id == viewer_user_id),
-            )
             .where(match_on_title)
             .where(UserCard.user_id != viewer_user_id)
             .where(UserCard.is_planned.is_(False))

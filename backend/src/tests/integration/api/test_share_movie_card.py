@@ -93,9 +93,11 @@ async def test_share_movie_card_passes_comment_to_telegram_task(
 
 
 @pytest.mark.asyncio
-async def test_share_movie_card_rejects_non_follower(async_client: AsyncClient) -> None:
+async def test_share_movie_card_rejects_unknown_recipient(async_client: AsyncClient) -> None:
+    from uuid import uuid4
+
     owner = await _login(async_client, telegram_user_id=90103)
-    stranger = await _login(async_client, telegram_user_id=90104)
+    await _login(async_client, telegram_user_id=90104)
 
     await _login(async_client, telegram_user_id=90103)
 
@@ -112,6 +114,6 @@ async def test_share_movie_card_rejects_non_follower(async_client: AsyncClient) 
 
     res = await async_client.post(
         f'/api/cards/{card_id}/share',
-        json={'recipient_user_ids': [stranger['id']]},
+        json={'recipient_user_ids': [str(uuid4())]},
     )
     assert res.status_code == 422

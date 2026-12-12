@@ -165,11 +165,10 @@ async def test_create_watchlist_entry_duplicate_raises_conflict(
 
 
 @pytest.mark.asyncio
-async def test_create_watchlist_entry_rejects_non_mutual_watch_partner(
+async def test_create_watchlist_entry_rejects_self_as_watch_partner(
     async_client: AsyncClient,
 ) -> None:
     actor = await _create_user(telegram_user_id=910004, slug_suffix='actor-nonmutual')
-    other = await _create_user(telegram_user_id=910005, slug_suffix='other-nonmutual')
     created_at = dt.datetime(2026, 6, 30, 9, 0, 0, tzinfo=dt.UTC)
     session_factory = get_session_factory()
     async with session_factory() as session:
@@ -180,7 +179,7 @@ async def test_create_watchlist_entry_rejects_non_mutual_watch_partner(
                 card_id='kp:88888',
                 provider_meta={'provider': 'kinopoisk', 'data': {'kp_id': 88888}},
                 watch_tag='watch_later',
-                watch_with_user_id=other.id,
+                watch_with_user_id=actor.id,
                 created_at=created_at,
             )
 

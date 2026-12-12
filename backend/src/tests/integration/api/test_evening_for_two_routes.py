@@ -112,21 +112,19 @@ async def _mark_film_rated(*, user_id, film_id: int, rating: float = 8.0) -> Non
 
 
 @pytest.mark.asyncio
-async def test_evening_for_two_requires_mutual_subscription(async_client: AsyncClient) -> None:
+async def test_evening_for_two_without_shared_watchlist_returns_not_found(
+    async_client: AsyncClient,
+) -> None:
     actor = await _create_user(telegram_user_id=940001, slug='evening-actor')
     other = await _create_user(telegram_user_id=940002, slug='evening-other')
-    session_factory = get_session_factory()
-    async with session_factory() as session:
-        session.add(UserSubscription(follower_user_id=actor.id, following_user_id=other.id))
-        await session.commit()
 
     await _login(async_client, telegram_user_id=940001)
     response = await async_client.get(
         '/api/me/watchlist/evening-for-two',
         params={'partner_user_id': str(other.id)},
     )
-    assert response.status_code == 403
-    assert response.json()['detail'] == 'not_mutual'
+    assert response.status_code == 404
+    assert response.json()['detail'] == 'no_evening_pick'
 
 
 @pytest.mark.asyncio
