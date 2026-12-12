@@ -7,16 +7,12 @@ import (
 	"github.com/google/uuid"
 )
 
-// BuildWeeklyJSON returns weekly personal digest JSON (latest complete ISO week when periodKey empty).
+// BuildWeeklyJSON returns weekly personal digest JSON (native builder not yet ported).
 func BuildWeeklyJSON(ctx context.Context, userID uuid.UUID, periodKey string) (json.RawMessage, error) {
-	raw, err := runWeeklyDigestPython(ctx, userID, periodKey)
-	if err != nil {
-		return nil, err
-	}
-	if !json.Valid(raw) {
-		return nil, ErrNotFound
-	}
-	return json.RawMessage(raw), nil
+	_ = ctx
+	_ = userID
+	_ = periodKey
+	return nil, ErrNotFound
 }
 
 // BuildLatestWeeklyJSON is GET /api/me/digest/week/latest.

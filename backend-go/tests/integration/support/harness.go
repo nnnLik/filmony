@@ -127,16 +127,12 @@ func resetSchemaDocker(t *testing.T) {
 		t.Skip("DATABASE_TEST_URL not set")
 	}
 	schema := testSchema()
-	cmd := exec.Command(
-		"docker", "compose", "-f", "docker-compose.yml", "exec", "-T",
-		"-e", "ENV=test",
-		"-e", "DATABASE_TEST_URL="+testDatabaseURL(),
-		"-e", "PYTEST_DB_SCHEMA="+schema,
-		"-w", "/opt/app",
-		"backend",
-		"python", "src/bootstrap_pytest_schema.py",
+	cmd := exec.Command("bash", "scripts/ci_bootstrap_test_db.sh")
+	cmd.Dir = filepath.Join(repoRoot(t), "backend-go")
+	cmd.Env = append(os.Environ(),
+		"DATABASE_TEST_URL="+testDatabaseURL(),
+		"PYTEST_DB_SCHEMA="+schema,
 	)
-	cmd.Dir = repoRoot(t)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("bootstrap schema %s: %v\n%s", schema, err, out)

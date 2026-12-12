@@ -1,17 +1,11 @@
 DC = docker compose -f docker-compose.yml
-DEXEC = docker exec -it -w /opt/app/src
-AEXEC = docker exec -it -w /opt/app
-AEXEC_NO_TTY = docker exec -w /opt/app
 APP = filmony-backend
+WORKER = filmony-worker
 BACKEND_SERVICE = backend
 DLOG = docker logs -f -n 50
-RUFF_FMT = ruff format --config /opt/app/pyproject.toml .
-RUFF_LINT = ruff check --config /opt/app/pyproject.toml .
-RUFF_FIX = ruff check --fix --config /opt/app/pyproject.toml .
 
 BACKEND_GO_DIR = backend-go
 BACKEND_GO_IMAGE = filmony-go
-DC_GO = docker compose -f docker-compose.yml -f docker-compose.go.yml
 
 .PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
 
@@ -29,33 +23,14 @@ down:
 backend-restart:
 	$(DC) restart $(BACKEND_SERVICE)
 
-make-migration:
-	@test -n "$(msg)" || (echo 'usage: make make-migration msg="your message"' >&2; exit 1)
-	$(AEXEC) $(APP) alembic revision --autogenerate -m "$(msg)"
-
 migrate:
-	$(AEXEC) $(APP) alembic upgrade head
+	$(DC) exec -T $(BACKEND_SERVICE) filmony-cli migrate up
 
-backend-format:
-	$(DEXEC) $(APP) $(RUFF_FMT)
-
-backend-lint:
-	$(DEXEC) $(APP) $(RUFF_LINT)
-
-backend-fix:
-	$(DEXEC) $(APP) $(RUFF_FIX)
-
-backend-test-unit:
-	$(AEXEC_NO_TTY) $(APP) uv run pytest src/tests/unit --no-cov -n auto --dist=loadscope
+backend-test:
+	cd $(BACKEND_GO_DIR) && go test ./...
 
 backend-test-integration:
-	$(AEXEC_NO_TTY) $(APP) uv run pytest src/tests/integration
-
-backend-test: backend-test-unit backend-test-integration
-
-backend-test-one:
-	@test -n "$(target)" || (echo 'usage: make backend-test-one target=src/tests/unit|integration/<dir>/test_<name>::<test_name>' >&2; exit 1)
-	$(AEXEC_NO_TTY) $(APP) uv run pytest -n0 --no-cov $(target)
+	cd $(BACKEND_GO_DIR) && go test ./tests/integration/... -count=1
 
 backend-security-audit:
 	bash scripts/security-audit-backend.sh
@@ -68,8 +43,8 @@ security-audit: backend-security-audit frontend-security-audit
 logs:
 	$(DLOG) $(APP)
 
-celery-worker-logs:
-	$(DLOG) filmony-celery-worker
+worker-logs:
+	$(DLOG) $(WORKER)
 
 fixtures-load:
 	@if [ -z "$(file)" ]; then bash scripts/load-fixtures.sh; else bash scripts/load-fixtures.sh "$(file)"; fi
@@ -105,7 +80,8 @@ backfill-film-gamification-metadata:
 	SKP_STAFF=$${SKIP_STAFF:+--skip-staff}; \
 	SKP_SEQ=$${SKIP_SEQUELS:+--skip-sequels}; \
 	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_backfill_film_gamification_metadata.py \
+	$(DC) exec -T $(BACKEND_SERVICE) filmony-cli version >/dev/null || true; echo 'manage_* scripts: use git archive/python-backend' >&2; exit 1
+	$(APP) python src/manage_backfill_film_gamification_metadata.py \
 	  $$DRY $$FRC $$LIM $$SKP_STAFF $$SKP_SEQ $$SLE $(ARGS)
 
 backfill-film-tmdb-metadata:
@@ -169,15 +145,7 @@ backend-go-build:
 BACKEND_GO_TEST_URL ?= postgresql://filmony:filmony@homelab-postgres:5432/filmony_test
 BACKEND_GO_REDIS_URL ?= redis://homelab-redis:6379/0
 
-backend-go-test-integration:
-	$(DC) exec -T -e ENV=test -e DATABASE_TEST_URL="$(BACKEND_GO_TEST_URL)" -e PYTEST_DB_SCHEMA=pytest_go_int -w /opt/app backend python src/bootstrap_pytest_schema.py
-	docker run --rm --network homelab-infra-network \
-	  -v "$(CURDIR):/repo" -w /repo/backend-go \
-	  -e SKIP_SCHEMA_RESET=1 \
-	  -e DATABASE_TEST_URL="$(BACKEND_GO_TEST_URL)" \
-	  -e CELERY_BROKER_URL="$(BACKEND_GO_REDIS_URL)" \
-	  -e AUTH_JWT_SECRET=development-only-change-me-32chars!! \
-	  golang:1.23-bookworm go test -tags=integration ./tests/integration/... -count=1
+backend-go-test-integration: backend-test-integration
 
 backend-go-lint:
 	cd $(BACKEND_GO_DIR) && golangci-lint run ./... 2>/dev/null || go vet ./...
@@ -192,10 +160,10 @@ backend-go-docker-prod:
 	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target prod -t $(BACKEND_GO_IMAGE):prod $(BACKEND_GO_DIR)
 
 backend-go-up:
-	$(DC_GO) --profile go up -d --build filmony-api-go filmony-worker-go
+	$(DC) up -d --build backend worker
 
 backend-go-down:
-	$(DC_GO) --profile go stop filmony-api-go filmony-worker-go
+	$(DC) stop backend worker
 
 backend-go-logs-api:
-	docker logs -f -n 50 filmony-api-go
+	$(DLOG) $(APP)

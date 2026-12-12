@@ -11,64 +11,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend-security-audit:
+  backend-go-lint:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend-go
     steps:
       - uses: actions/checkout@v6
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-go@v5
         with:
-          version: '0.13.10'
+          go-version: '1.23'
+          cache-dependency-path: backend-go/go.sum
 
-      - name: uv audit (blocking)
-        run: |
-          uv audit --frozen --preview-features audit-command \
-            --ignore-until-fixed PYSEC-2026-4405 \
-            --ignore-until-fixed PYSEC-2026-4403 \
-            --ignore-until-fixed PYSEC-2026-4406
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.1.6
+          working-directory: backend-go
+          args: ./...
 
-  backend-lint:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: astral-sh/setup-uv@v5
-
-      - run: uv sync --frozen --group dev
-
-      - run: uv run ruff check --config pyproject.toml src/
-
-      - run: uv run ruff format --config pyproject.toml --check src/
-
-  backend-unit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    env:
-      ENV: test
-      DATABASE_URL: postgresql://filmony:filmony@127.0.0.1:5432/filmony_test
-      TG_APP_TOKEN: ci-placeholder-token
-      KINOPOISK_API_KEY: ci-placeholder-key
-      KINOPOISK_API_BASE_URL: https://kinopoiskapiunofficial.tech/api
-      RAWG_API_KEY: test
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: astral-sh/setup-uv@v5
-
-      - run: uv sync --frozen --group dev --group prod
-
-      - name: Run backend unit tests
-        run: uv run pytest src/tests/unit --no-cov -n auto --dist=loadscope
-
-  backend-integration:
+  backend-go-test:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -95,59 +58,33 @@ jobs:
           --health-retries 5
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend-go
     env:
       DATABASE_URL: postgresql://filmony:filmony@localhost:5432/filmony_test
       DATABASE_TEST_URL: postgresql://filmony:filmony@localhost:5432/filmony_test
-      CELERY_BROKER_URL: redis://127.0.0.1:6379/15
+      REDIS_URL: redis://127.0.0.1:6379/15
       TG_APP_TOKEN: ci-placeholder-token
+      AUTH_JWT_SECRET: ci-jwt-secret-at-least-32-bytes-long
       KINOPOISK_API_KEY: ci-placeholder-key
       KINOPOISK_API_BASE_URL: https://kinopoiskapiunofficial.tech/api
-      TMDB_API_KEY: ci-placeholder-key
       RAWG_API_KEY: test
+      PYTEST_DB_SCHEMA: public
+      PGPASSWORD: filmony
     steps:
       - uses: actions/checkout@v6
 
-      - uses: astral-sh/setup-uv@v5
-
-      - run: uv sync --frozen --group dev --group prod
-
-      - name: Run backend integration tests
-        run: uv run pytest src/tests/integration
-
-      - name: Upload coverage artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/setup-go@v5
         with:
-          name: backend-coverage
-          path: |
-            backend/coverage.xml
-            backend/htmlcov/
+          go-version: '1.23'
+          cache-dependency-path: backend-go/go.sum
 
-      - name: Upload coverage to Codecov
-        if: always()
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: backend/coverage.xml
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
-      - name: Coverage summary
-        if: always()
-        run: |
-          python3 <<'PY'
-          import os
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
+      - name: Bootstrap test schema
+        run: bash scripts/ci_bootstrap_test_db.sh
 
-          summary_path = os.environ["GITHUB_STEP_SUMMARY"]
-          cov_path = Path("coverage.xml")
-
-          with open(summary_path, "a", encoding="utf-8") as summary:
-              summary.write("## Backend test coverage\n\n")
-              if not cov_path.is_file():
-                  summary.write("No `coverage.xml` report was generated.\n")
-              else:
-                  root = ET.parse(cov_path).getroot()
-                  line_rate = float(root.attrib.get("line-rate", 0)) * 100
-                  summary.write(f"**Total line coverage:** {line_rate:.2f}%\n")
-          PY
+      - name: Run tests
+        env:
+          SKIP_SCHEMA_RESET: "1"
+        run: go test ./...

@@ -12,6 +12,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
+	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -286,6 +287,14 @@ VALUES ($1,$2,$3,$4)`, profile.ID, body.ReactionTypeID, body.TargetKind, body.Ta
 		}
 		active = true
 	}
+	if active && d.Jobs != nil {
+		d.enqueue(r.Context(), jobs.TypeTelegramNotifyReactionAdded, map[string]any{
+			"actor_user_id":     profile.ID.String(),
+			"target_kind":       body.TargetKind,
+			"target_id":         body.TargetID,
+			"reaction_type_id":  body.ReactionTypeID,
+		})
+	}
 	apijson.Write(w, http.StatusOK, map[string]any{"active": active})
 }
 
@@ -309,6 +318,13 @@ INSERT INTO feed_post (user_id, body) VALUES ($1,$2) RETURNING id`, profile.ID, 
 		return
 	}
 	d.bumpFeed(r)
+	if followers := d.listFollowerIDs(r.Context(), profile.ID); len(followers) > 0 {
+		d.enqueue(r.Context(), jobs.TypeTelegramNotifyFollowersNewFeedPost, map[string]any{
+			"actor_user_id":           profile.ID.String(),
+			"feed_post_id":            id,
+			"recipient_user_ids_json": recipientUserIDsJSON(followers),
+		})
+	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": id})
 }
 
@@ -376,17 +392,73 @@ func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, fk, 
 	}
 	parent, _ := strconv.Atoi(rawID)
 	var body struct {
-		Text string `json:"text"`
+		Text            string `json:"text"`
+		ParentCommentID *int   `json:"parent_comment_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Text == "" {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
 	var id int
-	q := fmt.Sprintf(`INSERT INTO %s (user_id, %s, text) VALUES ($1,$2,$3) RETURNING id`, table, fk)
-	if err := d.DB.Pool.QueryRow(r.Context(), q, profile.ID, parent, body.Text).Scan(&id); err != nil {
-		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
-		return
+	ctx := r.Context()
+	if table == "card_comment" {
+		if body.ParentCommentID == nil {
+			err := d.DB.Pool.QueryRow(ctx, `
+INSERT INTO card_comment (user_id, card_id, text) VALUES ($1,$2,$3) RETURNING id`,
+				profile.ID, parent, body.Text).Scan(&id)
+			if err != nil {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+				return
+			}
+			d.enqueue(ctx, jobs.TypeTelegramNotifyMovieCardRootComment, map[string]any{
+				"actor_user_id": profile.ID.String(),
+				"card_id":       parent,
+				"comment_text":  body.Text,
+			})
+		} else {
+			err := d.DB.Pool.QueryRow(ctx, `
+INSERT INTO card_comment (user_id, card_id, parent_comment_id, text) VALUES ($1,$2,$3,$4) RETURNING id`,
+				profile.ID, parent, *body.ParentCommentID, body.Text).Scan(&id)
+			if err != nil {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+				return
+			}
+			d.enqueue(ctx, jobs.TypeTelegramNotifyCommentReply, map[string]any{
+				"actor_user_id":       profile.ID.String(),
+				"card_id":             parent,
+				"parent_comment_id":   *body.ParentCommentID,
+				"reply_text":          body.Text,
+			})
+		}
+	} else {
+		if body.ParentCommentID == nil {
+			err := d.DB.Pool.QueryRow(ctx, `
+INSERT INTO feed_post_comment (user_id, feed_post_id, text) VALUES ($1,$2,$3) RETURNING id`,
+				profile.ID, parent, body.Text).Scan(&id)
+			if err != nil {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+				return
+			}
+			d.enqueue(ctx, jobs.TypeTelegramNotifyFeedPostRootComment, map[string]any{
+				"actor_user_id": profile.ID.String(),
+				"feed_post_id":  parent,
+				"comment_text":  body.Text,
+			})
+		} else {
+			err := d.DB.Pool.QueryRow(ctx, `
+INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) VALUES ($1,$2,$3,$4) RETURNING id`,
+				profile.ID, parent, *body.ParentCommentID, body.Text).Scan(&id)
+			if err != nil {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+				return
+			}
+			d.enqueue(ctx, jobs.TypeTelegramNotifyFeedPostCommentReply, map[string]any{
+				"actor_user_id":       profile.ID.String(),
+				"feed_post_id":        parent,
+				"parent_comment_id":   *body.ParentCommentID,
+				"reply_text":          body.Text,
+			})
+		}
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "text": body.Text})
 }
@@ -682,6 +754,13 @@ RETURNING id`,
 		return
 	}
 	d.bumpFeed(r)
+	if followers := d.listFollowerIDs(ctx, profile.ID); len(followers) > 0 {
+		d.enqueue(ctx, jobs.TypeTelegramNotifyFollowersNewUserCard, map[string]any{
+			"actor_user_id":            profile.ID.String(),
+			"card_id":                  cardID,
+			"recipient_user_ids_json":  recipientUserIDsJSON(followers),
+		})
+	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
 }
 

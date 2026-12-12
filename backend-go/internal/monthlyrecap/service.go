@@ -8,19 +8,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// BuildJSON loads monthly recap JSON via the Python builder bridge (parity with FastAPI).
+// BuildJSON loads monthly recap JSON (native builder not yet ported).
 func BuildJSON(ctx context.Context, userID uuid.UUID, year, month int) (json.RawMessage, error) {
+	_ = ctx
+	_ = userID
 	if month < 1 || month > 12 || year < 2000 || year > 2100 {
 		return nil, ErrInvalidMonth
 	}
-	raw, err := runMonthlyRecapPython(ctx, userID, year, month)
-	if err != nil {
-		return nil, err
-	}
-	if !json.Valid(raw) {
-		return nil, ErrNotFound
-	}
-	return json.RawMessage(raw), nil
+	return nil, ErrNotFound
 }
 
 // BuildLatestJSON uses the latest complete calendar month (UTC).

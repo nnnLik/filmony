@@ -8,11 +8,6 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-const (
-	TypeTelegramNotify = "filmony:telegram:notify"
-	TypeAchievementDM  = "filmony:achievements:notify"
-)
-
 // Enqueuer sends background work to Asynq when Redis is configured.
 type Enqueuer struct {
 	client *asynq.Client

@@ -37,7 +37,7 @@ func main() {
 		raw = pool.Pool
 	}
 
-	srv, mux, err := worker.NewServer(cfg.RedisURL, logger, raw, cfg.TelegramBotToken)
+	srv, mux, err := worker.NewServer(cfg.RedisURL, logger, raw, cfg.TelegramBotToken, cfg.TelegramBotUsername)
 	if err != nil {
 		logger.Error("worker init failed", "err", err)
 		os.Exit(1)

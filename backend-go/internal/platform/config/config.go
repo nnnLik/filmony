@@ -54,7 +54,8 @@ type Config struct {
 	ReactionMedia     ReactionMedia
 	Kinopoisk         Kinopoisk
 	Rawg              Rawg
-	TelegramBotToken  string
+	TelegramBotToken    string
+	TelegramBotUsername string
 }
 
 // Load reads configuration from environment variables with sensible defaults for local dev.
@@ -94,7 +95,8 @@ func Load() (Config, error) {
 			APIKey:  os.Getenv("RAWG_API_KEY"),
 			BaseURL: envOr("RAWG_API_BASE_URL", "https://api.rawg.io/api"),
 		},
-		TelegramBotToken: envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
+		TelegramBotToken:    envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
+		TelegramBotUsername: os.Getenv("TELEGRAM_BOT_USERNAME"),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)

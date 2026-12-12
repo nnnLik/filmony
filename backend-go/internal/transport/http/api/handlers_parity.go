@@ -16,6 +16,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/tastequiz"
 )
 
@@ -149,11 +150,6 @@ INSERT INTO feed_post (user_id, body, achievement_id) VALUES ($1,$2,$3) RETURNIN
 		return
 	}
 	d.bumpFeed(r)
-	if d.Jobs != nil {
-		_ = d.Jobs.EnqueueJSON(r.Context(), "filmony:achievements:notify", map[string]any{
-			"user_id": profile.ID, "text": body,
-		})
-	}
 	apijson.Write(w, http.StatusOK, map[string]int{"feed_post_id": postID})
 }
 
@@ -179,6 +175,17 @@ func (d *Deps) handleShareCard(w http.ResponseWriter, r *http.Request) {
 	if owner != profile.ID {
 		apijson.DetailError(w, http.StatusForbidden, "forbidden")
 		return
+	}
+	comment := ""
+	if d.Jobs != nil {
+		for _, rid := range body.RecipientUserIDs {
+			d.enqueue(r.Context(), jobs.TypeTelegramDeliverSharedMovieCard, map[string]any{
+				"actor_user_id":       profile.ID.String(),
+				"card_id":             cardID,
+				"recipient_user_id":   rid.String(),
+				"share_comment":       comment,
+			})
+		}
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"recipient_ids": body.RecipientUserIDs})
 }
@@ -562,9 +569,14 @@ WHERE id = $1`, body.SessionCardID, guess, points, verdict)
 	if completed {
 		_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE taste_quiz_session SET status = 'completed' WHERE id = $1`, sid)
 		var owner uuid.UUID
-		if err := d.DB.Pool.QueryRow(r.Context(), `SELECT owner_user_id FROM taste_quiz_session WHERE id = $1`, sid).Scan(&owner); err == nil && d.Jobs != nil {
-			_ = d.Jobs.EnqueueJSON(r.Context(), "filmony:telegram:notify", map[string]any{
-				"user_id": owner, "text": "Квиз вкуса завершён",
+		var roundPoints float64
+		if err := d.DB.Pool.QueryRow(r.Context(), `
+SELECT owner_user_id, round_points FROM taste_quiz_session WHERE id = $1`, sid).Scan(&owner, &roundPoints); err == nil {
+			d.enqueue(r.Context(), jobs.TypeTelegramDeliverTasteQuizComplete, map[string]any{
+				"session_id":       sid.String(),
+				"owner_user_id":    owner.String(),
+				"guesser_user_id":  profile.ID.String(),
+				"round_points":     fmt.Sprintf("%g", roundPoints),
 			})
 		}
 	}

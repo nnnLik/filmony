@@ -15,7 +15,7 @@ func snapshotFresh(s *Snapshot) bool {
 	return s.PayloadVersion == PayloadVersion || s.IsFinal
 }
 
-// GetOrBuild loads a snapshot, optionally calling Python build when enabled.
+// GetOrBuild loads a snapshot using native build when needed.
 func GetOrBuild(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year int) (Snapshot, error) {
 	existing, err := getByYear(ctx, pool, userID, year)
 	if err != nil {
@@ -33,10 +33,6 @@ func GetOrBuild(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year 
 	}
 	if built, err := BuildNative(ctx, pool, userID, year); err == nil {
 		return built, nil
-	}
-	root := repoRootFromWD()
-	if root != "" {
-		_ = TryPythonBuild(ctx, root, userID, year)
 	}
 	existing, err = getByYear(ctx, pool, userID, year)
 	if err != nil || existing == nil {
