@@ -119,6 +119,10 @@ const LoginPage = lazy(async () => {
   const m = await import('./pages/LoginPage')
   return { default: m.LoginPage }
 })
+const GateAccessAdminPage = lazy(async () => {
+  const m = await import('./pages/GateAccessAdminPage')
+  return { default: m.GateAccessAdminPage }
+})
 
 export function AppRoutes() {
   return (
@@ -168,6 +172,16 @@ export function AppRoutes() {
             <LazyRoute>
               <RequireAuth>
                 <ProfileEditPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="profile/gate-access"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <GateAccessAdminPage />
               </RequireAuth>
             </LazyRoute>
           }

@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { Link } from 'react-router'
 
 import {
   useDeveloperModeQuery,
@@ -49,6 +50,13 @@ export function DeveloperSettingsSection() {
           Не удалось изменить режим
         </p>
       ) : null}
+
+      <Link
+        to="/profile/gate-access"
+        className="mt-3 block rounded-xl border border-(--tgui--divider_color) px-3 py-2 text-center text-sm font-medium text-(--tgui--link_color)"
+      >
+        Очередь доступа в закрытую версию
+      </Link>
     </section>
   )
 }

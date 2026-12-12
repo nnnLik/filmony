@@ -54,33 +54,28 @@ function MetricTextRow({ items }: { items: MetricItem[] }) {
 }
 
 export type ProfileCompactMetricsProps = {
-  followers_count?: number
-  following_count?: number
+  friends_count?: number
   cards_count?: number
   watchlist_count?: number
   favorites_count?: number
-  onFollowersClick?: () => void
-  onFollowingClick?: () => void
+  onFriendsClick?: () => void
   onRatedClick?: () => void
   onWatchlistClick?: () => void
   onFavoritesClick?: () => void
 }
 
 export function ProfileCompactMetrics({
-  followers_count,
-  following_count,
+  friends_count,
   cards_count,
   watchlist_count,
   favorites_count,
-  onFollowersClick,
-  onFollowingClick,
+  onFriendsClick,
   onRatedClick,
   onWatchlistClick,
   onFavoritesClick,
 }: ProfileCompactMetricsProps) {
   const socialItems: MetricItem[] = [
-    { key: 'followers', value: followers_count, label: 'подписчиков', onClick: onFollowersClick },
-    { key: 'following', value: following_count, label: 'подписок', onClick: onFollowingClick },
+    { key: 'friends', value: friends_count, label: 'друзей', onClick: onFriendsClick },
   ]
 
   const libraryItems: MetricItem[] = [

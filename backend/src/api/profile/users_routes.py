@@ -45,21 +45,6 @@ from services.profile.get_user_profile_social_insights import GetUserProfileSoci
 from services.profile.list_my_user_card_tag_stats import ListMyUserCardTagStatsService
 from services.profile.list_user_cards import ListUserCardsService
 from services.profile.list_user_feed_posts import ListUserFeedPostsService
-from services.subscriptions.create_user_subscription import (
-    CreateUserSubscriptionService,
-    SelfSubscriptionError,
-    UserAlreadySubscribedError,
-)
-from services.subscriptions.create_user_subscription import (
-    TargetUserNotFoundError as SubscriptionTargetUserNotFoundCreateError,
-)
-from services.subscriptions.delete_user_subscription import (
-    DeleteUserSubscriptionService,
-    SubscriptionNotFoundError,
-)
-from services.subscriptions.delete_user_subscription import (
-    TargetUserNotFoundError as SubscriptionTargetUserNotFoundDeleteError,
-)
 from services.subscriptions.list_user_subscriptions import (
     ListUserSubscriptionsService,
     SubscriptionListType,
@@ -470,15 +455,8 @@ async def create_subscription(
     viewer: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    try:
-        await CreateUserSubscriptionService(db).execute(viewer.id, user_id)
-    except SelfSubscriptionError:
-        raise HTTPException(status_code=422, detail='cannot subscribe to self') from None
-    except SubscriptionTargetUserNotFoundCreateError:
-        raise _not_found() from None
-    except UserAlreadySubscribedError:
-        raise HTTPException(status_code=409, detail='subscription already exists') from None
-    return Response(status_code=204)
+    del user_id, viewer, db
+    raise HTTPException(status_code=403, detail='subscriptions_disabled')
 
 
 @router.delete(
@@ -492,13 +470,8 @@ async def delete_subscription(
     viewer: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Response:
-    try:
-        await DeleteUserSubscriptionService(db).execute(viewer.id, user_id)
-    except SubscriptionTargetUserNotFoundDeleteError:
-        raise _not_found() from None
-    except SubscriptionNotFoundError:
-        raise HTTPException(status_code=404, detail='subscription not found') from None
-    return Response(status_code=204)
+    del user_id, viewer, db
+    raise HTTPException(status_code=403, detail='subscriptions_disabled')
 
 
 @router.get(

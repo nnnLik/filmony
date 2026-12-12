@@ -62,8 +62,6 @@ function toPublicShape(p: MyProfile): PublicProfile {
     favorites_count: p.favorites_count,
     watchlist_count: p.watchlist_count,
     friends_count: p.friends_count,
-    followers_count: p.followers_count,
-    following_count: p.following_count,
     pinned_achievements: [],
   }
 }
@@ -337,13 +335,11 @@ export function ProfilePage() {
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
           metrics={{
-            followers_count: profile.followers_count,
-            following_count: profile.following_count,
+            friends_count: profile.friends_count,
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,
             favorites_count: profile.favorites_count,
-            onFollowersClick: () => void navigate('/profile/subscriptions?tab=followers'),
-            onFollowingClick: () => void navigate('/profile/subscriptions?tab=following'),
+            onFriendsClick: () => void navigate('/profile/subscriptions?tab=following'),
             onRatedClick: drillToRatedSegment,
             onWatchlistClick: drillToWatchlist,
             onFavoritesClick: drillToRatedSegment,

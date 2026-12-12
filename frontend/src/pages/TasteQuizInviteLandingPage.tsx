@@ -1,15 +1,13 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import { Sparkles } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { resolveTasteQuizInvite } from '../api/tasteQuizApi'
-import { subscribeToUser } from '../api/profileApi'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { TasteQuizGateScreen } from '../components/tasteQuiz/TasteQuizGateScreen'
-import { TasteQuizFollowSoftBanner } from '../components/tasteQuiz/TasteQuizFollowSoftBanner'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { TabEmptyState } from '../components/ui/TabEmptyState'
@@ -21,10 +19,6 @@ export function TasteQuizInviteLandingPage() {
   const navigate = useNavigate()
   const { inviteToken: tokenParam } = useParams<{ inviteToken?: string }>()
   const token = useMemo(() => decodeURIComponent(tokenParam ?? '').trim(), [tokenParam])
-
-  const [followBusy, setFollowBusy] = useState(false)
-  const [following, setFollowing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const inviteQuery = useQuery({
     queryKey: tasteQuizResolveInviteQueryKey(token),
@@ -48,19 +42,6 @@ export function TasteQuizInviteLandingPage() {
     void navigate(
       `/taste-quiz/play/${encodeURIComponent(owner.user_id)}?invite=${encodeURIComponent(token)}`,
     )
-  }
-
-  async function followOwner() {
-    if (owner == null) return
-    setFollowBusy(true)
-    try {
-      await subscribeToUser(owner.user_id)
-      setFollowing(true)
-    } catch (e: unknown) {
-      setError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось подписаться')
-    } finally {
-      setFollowBusy(false)
-    }
   }
 
   if (auth.kind === 'loading') {
@@ -140,22 +121,6 @@ export function TasteQuizInviteLandingPage() {
                 приглашает угадать его вкус в Filmony — до 10 карточек за раунд.
               </p>
             </div>
-
-            {owner != null ? (
-              <TasteQuizFollowSoftBanner
-                ownerName={ownerName}
-                ownerUserId={owner.user_id}
-                following={following}
-                followBusy={followBusy}
-                onFollow={() => void followOwner()}
-              />
-            ) : null}
-
-            {error != null ? (
-              <p className="filmony-text-panel text-center text-sm text-(--tgui--destructive_text_color)">
-                {error}
-              </p>
-            ) : null}
 
             <Button stretched disabled={!data.can_play} onClick={() => void startQuiz()}>
               Угадать вкус

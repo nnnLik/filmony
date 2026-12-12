@@ -12,6 +12,7 @@ from .film import Film
 from .film_actor import FilmActor
 from .film_award_badge import FilmAwardBadge, FilmAwardBadgeKind
 from .game import Game
+from .gate_access_request import GateAccessRequest
 from .monthly_recap_nudge_state import MonthlyRecapNudgeState
 from .person import Person
 from .personal_digest_delivery_state import PersonalDigestDeliveryState
@@ -63,6 +64,7 @@ __all__ = (
     'FilmAwardBadge',
     'FilmAwardBadgeKind',
     'Game',
+    'GateAccessRequest',
     'MonthlyRecapNudgeState',
     'Person',
     'PersonalDigestDeliveryState',

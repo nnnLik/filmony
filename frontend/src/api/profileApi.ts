@@ -436,6 +436,49 @@ export async function getMyWatchlistFilmPresence(filmId: number): Promise<Watchl
   )
 }
 
+export type TelegramAuthAccountKind = 'member' | 'gate_pending'
+
+export type TelegramAuthResponse = {
+  account_kind: TelegramAuthAccountKind
+  access_token: string
+  id?: string | null
+  gate_request_id?: string | null
+  telegram_user_id: number
+  username?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  photo_url?: string | null
+  language_code?: string | null
+}
+
+export function displayNameFromTelegramAuth(data: TelegramAuthResponse): string | undefined {
+  const full = [data.first_name, data.last_name].filter(Boolean).join(' ').trim()
+  if (full) {
+    return full
+  }
+  const username = data.username?.trim()
+  return username || undefined
+}
+
+export async function parseTelegramAuthResponse(res: Response): Promise<TelegramAuthResponse | null> {
+  try {
+    const data = (await res.json()) as TelegramAuthResponse
+    if (
+      typeof data.access_token !== 'string' ||
+      !data.access_token.trim() ||
+      (data.account_kind !== 'member' && data.account_kind !== 'gate_pending')
+    ) {
+      return null
+    }
+    return {
+      ...data,
+      access_token: data.access_token.trim(),
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function authTelegram(initData: string): Promise<Response> {
   return apiFetch('/api/auth/telegram', {
     method: 'POST',

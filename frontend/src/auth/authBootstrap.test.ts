@@ -129,7 +129,9 @@ describe('runAuthBootstrap', () => {
 
   it('resumes from cookie when bearer is stale but HttpOnly session is valid', async () => {
     mocks.readAccessToken.mockReturnValue('stale-token')
-    mocks.apiFetch.mockResolvedValueOnce(mockBootstrapResponse(false, 401))
+    mocks.apiFetch
+      .mockResolvedValueOnce(mockBootstrapResponse(false, 401))
+      .mockResolvedValueOnce({ ok: false, status: 401, json: () => Promise.resolve({}) } as Response)
     mocks.fetchAppBootstrapWithCredentials.mockResolvedValueOnce(sampleBootstrap('u2'))
 
     await runAuthBootstrap({
@@ -151,7 +153,8 @@ describe('runAuthBootstrap', () => {
     mocks.fetchAppBootstrapWithCredentials.mockResolvedValue(null)
     mocks.authTelegram.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve({ access_token: 'fresh-token' }),
+      json: () =>
+        Promise.resolve({ access_token: 'fresh-token', account_kind: 'member', telegram_user_id: 1 }),
     } as Response)
 
     await runAuthBootstrap({

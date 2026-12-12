@@ -61,6 +61,45 @@ def _noop_film_metadata_sync_on_card_create() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _legacy_integration_member_telegram_auth(monkeypatch, request: pytest.FixtureRequest) -> None:
+    """Keep legacy API tests on member sessions without gate rows for every telegram id."""
+    node_path = str(getattr(request.node, 'fspath', ''))
+    if any(
+        fragment in node_path
+        for fragment in (
+            'test_gate_access.py',
+            'test_telegram.py',
+            'test_telegram_widget.py',
+        )
+    ):
+        yield
+        return
+
+    from services.auth.dto import TelegramWebAppUser
+    from services.auth.issue_session_jwt import IssueSessionJwtService
+    from services.auth.resolve_telegram_auth import (
+        ResolveTelegramAuthResult,
+        ResolveTelegramAuthService,
+    )
+    from services.auth.upsert_telegram_user import UpsertTelegramUserService
+
+    async def _member_execute(
+        self: ResolveTelegramAuthService,
+        profile: TelegramWebAppUser,
+    ) -> ResolveTelegramAuthResult:
+        user = await UpsertTelegramUserService(self._session).execute(profile)
+        token = IssueSessionJwtService().execute(user.id)
+        return ResolveTelegramAuthResult(
+            account_kind='member',
+            access_token=token,
+            user=user,
+        )
+
+    monkeypatch.setattr(ResolveTelegramAuthService, 'execute', _member_execute)
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _noop_kinopoisk_staff_lookup() -> None:
     """Resolve paths fetch director staff; tests must not call live Kinopoisk."""
     with patch.object(

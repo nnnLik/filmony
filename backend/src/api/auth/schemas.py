@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from pydantic import AliasChoices, BaseModel, Field
@@ -35,5 +36,14 @@ class UserResponse(BaseModel):
     model_config = {'from_attributes': True}
 
 
-class TelegramAuthResponse(UserResponse):
+class TelegramAuthResponse(BaseModel):
+    account_kind: Literal['member', 'gate_pending']
     access_token: str
+    id: UUID | None = None
+    gate_request_id: UUID | None = None
+    telegram_user_id: int
+    username: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    photo_url: str | None = None
+    language_code: str | None = None

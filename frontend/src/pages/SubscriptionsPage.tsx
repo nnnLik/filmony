@@ -233,6 +233,28 @@ export function SubscriptionsPage() {
     return <PageErrorState message={auth.message} backLabel="На главную" backHref="/" />
   }
 
+  if (auth.kind === 'ready') {
+  return (
+    <div className="min-h-full">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
+        <Link
+          className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) no-underline"
+          to={userId ? `/u/${encodeURIComponent(resolvedUserId)}` : '/profile'}
+          aria-label="Назад"
+        >
+          ←
+        </Link>
+        <h1 className="text-base font-semibold tracking-tight text-(--tgui--text_color)">Друзья</h1>
+      </header>
+      <main className="mx-auto max-w-md px-4 py-12 text-center">
+        <p className="text-sm leading-relaxed text-(--tgui--hint_color)">
+          Filmony сейчас только для друзей. Публичные подписки отключены.
+        </p>
+      </main>
+    </div>
+  )
+  }
+
   if (error != null) {
     return <PageErrorState message={error} backLabel="Назад" backHref={backTo} />
   }

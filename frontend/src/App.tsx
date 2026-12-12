@@ -13,11 +13,16 @@ import { ScrollToTopFab } from './components/navigation/ScrollToTopFab'
 import { ScrollRestoreProvider } from './features/scrollRestore/ScrollRestoreProvider'
 import { getPendingStartParamRedirect } from './lib/miniAppCardDeepLink'
 import { QueryProvider } from './providers/QueryProvider'
+import { GatePendingPage } from './pages/GatePendingPage'
 import { AppRoutes } from './routes'
 
 function AppRoutesGate() {
   const auth = useAuthStatus()
   const pendingStartParam = isTMA() && auth.kind === 'loading' ? getPendingStartParamRedirect() : null
+
+  if (auth.kind === 'gate_pending') {
+    return <GatePendingPage displayName={auth.displayName} />
+  }
 
   if (pendingStartParam != null) {
     return null

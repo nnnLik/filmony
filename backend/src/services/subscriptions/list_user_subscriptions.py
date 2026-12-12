@@ -8,7 +8,6 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.user import User
-from models.user_subscription import UserSubscription
 
 
 class SubscriptionListType(StrEnum):
@@ -43,43 +42,15 @@ class ListUserSubscriptionsService:
         self._session = session
 
     async def execute(
-        self, target_user_id: UUID, relation_filter: SubscriptionListType
+        self, target_user_id: UUID, _relation_filter: SubscriptionListType
     ) -> list[SubscriptionListItem]:
         target = await self._session.execute(select(User.id).where(User.id == target_user_id))
         if target.scalar_one_or_none() is None:
             raise TargetUserNotFoundError
 
-        items: list[SubscriptionListItem] = []
-        if relation_filter in (SubscriptionListType.followers, SubscriptionListType.both):
-            items.extend(
-                await self._fetch_items(
-                    self._followers_statement(target_user_id),
-                    SubscriptionRelationType.follower,
-                )
-            )
-        if relation_filter in (SubscriptionListType.following, SubscriptionListType.both):
-            items.extend(
-                await self._fetch_items(
-                    self._following_statement(target_user_id),
-                    SubscriptionRelationType.following,
-                )
-            )
-        return items
-
-    def _followers_statement(self, target_user_id: UUID) -> Select[tuple[User]]:
-        return (
-            select(User)
-            .join(UserSubscription, User.id == UserSubscription.follower_user_id)
-            .where(UserSubscription.following_user_id == target_user_id)
-            .order_by(UserSubscription.created_at.desc())
-        )
-
-    def _following_statement(self, target_user_id: UUID) -> Select[tuple[User]]:
-        return (
-            select(User)
-            .join(UserSubscription, User.id == UserSubscription.following_user_id)
-            .where(UserSubscription.follower_user_id == target_user_id)
-            .order_by(UserSubscription.created_at.desc())
+        return await self._fetch_items(
+            select(User).where(User.id != target_user_id).order_by(User.profile_slug.asc()),
+            SubscriptionRelationType.following,
         )
 
     async def _fetch_items(

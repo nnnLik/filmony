@@ -6,8 +6,8 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.user import User
 from models.user_card import UserCard
-from models.user_subscription import UserSubscription
 from models.watchlist_entry import WatchlistEntry
 
 
@@ -46,26 +46,19 @@ class GetUserProfileCountsService:
             .where(WatchlistEntry.user_id == user_id)
             .scalar_subquery()
         )
-        followers_count = (
-            select(func.count(UserSubscription.id))
-            .where(UserSubscription.following_user_id == user_id)
-            .scalar_subquery()
-        )
-        following_count = (
-            select(func.count(UserSubscription.id))
-            .where(UserSubscription.follower_user_id == user_id)
-            .scalar_subquery()
-        )
+        members_total = select(func.count(User.id)).scalar_subquery()
         row = (
             await self._session.execute(
-                select(movie_cards, watchlist_films, favorites, followers_count, following_count)
+                select(movie_cards, watchlist_films, favorites, members_total),
             )
         ).one()
+        total_members = int(row[3])
+        friends = max(total_members - 1, 0)
         return UserProfileCounts(
             movie_cards=int(row[0]),
             watchlist_films=int(row[1]),
             favorites=int(row[2]),
-            friends=0,
-            followers_count=int(row[3]),
-            following_count=int(row[4]),
+            friends=friends,
+            followers_count=0,
+            following_count=0,
         )

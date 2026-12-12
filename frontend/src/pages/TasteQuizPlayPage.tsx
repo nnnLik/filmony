@@ -10,10 +10,9 @@ import {
   submitTasteQuizAnswer,
 } from '../api/tasteQuizApi'
 import type { TasteQuizPairProgress, TasteQuizSession, TasteQuizSessionCard } from '../api/tasteQuizTypes'
-import { getPublicProfileById, subscribeToUser } from '../api/profileApi'
+import { getPublicProfileById } from '../api/profileApi'
 import type { PublicProfile } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
-import { TasteQuizFollowSoftBanner } from '../components/tasteQuiz/TasteQuizFollowSoftBanner'
 import { TasteQuizGateScreen } from '../components/tasteQuiz/TasteQuizGateScreen'
 import { TasteQuizGuessScreen } from '../components/tasteQuiz/TasteQuizGuessScreen'
 import { TasteQuizRevealScreen } from '../components/tasteQuiz/TasteQuizRevealScreen'
@@ -31,7 +30,7 @@ import {
 import { useTasteQuizCanPlay } from '../hooks/useTasteQuizCanPlay'
 import { useTasteQuizSession } from '../hooks/useTasteQuizSession'
 
-type PlayPhase = 'loading' | 'gate' | 'follow' | 'resume' | 'guess' | 'reveal' | 'summary'
+type PlayPhase = 'loading' | 'gate' | 'resume' | 'guess' | 'reveal' | 'summary' | 'unavailable'
 
 function currentCard(session: TasteQuizSession): TasteQuizSessionCard | null {
   if (session.status === 'completed') {
@@ -79,7 +78,6 @@ export function TasteQuizPlayPage() {
   const [rating, setRating] = useState(7)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [followBusy, setFollowBusy] = useState(false)
   const [resumeSessionId, setResumeSessionId] = useState<string | null>(null)
 
   const canPlayQuery = useTasteQuizCanPlay(ownerId, inviteToken, {
@@ -148,7 +146,7 @@ export function TasteQuizPlayPage() {
         return
       }
       if (!data.can_play && data.reason === 'not_following') {
-        setPhase('follow')
+        setPhase('unavailable')
         return
       }
       if (!data.can_play && data.reason === 'active_session_exists' && data.active_session_id != null) {
@@ -247,20 +245,6 @@ export function TasteQuizPlayPage() {
     }
   }
 
-  async function followOwner() {
-    if (ownerId === '') return
-    setFollowBusy(true)
-    try {
-      await subscribeToUser(ownerId)
-      void queryClient.invalidateQueries({ queryKey: tasteQuizCanPlayQueryKey(ownerId, inviteToken) })
-      setPhase('loading')
-    } catch (e: unknown) {
-      setError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось подписаться')
-    } finally {
-      setFollowBusy(false)
-    }
-  }
-
   if (auth.kind === 'loading') {
     return <PageLoadingState authPending className="bg-(--tgui--bg_color)" />
   }
@@ -284,8 +268,6 @@ export function TasteQuizPlayPage() {
 
   const activeCard = session != null ? currentCard(session) : null
   const progressCurrent = session != null ? Math.min(session.current_index + 1, session.card_count) : 0
-  const guesserFollowsOwner = canPlayQuery.data?.guesser_follows_owner ?? false
-
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) text-(--tgui--text_color)">
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
@@ -302,18 +284,6 @@ export function TasteQuizPlayPage() {
         </h1>
       </header>
 
-      {inviteToken != null && ownerProfile != null ? (
-        <div className="mx-auto max-w-md px-4 pt-4">
-          <TasteQuizFollowSoftBanner
-            ownerName={ownerName}
-            ownerUserId={ownerProfile.id}
-            following={guesserFollowsOwner}
-            followBusy={followBusy}
-            onFollow={() => void followOwner()}
-          />
-        </div>
-      ) : null}
-
       {error != null ? (
         <p className="filmony-text-panel mx-auto max-w-md px-4 pt-4 text-center text-sm text-(--tgui--destructive_text_color)">
           {error}
@@ -329,14 +299,11 @@ export function TasteQuizPlayPage() {
         />
       ) : null}
 
-      {phase === 'follow' ? (
+      {phase === 'unavailable' ? (
         <div className="mx-auto flex max-w-md flex-col items-center px-4 py-12 text-center">
           <p className="filmony-text-panel text-sm leading-relaxed text-(--tgui--hint_color)">
-            Подпишитесь на {ownerName}, чтобы угадывать его вкус.
+            Сейчас угадать вкус могут только друзья {ownerName}.
           </p>
-          <Button className="mt-6 max-w-xs" stretched disabled={followBusy} onClick={() => void followOwner()}>
-            {followBusy ? '…' : 'Подписаться'}
-          </Button>
         </div>
       ) : null}
 

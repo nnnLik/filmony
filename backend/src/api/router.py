@@ -23,8 +23,10 @@ from api.feed_posts.routes import router as feed_posts_router
 from api.films.routes import router as films_router
 from api.franchises.routes import router as franchises_router
 from api.gamification.routes import router as gamification_router
+from api.gate.routes import router as gate_router
 from api.genres.routes import router as genres_router
 from api.notifications.routes import router as notifications_router
+from api.profile.me_gate_routes import router as profile_me_gate_router
 from api.profile.me_routes import router as profile_me_router
 from api.profile.users_routes import router as profile_users_router
 from api.reactions.routes import router as reactions_router
@@ -42,6 +44,8 @@ from models.user import User
 router = APIRouter(prefix='/api', tags=['api'])
 
 router.include_router(auth_router)
+router.include_router(gate_router)
+router.include_router(profile_me_gate_router)
 router.include_router(cards_router)
 router.include_router(catalog_router)
 router.include_router(feed_router)

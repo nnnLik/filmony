@@ -272,132 +272,51 @@ async def test_list_user_cards_unknown_user(async_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_subscription_and_list_following(async_client: AsyncClient) -> None:
+async def test_create_subscription_disabled(async_client: AsyncClient) -> None:
     target = await _login(async_client, telegram_user_id=514)
-    target_before = await async_client.get('/api/me/profile')
-    assert target_before.json()['followers_count'] == 0
-    assert target_before.json()['following_count'] == 0
-
-    follower = await _login(async_client, telegram_user_id=515)
-
-    create = await async_client.post(f'/api/users/{target["id"]}/subscriptions')
-    assert create.status_code == 204
-
-    me_profile = await async_client.get('/api/me/profile')
-    assert me_profile.status_code == 200
-    assert me_profile.json()['following_count'] == 1
-    assert me_profile.json()['followers_count'] == 0
-
-    await _login(async_client, telegram_user_id=514)
-    target_after = await async_client.get('/api/me/profile')
-    assert target_after.json()['followers_count'] == 1
-    assert target_after.json()['following_count'] == 0
-
-    pub = await async_client.get(f'/api/users/{target["id"]}')
-    assert pub.status_code == 200
-    assert pub.json()['followers_count'] == 1
-    assert pub.json()['following_count'] == 0
-
     await _login(async_client, telegram_user_id=515)
-    pub_follower = await async_client.get(f'/api/users/{follower["id"]}')
-    assert pub_follower.json()['following_count'] == 1
-    assert pub_follower.json()['followers_count'] == 0
-
-    listed = await async_client.get(
-        f'/api/users/{target["id"]}/subscriptions',
-        params={'type': 'followers'},
-    )
-    assert listed.status_code == 200
-    assert len(listed.json()['items']) == 1
-    assert listed.json()['items'][0]['relation_type'] == 'follower'
+    create = await async_client.post(f'/api/users/{target["id"]}/subscriptions')
+    assert create.status_code == 403
+    assert create.json()['detail'] == 'subscriptions_disabled'
 
 
 @pytest.mark.asyncio
-async def test_create_subscription_duplicate_returns_409(async_client: AsyncClient) -> None:
-    target = await _login(async_client, telegram_user_id=516)
-    await _login(async_client, telegram_user_id=517)
-
-    first = await async_client.post(f'/api/users/{target["id"]}/subscriptions')
-    assert first.status_code == 204
-
-    second = await async_client.post(f'/api/users/{target["id"]}/subscriptions')
-    assert second.status_code == 409
-
-
-@pytest.mark.asyncio
-async def test_create_subscription_to_self_returns_422(async_client: AsyncClient) -> None:
-    me = await _login(async_client, telegram_user_id=518)
-    r = await async_client.post(f'/api/users/{me["id"]}/subscriptions')
-    assert r.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_delete_subscription(async_client: AsyncClient) -> None:
+async def test_delete_subscription_disabled(async_client: AsyncClient) -> None:
     target = await _login(async_client, telegram_user_id=519)
     await _login(async_client, telegram_user_id=520)
-
-    create = await async_client.post(f'/api/users/{target["id"]}/subscriptions')
-    assert create.status_code == 204
-
     delete = await async_client.delete(f'/api/users/{target["id"]}/subscriptions')
-    assert delete.status_code == 204
-
-    listed = await async_client.get(
-        f'/api/users/{target["id"]}/subscriptions',
-        params={'type': 'followers'},
-    )
-    assert listed.status_code == 200
-    assert listed.json()['items'] == []
+    assert delete.status_code == 403
 
 
 @pytest.mark.asyncio
-async def test_list_subscriptions_by_type_and_both(async_client: AsyncClient) -> None:
+async def test_list_subscriptions_returns_all_other_members(async_client: AsyncClient) -> None:
     u1 = await _login(async_client, telegram_user_id=521)
     u2 = await _login(async_client, telegram_user_id=522)
-    u3 = await _login(async_client, telegram_user_id=523)
+    await _login(async_client, telegram_user_id=523)
 
-    # u3 follows u1
-    r1 = await async_client.post(f'/api/users/{u1["id"]}/subscriptions')
-    assert r1.status_code == 204
-
-    # u3 follows u2
-    r2 = await async_client.post(f'/api/users/{u2["id"]}/subscriptions')
-    assert r2.status_code == 204
-
-    # u1 follows u3 (mutual relation between u1 and u3)
     await _login(async_client, telegram_user_id=521)
-    r3 = await async_client.post(f'/api/users/{u3["id"]}/subscriptions')
-    assert r3.status_code == 204
-
-    await _login(async_client, telegram_user_id=522)
-
-    followers = await async_client.get(
+    listed = await async_client.get(
         f'/api/users/{u1["id"]}/subscriptions',
-        params={'type': 'followers'},
-    )
-    assert followers.status_code == 200
-    assert {item['id'] for item in followers.json()['items']} == {u3['id']}
-    assert {item['relation_type'] for item in followers.json()['items']} == {'follower'}
-
-    following = await async_client.get(
-        f'/api/users/{u3["id"]}/subscriptions',
         params={'type': 'following'},
     )
-    assert following.status_code == 200
-    assert {item['id'] for item in following.json()['items']} == {u1['id'], u2['id']}
-    assert {item['relation_type'] for item in following.json()['items']} == {'following'}
+    assert listed.status_code == 200
+    ids = {item['id'] for item in listed.json()['items']}
+    assert u2['id'] in ids
+    assert u1['id'] not in ids
 
-    both = await async_client.get(
-        f'/api/users/{u3["id"]}/subscriptions',
-        params={'type': 'both'},
-    )
-    assert both.status_code == 200
-    both_items = both.json()['items']
-    assert {(item['id'], item['relation_type']) for item in both_items} == {
-        (u1['id'], 'follower'),
-        (u1['id'], 'following'),
-        (u2['id'], 'following'),
-    }
+
+@pytest.mark.asyncio
+async def test_profile_friends_count_is_all_members_minus_self(async_client: AsyncClient) -> None:
+    await _login(async_client, telegram_user_id=518)
+    await _login(async_client, telegram_user_id=517)
+    me = await _login(async_client, telegram_user_id=516)
+    profile = await async_client.get('/api/me/profile')
+    assert profile.status_code == 200
+    body = profile.json()
+    assert body['id'] == me['id']
+    assert body['friends_count'] >= 2
+    assert body['followers_count'] == 0
+    assert body['following_count'] == 0
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,13 @@
 import { apiFetch } from '../api/client'
+import { displayNameFromGateStatus, type GateStatus } from '../api/gateApi'
 import type { MyProfile } from '../api/profileTypes'
-import { authTelegram, fetchAppBootstrap, fetchAppBootstrapWithCredentials } from '../api/profileApi'
+import {
+  authTelegram,
+  displayNameFromTelegramAuth,
+  fetchAppBootstrap,
+  fetchAppBootstrapWithCredentials,
+  parseTelegramAuthResponse,
+} from '../api/profileApi'
 import { clearActivityHeatmapSessionCaches } from '../lib/activityHeatmapCache'
 import { parseAppBootstrapJson, storeAppBootstrap } from '../lib/appBootstrapHydration'
 import { clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
@@ -20,6 +27,37 @@ export type AuthBootstrapDeps = {
   setState: (status: AuthStatus) => void
   waitForInitDataRaw: (maxWaitMs: number, isCurrent: () => boolean) => Promise<string>
   environment: 'tma' | 'browser'
+}
+
+async function tryResumeGateSession(
+  token: string,
+  isCurrent: () => boolean,
+  setState: (status: AuthStatus) => void,
+): Promise<boolean> {
+  try {
+    const gateProbe = await apiFetch('/api/gate/status', {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    if (!isCurrent()) {
+      return false
+    }
+    if (!gateProbe.ok) {
+      return false
+    }
+    const gate = (await gateProbe.json()) as GateStatus
+    writeAuthSessionFlag(true)
+    setState({
+      kind: 'gate_pending',
+      displayName: displayNameFromGateStatus(gate),
+    })
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function hydrateSessionFromBootstrap(
@@ -60,6 +98,9 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
         return false
       }
       if (!probe.ok) {
+        if (await tryResumeGateSession(token, isCurrent, setState)) {
+          return true
+        }
         writeAuthSessionFlag(false)
         writeAccessToken(null)
         return false
@@ -159,17 +200,8 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
       })
       return
     }
-    let accessToken: string | null = null
-    try {
-      const data = (await res.json()) as { access_token?: string }
-      accessToken =
-        typeof data.access_token === 'string' && data.access_token.trim()
-          ? data.access_token.trim()
-          : null
-    } catch {
-      accessToken = null
-    }
-    if (!accessToken) {
+    const authPayload = await parseTelegramAuthResponse(res)
+    if (!authPayload) {
       writeAuthSessionFlag(false)
       writeAccessToken(null)
       clearMyProfileBundleCache()
@@ -183,7 +215,31 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
       })
       return
     }
-    writeAccessToken(accessToken)
+    writeAccessToken(authPayload.access_token)
+    if (authPayload.account_kind === 'gate_pending') {
+      writeAuthSessionFlag(true)
+      let displayName = displayNameFromTelegramAuth(authPayload)
+      try {
+        const gate = await apiFetch('/api/gate/status', {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${authPayload.access_token}`,
+          },
+        })
+        if (isCurrent() && gate.ok) {
+          const status = (await gate.json()) as GateStatus
+          displayName = displayNameFromGateStatus(status) ?? displayName
+        }
+      } catch {
+        /* optional enrichment */
+      }
+      if (!isCurrent()) {
+        return
+      }
+      setState({ kind: 'gate_pending', displayName })
+      return
+    }
     if (await hydrateSessionFromBootstrap(isCurrent, setState)) {
       return
     }

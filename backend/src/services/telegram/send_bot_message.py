@@ -212,6 +212,31 @@ class SendTelegramBotMessageService:
 
         self._raise_for_telegram_result(result, default_err='telegram send failed')
 
+    async def send_photo_bytes(
+        self,
+        chat_id: int,
+        photo_bytes: bytes,
+        caption: str,
+        *,
+        filename: str = 'photo.jpg',
+        content_type: str = 'image/jpeg',
+        parse_mode: str | None = 'HTML',
+    ) -> None:
+        if not photo_bytes or len(photo_bytes) > _MAX_TELEGRAM_PHOTO_BYTES:
+            raise self.TelegramDeliveryFailed('photo empty or too large')
+        try:
+            result = await self._client.send_photo_multipart(
+                chat_id,
+                photo_bytes,
+                caption,
+                filename=filename,
+                content_type=content_type,
+                parse_mode=parse_mode,
+            )
+        except Exception as e:
+            raise self.TelegramDeliveryFailed('telegram transport error') from e
+        self._raise_for_telegram_result(result, default_err='telegram sendPhoto failed')
+
     async def send_photo(
         self,
         chat_id: int,

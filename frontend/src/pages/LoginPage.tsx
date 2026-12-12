@@ -2,7 +2,15 @@ import { Section, Title } from '@telegram-apps/telegram-ui'
 import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 
-import { authTelegramWidget, type TelegramWidgetAuthPayload } from '../api/profileApi'
+import {
+  authTelegramWidget,
+  displayNameFromTelegramAuth,
+  fetchAppBootstrap,
+  parseTelegramAuthResponse,
+  type TelegramWidgetAuthPayload,
+} from '../api/profileApi'
+import { displayNameFromGateStatus, fetchGateStatus } from '../api/gateApi'
+import { storeAppBootstrap } from '../lib/appBootstrapHydration'
 import { useAuthActions } from '../auth/useAuthActions'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { TelegramLoginWidget } from '../components/auth/TelegramLoginWidget'
@@ -22,7 +30,7 @@ function loginErrorMessage(status: number): string {
 
 export function LoginPage() {
   const auth = useAuthStatus()
-  const { completeLogin } = useAuthActions()
+  const { completeLogin, completeGatePending } = useAuthActions()
   const [searchParams] = useSearchParams()
   const returnTo = sanitizeReturnTo(searchParams.get('returnTo'))
   const [busy, setBusy] = useState(false)
@@ -32,6 +40,10 @@ export function LoginPage() {
 
   if (auth.kind === 'ready') {
     return <Navigate to={returnTo} replace />
+  }
+
+  if (auth.kind === 'gate_pending') {
+    return null
   }
 
   if (auth.kind === 'loading') {
@@ -47,22 +59,30 @@ export function LoginPage() {
         setError(loginErrorMessage(res.status))
         return
       }
-      let accessToken: string | null = null
-      try {
-        const data = (await res.json()) as { access_token?: string }
-        accessToken =
-          typeof data.access_token === 'string' && data.access_token.trim()
-            ? data.access_token.trim()
-            : null
-      } catch {
-        accessToken = null
-      }
-      if (!accessToken) {
+      const authPayload = await parseTelegramAuthResponse(res)
+      if (!authPayload) {
         setError('Ответ сервера без токена доступа.')
         return
       }
-      writeAccessToken(accessToken)
+      writeAccessToken(authPayload.access_token)
       writeAuthSessionFlag(true)
+      if (authPayload.account_kind === 'gate_pending') {
+        let displayName = displayNameFromTelegramAuth(authPayload)
+        try {
+          const status = await fetchGateStatus()
+          displayName = displayNameFromGateStatus(status) ?? displayName
+        } catch {
+          /* optional */
+        }
+        completeGatePending(displayName)
+        return
+      }
+      try {
+        const payload = await fetchAppBootstrap()
+        storeAppBootstrap(payload)
+      } catch {
+        /* ready without bootstrap hydrate */
+      }
       completeLogin()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось войти. Проверьте соединение и повторите.')

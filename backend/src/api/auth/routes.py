@@ -12,8 +12,10 @@ from api.auth.schemas import (
 from conf import settings
 from core.database import get_db
 from services.auth.errors import TelegramInitDataInvalidError, TelegramLoginWidgetInvalidError
-from services.auth.issue_session_jwt import IssueSessionJwtService
-from services.auth.upsert_telegram_user import UpsertTelegramUserService
+from services.auth.resolve_telegram_auth import (
+    ResolveTelegramAuthResult,
+    ResolveTelegramAuthService,
+)
 from services.auth.verify_telegram_init_data import VerifyTelegramInitDataService
 from services.auth.verify_telegram_login_widget import VerifyTelegramLoginWidgetService
 
@@ -44,6 +46,37 @@ def _set_no_store(response: Response) -> None:
     response.headers['Pragma'] = 'no-cache'
 
 
+def _auth_response_from_result(result: ResolveTelegramAuthResult) -> TelegramAuthResponse:
+    if result.account_kind == 'member' and result.user is not None:
+        base = UserResponse.model_validate(result.user)
+        return TelegramAuthResponse(
+            account_kind='member',
+            access_token=result.access_token,
+            id=base.id,
+            gate_request_id=None,
+            telegram_user_id=base.telegram_user_id,
+            username=base.username,
+            first_name=base.first_name,
+            last_name=base.last_name,
+            photo_url=base.photo_url,
+            language_code=base.language_code,
+        )
+    gate = result.gate_request
+    assert gate is not None
+    return TelegramAuthResponse(
+        account_kind='gate_pending',
+        access_token=result.access_token,
+        id=None,
+        gate_request_id=gate.id,
+        telegram_user_id=gate.telegram_user_id,
+        username=gate.username,
+        first_name=gate.first_name,
+        last_name=gate.last_name,
+        photo_url=gate.photo_url,
+        language_code=gate.language_code,
+    )
+
+
 def _clear_session_cookie(response: Response) -> None:
     response.delete_cookie(
         key=settings.auth_jwt.session_cookie_name,
@@ -66,11 +99,9 @@ async def auth_telegram(
     except TelegramInitDataInvalidError:
         raise HTTPException(status_code=401, detail='invalid init data') from None
 
-    user = await UpsertTelegramUserService(db).execute(profile)
-    token = IssueSessionJwtService().execute(user.id)
-    _set_session_cookie(response, token)
-    base = UserResponse.model_validate(user)
-    return TelegramAuthResponse(**base.model_dump(), access_token=token)
+    resolved = await ResolveTelegramAuthService.build(db).execute(profile)
+    _set_session_cookie(response, resolved.access_token)
+    return _auth_response_from_result(resolved)
 
 
 @router.post('/telegram-widget', response_model=TelegramAuthResponse)
@@ -96,11 +127,9 @@ async def auth_telegram_widget(
             detail='invalid telegram login widget data',
         ) from None
 
-    user = await UpsertTelegramUserService(db).execute(profile)
-    token = IssueSessionJwtService().execute(user.id)
-    _set_session_cookie(response, token)
-    base = UserResponse.model_validate(user)
-    return TelegramAuthResponse(**base.model_dump(), access_token=token)
+    resolved = await ResolveTelegramAuthService.build(db).execute(profile)
+    _set_session_cookie(response, resolved.access_token)
+    return _auth_response_from_result(resolved)
 
 
 @router.post('/logout')

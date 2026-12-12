@@ -109,7 +109,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const completeLogin = useCallback(() => {
     setState({ kind: 'ready' })
   }, [])
-  const actions = useMemo(() => ({ completeLogin }), [completeLogin])
+  const completeGatePending = useCallback((displayName?: string) => {
+    setState({ kind: 'gate_pending', displayName })
+  }, [])
+  const actions = useMemo(
+    () => ({ completeLogin, completeGatePending }),
+    [completeLogin, completeGatePending],
+  )
 
   return (
     <AuthActionsContext.Provider value={actions}>

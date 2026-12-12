@@ -1,15 +1,10 @@
-import { Button, Section } from '@telegram-apps/telegram-ui'
+import { Section } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
-import {
-  getPublicProfileById,
-  getUserSubscriptions,
-  subscribeToUser,
-  unsubscribeFromUser,
-} from '../api/profileApi'
+import { getPublicProfileById } from '../api/profileApi'
 import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
 import { ratedCardsQueryKey } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
@@ -34,7 +29,6 @@ import { PageErrorState } from '../components/ui/PageErrorState'
 import type { ProfileMoviesSegment } from '../lib/profileMoviesSegment'
 import {
   userCardsQueryKey,
-  userFollowingStatusQueryKey,
   userPublicProfileQueryKey,
 } from '../lib/profileQueryKeys'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
@@ -47,8 +41,6 @@ export function PublicProfilePage() {
 
   const [mainTab, setMainTab] = useState<ProfileMainTab>('movies')
   const [moviesSegment, setMoviesSegment] = useState<ProfileMoviesSegment>('rated')
-  const [followBusy, setFollowBusy] = useState(false)
-  const [followError, setFollowError] = useState<string | null>(null)
   const [ratedQuery, setRatedQuery] = useRatedCardsQueryFromUrl()
   const deferredRatedQuery = useDeferredValue(ratedQuery)
   const ratedQueryKey = useMemo(
@@ -79,24 +71,6 @@ export function PublicProfilePage() {
   })
   const yearRecapGridLead = null
 
-  const followingQuery = useQuery<boolean, Error>({
-    queryKey: userFollowingStatusQueryKey(myUserId ?? '', profile?.id ?? ''),
-    queryFn: async () => {
-      if (myUserId == null || profile == null) {
-        return false
-      }
-      const following = await getUserSubscriptions(myUserId, 'following')
-      return following.items.some((item) => item.id === profile.id)
-    },
-    enabled:
-      auth.kind === 'ready' &&
-      myUserId != null &&
-      profile != null &&
-      profile.id !== myUserId,
-    staleTime: 60_000,
-  })
-
-  const isFollowing = followingQuery.data ?? false
 
   const error =
     profileQuery.error instanceof ApiError
@@ -200,45 +174,6 @@ export function PublicProfilePage() {
     void navigate('/')
   }, [navigate])
 
-  async function toggleFollowing() {
-    if (profile == null || myUserId == null || profile.id === myUserId) {
-      return
-    }
-    setFollowBusy(true)
-    setFollowError(null)
-    try {
-      if (isFollowing) {
-        await unsubscribeFromUser(profile.id)
-      } else {
-        await subscribeToUser(profile.id)
-      }
-      queryClient.setQueryData<boolean>(
-        userFollowingStatusQueryKey(myUserId, profile.id),
-        !isFollowing,
-      )
-      queryClient.setQueryData<PublicProfile>(
-        userPublicProfileQueryKey(resolvedUserId),
-        (prev) => {
-          if (prev == null || typeof prev.followers_count !== 'number') {
-            return prev
-          }
-          return {
-            ...prev,
-            followers_count: Math.max(0, prev.followers_count + (isFollowing ? -1 : 1)),
-          }
-        },
-      )
-    } catch (e) {
-      if (e instanceof ApiError) {
-        setFollowError(formatApiDetail(e.detail))
-      } else {
-        setFollowError(e instanceof Error ? e.message : 'Не удалось обновить подписку')
-      }
-    } finally {
-      setFollowBusy(false)
-    }
-  }
-
   const tasteQuizOwnerIds = useMemo(() => {
     if (profile == null || myUserId == null || profile.id === myUserId) return []
     return [profile.id]
@@ -310,15 +245,10 @@ export function PublicProfilePage() {
           streakByUserId={streakByUserId}
           watchingByUserId={watchingByUserId}
           metrics={{
-            followers_count: profile.followers_count,
-            following_count: profile.following_count,
+            friends_count: profile.friends_count,
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,
             favorites_count: profile.favorites_count,
-            onFollowersClick: () =>
-              void navigate(`/u/${encodeURIComponent(resolvedUserId)}/subscriptions?tab=followers`),
-            onFollowingClick: () =>
-              void navigate(`/u/${encodeURIComponent(resolvedUserId)}/subscriptions?tab=following`),
             onRatedClick: drillToRatedSegment,
             onWatchlistClick: drillToWatchlist,
             onFavoritesClick: drillToRatedSegment,
@@ -326,36 +256,6 @@ export function PublicProfilePage() {
           className="mb-3"
         />
 
-        {myUserId != null && profile.id !== myUserId ? (
-          <>
-            {followError != null ? (
-              <p className="filmony-text-panel mb-2 text-left text-sm text-(--tgui--destructive_text_color)">
-                {followError}
-              </p>
-            ) : null}
-            <div className="mb-3 flex gap-2">
-              <Button
-                size="s"
-                stretched
-                mode={isFollowing ? 'gray' : 'filled'}
-                disabled={followBusy}
-                onClick={() => void toggleFollowing()}
-              >
-                {followBusy ? '…' : isFollowing ? 'Отписаться' : 'Подписаться'}
-              </Button>
-              {isFollowing ? (
-                <Button
-                  size="s"
-                  stretched
-                  mode="filled"
-                  onClick={() => void navigate(`/taste-quiz/play/${encodeURIComponent(profile.id)}`)}
-                >
-                  Угадать вкус
-                </Button>
-              ) : null}
-            </div>
-          </>
-        ) : null}
 
         {profile.bio ? (
           <p className="filmony-text-panel mb-4 text-left text-sm leading-relaxed text-(--tgui--hint_color)">{profile.bio}</p>
