@@ -113,7 +113,7 @@ export function FeedMovieCardInlineCommentsPanel({
     [panelComments],
   )
 
-  const { knowledgeByOwnerId, streakByUserId, watchingByUserId } = useFeedCardAuthorBadges({
+  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `movie_card:${card.id}`,
     tasteQuizOwnerIds: isOwnCard ? [] : [card.user_id],
     streakUserIds: [card.user_id],
@@ -261,7 +261,6 @@ export function FeedMovieCardInlineCommentsPanel({
       viewerUserId={viewerUserId}
       knowledgeByAuthor={knowledgeByOwnerId}
       streakByUserId={streakByUserId}
-      watchingByUserId={watchingByUserId}
       previewReactions={previewReactions}
       onPreviewReactionChange={(commentId, next) =>
         setPreviewReactions((prev) => ({ ...prev, [commentId]: next }))

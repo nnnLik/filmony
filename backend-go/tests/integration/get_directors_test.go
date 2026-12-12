@@ -18,9 +18,9 @@ func TestDirectorSummaryAndFilms(t *testing.T) {
 	userA, tokA := h.InsertUser(t, 91001)
 	userB, _ := h.InsertUser(t, 91002)
 
-	filmA := support.SeedFilm(h.Pool, 1_000_000+suffix, "Film A", []string{"драма", "криминал"}, directorKP, "Квентин Тарантино")
-	filmB := support.SeedFilm(h.Pool, 1_000_001+suffix, "Film B", []string{"драма"}, directorKP, "Квентин Тарантино")
-	support.SeedFilm(h.Pool, 1_000_002+suffix, "Film C unrated", []string{"драма"}, directorKP, "Квентин Тарантино")
+	filmA := support.SeedFilm(t, h.Pool, 1_000_000+suffix, "Film A", []string{"драма", "криминал"}, directorKP, "Квентин Тарантино")
+	filmB := support.SeedFilm(t, h.Pool, 1_000_001+suffix, "Film B", []string{"драма"}, directorKP, "Квентин Тарантино")
+	support.SeedFilm(t, h.Pool, 1_000_002+suffix, "Film C unrated", []string{"драма"}, directorKP, "Квентин Тарантино")
 
 	support.SeedUserCardRating(t, h.Pool, userA, filmA, 1_000_000+suffix, 9.0)
 	support.SeedUserCardRating(t, h.Pool, userB, filmA, 1_000_000+suffix, 7.0)
@@ -88,7 +88,7 @@ func TestDirectorFilmsPagination(t *testing.T) {
 	directorKP := 77777
 	userID, tok := h.InsertUser(t, 91004)
 	for idx := 0; idx < 3; idx++ {
-		fid := support.SeedFilm(h.Pool, 2000+idx, fmt.Sprintf("Paginated %d", idx), []string{"драма"}, directorKP, "Paginated Director")
+		fid := support.SeedFilm(t, h.Pool, 2000+idx, fmt.Sprintf("Paginated %d", idx), []string{"драма"}, directorKP, "Paginated Director")
 		support.SeedUserCardRating(t, h.Pool, userID, fid, 2000+idx, 8.0)
 	}
 	resp := h.GET(t, fmt.Sprintf("/api/directors/%d/films?limit=2", directorKP), tok)
@@ -120,7 +120,7 @@ func TestDirectorFilmsInvalidCursor(t *testing.T) {
 	h := support.New(t)
 	directorKP := 88888
 	userID, tok := h.InsertUser(t, 91005)
-	fid := support.SeedFilm(h.Pool, 3001, "Cursor Film", []string{"драма"}, directorKP, "Cursor Director")
+	fid := support.SeedFilm(t, h.Pool, 3001, "Cursor Film", []string{"драма"}, directorKP, "Cursor Director")
 	support.SeedUserCardRating(t, h.Pool, userID, fid, 3001, 6.0)
 	resp := h.GET(t, fmt.Sprintf("/api/directors/%d/films?cursor=bad-cursor", directorKP), tok)
 	if resp.StatusCode != http.StatusUnprocessableEntity {

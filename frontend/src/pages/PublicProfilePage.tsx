@@ -11,7 +11,6 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import { readAccessToken } from '../lib/filmonySession'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
@@ -188,12 +187,6 @@ export function PublicProfilePage() {
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
-  const { watchingByUserId } = useWatchingNowOfUsers(streakUserIds, {
-    enabled: streakUserIds.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  })
-
   if (auth.kind === 'error') {
     return (
       <PageErrorState
@@ -243,7 +236,6 @@ export function PublicProfilePage() {
           viewerId={myUserId}
           knowledgeByOwnerId={knowledgeByOwnerId}
           streakByUserId={streakByUserId}
-          watchingByUserId={watchingByUserId}
           metrics={{
             cards_count: profile.cards_count,
             watchlist_count: profile.watchlist_count,

@@ -36,8 +36,8 @@ jobs:
       - name: Build and push backend
         uses: docker/build-push-action@v7
         with:
-          context: ./backend
-          file: ./backend/Dockerfile
+          context: ./backend-go
+          file: ./backend-go/Dockerfile
           target: prod
           push: true
           tags: ghcr.io/${{ steps.repo.outputs.repo }}/backend:latest
@@ -113,7 +113,7 @@ jobs:
             echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml pull
             GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml up -d
-            GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml exec -T -w /opt/app backend alembic upgrade head
+            GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml exec -T backend filmony-cli migrate up
             docker image prune -f
 
   create-deploy-release:

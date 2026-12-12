@@ -1,0 +1,184 @@
+package feedposts
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/profile"
+)
+
+// ErrCommentNotFound when parent comment is missing or mismatched.
+var ErrCommentNotFound = errors.New("comment not found")
+
+// CommentAuthor mirrors UserCardCommentAuthorResponse fields.
+type CommentAuthor struct {
+	ID          uuid.UUID `json:"id"`
+	ProfileSlug string    `json:"profile_slug"`
+	Username    *string   `json:"username"`
+	FirstName   *string   `json:"first_name"`
+	LastName    *string   `json:"last_name"`
+	PhotoURL    *string   `json:"photo_url"`
+	DisplayName *string   `json:"display_name"`
+}
+
+// CommentItem mirrors FeedPostCommentResponse.
+type CommentItem struct {
+	ID                     int             `json:"id"`
+	FeedPostID             int             `json:"feed_post_id"`
+	ParentCommentID        *int            `json:"parent_comment_id"`
+	Text                   string          `json:"text"`
+	CreatedAt              time.Time       `json:"created_at"`
+	RepliesCount           int             `json:"replies_count"`
+	TotalDescendantsCount  int             `json:"total_descendants_count"`
+	Author                 CommentAuthor   `json:"author"`
+	Reactions              profile.ReactionSummary `json:"reactions"`
+	ReferencedMovieCards   []any           `json:"referenced_movie_cards"`
+	ReferencedMentions     []any           `json:"referenced_mentions"`
+}
+
+// CommentListResponse mirrors FeedPostCommentListResponse.
+type CommentListResponse struct {
+	Items      []CommentItem `json:"items"`
+	NextCursor *int          `json:"next_cursor"`
+}
+
+// ListComments lists root comments or replies for a feed post.
+func ListComments(
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	viewerID uuid.UUID,
+	postID int,
+	parentID *int,
+	cursor *int,
+	limit int,
+	flat bool,
+) (CommentListResponse, error) {
+	_ = viewerID
+	if limit < 1 {
+		limit = 20
+	}
+	if limit > 50 {
+		limit = 50
+	}
+	var exists int
+	err := pool.QueryRow(ctx, `SELECT id FROM feed_post WHERE id = $1`, postID).Scan(&exists)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CommentListResponse{}, ErrNotFound
+	}
+	if err != nil {
+		return CommentListResponse{}, err
+	}
+	if parentID != nil {
+		var pid int
+		err := pool.QueryRow(ctx, `SELECT feed_post_id FROM feed_post_comment WHERE id = $1`, *parentID).Scan(&pid)
+		if errors.Is(err, pgx.ErrNoRows) || pid != postID {
+			return CommentListResponse{}, ErrCommentNotFound
+		}
+		if err != nil {
+			return CommentListResponse{}, err
+		}
+	}
+	args := []any{postID}
+	where := `WHERE c.feed_post_id = $1`
+	argn := 2
+	if !flat && parentID == nil {
+		where += ` AND c.parent_comment_id IS NULL`
+	} else if parentID != nil {
+		where += ` AND c.parent_comment_id = $2`
+		args = append(args, *parentID)
+		argn++
+	}
+	if cursor != nil {
+		where += ` AND c.id > $` + itoa(argn)
+		args = append(args, *cursor)
+		argn++
+	}
+	args = append(args, limit+1)
+	q := `
+SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
+       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
+FROM feed_post_comment c
+JOIN "user" u ON u.id = c.user_id
+` + where + ` ORDER BY c.id ASC LIMIT $` + itoa(argn)
+	rows, err := pool.Query(ctx, q, args...)
+	if err != nil {
+		return CommentListResponse{}, err
+	}
+	defer rows.Close()
+
+	var items []CommentItem
+	var ids []int
+	for rows.Next() {
+		var it CommentItem
+		var authorID uuid.UUID
+		if err := rows.Scan(
+			&it.ID, &it.FeedPostID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
+			&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
+			&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
+		); err != nil {
+			return CommentListResponse{}, err
+		}
+		it.Author.ID = authorID
+		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
+		it.ReferencedMovieCards = []any{}
+		it.ReferencedMentions = []any{}
+		items = append(items, it)
+		ids = append(ids, it.ID)
+	}
+	if err := rows.Err(); err != nil {
+		return CommentListResponse{}, err
+	}
+	repliesCount := map[int]int{}
+	if len(ids) > 0 {
+		rrows, err := pool.Query(ctx, `
+SELECT parent_comment_id, COUNT(*) FROM feed_post_comment
+WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
+		if err != nil {
+			return CommentListResponse{}, err
+		}
+		for rrows.Next() {
+			var pid, cnt int
+			if err := rrows.Scan(&pid, &cnt); err != nil {
+				rrows.Close()
+				return CommentListResponse{}, err
+			}
+			repliesCount[pid] = cnt
+		}
+		rrows.Close()
+	}
+	for i := range items {
+		items[i].RepliesCount = repliesCount[items[i].ID]
+	}
+	hasMore := len(items) > limit
+	if hasMore {
+		items = items[:limit]
+	}
+	if items == nil {
+		items = []CommentItem{}
+	}
+	var next *int
+	if hasMore {
+		last := items[len(items)-1].ID
+		next = &last
+	}
+	return CommentListResponse{Items: items, NextCursor: next}, nil
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [12]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
+}

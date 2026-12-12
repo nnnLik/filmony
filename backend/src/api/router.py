@@ -33,7 +33,6 @@ from api.reactions.routes import router as reactions_router
 from api.search.routes import router as search_router
 from api.streaks.routes import me_streak_router, streaks_router
 from api.taste_quiz.routes import router as taste_quiz_router
-from api.watch_parties.routes import router as watch_parties_router
 from api.watchlist.routes import router as watchlist_router
 from api.year_recap.routes import music_router as year_recap_music_router
 from api.year_recap.routes import public_router as year_recap_public_router
@@ -58,7 +57,6 @@ router.include_router(profile_me_router)
 router.include_router(achievements_router)
 router.include_router(profile_users_router)
 router.include_router(watchlist_router)
-router.include_router(watch_parties_router)
 router.include_router(taste_quiz_router)
 router.include_router(streaks_router)
 router.include_router(me_streak_router)

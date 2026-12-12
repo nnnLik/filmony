@@ -133,28 +133,6 @@ class CatalogCacheSettings(BaseSettings):
     resolve_ttl_seconds: int = Field(60, alias='CATALOG_CACHE_RESOLVE_TTL_SECONDS')
 
 
-class PlaybackSettings(BaseSettings):
-    enabled: bool = Field(True, alias='PLAYBACK_ENABLED')
-    pleer_video_api_base_url: str = Field('https://pleer.video', alias='PLEER_VIDEO_API_BASE_URL')
-    cache_ttl_seconds: int = Field(600, alias='PLAYBACK_CACHE_TTL_SECONDS')
-
-
-class WatchPartySettings(BaseSettings):
-    hard_max_members: int = Field(64, alias='WATCH_PARTY_HARD_MAX_MEMBERS')
-    max_active_per_user: int = Field(1, alias='WATCH_PARTY_MAX_ACTIVE_PER_USER')
-    ttl_hours: int = Field(12, alias='WATCH_PARTY_TTL_HOURS')
-    sse_ping_seconds: int = Field(25, alias='WATCH_PARTY_SSE_PING_SECONDS')
-    public_app_base_url: str = Field('http://localhost:5173', alias='PUBLIC_APP_BASE_URL')
-    redis_url: str | None = Field(None, alias='WATCH_PARTY_REDIS_URL')
-    chat_max_messages: int = Field(200, alias='WATCH_PARTY_CHAT_MAX_MESSAGES')
-    chat_page_size: int = Field(50, alias='WATCH_PARTY_CHAT_PAGE_SIZE')
-    seek_rate_limit: int = Field(10, alias='WATCH_PARTY_SEEK_RATE_LIMIT')
-    heartbeat_interval_seconds: int = Field(30, alias='WATCH_PARTY_HEARTBEAT_INTERVAL_SECONDS')
-    missed_heartbeats_away: int = Field(3, alias='WATCH_PARTY_MISSED_HEARTBEATS_AWAY')
-    missed_heartbeats_left: int = Field(20, alias='WATCH_PARTY_MISSED_HEARTBEATS_LEFT')
-    typing_ttl_seconds: int = Field(3, alias='WATCH_PARTY_TYPING_TTL_SECONDS')
-
-
 class FeatureFlagSettings(BaseSettings):
     """Global feature flag values; developer mode can bypass them."""
 
@@ -178,8 +156,6 @@ class Settings:
     reaction_media: ReactionMediaSettings
     celery: CelerySettings
     catalog_cache: CatalogCacheSettings
-    playback: PlaybackSettings
-    watch_party: WatchPartySettings
     feature_flags: FeatureFlagSettings
 
     @classmethod
@@ -198,8 +174,6 @@ class Settings:
             reaction_media=ReactionMediaSettings(),
             celery=CelerySettings(),
             catalog_cache=CatalogCacheSettings(),
-            playback=PlaybackSettings(),
-            watch_party=WatchPartySettings(),
             feature_flags=FeatureFlagSettings(),
         )
 

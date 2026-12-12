@@ -23,10 +23,6 @@ const PublicProfilePage = lazy(async () => {
   const m = await import('./pages/PublicProfilePage')
   return { default: m.PublicProfilePage }
 })
-const WatchPartyRedirectPage = lazy(async () => {
-  const m = await import('./pages/WatchPartyRedirectPage')
-  return { default: m.WatchPartyRedirectPage }
-})
 const ActorDetailPage = lazy(async () => {
   const m = await import('./pages/ActorDetailPage')
   return { default: m.ActorDetailPage }
@@ -198,16 +194,6 @@ export function AppRoutes() {
         }
       />
       <Route path="/films/:filmId" element={<FilmDetailPage />} />
-      <Route
-        path="/watch-party/:inviteSlug"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <WatchPartyRedirectPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
       <Route
         path="/directors"
         element={

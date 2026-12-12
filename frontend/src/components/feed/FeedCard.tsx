@@ -24,7 +24,6 @@ import { hasMeaningfulCardRating } from '../../lib/ratingDisplay'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
-import { WatchingNowAuthorBadge } from '../watchparty/WatchingNowAuthorBadge'
 import { FilmGenreChips } from '../films/FilmGenreChips'
 import { DirectorChip } from '../films/DirectorChip'
 import { FranchiseChip } from '../films/FranchiseChip'
@@ -134,7 +133,7 @@ function FeedCardComponent({
         : [],
     [commentsPreviewOpen, panelMentionComments],
   )
-  const { knowledgeByOwnerId, streakByUserId, watchingByUserId } = useFeedCardAuthorBadges({
+  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `movie_card:${card.id}`,
     tasteQuizOwnerIds: isOwnCard ? [] : [card.user_id],
     streakUserIds: [card.user_id],
@@ -316,7 +315,6 @@ function FeedCardComponent({
               viewerId={viewerUserId}
             />
             <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={card.user_id} />
-            <WatchingNowAuthorBadge watchingByUserId={watchingByUserId} authorId={card.user_id} />
             {card.film_primary_director_kinopoisk_id != null &&
             card.film_primary_director_name != null &&
             card.film_primary_director_name.trim() !== '' ? (

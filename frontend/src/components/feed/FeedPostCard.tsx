@@ -46,13 +46,11 @@ import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPan
 import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
 import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
-import { WatchingNowAuthorBadge } from '../watchparty/WatchingNowAuthorBadge'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
 import { CommentDraftMultiline } from '../comments/CommentDraftMirrorField'
 import { ReactionShortcodeSuggestPortal } from '../comments/ReactionShortcodeSuggestPortal'
 import { EngagementCommentsRow } from './EngagementCommentsRow'
 import { PlannedCardBadge } from '../cards/PlannedCardBadge'
-import { CoViewSplitRatings } from './CoViewSplitRatings'
 import { PostHeaderActions } from './PostHeaderActions'
 import { formatCommentTime, formatRating } from './feedCardUtils'
 import { FeedExplainabilityChip } from './FeedExplainabilityChip'
@@ -217,7 +215,6 @@ function FeedPostCardComponent({
     image_url,
     source_comment_id,
     source_comment: sourceCommentQuote,
-    co_view_splits,
     achievement_slug,
     achievement_title,
     achievement_rarity_percent,
@@ -613,7 +610,7 @@ function FeedPostCardComponent({
     }
     return ids
   }, [sourceCommentQuote, user_id])
-  const { knowledgeByOwnerId, streakByUserId, watchingByUserId } = useFeedCardAuthorBadges({
+  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `feed_post:${id}`,
     tasteQuizOwnerIds: primaryTasteQuizOwnerIds,
     streakUserIds: primaryStreakUserIds,
@@ -657,7 +654,6 @@ function FeedPostCardComponent({
       viewerUserId={viewerUserId}
       knowledgeByAuthor={knowledgeByOwnerId}
       streakByUserId={streakByUserId}
-      watchingByUserId={watchingByUserId}
       previewReactions={previewReactions}
       onPreviewReactionChange={(commentId, next) =>
         setPreviewReactions((prev) => ({ ...prev, [commentId]: next }))
@@ -758,7 +754,6 @@ function FeedPostCardComponent({
                   viewerId={viewerUserId}
                 />
                 <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={user_id} />
-                <WatchingNowAuthorBadge watchingByUserId={watchingByUserId} authorId={user_id} />
                 <span className="shrink-0 text-[11px] text-(--tgui--hint_color)">{formatCommentTime(created_at)}</span>
               </div>
             </div>
@@ -803,10 +798,6 @@ function FeedPostCardComponent({
                 />
                 <RatingStreakAuthorBadge
                   streakByUserId={streakByUserId}
-                  authorId={sourceCommentQuote.author.id}
-                />
-                <WatchingNowAuthorBadge
-                  watchingByUserId={watchingByUserId}
                   authorId={sourceCommentQuote.author.id}
                 />
               </Link>
@@ -920,13 +911,6 @@ function FeedPostCardComponent({
                 </Link>
               ) : null}
             </div>
-          ) : null}
-
-          {co_view_splits != null && co_view_splits.length > 0 ? (
-            <CoViewSplitRatings
-              splits={co_view_splits}
-              onLinkClick={linkToDetail ? stopPostNavClick : undefined}
-            />
           ) : null}
 
           {referenced_card != null ? (

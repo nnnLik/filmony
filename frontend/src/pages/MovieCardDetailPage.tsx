@@ -48,13 +48,10 @@ import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 import { TasteQuizCommentAuthorBadge } from '../components/tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
-import { WatchingNowAuthorBadge } from '../components/watchparty/WatchingNowAuthorBadge'
 import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../api/streaksTypes'
-import type { WatchingNowBatchItem } from '../api/watchPartyTypes'
 import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useWatchingNowOfUsers } from '../hooks/useWatchingNowOfUsers'
 import { MentionProfileLookupProvider } from '../context/MentionProfileLookupProvider'
 import { COMMENT_BODY_MAX_LEN } from '../lib/commentReactionTokens'
 import {
@@ -333,12 +330,6 @@ export function MovieCardDetailPage() {
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
-  const { watchingByUserId } = useWatchingNowOfUsers(streakUserIds, {
-    enabled: streakUserIds.length > 0,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  })
-
   const palette = useMemo(() => ratingPalette(card?.rating ?? 1), [card?.rating])
   const isOwner =
     card != null && card.user_id != null && viewerId != null && card.user_id === viewerId
@@ -768,7 +759,6 @@ export function MovieCardDetailPage() {
             }}
             tasteQuizKnowledgeByAuthor={knowledgeByOwnerId}
             streakByUserId={streakByUserId}
-            watchingByUserId={watchingByUserId}
           />
           </MentionProfileLookupProvider>
         ) : null}
@@ -846,7 +836,6 @@ type MovieCardDetailLoadedBodyProps = {
   onDeleteComment: (commentId: number) => void
   tasteQuizKnowledgeByAuthor: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
-  watchingByUserId: Record<string, WatchingNowBatchItem>
 }
 
 function MovieCardDetailLoadedBody({
@@ -918,7 +907,6 @@ function MovieCardDetailLoadedBody({
   onDeleteComment,
   tasteQuizKnowledgeByAuthor,
   streakByUserId,
-  watchingByUserId,
 }: MovieCardDetailLoadedBodyProps) {
   const auth = useAuthStatus()
   const [cardAttachedAudio, setCardAttachedAudio] = useState<HTMLAudioElement | null>(null)
@@ -1251,10 +1239,6 @@ function MovieCardDetailLoadedBody({
                             streakByUserId={streakByUserId}
                             authorId={detailCardAuthor.id}
                           />
-                          <WatchingNowAuthorBadge
-                            watchingByUserId={watchingByUserId}
-                            authorId={detailCardAuthor.id}
-                          />
                         </>
                       ) : null}
                       <OscarReleaseYearLabel
@@ -1535,7 +1519,6 @@ function MovieCardDetailLoadedBody({
               onDismissCommentShortcode={onDismissCommentShortcode}
               tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
               streakByUserId={streakByUserId}
-              watchingByUserId={watchingByUserId}
               editingCommentId={editingCommentId}
               editText={editText}
               setEditText={setEditText}

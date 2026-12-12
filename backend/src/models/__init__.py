@@ -34,10 +34,6 @@ from .user_collection_progress import UserCollectionProgress
 from .user_developer_mode import UserDeveloperMode
 from .user_reaction import UserReaction
 from .user_subscription import UserSubscription
-from .watch_party import WatchParty, WatchPartyMember, WatchPartyWatchSessionLink
-from .watch_party_enums import WatchPartyMemberRole, WatchPartyMemberStatus, WatchPartyStatus
-from .watch_session import WatchSession
-from .watch_session_enums import WatchSessionStatus
 from .watchlist_entry import WatchlistEntry
 from .weekly_controversy_state import WeeklyControversyState
 from .year_recap_delivery_state import YearRecapDeliveryState
@@ -86,14 +82,6 @@ __all__ = (
     'UserDeveloperMode',
     'UserReaction',
     'UserSubscription',
-    'WatchParty',
-    'WatchPartyMember',
-    'WatchPartyMemberRole',
-    'WatchPartyMemberStatus',
-    'WatchPartyStatus',
-    'WatchPartyWatchSessionLink',
-    'WatchSession',
-    'WatchSessionStatus',
     'WatchlistEntry',
     'WeeklyControversyState',
     'YearRecapDeliveryState',

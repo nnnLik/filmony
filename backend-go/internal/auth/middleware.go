@@ -15,7 +15,8 @@ type MiddlewareConfig struct {
 	SessionCookieName string
 }
 
-func (c MiddlewareConfig) tokenFromRequest(r *http.Request) string {
+// TokenFromRequest reads bearer token or session cookie value.
+func (c MiddlewareConfig) TokenFromRequest(r *http.Request) string {
 	auth := r.Header.Get("Authorization")
 	if strings.HasPrefix(auth, bearerPrefix) {
 		t := strings.TrimSpace(strings.TrimPrefix(auth, bearerPrefix))
@@ -38,7 +39,7 @@ func (c MiddlewareConfig) tokenFromRequest(r *http.Request) string {
 func RequireUser(cfg MiddlewareConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			token := cfg.tokenFromRequest(r)
+			token := cfg.TokenFromRequest(r)
 			if token == "" {
 				writeAuthError(w, http.StatusUnauthorized, "not authenticated")
 				return
@@ -57,7 +58,7 @@ func RequireUser(cfg MiddlewareConfig) func(http.Handler) http.Handler {
 func OptionalUser(cfg MiddlewareConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			token := cfg.tokenFromRequest(r)
+			token := cfg.TokenFromRequest(r)
 			if token != "" {
 				if id, err := DecodeSessionJWT(cfg.JWTSecret, token); err == nil {
 					r = r.WithContext(WithUserID(r.Context(), id))

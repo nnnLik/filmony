@@ -1,0 +1,292 @@
+package profile
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type cardRow struct {
+	id, catID                              int
+	provider, company, moodB, moodA, watch string
+	externalID, displayTitle, audio        *string
+	filmID, kpID, dirKp, catItem           *int
+	genres                                 []string
+	dirName, filmTitle, poster, cover, gameReleased *string
+	filmYear                               *int
+	rating                                 float64
+	isFavorite                             bool
+	completed, favoriteMarked              *time.Time
+}
+
+func applyCardsCursor(p ListCardsParams, args *[]any, argn *int, order *string) (string, error) {
+	cur := strings.TrimSpace(p.Cursor)
+	if cur == "" {
+		return "", nil
+	}
+	if p.FavoritesOnly {
+		if p.Sort == "rating_desc" || p.Sort == "rating_asc" {
+			desc := p.Sort == "rating_desc"
+			r, cid, ok := decodeRatingCursor(cur, desc)
+			if !ok {
+				return "", ErrInvalidCursor
+			}
+			*args = append(*args, r, cid)
+			a, b := *argn, *argn+1
+			*argn += 2
+			if desc {
+				*order = ` ORDER BY uc.rating DESC, uc.id DESC`
+				return fmt.Sprintf(` AND (uc.rating < $%d OR (uc.rating = $%d AND uc.id < $%d))`, a, a, b), nil
+			}
+			*order = ` ORDER BY uc.rating ASC, uc.id ASC`
+			return fmt.Sprintf(` AND (uc.rating > $%d OR (uc.rating = $%d AND uc.id > $%d))`, a, a, b), nil
+		}
+		ts, cid, ok := decodeFavCursor(cur)
+		if !ok {
+			return "", ErrInvalidCursor
+		}
+		*args = append(*args, ts, cid)
+		a, b := *argn, *argn+1
+		*argn += 2
+		*order = ` ORDER BY uc.favorite_marked_at DESC, uc.id DESC`
+		return fmt.Sprintf(` AND (uc.favorite_marked_at < $%d OR (uc.favorite_marked_at = $%d AND uc.id < $%d))`, a, a, b), nil
+	}
+	switch p.Sort {
+	case "rating_desc":
+		r, cid, ok := decodeRatingCursor(cur, true)
+		if !ok {
+			return "", ErrInvalidCursor
+		}
+		*args = append(*args, r, cid)
+		a, b := *argn, *argn+1
+		*argn += 2
+		*order = ` ORDER BY uc.rating DESC, uc.id DESC`
+		return fmt.Sprintf(` AND (uc.rating < $%d OR (uc.rating = $%d AND uc.id < $%d))`, a, a, b), nil
+	case "rating_asc":
+		r, cid, ok := decodeRatingCursor(cur, false)
+		if !ok {
+			return "", ErrInvalidCursor
+		}
+		*args = append(*args, r, cid)
+		a, b := *argn, *argn+1
+		*argn += 2
+		*order = ` ORDER BY uc.rating ASC, uc.id ASC`
+		return fmt.Sprintf(` AND (uc.rating > $%d OR (uc.rating = $%d AND uc.id > $%d))`, a, a, b), nil
+	default:
+		ts, cid, nullable, ok := decodeRecentCursor(cur)
+		if !ok {
+			return "", ErrInvalidCursor
+		}
+		*order = ` ORDER BY uc.completed_at DESC NULLS LAST, uc.id DESC`
+		if nullable {
+			*args = append(*args, cid)
+			a := *argn
+			*argn++
+			return fmt.Sprintf(` AND uc.completed_at IS NULL AND uc.id < $%d`, a), nil
+		}
+		*args = append(*args, ts, cid)
+		a, b := *argn, *argn+1
+		*argn += 2
+		return fmt.Sprintf(` AND (uc.completed_at < $%d OR (uc.completed_at = $%d AND uc.id < $%d) OR uc.completed_at IS NULL)`, a, a, b), nil
+	}
+}
+
+func encodeCardsCursor(sort string, favorites bool, rating float64, cardID int, completed, favoriteMarked *time.Time) (string, error) {
+	if favorites && sort != "rating_desc" && sort != "rating_asc" {
+		if favoriteMarked == nil {
+			return "", ErrInvalidCursor
+		}
+		return encodeFavCursor(*favoriteMarked, cardID), nil
+	}
+	switch sort {
+	case "rating_desc":
+		return encodeRatingCursor(rating, cardID, true), nil
+	case "rating_asc":
+		return encodeRatingCursor(rating, cardID, false), nil
+	default:
+		return encodeRecentCursor(completed, cardID), nil
+	}
+}
+
+func encodeFavCursor(t time.Time, cardID int) string {
+	us := t.UTC().UnixMicro()
+	return fmt.Sprintf("fav1.%d.%d", us, cardID)
+}
+
+func decodeFavCursor(cur string) (time.Time, int, bool) {
+	parts := strings.Split(cur, ".")
+	if len(parts) != 3 || parts[0] != "fav1" {
+		return time.Time{}, 0, false
+	}
+	var us int64
+	var cid int
+	if _, err := fmt.Sscanf(parts[1]+" "+parts[2], "%d %d", &us, &cid); err != nil {
+		return time.Time{}, 0, false
+	}
+	return time.UnixMicro(us).UTC(), cid, true
+}
+
+func encodeRecentCursor(completed *time.Time, cardID int) string {
+	if completed == nil {
+		return fmt.Sprintf("rec0.%d", cardID)
+	}
+	us := completed.UTC().UnixMicro()
+	return fmt.Sprintf("rec1.%d.%d", us, cardID)
+}
+
+func decodeRecentCursor(cur string) (time.Time, int, bool, bool) {
+	parts := strings.Split(cur, ".")
+	if len(parts) == 2 && parts[0] == "rec0" {
+		var cid int
+		if _, err := fmt.Sscanf(parts[1], "%d", &cid); err != nil {
+			return time.Time{}, 0, false, false
+		}
+		return time.Time{}, cid, true, true
+	}
+	if len(parts) != 3 || parts[0] != "rec1" {
+		return time.Time{}, 0, false, false
+	}
+	var us int64
+	var cid int
+	if _, err := fmt.Sscanf(parts[1]+" "+parts[2], "%d %d", &us, &cid); err != nil {
+		return time.Time{}, 0, false, false
+	}
+	return time.UnixMicro(us).UTC(), cid, true, false
+}
+
+func encodeRatingCursor(rating float64, cardID int, desc bool) string {
+	prefix := "rta"
+	if desc {
+		prefix = "rtd"
+	}
+	return fmt.Sprintf("%s,%.6f,%d", prefix, rating, cardID)
+}
+
+func decodeRatingCursor(cur string, desc bool) (float64, int, bool) {
+	prefix := "rtd"
+	if !desc {
+		prefix = "rta"
+	}
+	parts := strings.Split(cur, ",")
+	if len(parts) != 3 || parts[0] != prefix {
+		return 0, 0, false
+	}
+	var r float64
+	var cid int
+	if _, err := fmt.Sscanf(parts[1]+" "+parts[2], "%f %d", &r, &cid); err != nil {
+		return 0, 0, false
+	}
+	return r, cid, true
+}
+
+func loadCategoryNames(ctx context.Context, pool *pgxpool.Pool, ids []int) (map[int]string, error) {
+	if len(ids) == 0 {
+		return map[int]string{}, nil
+	}
+	rows, err := pool.Query(ctx, `SELECT id, name FROM user_card_category WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int]string{}
+	for rows.Next() {
+		var id int
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = name
+	}
+	return out, rows.Err()
+}
+
+func loadTagsForCards(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (map[int][]string, error) {
+	if len(cardIDs) == 0 {
+		return map[int][]string{}, nil
+	}
+	rows, err := pool.Query(ctx, `SELECT card_id, tag FROM card_tag WHERE card_id = ANY($1) ORDER BY tag`, cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int][]string{}
+	for rows.Next() {
+		var cid int
+		var tag string
+		if err := rows.Scan(&cid, &tag); err != nil {
+			return nil, err
+		}
+		out[cid] = append(out[cid], tag)
+	}
+	return out, rows.Err()
+}
+
+func mapCardRow(r cardRow, catNames map[int]string, tags []string) UserCardItem {
+	title := "Untitled"
+	if r.filmTitle != nil && *r.filmTitle != "" {
+		title = *r.filmTitle
+	}
+	display := title
+	if r.displayTitle != nil && strings.TrimSpace(*r.displayTitle) != "" {
+		display = strings.TrimSpace(*r.displayTitle)
+	}
+	catName := catNames[r.catID]
+	if catName == "" {
+		catName = defaultCategoryName
+	}
+	if tags == nil {
+		tags = []string{}
+	}
+	genres := r.genres
+	if genres == nil {
+		genres = []string{}
+	}
+	var releaseYear *int
+	var releaseDate *string
+	if r.filmYear != nil {
+		releaseYear = r.filmYear
+	} else if r.gameReleased != nil && len(*r.gameReleased) >= 4 {
+		y := 0
+		fmt.Sscanf((*r.gameReleased)[:4], "%d", &y)
+		if y > 0 {
+			releaseYear = &y
+		}
+		d := *r.gameReleased
+		releaseDate = &d
+	}
+	watch := r.watch
+	ext := r.externalID
+	return UserCardItem{
+		ID: r.id, FilmID: r.filmID, FilmKinopoiskID: r.kpID, FilmGenres: genres,
+		FilmPrimaryDirectorKinopoiskID: r.dirKp, FilmPrimaryDirectorName: r.dirName,
+		FilmTitle: title, FilmYear: r.filmYear, ReleaseYear: releaseYear, ReleaseDate: releaseDate,
+		FilmPosterURL: r.poster, CatalogItemID: r.catItem, Provider: r.provider, ExternalID: ext,
+		DisplayTitle: display, DisplayCoverURL: r.cover, Rating: r.rating, Company: r.company,
+		MoodBefore: r.moodB, MoodAfter: r.moodA, CustomTags: tags, WatchNote: watch,
+		Category: CardCategorySnippet{ID: r.catID, Name: catName}, IsFavorite: r.isFavorite, AudioURL: r.audio,
+	}
+}
+
+func cardIDsFromRows(raw []cardRow) []int {
+	ids := make([]int, len(raw))
+	for i, r := range raw {
+		ids[i] = r.id
+	}
+	return ids
+}
+
+func catIDsFromRows(raw []cardRow) []int {
+	ids := make([]int, 0, len(raw))
+	seen := map[int]struct{}{}
+	for _, r := range raw {
+		if _, ok := seen[r.catID]; ok {
+			continue
+		}
+		seen[r.catID] = struct{}{}
+		ids = append(ids, r.catID)
+	}
+	return ids
+}

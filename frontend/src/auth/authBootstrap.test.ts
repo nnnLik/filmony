@@ -30,11 +30,15 @@ vi.mock('../api/client', () => ({
   apiFetchCredentialsOnly: mocks.apiFetchCredentialsOnly,
 }))
 
-vi.mock('../api/profileApi', () => ({
-  authTelegram: mocks.authTelegram,
-  fetchAppBootstrap: mocks.fetchAppBootstrap,
-  fetchAppBootstrapWithCredentials: mocks.fetchAppBootstrapWithCredentials,
-}))
+vi.mock('../api/profileApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/profileApi')>()
+  return {
+    ...actual,
+    authTelegram: mocks.authTelegram,
+    fetchAppBootstrap: mocks.fetchAppBootstrap,
+    fetchAppBootstrapWithCredentials: mocks.fetchAppBootstrapWithCredentials,
+  }
+})
 
 vi.mock('../lib/filmonySession', () => ({
   readAccessToken: mocks.readAccessToken,

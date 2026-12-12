@@ -16,30 +16,45 @@ type FeatureFlags struct {
 	YearRecapTelegramEnabled bool
 }
 
+// Kinopoisk mirrors Python KinopoiskSettings.
+type Kinopoisk struct {
+	APIKey  string
+	BaseURL string
+}
+
+// Rawg mirrors Python RawgSettings.
+type Rawg struct {
+	APIKey  string
+	BaseURL string
+}
+
 // ReactionMedia mirrors Python ReactionMediaSettings.
 type ReactionMedia struct {
-	PublicBaseURL          string
-	RustfsInternalBaseURL  string
-	RustfsBucket           string
-	RustfsAccessKey        string
-	RustfsSecretKey        string
+	PublicBaseURL         string
+	RustfsInternalBaseURL string
+	RustfsBucket          string
+	RustfsAccessKey       string
+	RustfsSecretKey       string
 }
 
 // Config holds process-wide settings loaded from the environment.
 type Config struct {
-	HTTPAddr            string
-	DatabaseURL         string
-	RedisURL            string
-	LogLevel            string
-	S3Endpoint          string
-	S3AccessKey         string
-	S3SecretKey         string
-	S3Bucket            string
-	AppEnv              string
-	AuthJWTSecret       string
-	SessionCookieName   string
-	FeatureFlags        FeatureFlags
-	ReactionMedia       ReactionMedia
+	HTTPAddr          string
+	DatabaseURL       string
+	RedisURL          string
+	LogLevel          string
+	S3Endpoint        string
+	S3AccessKey       string
+	S3SecretKey       string
+	S3Bucket          string
+	AppEnv            string
+	AuthJWTSecret     string
+	SessionCookieName string
+	FeatureFlags      FeatureFlags
+	ReactionMedia     ReactionMedia
+	Kinopoisk         Kinopoisk
+	Rawg              Rawg
+	TelegramBotToken  string
 }
 
 // Load reads configuration from environment variables with sensible defaults for local dev.
@@ -47,7 +62,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		HTTPAddr:          envOr("HTTP_ADDR", ":8080"),
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		RedisURL:          os.Getenv("REDIS_URL"),
+		RedisURL:          envOr("REDIS_URL", os.Getenv("CELERY_BROKER_URL")),
 		LogLevel:          envOr("LOG_LEVEL", "info"),
 		S3Endpoint:        os.Getenv("S3_ENDPOINT"),
 		S3AccessKey:       os.Getenv("S3_ACCESS_KEY"),
@@ -71,6 +86,15 @@ func Load() (Config, error) {
 			RustfsAccessKey:       os.Getenv("RUSTFS_ACCESS_KEY"),
 			RustfsSecretKey:       os.Getenv("RUSTFS_SECRET_KEY"),
 		},
+		Kinopoisk: Kinopoisk{
+			APIKey:  os.Getenv("KINOPOISK_API_KEY"),
+			BaseURL: os.Getenv("KINOPOISK_API_BASE_URL"),
+		},
+		Rawg: Rawg{
+			APIKey:  os.Getenv("RAWG_API_KEY"),
+			BaseURL: envOr("RAWG_API_BASE_URL", "https://api.rawg.io/api"),
+		},
+		TelegramBotToken: envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)
