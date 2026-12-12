@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **20** (GET only so far) |
-| **`GET` under `/api`** | **93** | **20** |
-| **Parity (all methods)** | — | **14.0%** (20 ÷ 143) |
-| **Parity (`GET` only)** | — | **21.5%** (20 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **28** (GET only so far) |
+| **`GET` under `/api`** | **93** | **28** |
+| **Parity (all methods)** | — | **19.6%** (28 ÷ 143) |
+| **Parity (`GET` only)** | — | **30.1%** (28 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (20)
+## Go-native `GET` routes (28)
 
 | Path | Notes |
 |------|--------|
@@ -37,6 +37,14 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/actors/{kinopoisk_id}` | optional `user_id` query (profile owner) |
 | `/api/actors/{kinopoisk_id}/films` | user-scoped rated list + `rated_at` cursor |
 | `/api/franchises/*` | chi wildcard; `{franchise_key}` may contain `/`; `/films` suffix |
+| `/api/catalog/films` | sort, period, `q`, cursor, limit |
+| `/api/catalog/items/{catalog_item_id}` | film/game detail + `my_card_id` |
+| `/api/catalog/items/{catalog_item_id}/community-cards` | |
+| `/api/catalog/items/{catalog_item_id}/following-ratings` | |
+| `/api/films/{film_id}` | film passport fields + award badges from DB |
+| `/api/films/{film_id}/community-cards` | |
+| `/api/films/{film_id}/following-ratings` | |
+| `/api/films/{film_id}/collections` | viewer progress when logged in |
 
 Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/ready`.
 

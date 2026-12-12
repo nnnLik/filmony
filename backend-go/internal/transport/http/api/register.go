@@ -52,6 +52,16 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.With(require).Get("/franchises/*", d.handleFranchisePath)
 
+	r.With(require).Get("/catalog/films", d.handleCatalogFilms)
+	r.With(require).Get("/catalog/items/{catalog_item_id}/community-cards", d.handleCatalogCommunityCards)
+	r.With(require).Get("/catalog/items/{catalog_item_id}/following-ratings", d.handleCatalogFollowingRatings)
+	r.With(require).Get("/catalog/items/{catalog_item_id}", d.handleCatalogItemDetail)
+
+	r.With(require).Get("/films/{film_id}/community-cards", d.handleFilmCommunityCards)
+	r.With(require).Get("/films/{film_id}/following-ratings", d.handleFilmFollowingRatings)
+	r.With(require).Get("/films/{film_id}/collections", d.handleFilmCollections)
+	r.With(require).Get("/films/{film_id}", d.handleFilmByID)
+
 	r.NotFound(d.handleAPINotFound)
 }
 
