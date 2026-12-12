@@ -3,22 +3,12 @@
 # Do NOT pass --config here: from repo root that path breaks isort first-party
 # detection for backend/src/...; Ruff discovers backend/pyproject.toml via cwd.
 #
-# Security audits are advisory: hooks always exit 0 so commits are not blocked,
-# but they print every finding. CI mirrors that with continue-on-error jobs.
+# Backend security: blocking govulncheck on backend-go. Frontend npm audit remains advisory.
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.12
-    hooks:
-      - id: ruff-format
-        files: ^backend/src/
-      - id: ruff
-        args: [--fix]
-        files: ^backend/src/
-
   - repo: local
     hooks:
       - id: security-audit-backend
-        name: backend uv audit (advisory)
+        name: backend-go govulncheck
         language: system
         entry: bash scripts/security-audit-backend.sh
         pass_filenames: false

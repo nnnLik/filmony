@@ -7,7 +7,7 @@ DLOG = docker logs -f -n 50
 BACKEND_GO_DIR = backend-go
 BACKEND_GO_IMAGE = filmony-go
 
-.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
+.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
 
 start: build up
 
@@ -148,7 +148,10 @@ BACKEND_GO_REDIS_URL ?= redis://homelab-redis:6379/0
 backend-go-test-integration: backend-test-integration
 
 backend-go-lint:
-	cd $(BACKEND_GO_DIR) && golangci-lint run ./... 2>/dev/null || go vet ./...
+	cd $(BACKEND_GO_DIR) && golangci-lint run ./...
+
+backend-go-vuln-check:
+	bash scripts/security-audit-backend.sh
 
 backend-go-run-api:
 	cd $(BACKEND_GO_DIR) && go run ./cmd/filmony-api

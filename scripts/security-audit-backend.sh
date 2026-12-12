@@ -1,26 +1,21 @@
 #!/usr/bin/env bash
-# Audit backend lockfile with `uv audit`. Exit 0 always (advisory / non-blocking).
-# Requires a uv build that supports the `audit` subcommand (uv >= 0.13.10).
-set -u
+# Audit backend-go module with govulncheck (stdlib + module deps). Fails on reachable findings.
+set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT/backend"
+cd "$ROOT/backend-go"
 
-if ! command -v uv >/dev/null 2>&1 || ! uv audit --help >/dev/null 2>&1; then
-  echo 'security-audit-backend: uv with `audit` not found; install uv >= 0.13.10 (e.g. `uv self update`); skip' >&2
-  exit 0
+GO="${GOTOOLCHAIN:-go1.26.12}"
+if ! command -v govulncheck >/dev/null 2>&1; then
+  echo 'security-audit-backend: installing govulncheck…' >&2
+  GOTOOLCHAIN="$GO" go install golang.org/x/vuln/cmd/govulncheck@latest
 fi
 
-set +e
-uv audit --frozen --preview-features audit-command \
-  --ignore-until-fixed PYSEC-2026-4405 \
-  --ignore-until-fixed PYSEC-2026-4403 \
-  --ignore-until-fixed PYSEC-2026-4406
-status=$?
-set -e
-
-if [[ "$status" -eq 0 ]]; then
-  echo 'security-audit-backend: no known vulnerabilities'
-else
-  echo "security-audit-backend: audit finished with findings (exit ${status}; non-blocking)" >&2
+GVC="$(go env GOPATH)/bin/govulncheck"
+if [[ ! -x "$GVC" ]]; then
+  echo "security-audit-backend: govulncheck not found at $GVC" >&2
+  exit 1
 fi
-exit 0
+
+export GOTOOLCHAIN="$GO"
+echo "security-audit-backend: GOTOOLCHAIN=$GO" >&2
+"$GVC" ./...

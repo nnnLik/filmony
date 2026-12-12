@@ -2,13 +2,9 @@ package personaldigest
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"html"
 	"math"
-	"math/rand"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +16,6 @@ import (
 const (
 	minCandidateScore    = 40.0
 	maxCandidatePoolSize = 30
-	digestItemCount      = 3
 	snippetMaxLen        = 120
 )
 
@@ -108,29 +103,6 @@ func freshnessBonus(occurredAt, windowEnd time.Time) float64 {
 	windowEnd = ensureNaiveUTC(windowEnd)
 	ageHours := math.Max(0, windowEnd.Sub(occurredAt).Hours())
 	return math.Max(0, 24.0-ageHours)
-}
-
-func deterministicRNG(recipientUserID uuid.UUID, windowStart time.Time) *rand.Rand {
-	seedMaterial := recipientUserID.String() + ":" + windowStart.UTC().Format(time.RFC3339Nano)
-	h := sha256.Sum256([]byte(seedMaterial))
-	seed := int64(h[0])<<56 | int64(h[1])<<48 | int64(h[2])<<40 | int64(h[3])<<32 |
-		int64(h[4])<<24 | int64(h[5])<<16 | int64(h[6])<<8 | int64(h[7])
-	return rand.New(rand.NewSource(seed))
-}
-
-func digestPayloadHash(candidates []digestCandidate) string {
-	if len(candidates) == 0 {
-		sum := sha256.Sum256([]byte("empty"))
-		return hex.EncodeToString(sum[:])
-	}
-	keys := make([]string, len(candidates))
-	for i, c := range candidates {
-		keys[i] = c.entityKey
-	}
-	sort.Strings(keys)
-	joined := strings.Join(keys, "|")
-	sum := sha256.Sum256([]byte(joined))
-	return hex.EncodeToString(sum[:])
 }
 
 // collectSubscribedActivityDigestCandidates loads scored digest candidates for followed users.
@@ -493,133 +465,6 @@ func sortCandidatesDesc(c []digestCandidate) {
 			}
 		}
 	}
-}
-
-// selectSubscribedActivityDigestItems picks up to limit items with diversity constraints.
-func selectSubscribedActivityDigestItems(
-	pool []digestCandidate,
-	recipientUserID uuid.UUID,
-	windowStart time.Time,
-	limit int,
-) []digestCandidate {
-	if len(pool) == 0 {
-		return nil
-	}
-	if limit <= 0 {
-		limit = digestItemCount
-	}
-	rng := deterministicRNG(recipientUserID, windowStart)
-
-	byAuthorKind := map[string]digestCandidate{}
-	for _, candidate := range pool {
-		key := candidate.authorUserID.String() + ":" + string(candidate.kind)
-		prev, ok := byAuthorKind[key]
-		if !ok || candidate.score > prev.score {
-			byAuthorKind[key] = candidate
-		}
-	}
-	deduped := make([]digestCandidate, 0, len(byAuthorKind))
-	for _, c := range byAuthorKind {
-		deduped = append(deduped, c)
-	}
-	sortCandidatesDesc(deduped)
-
-	var selected []digestCandidate
-	authorCounts := map[uuid.UUID]int{}
-	kindCounts := map[digestCandidateKind]int{}
-
-	canAdd := func(c digestCandidate) bool {
-		if authorCounts[c.authorUserID] >= 1 {
-			return false
-		}
-		return kindCounts[c.kind] < 2
-	}
-
-	remaining := append([]digestCandidate(nil), deduped...)
-	for len(remaining) > 0 && len(selected) < limit {
-		var eligible []digestCandidate
-		for _, c := range remaining {
-			if canAdd(c) {
-				eligible = append(eligible, c)
-			}
-		}
-		if len(eligible) == 0 {
-			break
-		}
-		weights := make([]float64, len(eligible))
-		for i, c := range eligible {
-			w := c.score
-			if w < 1 {
-				w = 1
-			}
-			weights[i] = w
-		}
-		pick := weightedChoice(rng, eligible, weights)
-		selected = append(selected, pick)
-		authorCounts[pick.authorUserID]++
-		kindCounts[pick.kind]++
-		next := remaining[:0]
-		for _, c := range remaining {
-			if c.entityKey != pick.entityKey {
-				next = append(next, c)
-			}
-		}
-		remaining = next
-	}
-
-	selectedSet := map[string]struct{}{}
-	authorSelected := map[uuid.UUID]struct{}{}
-	for _, s := range selected {
-		selectedSet[s.entityKey] = struct{}{}
-		authorSelected[s.authorUserID] = struct{}{}
-	}
-	if len(selected) < limit {
-		for _, candidate := range deduped {
-			if _, ok := selectedSet[candidate.entityKey]; ok {
-				continue
-			}
-			if _, ok := authorSelected[candidate.authorUserID]; ok {
-				continue
-			}
-			selected = append(selected, candidate)
-			selectedSet[candidate.entityKey] = struct{}{}
-			authorSelected[candidate.authorUserID] = struct{}{}
-			if len(selected) >= limit {
-				break
-			}
-		}
-	}
-	if len(selected) < limit {
-		for _, candidate := range deduped {
-			if _, ok := selectedSet[candidate.entityKey]; ok {
-				continue
-			}
-			selected = append(selected, candidate)
-			selectedSet[candidate.entityKey] = struct{}{}
-			if len(selected) >= limit {
-				break
-			}
-		}
-	}
-	if len(selected) > limit {
-		selected = selected[:limit]
-	}
-	return selected
-}
-
-func weightedChoice(rng *rand.Rand, eligible []digestCandidate, weights []float64) digestCandidate {
-	var total float64
-	for _, w := range weights {
-		total += w
-	}
-	x := rng.Float64() * total
-	for i, w := range weights {
-		x -= w
-		if x <= 0 {
-			return eligible[i]
-		}
-	}
-	return eligible[len(eligible)-1]
 }
 
 func formatRatingInt(r float64) string {

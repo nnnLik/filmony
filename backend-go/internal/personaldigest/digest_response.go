@@ -21,13 +21,3 @@ type controversyInsight struct {
 	Spread        float64 `json:"spread"`
 	AnchorFilmID  *int64  `json:"anchor_film_id"`
 }
-
-type monthlyDigestResponse struct {
-	monthlyrecap.Response
-	Period      string                 `json:"period"`
-	PeriodKey   string                 `json:"period_key"`
-	PeriodLabel string                 `json:"period_label"`
-	AllFilms    []monthlyrecap.TopFilm `json:"all_films"`
-	Friends     *friendsDigestSection  `json:"friends"`
-	Controversy *controversyInsight    `json:"controversy"`
-}

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 	"github.com/filmony/filmony/backend-go/internal/transport/http/handlers"
@@ -25,7 +24,6 @@ type Server struct {
 // handler (e.g. Sentry HTTP middleware for tracing).
 func NewServer(addr string, logger *slog.Logger, deps api.Deps, wrapHandler func(http.Handler) http.Handler) *Server {
 	r := chi.NewRouter()
-	r.Use(chimw.RealIP)
 	r.Use(RequestID)
 	r.Use(Recoverer(logger))
 	r.Use(AccessLog(logger))

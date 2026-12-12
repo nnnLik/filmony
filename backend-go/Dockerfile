@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Align with go.mod; override: docker build --build-arg GO_VERSION=1.23
-ARG GO_VERSION=1.23
+# Align with go.mod; override: docker build --build-arg GO_VERSION=1.26.12
+ARG GO_VERSION=1.26.12
 ARG DEBIAN_VERSION=bookworm
 
 # -----------------------------------------------------------------------------

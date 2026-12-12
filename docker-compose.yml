@@ -16,7 +16,7 @@ x-go-backend: &go-backend
     dockerfile: Dockerfile
     target: dev
     args:
-      GO_VERSION: "1.23"
+      GO_VERSION: "1.26.12"
   env_file:
     - vars/.env.development
     - vars/.env.development.local
