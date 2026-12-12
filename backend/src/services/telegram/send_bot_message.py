@@ -253,7 +253,7 @@ class SendTelegramBotMessageService:
                 mp = await self._client.send_photo_multipart(
                     chat_id,
                     photo_bytes,
-                    caption,
+                    caption=caption,
                     filename=filename,
                     content_type=content_type,
                     parse_mode=parse_mode,
