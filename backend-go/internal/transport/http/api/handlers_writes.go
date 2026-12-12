@@ -9,10 +9,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
-	"github.com/filmony/filmony/backend-go/internal/collections"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
@@ -389,11 +387,15 @@ func (d *Deps) handleDeleteCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
-	tag, err := d.DB.Exec(r.Context(), `DELETE FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
+	ctx := r.Context()
+	var filmID *int
+	_ = d.DB.QueryRow(ctx, `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
+	tag, err := d.DB.Exec(ctx, `DELETE FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
 	}
+	d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -801,19 +803,8 @@ RETURNING id`,
 			"recipient_user_ids_json": recipientUserIDsJSON(followers),
 		})
 	}
-	if filmID != nil && body.Rating >= 1 && d.DB != nil && d.DB.Pool != nil {
-		_ = collections.RefreshProgressForFilm(ctx, d.DB.Pool, profile.ID, *filmID, false)
-		if unlocked, err := achievements.Evaluate(ctx, d.DB.Pool, profile.ID); err == nil && len(unlocked) > 0 {
-			slugs := make([]string, len(unlocked))
-			for i, u := range unlocked {
-				slugs[i] = u.Slug
-			}
-			raw, _ := json.Marshal(slugs)
-			d.enqueue(ctx, jobs.TypeAchievementsNotifyUnlocked, map[string]any{
-				"user_id":                profile.ID.String(),
-				"achievement_slugs_json": string(raw),
-			})
-		}
+	if body.Rating >= 1 {
+		d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
 }
