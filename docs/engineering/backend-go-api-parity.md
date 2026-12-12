@@ -6,14 +6,14 @@ Inventory as of the current Python `backend/src/api/**` route modules and Go `in
 
 | Metric | Python | Go native |
 |--------|--------|-----------|
-| **All HTTP methods under `/api`** | **143** | **71** (GET only so far) |
-| **`GET` under `/api`** | **93** | **71** |
-| **Parity (all methods)** | — | **49.7%** (71 ÷ 143) |
-| **Parity (`GET` only)** | — | **76.3%** (71 ÷ 93) |
+| **All HTTP methods under `/api`** | **143** | **85** (GET only so far) |
+| **`GET` under `/api`** | **93** | **85** |
+| **Parity (all methods)** | — | **59.4%** (85 ÷ 143) |
+| **Parity (`GET` only)** | — | **91.4%** (85 ÷ 93) |
 
 Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api` (2026-12-12); excludes non-route matches in schemas. `GET /api` excludes the two `/health` handlers in `api/health` (mounted at app root, not `/api`).
 
-## Go-native `GET` routes (71)
+## Go-native `GET` routes (85)
 
 | Path | Notes |
 |------|--------|
@@ -33,6 +33,20 @@ Counts: Python — `rg '@router\.(get|post|put|patch|delete)\(' backend/src/api`
 | `/api/me/watchlist/evening-for-two` | `partner_user_id` query |
 | `/api/me/watchlist/presence` | `card_id` query |
 | `/api/me/watchlist/films/{film_id}` | Kinopoisk card_id mapping |
+| `/api/me/year-recap/banners` | `YEAR_RECAP_ENABLED` (+ dev bypass) |
+| `/api/me/year-recap/latest` | |
+| `/api/me/year-recap/{year}` | snapshot read; build via `YEAR_RECAP_PYTHON_BUILD=1` bridge when missing |
+| `/api/year-recap/music/{kinopoisk_id}.mp3` | RustFS proxy; `YEAR_RECAP_MUSIC_ENABLED` |
+| `/api/users/{user_id}/year-recap/latest` | optional auth; `YEAR_RECAP_PUBLIC_ENABLED` |
+| `/api/users/{user_id}/year-recap/{year}` | |
+| `/api/taste-quiz/can-play` | |
+| `/api/taste-quiz/sessions/{session_id}` | guesser-only |
+| `/api/taste-quiz/knowledge` | `direction` `to_them` / `to_me` |
+| `/api/taste-quiz/invites/{token}` | |
+| `/api/feed-posts/{post_id}` | `FeedPostFeedItem` shape |
+| `/api/feed-posts/{post_id}/comments` | flat list (`flat=true` parity) |
+| `/api/feed-posts/{post_id}/comments/{comment_id}/replies` | |
+| `/api/feed-posts/media/{media_key}` | RustFS proxy (no auth) |
 | `/api/collections` | optional session; `kind` filter |
 | `/api/collections/{slug}` | optional session |
 | `/api/collections/{slug}/films` | cursor `sort_order:film_id` |
@@ -95,7 +109,8 @@ Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/re
 
 - Personal `/api/cards/feed`: no full Python multi-stream merge / affinity scoring; JSON shape aligned, `feed_source` simplified.
 - Reactions on cards/comments/posts: empty `counts` / `my_reaction_type_ids` until reaction aggregation ports.
-- Inline `referenced_movie_cards` / mentions in comments and feed posts: empty arrays.
+- Inline `referenced_movie_cards` / mentions in feed post comments: empty arrays.
+- Year recap payload **build** in pure Go: not ported; optional `YEAR_RECAP_PYTHON_BUILD=1` docker bridge or precomputed snapshots.
 - `GET /api/feed/events` SSE: not ported (TODO).
 - Global `feed_head_version` for SSE: returns `0`.
 

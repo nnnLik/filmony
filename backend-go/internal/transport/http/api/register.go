@@ -49,6 +49,22 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/watchlist/presence", d.handleMyWatchlistPresence)
 	r.With(require).Get("/me/watchlist/films/{film_id}", d.handleMyWatchlistFilmPresence)
 
+	r.With(require).Get("/me/year-recap/banners", d.handleMyYearRecapBanners)
+	r.With(require).Get("/me/year-recap/latest", d.handleMyYearRecapLatest)
+	r.With(require).Get("/me/year-recap/{year}", d.handleMyYearRecapByYear)
+
+	r.Get("/year-recap/music/{kinopoisk_id}", d.handleYearRecapMusic)
+
+	r.With(require).Get("/taste-quiz/can-play", d.handleTasteQuizCanPlay)
+	r.With(require).Get("/taste-quiz/sessions/{session_id}", d.handleTasteQuizSession)
+	r.With(require).Get("/taste-quiz/knowledge", d.handleTasteQuizKnowledge)
+	r.With(require).Get("/taste-quiz/invites/{token}", d.handleTasteQuizInvite)
+
+	r.Get("/feed-posts/media/*", d.handleFeedPostMedia)
+	r.With(require).Get("/feed-posts/{post_id}/comments/{comment_id}/replies", d.handleFeedPostCommentReplies)
+	r.With(require).Get("/feed-posts/{post_id}/comments", d.handleFeedPostComments)
+	r.With(require).Get("/feed-posts/{post_id}", d.handleFeedPostByID)
+
 	r.Get("/reactions/asset/*", d.handleReactionAsset)
 	r.With(require).Get("/reactions/catalog", d.handleReactionCatalog)
 	r.With(require).Get("/reactions/actors", d.handleReactionActors)
@@ -60,6 +76,8 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/users/{user_id}/cards", d.handleUserCards)
 	r.With(require).Get("/users/{user_id}/watchlist", d.handleUserWatchlist)
 	r.With(require).Get("/users/{user_id}/feed-posts", d.handleUserFeedPosts)
+	r.With(optional).Get("/users/{user_id}/year-recap/latest", d.handleUserYearRecapLatest)
+	r.With(optional).Get("/users/{user_id}/year-recap/{year}", d.handleUserYearRecapByYear)
 	r.With(require).Get("/users/{user_id}/activity-heatmap", d.handleUserActivityHeatmap)
 	r.With(require).Get("/users/{user_id}/stats", d.handleUserCardStats)
 	r.With(require).Get("/users/{user_id}/subscriptions", d.handleUserSubscriptions)

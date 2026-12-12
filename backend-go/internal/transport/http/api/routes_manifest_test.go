@@ -80,6 +80,20 @@ var nativeGETPaths = []string{
 	"/api/cards/1/comments/1/replies",
 	"/api/cards/1",
 	"/api/feed/global",
+	"/api/me/year-recap/banners",
+	"/api/me/year-recap/latest",
+	"/api/me/year-recap/2026",
+	"/api/year-recap/music/738499.mp3",
+	"/api/taste-quiz/can-play?owner_id=00000000-0000-0000-0000-000000000001",
+	"/api/taste-quiz/sessions/00000000-0000-0000-0000-000000000001",
+	"/api/taste-quiz/knowledge",
+	"/api/taste-quiz/invites/test-token",
+	"/api/feed-posts/1",
+	"/api/feed-posts/1/comments",
+	"/api/feed-posts/1/comments/1/replies",
+	"/api/feed-posts/media/user_media/feed_posts/x/x.webp",
+	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/latest",
+	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/2026",
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {

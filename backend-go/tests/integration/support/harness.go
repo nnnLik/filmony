@@ -52,6 +52,13 @@ func WithReactionGetter(getter platforms3.Getter) HarnessOption {
 	}
 }
 
+// WithFeatureFlags sets feature flag env mirrors on deps.
+func WithFeatureFlags(flags config.FeatureFlags) HarnessOption {
+	return func(d *api.Deps) {
+		d.Flags = flags
+	}
+}
+
 // Harness is an integration test HTTP client + DB against the pytest schema.
 type Harness struct {
 	Server *httptest.Server
