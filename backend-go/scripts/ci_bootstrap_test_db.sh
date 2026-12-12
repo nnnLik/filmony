@@ -3,7 +3,11 @@ set -euo pipefail
 # Applies db/schema.sql to DATABASE_TEST_URL (integration tests).
 URL="${DATABASE_TEST_URL:-${DATABASE_URL:?DATABASE_URL or DATABASE_TEST_URL required}}"
 SCHEMA="${PYTEST_DB_SCHEMA:-public}"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -n "${FILMONY_REPO_ROOT:-}" && -f "${FILMONY_REPO_ROOT}/backend-go/db/schema.sql" ]]; then
+  ROOT="${FILMONY_REPO_ROOT}/backend-go"
+else
+  ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+fi
 export PGPASSWORD="${PGPASSWORD:-filmony}"
 HOST="${PGHOST:-localhost}"
 PORT="${PGPORT:-5432}"

@@ -34,6 +34,54 @@ type ReactionClient struct {
 	minio       *minio.Client
 }
 
+// Bucket returns the configured object bucket name.
+func (c *ReactionClient) Bucket() string {
+	if c == nil {
+		return ""
+	}
+	return c.bucket
+}
+
+// Minio returns the underlying minio client when SigV4 credentials are configured.
+func (c *ReactionClient) Minio() *minio.Client {
+	if c == nil {
+		return nil
+	}
+	return c.minio
+}
+
+// ObjectExists reports whether an object key is present in the bucket.
+func (c *ReactionClient) ObjectExists(ctx context.Context, key string) (bool, error) {
+	if c == nil || c.minio == nil {
+		return false, ErrNotConfigured
+	}
+	key = strings.TrimLeft(strings.TrimSpace(key), "/")
+	_, err := c.minio.StatObject(ctx, c.bucket, key, minio.StatObjectOptions{})
+	if err == nil {
+		return true, nil
+	}
+	resp := minio.ToErrorResponse(err)
+	if resp.Code == "NoSuchKey" || resp.StatusCode == http.StatusNotFound {
+		return false, nil
+	}
+	return false, err
+}
+
+// EnsureBucket creates the bucket when missing.
+func (c *ReactionClient) EnsureBucket(ctx context.Context) error {
+	if c == nil || c.minio == nil {
+		return ErrNotConfigured
+	}
+	exists, err := c.minio.BucketExists(ctx, c.bucket)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	return c.minio.MakeBucket(ctx, c.bucket, minio.MakeBucketOptions{Region: "us-east-1"})
+}
+
 // NewReactionClientFromConfig returns nil when internal base URL is empty.
 func NewReactionClientFromConfig(cfg config.ReactionMedia) (*ReactionClient, error) {
 	internal := strings.TrimRight(strings.TrimSpace(cfg.RustfsInternalBaseURL), "/")

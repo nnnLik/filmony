@@ -65,6 +65,27 @@ services:
       retries: 3
       start_period: 20s
 
+  backend-go-tool:
+    build:
+      context: ./backend-go
+      dockerfile: Dockerfile
+      target: go-base
+      args:
+        GO_VERSION: "1.26.12"
+    profiles: [tools]
+    working_dir: /src
+    volumes:
+      - ./backend-go:/src
+      - ./:/repo:ro
+    env_file:
+      - vars/.env.development
+      - vars/.env.development.local
+    environment:
+      FILMONY_REPO_ROOT: /repo
+      GOTOOLCHAIN: local
+    networks:
+      - homelab-infra
+
   worker:
     <<: *go-backend
     container_name: filmony-worker

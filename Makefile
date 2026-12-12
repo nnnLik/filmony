@@ -7,7 +7,7 @@ DLOG = docker logs -f -n 50
 BACKEND_GO_DIR = backend-go
 BACKEND_GO_IMAGE = filmony-go
 
-.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
+.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
 
 start: build up
 
@@ -26,11 +26,31 @@ backend-restart:
 migrate:
 	$(DC) exec -T $(BACKEND_SERVICE) filmony-cli migrate up
 
+make-migration:
+	@test -n "$(msg)" || (echo 'usage: make make-migration msg=short_description' >&2; exit 1)
+	bash scripts/go-new-sql-migration.sh "$(msg)"
+
+backend-lint:
+	bash scripts/backend-go-lint.sh
+
+backend-format:
+	bash scripts/backend-go-format.sh
+
+backend-fix:
+	bash scripts/backend-go-fix.sh
+
 backend-test:
-	cd $(BACKEND_GO_DIR) && go test ./...
+	bash scripts/backend-go-test.sh all
+
+backend-test-unit:
+	bash scripts/backend-go-test.sh unit
 
 backend-test-integration:
-	cd $(BACKEND_GO_DIR) && go test ./tests/integration/... -count=1
+	bash scripts/backend-go-test.sh integration
+
+backend-test-one:
+	@test -n "$(target)" || (echo 'usage: make backend-test-one target=./tests/integration/...' >&2; exit 1)
+	bash scripts/backend-go-test.sh one "$(target)"
 
 backend-security-audit:
 	bash scripts/security-audit-backend.sh
@@ -55,83 +75,39 @@ COMPOSE_PG_PORT ?= 15432
 SKIP_DATABASE_URL_HOST_REWRITE ?= 0
 ARGS ?=
 sync-reactions-rustfs:
-	bash -c 'set -euo pipefail; \
-	  if [[ "$(WITH_DB)" == "1" || "$(WITH_DB)" == "true" || "$(WITH_DB)" == "yes" ]]; then \
-	    test -f "$(ENV_FILE)" || { echo "sync WITH_DB=1: нет файла $(ENV_FILE)" >&2; exit 1; }; \
-	    set -a; . "./$(ENV_FILE)"; set +a; \
-	    if [[ "$(SKIP_DATABASE_URL_HOST_REWRITE)" != "1" && "$${DATABASE_URL:-}" == *"@homelab-postgres:5432"* ]]; then \
-	      export DATABASE_URL="$${DATABASE_URL//@homelab-postgres:5432/@127.0.0.1:$(COMPOSE_PG_PORT)/}"; \
-	      echo "sync WITH_DB=1: DATABASE_URL -> 127.0.0.1:$(COMPOSE_PG_PORT) для запуска с хоста" >&2; \
-	    fi; \
-	    DB_FLAG=--sync-db; \
-	  else \
-	    DB_FLAG=; \
-	  fi; \
-	  export RUSTFS_ENDPOINT="$${RUSTFS_ENDPOINT:-http://127.0.0.1:7900}"; \
-	  export RUSTFS_ACCESS_KEY="$${RUSTFS_ACCESS_KEY:-rustfsadmin}"; \
-	  export RUSTFS_SECRET_KEY="$${RUSTFS_SECRET_KEY:-rustfsadmin}"; \
-	  export RUSTFS_BUCKET="$${RUSTFS_BUCKET:-filmony-reactions}"; \
-	  uv run --project backend python scripts/upload_reactions_to_rustfs.py $$DB_FLAG $(ARGS)'
+	WITH_DB=$(WITH_DB) COMPOSE_PG_PORT=$(COMPOSE_PG_PORT) SKIP_DATABASE_URL_HOST_REWRITE=$(SKIP_DATABASE_URL_HOST_REWRITE) \
+	  bash scripts/sync-reactions-rustfs.sh $(ARGS)
+
+celery-worker-logs: worker-logs
 
 backfill-film-gamification-metadata:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	FRC=$${FORCE:+--force}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	SKP_STAFF=$${SKIP_STAFF:+--skip-staff}; \
-	SKP_SEQ=$${SKIP_SEQUELS:+--skip-sequels}; \
-	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	$(DC) exec -T $(BACKEND_SERVICE) filmony-cli version >/dev/null || true; echo 'manage_* scripts: use git archive/python-backend' >&2; exit 1
-	$(APP) python src/manage_backfill_film_gamification_metadata.py \
-	  $$DRY $$FRC $$LIM $$SKP_STAFF $$SKP_SEQ $$SLE $(ARGS)
+	bash scripts/backend-manage.sh backfill-film-gamification-metadata $(ARGS)
 
 backfill-film-tmdb-metadata:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	FRC=$${FORCE:+--force}; \
-	FOG=$${FORCE_OVERWRITE:+--force-overwrite-gamification}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	KP_IMDB=$${ALLOW_KP_IMDB_LOOKUP:+--allow-kp-imdb-lookup}; \
-	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_backfill_film_tmdb_metadata.py \
-	  $$DRY $$FRC $$FOG $$LIM $$KP_IMDB $$SLE $(ARGS)
+	bash scripts/backend-manage.sh backfill-film-tmdb-metadata $(ARGS)
 
 backfill-film-cast:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	CON=$${CONCURRENCY:+--concurrency $$CONCURRENCY}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_backfill_film_cast.py \
-	  $$DRY $$LIM $$SLE $$CON $(ARGS)
+	bash scripts/backend-manage.sh backfill-film-cast $(ARGS)
 
 diagnose-film-tmdb-metadata:
-	$(AEXEC_NO_TTY) $(APP) python src/manage_diagnose_film_tmdb_metadata.py $(ARGS)
+	bash scripts/backend-manage.sh diagnose-film-tmdb-metadata $(ARGS)
 
 seed-letterboxd-top-500:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_seed_letterboxd_top_500.py $$DRY $$LIM $$SLE $(ARGS)
+	bash scripts/backend-manage.sh seed-letterboxd-top-500 $(ARGS)
 
 seed-oscars:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	SLE=$${SLEEP:+--sleep $$SLEEP}; \
-	YEAR=$${YEAR:+--year $$YEAR}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_seed_oscars.py $$YEAR $$DRY $$LIM $$SLE $(ARGS)
+	bash scripts/backend-manage.sh seed-oscars $(ARGS)
 
 seed-collections: seed-letterboxd-top-500 seed-oscars
 
 seed-achievements:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_seed_achievements.py $$DRY $(ARGS)
+	bash scripts/backend-manage.sh seed-achievements $(ARGS)
 
 backfill-achievements:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	LIM=$${LIMIT:+--limit $$LIMIT}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_backfill_achievements.py $$DRY $$LIM $(ARGS)
+	bash scripts/backend-manage.sh backfill-achievements $(ARGS)
 
 sync-film-award-badges:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	$(AEXEC_NO_TTY) $(APP) python src/manage_sync_film_award_badges.py $$DRY $(ARGS)
+	bash scripts/backend-manage.sh sync-film-award-badges $(ARGS)
 
 backend-go-mod:
 	cd $(BACKEND_GO_DIR) && go mod tidy
@@ -147,8 +123,7 @@ BACKEND_GO_REDIS_URL ?= redis://homelab-redis:6379/0
 
 backend-go-test-integration: backend-test-integration
 
-backend-go-lint:
-	cd $(BACKEND_GO_DIR) && golangci-lint run ./...
+backend-go-lint: backend-lint
 
 backend-go-vuln-check:
 	bash scripts/security-audit-backend.sh

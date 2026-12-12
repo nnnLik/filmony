@@ -128,8 +128,9 @@ func resetSchemaDocker(t *testing.T) {
 	}
 	schema := testSchema()
 	cmd := exec.Command("bash", "scripts/ci_bootstrap_test_db.sh")
-	cmd.Dir = filepath.Join(repoRoot(t), "backend-go")
+	cmd.Dir = repoRoot(t)
 	cmd.Env = append(os.Environ(),
+		"FILMONY_REPO_ROOT="+repoRoot(t),
 		"DATABASE_TEST_URL="+testDatabaseURL(),
 		"PYTEST_DB_SCHEMA="+schema,
 	)
