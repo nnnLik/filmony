@@ -91,7 +91,7 @@ body {
   }
 }
 
-/* Gate pending — same shell as app + rainbow CTA */
+/* Gate pending — same shell as app */
 .filmony-gate-page {
   background:
     radial-gradient(120% 80% at 50% -10%, #152a35 0%, transparent 55%),
@@ -104,129 +104,6 @@ body {
     color-mix(in srgb, var(--filmony-mint) 10%, transparent),
     transparent 70%
   );
-}
-
-.filmony-gate-hero__frame {
-  transform: translateY(-1.5vh);
-}
-
-@keyframes filmony-rainbow-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
-}
-
-@keyframes filmony-rainbow-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.filmony-gate-rainbow-btn {
-  position: relative;
-  display: block;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  border-radius: 1.125rem;
-  background: transparent;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.filmony-gate-rainbow-btn::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  padding: 2px;
-  background: linear-gradient(
-    90deg,
-    #ff6b9d,
-    #ffc371,
-    #f9f871,
-    #4ade80,
-    #38bdf8,
-    #c084fc,
-    #ff6b9d
-  );
-  background-size: 200% 100%;
-  animation: filmony-rainbow-flow 2.8s linear infinite;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  opacity: 0.95;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, #38bdf8 35%, transparent));
-}
-
-.filmony-gate-rainbow-btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: calc(1.125rem + 4px);
-  background: conic-gradient(
-    from 0deg,
-    #ff6b9d,
-    #ffc371,
-    #f9f871,
-    #4ade80,
-    #38bdf8,
-    #c084fc,
-    #ff6b9d
-  );
-  opacity: 0.22;
-  filter: blur(14px);
-  animation: filmony-rainbow-spin 6s linear infinite;
-  z-index: -1;
-}
-
-.filmony-gate-rainbow-btn__inner {
-  position: relative;
-  display: flex;
-  min-height: 3.25rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 1.125rem;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--filmony-elevated) 92%, #1a2838),
-    var(--filmony-surface)
-  );
-  border: 1px solid color-mix(in srgb, var(--filmony-mint) 12%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent),
-    0 8px 24px -12px rgba(0, 0, 0, 0.55);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.filmony-gate-rainbow-btn:active:not(:disabled) .filmony-gate-rainbow-btn__inner {
-  transform: scale(0.98);
-}
-
-.filmony-gate-rainbow-btn__label {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: linear-gradient(
-    90deg,
-    #fde68a,
-    #fcd34d,
-    #a7f3d0,
-    #7dd3fc,
-    #e9d5ff,
-    #fde68a
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: filmony-rainbow-flow 4s linear infinite;
 }
 
 @keyframes yr-bar-grow {
@@ -570,18 +447,8 @@ body {
   .yr-contrast-bar-grow,
   .yr-contrast-delta-pop,
   .yr-share-stat-pop,
-  .yr-share-orbit,
-  .filmony-gate-rainbow-btn::before,
-  .filmony-gate-rainbow-btn::after,
-  .filmony-gate-rainbow-btn__label {
+  .yr-share-orbit {
     animation: none !important;
-  }
-
-  .filmony-gate-rainbow-btn__label {
-    color: var(--filmony-mint);
-    background: none;
-    -webkit-background-clip: unset;
-    background-clip: unset;
   }
 }
 
