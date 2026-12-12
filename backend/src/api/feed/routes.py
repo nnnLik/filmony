@@ -65,7 +65,10 @@ async def list_global_feed(
     limit: int = Query(default=20, ge=1, le=50),
     kind: GlobalFeedKind = Query(
         default='all',
-        description='all — карточки и посты; posts — только посты; cards — только карточки',
+        description=(
+            'all — карточки и посты; not_seen — друзья оценили, у зрителя ещё нет карточки; '
+            'posts — только посты; cards — только карточки'
+        ),
     ),
     exclude_own: bool = Query(
         default=False,

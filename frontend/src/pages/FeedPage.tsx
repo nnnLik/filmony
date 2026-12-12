@@ -84,10 +84,8 @@ const readViewerUserIdFromCache = () => {
 }
 
 const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
-  { value: 'for_you', segmentLabel: 'Для вас' },
-  { value: 'all', segmentLabel: 'Всё' },
-  { value: 'posts', segmentLabel: 'Посты' },
-  { value: 'cards', segmentLabel: 'Карточки' },
+  { value: 'all', segmentLabel: 'Все' },
+  { value: 'not_seen', segmentLabel: 'Не видел' },
 ]
 
 type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
@@ -123,7 +121,7 @@ export function FeedPage() {
     setFeedKind,
     hideMine,
     onToggleHideMine,
-    isPersonalFeed,
+    isNotSeenFeed,
     items,
     feedQuery,
     hasNextPage,
@@ -269,7 +267,7 @@ export function FeedPage() {
         pepeClassName="feed-page__title-pepe"
         actions={
           <>
-            {auth.kind === 'ready' && !isPersonalFeed ? (
+            {auth.kind === 'ready' ? (
               <IconButton
                 type="button"
                 mode={hideMine ? 'bezeled' : 'gray'}
@@ -310,9 +308,9 @@ export function FeedPage() {
         }
         subtitle={
           <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
-            {isPersonalFeed
-              ? 'Персональная лента: друзья, похожие теги и рекомендации.'
-              : 'Публичная лента приложения по времени публикации.'}
+            {isNotSeenFeed
+              ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки.'
+              : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
           </p>
         }
       />
@@ -338,9 +336,11 @@ export function FeedPage() {
           {!authPending && errorMessage == null && items.length === 0 && !showSkeleton && (
             <EmptyState
               message={
-                emptyFeedGreeting != null
-                  ? 'здесь пока пусто'
-                  : 'Здесь появятся публичные посты и карточки пользователей.'
+                isNotSeenFeed
+                  ? 'Ты уже оценил всё, что друзья выложили — или пока никто не добавил новое.'
+                  : emptyFeedGreeting != null
+                    ? 'здесь пока пусто'
+                    : 'Здесь появятся посты и оценки друзей.'
               }
               playfulKey="feed_empty"
               playfulSeedUserId={viewerUserIdString}

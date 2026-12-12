@@ -313,8 +313,8 @@ export type MyUserCardCategoryListResponse = {
 /** Query-параметр `mode` для GET /api/cards/feed (legacy) */
 export type FeedListMode = 'default' | 'subscriptions_only' | 'subscribers_only'
 
-/** Вкладка ленты: глобальные kind + персональная «Для вас» (GET /api/cards/feed). */
-export type GlobalFeedKind = 'all' | 'posts' | 'cards' | 'for_you'
+/** Вкладка ленты: GET /api/feed/global */
+export type GlobalFeedKind = 'all' | 'not_seen'
 
 /** Источник элемента в ленте (legacy + глобальная лента) */
 export type FeedCardSource =

@@ -27,7 +27,7 @@ from services.cards.list_user_card_feed import (
     UserCardFeedPage,
 )
 
-GlobalFeedKind = Literal['all', 'posts', 'cards']
+GlobalFeedKind = Literal['all', 'posts', 'cards', 'not_seen']
 
 CURSOR_PREFIX = 'gf1.'
 
@@ -71,6 +71,31 @@ def _decode_cursor(cursor: str | None) -> tuple[dt.datetime, int, int] | None:
     return result
 
 
+def _viewer_has_rated_same_topic(viewer_user_id: UUID, peer_card: type[UserCard]) -> object:
+    """True if the viewer already has a rated card for peer_card's film or catalog item."""
+    viewer_card = UserCard
+    rated = and_(
+        viewer_card.user_id == viewer_user_id,
+        viewer_card.is_planned.is_(False),
+        viewer_card.completed_at.isnot(None),
+    )
+    same_film = and_(
+        peer_card.film_id.isnot(None),
+        viewer_card.film_id == peer_card.film_id,
+    )
+    same_catalog = and_(
+        peer_card.film_id.is_(None),
+        peer_card.catalog_item_id.isnot(None),
+        viewer_card.catalog_item_id == peer_card.catalog_item_id,
+    )
+    return (
+        select(literal(1))
+        .select_from(viewer_card)
+        .where(rated, or_(same_film, same_catalog))
+        .exists()
+    )
+
+
 def _union_subquery(kind: GlobalFeedKind, viewer_user_id: UUID, *, exclude_own: bool):
     card_filters = [
         UserCard.is_planned.is_(False),
@@ -78,6 +103,11 @@ def _union_subquery(kind: GlobalFeedKind, viewer_user_id: UUID, *, exclude_own: 
     ]
     if exclude_own:
         card_filters.append(UserCard.user_id != viewer_user_id)
+    if kind == 'not_seen':
+        card_filters.append(
+            or_(UserCard.film_id.isnot(None), UserCard.catalog_item_id.isnot(None)),
+        )
+        card_filters.append(~_viewer_has_rated_same_topic(viewer_user_id, UserCard))
     card_branch = (
         select(
             literal('card', type_=String()).label('etype'),
@@ -96,7 +126,17 @@ def _union_subquery(kind: GlobalFeedKind, viewer_user_id: UUID, *, exclude_own: 
     ).select_from(FeedPost)
     if exclude_own:
         post_branch = post_branch.where(FeedPost.user_id != viewer_user_id)
-    if kind == 'all':
+    if kind == 'not_seen':
+        ref = UserCard
+        post_branch = (
+            post_branch.join(ref, FeedPost.referenced_card_id == ref.id)
+            .where(FeedPost.referenced_card_id.isnot(None))
+            .where(
+                or_(ref.film_id.isnot(None), ref.catalog_item_id.isnot(None)),
+            )
+            .where(~_viewer_has_rated_same_topic(viewer_user_id, ref))
+        )
+    if kind in ('all', 'not_seen'):
         return union_all(card_branch, post_branch).subquery('u')
     if kind == 'cards':
         return card_branch.subquery('u')

@@ -62,10 +62,10 @@ describe('globalFeedCacheStorage', () => {
 
   it('scopes cache by kind and excludeOwn', async () => {
     await writeCachedGlobalFeedPage('user-1', 'all', false, sampleFeedData())
-    await writeCachedGlobalFeedPage('user-1', 'posts', true, sampleFeedData())
+    await writeCachedGlobalFeedPage('user-1', 'not_seen', true, sampleFeedData())
 
     const allBlob = await readCachedGlobalFeedPage('user-1', 'all', false)
-    const postsBlob = await readCachedGlobalFeedPage('user-1', 'posts', true)
+    const postsBlob = await readCachedGlobalFeedPage('user-1', 'not_seen', true)
     const missing = await readCachedGlobalFeedPage('user-1', 'all', true)
 
     expect(allBlob).not.toBeNull()

@@ -67,7 +67,7 @@ export function startGlobalFeedCacheHydration(): void {
   if (userId == null) {
     return
   }
-  const kinds: GlobalFeedKind[] = ['for_you', 'all', 'posts', 'cards']
+  const kinds: GlobalFeedKind[] = ['all', 'not_seen']
   for (const kind of kinds) {
     void hydrateOne(userId, kind, false)
     void hydrateOne(userId, kind, true)

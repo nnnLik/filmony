@@ -471,3 +471,59 @@ async def test_global_feed_exclude_own_hides_viewer_posts_and_cards(
     r_cards_hide = await async_client.get('/api/feed/global?kind=cards&limit=50&exclude_own=true')
     assert r_cards_hide.status_code == 200
     assert all(it['user_id'] != viewer_uuid for it in r_cards_hide.json()['items'])
+
+
+@pytest.mark.asyncio
+async def test_global_feed_not_seen_excludes_films_viewer_already_rated(
+    async_client: AsyncClient,
+) -> None:
+    film = await _create_film(kinopoisk_id=71020)
+    await _login(async_client, telegram_user_id=71021)
+    r_friend = await async_client.post(
+        '/api/cards',
+        json={
+            'film_id': film.id,
+            'kinopoisk_id': film.kinopoisk_id,
+            'genres': film.genres,
+            'rating': 9.0,
+            'company': 'friends',
+            'mood_before': 'thrill',
+            'mood_after': 'enjoyed',
+            'custom_tags': [],
+        },
+    )
+    assert r_friend.status_code == 200
+    friend_card_id = int(r_friend.json()['id'])
+
+    viewer = await _login(async_client, telegram_user_id=71022)
+    viewer_uuid = str(viewer['id'])
+    r_not_seen = await async_client.get('/api/feed/global?kind=not_seen&limit=50')
+    assert r_not_seen.status_code == 200
+    film_card_ids = [
+        it['id']
+        for it in r_not_seen.json()['items']
+        if it['kind'] == 'movie_card' and it.get('film_id') == film.id
+    ]
+    assert friend_card_id in film_card_ids
+
+    r_mine = await async_client.post(
+        '/api/cards',
+        json={
+            'film_id': film.id,
+            'kinopoisk_id': film.kinopoisk_id,
+            'genres': film.genres,
+            'rating': 7.0,
+            'company': 'alone',
+            'mood_before': 'relax',
+            'mood_after': 'enjoyed',
+            'custom_tags': [],
+        },
+    )
+    assert r_mine.status_code == 200
+
+    r_after = await async_client.get('/api/feed/global?kind=not_seen&limit=50')
+    assert r_after.status_code == 200
+    assert not any(
+        it['kind'] == 'movie_card' and it.get('film_id') == film.id and it['user_id'] != viewer_uuid
+        for it in r_after.json()['items']
+    )

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
-import { getGlobalFeedPage, getMovieCardFeedPage } from '../api/cardApi'
+import { getGlobalFeedPage } from '../api/cardApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import type { FeedMovieCardPage } from '../api/feedListPageTypes'
 import type { FeedPostComment, GlobalFeedKind, MovieCardComment } from '../api/profileTypes'
@@ -52,7 +52,7 @@ export type UseGlobalFeedResult = {
   hideMine: boolean
   onToggleHideMine: () => void
   excludeOwn: boolean
-  isPersonalFeed: boolean
+  isNotSeenFeed: boolean
   items: FeedMovieCardPage['items']
   feedQuery: UseInfiniteQueryResult<
     InfiniteData<FeedMovieCardPage, string | null>,
@@ -84,8 +84,8 @@ export function useGlobalFeed({
 }: UseGlobalFeedOptions): UseGlobalFeedResult {
   const queryClient = useQueryClient()
 
-  const [feedKind, setFeedKind] = useState<GlobalFeedKind>('for_you')
-  const isPersonalFeed = feedKind === 'for_you'
+  const [feedKind, setFeedKind] = useState<GlobalFeedKind>('all')
+  const isNotSeenFeed = feedKind === 'not_seen'
   const [hideMine, setHideMine] = useState(() => {
     if (typeof window === 'undefined') return false
     const uid = readViewerUserIdFromCache()
@@ -155,12 +155,6 @@ export function useGlobalFeed({
     queryKey: globalFeedQueryKey(feedKind, excludeOwn),
     initialPageParam: null,
     queryFn: async ({ pageParam }) => {
-      if (feedKind === 'for_you') {
-        return getMovieCardFeedPage({
-          limit: 20,
-          ...(pageParam != null && pageParam !== '' ? { cursor: pageParam } : {}),
-        })
-      }
       return getGlobalFeedPage({
         limit: 20,
         kind: feedKind,
@@ -347,7 +341,7 @@ export function useGlobalFeed({
     hideMine,
     onToggleHideMine,
     excludeOwn,
-    isPersonalFeed,
+    isNotSeenFeed,
     items,
     feedQuery,
     hasNextPage,
