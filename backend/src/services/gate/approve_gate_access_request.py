@@ -73,7 +73,6 @@ class ApproveGateAccessRequestService:
             await self._messenger.send_photo_bytes(
                 telegram_user_id,
                 photo_bytes,
-                caption='Добро пожаловать в Filmony!',
                 filename='approved.jpg',
                 content_type='image/jpeg',
             )

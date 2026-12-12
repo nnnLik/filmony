@@ -216,8 +216,8 @@ class SendTelegramBotMessageService:
         self,
         chat_id: int,
         photo_bytes: bytes,
-        caption: str,
         *,
+        caption: str | None = None,
         filename: str = 'photo.jpg',
         content_type: str = 'image/jpeg',
         parse_mode: str | None = 'HTML',
@@ -228,10 +228,10 @@ class SendTelegramBotMessageService:
             result = await self._client.send_photo_multipart(
                 chat_id,
                 photo_bytes,
-                caption,
+                caption=caption,
                 filename=filename,
                 content_type=content_type,
-                parse_mode=parse_mode,
+                parse_mode=parse_mode if caption else None,
             )
         except Exception as e:
             raise self.TelegramDeliveryFailed('telegram transport error') from e

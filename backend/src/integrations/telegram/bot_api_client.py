@@ -67,8 +67,8 @@ class TelegramBotApiClient:
         self,
         chat_id: int,
         photo_bytes: bytes,
-        caption: str,
         *,
+        caption: str | None = None,
         filename: str = 'poster.jpg',
         content_type: str = 'image/jpeg',
         parse_mode: str | None = None,
@@ -76,7 +76,9 @@ class TelegramBotApiClient:
         """Отправка локальных байтов изображения (Telegram не тянет внешний URL сам)."""
         url = f'https://api.telegram.org/bot{self._token}/sendPhoto'
         files = {'photo': (filename, photo_bytes, content_type)}
-        data: dict[str, str] = {'chat_id': str(chat_id), 'caption': caption}
+        data: dict[str, str] = {'chat_id': str(chat_id)}
+        if caption is not None and caption != '':
+            data['caption'] = caption
         if parse_mode:
             data['parse_mode'] = parse_mode
         async with httpx.AsyncClient(timeout=45.0) as client:
