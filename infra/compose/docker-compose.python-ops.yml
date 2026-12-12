@@ -1,0 +1,17 @@
+networks:
+  homelab-infra:
+    name: homelab-infra-network
+    external: true
+
+services:
+  python-ops:
+    build:
+      context: ../../.worktrees/python-backend/backend
+      dockerfile: Dockerfile
+      target: dev
+    profiles: [tools]
+    env_file:
+      - ../../vars/.env.development
+    networks:
+      - homelab-infra
+    working_dir: /opt/app

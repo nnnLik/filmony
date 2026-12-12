@@ -6,11 +6,11 @@
 
 | Путь | Назначение |
 |------|------------|
-| [`backend/src/`](/backend/src/) | FastAPI-приложение (`main.py`), `api/`, `services/`, `models/`, `migrations/`, `tests/` |
-| [`frontend/src/`](/frontend/src/) | React Mini App: `pages/`, `components/`, `api/`, `auth/`, `layout/` |
-| [`docker-compose.yml`](/docker-compose.yml) | RustFS, `backend`, `celery-worker`; Postgres/Redis — homelab-infra |
-| [`fixtures/`](/fixtures/) | SQL-фикстуры; порядок загрузки — [`scripts/load-fixtures.sh`](/scripts/load-fixtures.sh); объём и правила — [`fixtures/README.md`](/fixtures/README.md) |
-| [`scripts/`](/scripts/) | Утилиты (фикстуры, синхронизация реакций в RustFS) |
+| [`apps/backend-go/`](/apps/backend-go/) | Go API (`filmony-api`), worker, CLI, SQL migrations, integration tests |
+| [`apps/frontend/src/`](/apps/frontend/src/) | React Mini App: `pages/`, `components/`, `api/`, `auth/`, `layout/` |
+| [`docker-compose.yml`](/docker-compose.yml) | Корневой include → [`infra/compose/docker-compose.yml`](/infra/compose/docker-compose.yml) (RustFS, Go `backend`/`worker`; Postgres/Redis — homelab-infra) |
+| [`infra/scripts/`](/infra/scripts/) | Dev/CI shell-утилиты (Go lint/test, фикстуры, legacy Python manage via `python-ops.sh`) |
+| [`fixtures/`](/fixtures/) | SQL-фикстуры; порядок загрузки — [`infra/scripts/load-fixtures.sh`](/infra/scripts/load-fixtures.sh); объём и правила — [`fixtures/README.md`](/fixtures/README.md) |
 | [`.cursor/rules/`](/.cursor/rules/) | Обязательные правила агентов (workflow, FastAPI, React/TGUI) |
 | [`.cursor/features/`](/.cursor/features/) | Входящие спеки фич: папки `<slug>/feature.md` + унаследованные нумерованные `.md` |
 | [`.cursor/active/<slug>/`](/.cursor/active/) | Живой цикл фичи: `plan.md`, `progress.md`, `result.md` |

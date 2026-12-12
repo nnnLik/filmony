@@ -3,22 +3,21 @@
 # Do NOT pass --config here: from repo root that path breaks isort first-party
 # detection for backend/src/...; Ruff discovers backend/pyproject.toml via cwd.
 #
-# Backend security: blocking govulncheck on backend-go. Frontend npm audit remains advisory.
+# Backend security: blocking govulncheck on apps/backend-go. Frontend npm audit remains advisory.
 repos:
   - repo: local
     hooks:
       - id: security-audit-backend
         name: backend-go govulncheck
         language: system
-        entry: bash scripts/security-audit-backend.sh
+        entry: bash infra/scripts/security-audit-backend.sh
         pass_filenames: false
         always_run: true
         verbose: true
       - id: security-audit-frontend
         name: frontend npm audit (advisory)
         language: system
-        entry: bash scripts/security-audit-frontend.sh
+        entry: bash infra/scripts/security-audit-frontend.sh
         pass_filenames: false
         always_run: true
         verbose: true
-

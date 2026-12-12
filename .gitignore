@@ -1,9 +1,15 @@
 # --- Cursor / agent artifacts ---
 .superpowers/
 
+# --- Local legacy Python backend tree (not tracked; ops via worktree) ---
+/backend/
+
+# --- Archived desktop client (see archive/desktop-client branch) ---
+/desktop/
+
 # --- Year recap audio (full download sources, keep trimmed *.mp3 in repo) ---
-frontend/public/audio/year-recap/preview-source/
-frontend/public/audio/year-recap/personal/
+apps/frontend/public/audio/year-recap/preview-source/
+apps/frontend/public/audio/year-recap/personal/
 
 # --- OS ---
 .DS_Store
@@ -44,9 +50,9 @@ build/
 pip-wheel-metadata/
 
 # --- Node / frontend (Vite, ESLint) ---
-frontend/node_modules/
-frontend/dist/
-frontend/.vite/
+apps/frontend/node_modules/
+apps/frontend/dist/
+apps/frontend/.vite/
 *.tsbuildinfo
 .npm
 .eslintcache
