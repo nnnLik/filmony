@@ -26,14 +26,6 @@ func recipientUserIDsJSON(ids []uuid.UUID) string {
 	return string(b)
 }
 
-func (d *Deps) enqueueTelegramActor(ctx context.Context, taskType, actorID string, extra map[string]any) {
-	payload := map[string]any{"actor_user_id": actorID}
-	for k, v := range extra {
-		payload[k] = v
-	}
-	d.enqueue(ctx, taskType, payload)
-}
-
 func excludeUserIDs(ids []uuid.UUID, exclude map[uuid.UUID]struct{}) []uuid.UUID {
 	if len(exclude) == 0 {
 		return ids
@@ -52,7 +44,7 @@ func (d *Deps) listFollowerIDs(ctx context.Context, userID uuid.UUID) []uuid.UUI
 	if d.DB == nil || d.DB.Pool == nil {
 		return nil
 	}
-	rows, err := d.DB.Pool.Query(ctx, `
+	rows, err := d.DB.Query(ctx, `
 SELECT follower_user_id FROM user_subscription WHERE following_user_id = $1`, userID)
 	if err != nil {
 		return nil

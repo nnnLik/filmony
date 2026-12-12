@@ -37,14 +37,6 @@ func actorHTML(u userRow) string {
 	return html.EscapeString(tg.ActorDisplayName(u.DisplayName, u.FirstName, u.LastName, u.ProfileSlug))
 }
 
-func deliverUser(ctx context.Context, e Env, recipient uuid.UUID, body string) error {
-	chat, ok, err := tg.TelegramChatID(ctx, e.Pool, recipient)
-	if err != nil || !ok {
-		return err
-	}
-	return tg.DeliverHTMLEngagement(ctx, e.BotToken, chat, body, nil)
-}
-
 func deliverChat(ctx context.Context, e Env, chatID int64, body string) error {
 	return tg.DeliverHTMLEngagement(ctx, e.BotToken, chatID, body, nil)
 }

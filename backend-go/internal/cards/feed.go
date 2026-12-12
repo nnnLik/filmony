@@ -129,7 +129,6 @@ WHERE 1=1`, cardFilter)
     OR (sort_at = $%d AND kind_rank = $%d AND eid < $%d)
   )`, argn, argn, argn+1, argn, argn+1, argn+2)
 		args = append(args, cur.SortAt, cur.Rank, cur.ID)
-		argn += 3
 	}
 	q += fmt.Sprintf(` ORDER BY sort_at DESC, kind_rank DESC, eid DESC LIMIT %d`, limit)
 

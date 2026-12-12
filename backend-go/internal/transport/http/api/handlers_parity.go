@@ -43,7 +43,7 @@ func (d *Deps) handleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, statusForStore(err), err.Error())
 		return
 	}
-	_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE "user" SET photo_url = $2 WHERE id = $1`, profile.ID, url)
+	_, _ = d.DB.Exec(r.Context(), `UPDATE "user" SET photo_url = $2 WHERE id = $1`, profile.ID, url)
 	apijson.Write(w, http.StatusOK, map[string]string{"url": url})
 }
 
@@ -58,7 +58,7 @@ func (d *Deps) handleUploadCardAudio(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, statusForStore(err), err.Error())
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `UPDATE user_card SET audio_url = $3 WHERE id = $1 AND user_id = $2`, cardID, profile.ID, url)
+	tag, err := d.DB.Exec(r.Context(), `UPDATE user_card SET audio_url = $3 WHERE id = $1 AND user_id = $2`, cardID, profile.ID, url)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -120,19 +120,19 @@ func (d *Deps) handleShareAchievement(w http.ResponseWriter, r *http.Request) {
 	var achID int
 	var title string
 	var rarity *float64
-	err := d.DB.Pool.QueryRow(r.Context(), `SELECT id, title, rarity_percent FROM achievement WHERE slug = $1`, slug).Scan(&achID, &title, &rarity)
+	err := d.DB.QueryRow(r.Context(), `SELECT id, title, rarity_percent FROM achievement WHERE slug = $1`, slug).Scan(&achID, &title, &rarity)
 	if err != nil {
 		apijson.DetailError(w, http.StatusNotFound, "achievement not found")
 		return
 	}
 	var unlocked int
-	_ = d.DB.Pool.QueryRow(r.Context(), `SELECT 1 FROM user_achievement WHERE user_id = $1 AND achievement_id = $2`, profile.ID, achID).Scan(&unlocked)
+	_ = d.DB.QueryRow(r.Context(), `SELECT 1 FROM user_achievement WHERE user_id = $1 AND achievement_id = $2`, profile.ID, achID).Scan(&unlocked)
 	if unlocked != 1 {
 		apijson.DetailError(w, http.StatusBadRequest, "achievement not unlocked")
 		return
 	}
 	var recent int
-	_ = d.DB.Pool.QueryRow(r.Context(), `
+	_ = d.DB.QueryRow(r.Context(), `
 SELECT 1 FROM feed_post WHERE user_id = $1 AND achievement_id = $2 AND created_at > now() - interval '24 hours'`, profile.ID, achID).Scan(&recent)
 	if recent == 1 {
 		apijson.DetailError(w, http.StatusConflict, "achievement already shared in the last 24 hours")
@@ -143,7 +143,7 @@ SELECT 1 FROM feed_post WHERE user_id = $1 AND achievement_id = $2 AND created_a
 		body += fmt.Sprintf(" Её получили %.1f%% пользователей.", *rarity)
 	}
 	var postID int
-	err = d.DB.Pool.QueryRow(r.Context(), `
+	err = d.DB.QueryRow(r.Context(), `
 INSERT INTO feed_post (user_id, body, achievement_id) VALUES ($1,$2,$3) RETURNING id`, profile.ID, body, achID).Scan(&postID)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -167,7 +167,7 @@ func (d *Deps) handleShareCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var owner uuid.UUID
-	err := d.DB.Pool.QueryRow(r.Context(), `SELECT user_id FROM user_card WHERE id = $1`, cardID).Scan(&owner)
+	err := d.DB.QueryRow(r.Context(), `SELECT user_id FROM user_card WHERE id = $1`, cardID).Scan(&owner)
 	if err != nil {
 		apijson.DetailError(w, http.StatusNotFound, "card not found")
 		return
@@ -223,7 +223,7 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := fmt.Sprintf(`UPDATE user_card SET %s, updated_at = now() WHERE id = $1 AND user_id = $2`, strings.Join(sets, ", "))
-	tag, err := d.DB.Pool.Exec(r.Context(), q, args...)
+	tag, err := d.DB.Exec(r.Context(), q, args...)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
@@ -237,7 +237,7 @@ func (d *Deps) handleDeleteCardAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
-	_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE user_card SET audio_url = NULL WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
+	_, _ = d.DB.Exec(r.Context(), `UPDATE user_card SET audio_url = NULL WHERE id = $1 AND user_id = $2`, cardID, profile.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -264,7 +264,7 @@ func (d *Deps) resolveKinopoisk(w http.ResponseWriter, r *http.Request, rawURL s
 		return 0, 0, "", nil, false
 	}
 	ctx := r.Context()
-	err = d.DB.Pool.QueryRow(ctx, `
+	err = d.DB.QueryRow(ctx, `
 INSERT INTO film (kinopoisk_id, title, year, poster_url, genres, short_description, description, imdb_id)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
 ON CONFLICT (kinopoisk_id) DO UPDATE SET
@@ -281,7 +281,7 @@ RETURNING id`, film.KinopoiskID, film.Title, film.Year, film.PosterURL, film.Gen
 		return 0, 0, "", nil, false
 	}
 	ext := strconv.Itoa(film.KinopoiskID)
-	err = d.DB.Pool.QueryRow(ctx, `
+	err = d.DB.QueryRow(ctx, `
 INSERT INTO catalog_item (provider, external_id, film_id)
 VALUES ('kinopoisk', $1, $2)
 ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id
@@ -394,7 +394,7 @@ func (d *Deps) handleCreateWatchlist(w http.ResponseWriter, r *http.Request) {
 	}
 	if cardID == "" && body.FilmID != nil {
 		var cid int
-		if err := d.DB.Pool.QueryRow(r.Context(), `SELECT id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&cid); err != nil {
+		if err := d.DB.QueryRow(r.Context(), `SELECT id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&cid); err != nil {
 			apijson.DetailError(w, http.StatusNotFound, "film not found")
 			return
 		}
@@ -408,7 +408,7 @@ func (d *Deps) handleCreateWatchlist(w http.ResponseWriter, r *http.Request) {
 		body.WatchTag = "later"
 	}
 	var id int
-	err := d.DB.Pool.QueryRow(r.Context(), `
+	err := d.DB.QueryRow(r.Context(), `
 INSERT INTO watchlist_entry (user_id, card_id, provider_meta, watch_tag, watch_with_user_ids)
 VALUES ($1,$2,'{}'::json,$3,'[]'::json) RETURNING id`, profile.ID, cardID, body.WatchTag).Scan(&id)
 	if err != nil {
@@ -432,7 +432,7 @@ func (d *Deps) handlePatchWatchlist(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `
+	tag, err := d.DB.Exec(r.Context(), `
 UPDATE watchlist_entry SET watch_tag = COALESCE($3, watch_tag), updated_at = now()
 WHERE id = $1 AND user_id = $2`, id, profile.ID, body.WatchTag)
 	if err != nil || tag.RowsAffected() == 0 {
@@ -473,13 +473,13 @@ func (d *Deps) handleCreateTasteQuizSession(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	sid := uuid.New()
-	if _, err := d.DB.Pool.Exec(r.Context(), `
+	if _, err := d.DB.Exec(r.Context(), `
 INSERT INTO taste_quiz_session (id, guesser_user_id, owner_user_id, status, round_points)
 VALUES ($1,$2,$3,'active',0)`, sid, profile.ID, body.OwnerUserID); err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	rows, err := d.DB.Pool.Query(r.Context(), `
+	rows, err := d.DB.Query(r.Context(), `
 SELECT uc.id, COALESCE(f.title, uc.display_title, ''), uc.rating, uc.company, uc.mood_before, uc.mood_after, uc.watch_note
 FROM user_card uc
 LEFT JOIN film f ON f.id = uc.film_id
@@ -498,7 +498,7 @@ ORDER BY random() LIMIT 10`, body.OwnerUserID)
 		if err := rows.Scan(&cardID, &title, &rating, &company, &before, &after, &note); err != nil {
 			continue
 		}
-		_, _ = d.DB.Pool.Exec(r.Context(), `
+		_, _ = d.DB.Exec(r.Context(), `
 INSERT INTO taste_quiz_session_card (
   id, session_id, card_id, order_index, snapshot_title, snapshot_company, snapshot_mood_before,
   snapshot_owner_rating, snapshot_mood_after, snapshot_watch_note
@@ -534,7 +534,7 @@ func (d *Deps) handleSubmitTasteQuizAnswer(w http.ResponseWriter, r *http.Reques
 	}
 	var ownerRating float64
 	var answered *float64
-	err = d.DB.Pool.QueryRow(r.Context(), `
+	err = d.DB.QueryRow(r.Context(), `
 SELECT c.snapshot_owner_rating, c.guess_rating
 FROM taste_quiz_session_card c
 JOIN taste_quiz_session s ON s.id = c.session_id
@@ -550,27 +550,28 @@ WHERE c.id = $1 AND s.id = $2 AND s.guesser_user_id = $3`, body.SessionCardID, s
 	delta := math.Abs(guess - ownerRating)
 	points := 0.0
 	verdict := "miss"
-	if delta == 0 {
+	switch delta {
+	case 0:
 		points, verdict = 1, "exact"
-	} else if delta == 0.5 {
+	case 0.5:
 		points, verdict = 0.5, "close"
 	}
-	_, err = d.DB.Pool.Exec(r.Context(), `
+	_, err = d.DB.Exec(r.Context(), `
 UPDATE taste_quiz_session_card SET guess_rating = $2, points = $3, verdict_key = $4, answered_at = now()
 WHERE id = $1`, body.SessionCardID, guess, points, verdict)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE taste_quiz_session SET round_points = round_points + $2 WHERE id = $1`, sid, points)
+	_, _ = d.DB.Exec(r.Context(), `UPDATE taste_quiz_session SET round_points = round_points + $2 WHERE id = $1`, sid, points)
 	var left int
-	_ = d.DB.Pool.QueryRow(r.Context(), `SELECT count(*) FROM taste_quiz_session_card WHERE session_id = $1 AND guess_rating IS NULL`, sid).Scan(&left)
+	_ = d.DB.QueryRow(r.Context(), `SELECT count(*) FROM taste_quiz_session_card WHERE session_id = $1 AND guess_rating IS NULL`, sid).Scan(&left)
 	completed := left == 0
 	if completed {
-		_, _ = d.DB.Pool.Exec(r.Context(), `UPDATE taste_quiz_session SET status = 'completed' WHERE id = $1`, sid)
+		_, _ = d.DB.Exec(r.Context(), `UPDATE taste_quiz_session SET status = 'completed' WHERE id = $1`, sid)
 		var owner uuid.UUID
 		var roundPoints float64
-		if err := d.DB.Pool.QueryRow(r.Context(), `
+		if err := d.DB.QueryRow(r.Context(), `
 SELECT owner_user_id, round_points FROM taste_quiz_session WHERE id = $1`, sid).Scan(&owner, &roundPoints); err == nil {
 			d.enqueue(r.Context(), jobs.TypeTelegramDeliverTasteQuizComplete, map[string]any{
 				"session_id":       sid.String(),
@@ -597,7 +598,7 @@ func (d *Deps) handleAbandonTasteQuiz(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid session")
 		return
 	}
-	tag, err := d.DB.Pool.Exec(r.Context(), `
+	tag, err := d.DB.Exec(r.Context(), `
 UPDATE taste_quiz_session SET status = 'abandoned' WHERE id = $1 AND guesser_user_id = $2 AND status = 'active'`, sid, profile.ID)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusConflict, "session not active")
@@ -652,7 +653,7 @@ func (d *Deps) handleCreateTasteQuizInvite(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	token := hex.EncodeToString(mustRand(16))
-	_, err := d.DB.Pool.Exec(r.Context(), `
+	_, err := d.DB.Exec(r.Context(), `
 INSERT INTO taste_quiz_invite (id, owner_user_id, token, expires_at)
 VALUES ($1,$2,$3, now() + interval '14 days')`, uuid.New(), profile.ID, token)
 	if err != nil {

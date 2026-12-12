@@ -76,23 +76,9 @@ func MountWrites(r chi.Router, d *Deps) {
 	r.With(require).Patch("/me/year-recap/{year}/visibility", d.handleYearRecapVisibility)
 }
 
-func (d *Deps) handleUploadNotConfigured(w http.ResponseWriter, r *http.Request) {
-	if _, ok := d.loadCurrentUser(w, r); !ok {
-		return
-	}
-	apijson.DetailError(w, http.StatusServiceUnavailable, "media upload not configured")
-}
-
 func (d *Deps) handleSubscriptionsDisabled(w http.ResponseWriter, r *http.Request) {
 	if _, ok := d.loadCurrentUser(w, r); !ok {
 		return
 	}
 	apijson.DetailError(w, http.StatusForbidden, "subscriptions_disabled")
-}
-
-func (d *Deps) handleTasteQuizNotReady(w http.ResponseWriter, r *http.Request) {
-	if _, ok := d.loadCurrentUser(w, r); !ok {
-		return
-	}
-	apijson.DetailError(w, http.StatusNotImplemented, "taste quiz writes are not available yet")
 }

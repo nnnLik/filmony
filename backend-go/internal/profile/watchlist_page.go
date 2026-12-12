@@ -14,7 +14,6 @@ import (
 type rawEntry struct {
 	id        int
 	cardID    string
-	meta      map[string]any
 	watchTag  string
 	watchWith *uuid.UUID
 	watchList []uuid.UUID
