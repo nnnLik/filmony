@@ -14,7 +14,7 @@ export function feedPostSourceBadge(
     case 'subscriptions':
       return null
     case 'subscribers':
-      return 'Подписчики'
+      return null
     case 'personal_affinity':
       return 'По тегам'
     case 'discovery':
