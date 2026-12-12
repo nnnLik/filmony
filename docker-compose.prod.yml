@@ -11,7 +11,7 @@ x-backend: &backend
   image: ghcr.io/${GITHUB_REPO}/backend:latest
   env_file:
     - vars/.env.production
-  working_dir: /opt/app
+  working_dir: /opt/filmony
   networks:
     - filmony
     - homelab-infra
@@ -20,32 +20,28 @@ services:
   backend:
     <<: *backend
     container_name: filmony-backend
-    command: python src/main.py
+    command: ["filmony-api"]
     networks:
       filmony: {}
       homelab-infra:
         aliases:
           - filmony-backend
     healthcheck:
-      test: ['CMD-SHELL', 'curl -fsS "http://127.0.0.1:$${PORT:-8000}/health/ready"']
+      test: ['CMD-SHELL', 'curl -fsS "http://127.0.0.1:$${PORT:-8080}/health/ready"']
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 20s
 
-  celery-worker:
+  worker:
     <<: *backend
-    container_name: filmony-celery-worker
-    command: celery -A celery_app worker --loglevel=INFO
+    container_name: filmony-worker
+    command: ["filmony-worker"]
     depends_on:
       - backend
     healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          'celery -A celery_app inspect ping -d celery@$$HOSTNAME --timeout 5',
-        ]
+      test: ['CMD', 'filmony-cli', 'version']
       interval: 30s
-      timeout: 10s
+      timeout: 5s
       retries: 3
-      start_period: 40s
+      start_period: 20s

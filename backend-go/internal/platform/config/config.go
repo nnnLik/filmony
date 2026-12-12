@@ -62,7 +62,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		HTTPAddr:          envOr("HTTP_ADDR", ":8080"),
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		RedisURL:          os.Getenv("REDIS_URL"),
+		RedisURL:          envOr("REDIS_URL", os.Getenv("CELERY_BROKER_URL")),
 		LogLevel:          envOr("LOG_LEVEL", "info"),
 		S3Endpoint:        os.Getenv("S3_ENDPOINT"),
 		S3AccessKey:       os.Getenv("S3_ACCESS_KEY"),

@@ -71,16 +71,18 @@ EXPOSE 8080
 CMD ["go", "run", "./cmd/filmony-api"]
 
 # -----------------------------------------------------------------------------
-# prod — minimal distroless runtime (no shell/curl; use LB/K8s HTTP probes)
-#   docker build --target prod -t filmony-go:prod .
+# prod — static binaries plus curl for the compose healthcheck.
+# Listen address comes from PORT (prod 6949) when HTTP_ADDR is unset.
 # -----------------------------------------------------------------------------
-FROM gcr.io/distroless/static-debian12:nonroot AS prod
+FROM debian:${DEBIAN_VERSION}-slim AS prod
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /out/filmony-api /usr/local/bin/filmony-api
 COPY --from=builder /out/filmony-worker /usr/local/bin/filmony-worker
 COPY --from=builder /out/filmony-cli /usr/local/bin/filmony-cli
+COPY db/migrations /opt/filmony/db/migrations
 WORKDIR /opt/filmony
-ENV HTTP_ADDR=:8080
-USER nonroot:nonroot
+ENV MIGRATIONS_DIR=/opt/filmony/db/migrations
 EXPOSE 8080
-ENTRYPOINT []
-CMD ["/usr/local/bin/filmony-api"]
+CMD ["filmony-api"]
