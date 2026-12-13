@@ -25,12 +25,7 @@ func filtersAllowYearRecapMerge(p ListCardsParams, genreLabel *string) bool {
 		p.FranchiseKey == nil && genreLabel == nil
 }
 
-type recapLibraryItem struct {
-	item   UserCardItem
-	sortAt time.Time
-}
-
-func loadYearRecapLibraryItems(ctx context.Context, pool *pgxpool.Pool, ownerID, viewerID uuid.UUID, now time.Time) ([]recapLibraryItem, error) {
+func loadYearRecapLibraryItems(ctx context.Context, pool *pgxpool.Pool, ownerID, viewerID uuid.UUID, now time.Time) ([]sortableCard, error) {
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
@@ -45,7 +40,7 @@ ORDER BY year DESC`
 	}
 	defer rows.Close()
 
-	var items []recapLibraryItem
+	var items []sortableCard
 	for rows.Next() {
 		var (
 			year       int
@@ -75,7 +70,7 @@ ORDER BY year DESC`
 		title := yearrecap.DisplayTitle(year)
 		ext := fmt.Sprintf("year-recap:%d", year)
 		y := year
-		items = append(items, recapLibraryItem{
+		items = append(items, sortableCard{
 			sortAt: yearrecap.ListedTimestamp(snap),
 			item: UserCardItem{
 				ID:              yearrecap.VirtualCardID(year),
@@ -105,7 +100,7 @@ type sortableCard struct {
 	sortAt time.Time
 }
 
-func mergeYearRecapsIntoRecentPage(recaps []recapLibraryItem, cards []sortableCard, limit int) []UserCardItem {
+func mergeYearRecapsIntoRecentPage(recaps []sortableCard, cards []sortableCard, limit int) []UserCardItem {
 	if len(recaps) == 0 {
 		n := len(cards)
 		if n > limit {
@@ -123,7 +118,7 @@ func mergeYearRecapsIntoRecentPage(recaps []recapLibraryItem, cards []sortableCa
 		if r.item.YearRecapPinned {
 			pinned = append(pinned, r.item)
 		} else {
-			unpinned = append(unpinned, sortableCard{item: r.item, sortAt: r.sortAt})
+			unpinned = append(unpinned, r)
 		}
 	}
 	if len(pinned) > 0 {
