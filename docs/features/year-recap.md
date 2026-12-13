@@ -45,8 +45,9 @@ Stories-колода «твой год в Filmony»: активность за �
 ## Пересборка
 
 ```bash
-docker exec -w /opt/app/src filmony-backend \
-  uv run python manage_precompute_year_recaps.py --year 2026 --force
+docker exec filmony-backend-go filmony-cli year-recap precompute --year 2026 --force
 ```
 
-Для одного пользователя добавьте `--telegram-user-id`.
+Для одного пользователя добавьте `--telegram-user-id`. Дополнительные флаги: `--dry-run`, `--limit N`, `--sleep SEC`.
+
+Профиль показывает виртуальную карточку «Итоги {год}» в ленте оценок, когда в `year_recap_snapshot` есть `library_listed_at` и пользователь проходит порог ≥10 фильмов за год (Go: `GET /api/users/{id}/cards`, merge как в Python).
