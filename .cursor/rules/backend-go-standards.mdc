@@ -1,0 +1,43 @@
+---
+description: Go backend service, layering, and quality standards (filmony-api)
+alwaysApply: true
+---
+
+# Backend Standards (Go)
+
+Код API: `apps/backend-go/`. HTTP — chi; БД — pgx + sqlc; фон — Asynq в `filmony-worker`.
+
+## Service architecture
+- Бизнес-оркестрация — пакеты `internal/<domain>/`, типично **структура + `build()` + `execute(...)`** (см. существующие пакеты: `cards`, `feed`, `profile`).
+- Имена отражают действие (`CreateUserCard`, `ListGlobalFeed` — функции или типы по конвенции пакета).
+- **HTTP-слой тонкий:** `internal/transport/http/api/*` — разбор path/query/body, auth middleware, один вызов домена, маппинг статусов через `apijson`.
+- Предпочитай явные параметры `execute`, а не «мешок request».
+
+## Data & SQL
+- Запросы к Postgres — **sqlc** (`db/queries/`) или узкий SQL в домене, если sqlc не подходит.
+- DTO между слоями — typed structs; избегай `map[string]any` в ядре.
+- Миграции — **goose** в `db/migrations/`; baseline — `db/schema.sql`.
+
+## Quality
+- Ошибки: доменные sentinel errors / typed errors; в handlers — `DetailError` с корректным HTTP-кодом; не глотать неожиданные сбои.
+- Совместимость JSON API с клиентами Mini App — не ломать поля без явной задачи.
+- **Тесты:** `go test` — unit в `tests/unit/` (без Postgres), integration в `tests/integration/` (HTTP, БД). После каждой фичи покрывать новые ветки. Запуск **в Docker** через `make backend-test` / `make backend-test-one` (см. `.cursor/tech.md`).
+- **Lint:** `make backend-lint` (golangci-lint), `make backend-security-audit` / pre-commit govulncheck.
+
+## Layers
+
+### 1) Transport (`internal/transport/http`, worker handlers, CLI commands)
+- Валидация входа, auth, вызов одного use case, ответ JSON/задача.
+- Без бизнес-правил и без «склейки» нескольких сценариев.
+
+### 2) Domain (`internal/<domain>/`)
+- Правила, оркестрация, инварианты.
+- Без `http.Request`, без chi-специфики.
+
+### 3) Infrastructure
+- sqlc-generated queries, pgx pool, Redis, S3/RustFS clients, Telegram client.
+- Только персистентность и I/O; без продуктовой ветвления.
+
+## Delivery artifacts
+- Следовать `.cursor/rules/feature-delivery-workflow.mdc`.
+- Пути в логах/result: `apps/backend-go/...`.

@@ -11,7 +11,7 @@
 | [`docker-compose.yml`](/docker-compose.yml) | Корневой include → [`infra/compose/docker-compose.yml`](/infra/compose/docker-compose.yml) (RustFS, Go `backend`/`worker`; Postgres/Redis — homelab-infra) |
 | [`infra/scripts/`](/infra/scripts/) | Dev/CI shell-утилиты (Go lint/test, фикстуры, legacy Python manage via `python-ops.sh`) |
 | [`fixtures/`](/fixtures/) | SQL-фикстуры; порядок загрузки — [`infra/scripts/load-fixtures.sh`](/infra/scripts/load-fixtures.sh); объём и правила — [`fixtures/README.md`](/fixtures/README.md) |
-| [`.cursor/rules/`](/.cursor/rules/) | Обязательные правила агентов (workflow, FastAPI, React/TGUI) |
+| [`.cursor/rules/`](/.cursor/rules/) | Обязательные правила агентов (workflow, Go API, React/TGUI) |
 | [`.cursor/features/`](/.cursor/features/) | Входящие спеки фич: папки `<slug>/feature.md` + унаследованные нумерованные `.md` |
 | [`.cursor/active/<slug>/`](/.cursor/active/) | Живой цикл фичи: `plan.md`, `progress.md`, `result.md` |
 | [`.cursor/plans/`](/.cursor/plans/) | Дополнительные планы Cursor (черновики / параллельные сессии) |
@@ -62,42 +62,42 @@
 
 Итог по Кинопоиску (ссылка из legacy `004-…`): [`docs/features/kinopoisk-movie-by-link.md`](/docs/features/kinopoisk-movie-by-link.md).
 
-## 3. Бэкенд (FastAPI)
+## 3. Бэкенд (Go)
 
 ### 3.1. Слои и точка входа
 
-- `main.py` → `utils.app_utils` (приложение, CORS, роутер).
-- HTTP: `api/**/routes.py` — тонкий слой: валидация, зависимости, вызов **одного** сервиса.
-- Бизнес-логика: `services/<domain>/<module>.py` — класс `*Service` с одним публичным методом-входом (`execute` и т.д.), см. `.cursor/rules/backend-fastapi-standards.mdc`.
-- Регистрация роутов: [`api/router.py`](/backend/src/api/router.py).
+- Бинарники: `cmd/filmony-api`, `cmd/filmony-worker`, `cmd/filmony-cli` — см. [`apps/backend-go/README.md`](/apps/backend-go/README.md).
+- HTTP: `internal/transport/http/api/` — chi handlers, auth middleware, `apijson` ответы.
+- Домен: `internal/<domain>/` — оркестрация use case. Правила — [`.cursor/rules/backend-go-standards.mdc`](/.cursor/rules/backend-go-standards.mdc).
+- Роуты: `internal/transport/http/api/register.go`.
 
-**Де-факто импорты сервисов:** из **конкретного подмодуля**, например `from services.cards.create_movie_card import CreateMovieCardService`, а не через «баррель» пакета. Пакеты `services/cards`, `services/reactions` могут экспортировать `__all__` для удобства точечных импортов (например реакции в карточках) — не смешивайте без причины новый код: либо везде подмодули, либо постепенно выделите тонкий публичный API пакета.
+### 3.2. Миграции и схема
 
-### 3.2. Alembic
+- Baseline: [`apps/backend-go/db/schema.sql`](/apps/backend-go/db/schema.sql).
+- Новые DDL: goose в [`apps/backend-go/db/migrations/`](/apps/backend-go/db/migrations/).
+- Применение: `make migrate` (`filmony-cli migrate up`). Новый Alembic на Python **не** ведём.
 
-- Ревизии: `backend/src/migrations/versions/`.
-- Именование: предпочтительно `<revision>_<краткий_slug>.py` для единообразия в код-ревью (исторические короткие имена не переписывать задним числом).
+### 3.3. sqlc, lint, security
 
-### 3.3. Ruff и качество
-
-- Конфигурация: [`backend/pyproject.toml`](/backend/pyproject.toml). `target-version` согласован с `requires-python`.
-- В `ignore` участвует **`F401`** (неиспользуемые импорты) — стандартный `ruff check` их **не подсветит**. Имеет смысл периодически прогонять отдельные инструменты (ниже) или точечно убирать мусор при рефакторинге.
-- Прогон в Docker: `make backend-lint`, `make backend-format`. Опционально — [pre-commit](https://pre-commit.com) на `backend/src/` (хуки `ruff-format` + `ruff --fix`; правила — `backend/pyproject.toml`, список хуков — `.pre-commit-config.yaml`; без `--config`, discovery как у Docker): один раз `pre-commit install`; установка и ручной прогон — [`.cursor/tech.md`](/.cursor/tech.md).
+- Запросы: [`apps/backend-go/db/queries/`](/apps/backend-go/db/queries/), codegen — `make backend-go-sqlc`.
+- Lint/format: `make backend-lint`, `make backend-format`.
+- Pre-commit: **govulncheck** на `apps/backend-go`.
 
 ### 3.4. Тесты
 
-Запуск только в Docker, см. корневой [`Makefile`](/Makefile): `make backend-test`, `make backend-test-one target=…`.
+- `apps/backend-go/tests/unit/` — без Postgres; `tests/integration/` — HTTP + БД.
+- Запуск: `make backend-test`, `make backend-test-one target=./tests/integration/...` — [`.cursor/tech.md`](/.cursor/tech.md).
 
 ## 4. Фронтенд (React + Telegram UI)
 
 ### 4.1. Маршруты и точка входа
 
-- Маршруты: [`frontend/src/routes.tsx`](/frontend/src/routes.tsx), оболочка [`AppShell`](/frontend/src/layout/AppShell.tsx).
+- Маршруты: [`apps/frontend/src/routes.tsx`](/apps/frontend/src/routes.tsx), оболочка [`AppShell`](/apps/frontend/src/layout/AppShell.tsx).
 - Соглашение по импортам: **без суффикса `.tsx`** в путях модулей (единообразие с остальным деревом).
 
 ### 4.2. API-слой
 
-- Общий fetch/ошибки: [`api/client.ts`](/frontend/src/api/client.ts).
+- Общий fetch/ошибки: [`api/client.ts`](/apps/frontend/src/api/client.ts).
 - Эндпоинты по доменам: `api/cardApi.ts`, `api/profileApi.ts`, `api/reactionApi.ts` и т.д.
 - **Мягкая цель:** типы ответов, общие для нескольких модулей, со временем вынести в явный `api/types.ts` или `api/filmTypes.ts` вместо разрастания «чужих» типов в `profileTypes.ts` — без обязательного немедленного рефакторинга.
 
@@ -107,33 +107,33 @@
 
 Крупные виджеты разбиты на подпапки рядом с публичным входом (импорты в коде не меняются): например `components/reactions/ReactionStrip.tsx` реэкспортирует из `reactionStrip/`; карточка ленты использует `feedCardUtils.ts` и `FeedCardIcons.tsx`.
 
-- ESLint: `consistent-type-imports`, `no-unused-vars` с префиксом `_` — [`frontend/eslint.config.js`](/frontend/eslint.config.js); включён **type-aware** режим (`typescript-eslint` + `tsconfig.app.json`).
+- ESLint: `consistent-type-imports`, `no-unused-vars` с префиксом `_` — [`apps/frontend/eslint.config.js`](/apps/frontend/eslint.config.js); включён **type-aware** режим (`typescript-eslint` + `tsconfig.app.json`).
 
 **Линт и типы (обязательно к прочтению агентам):** см. раздел *TypeScript, ESLint, and `src/lib` boundaries* в [`.cursor/rules/frontend-react-telegram-ui-standards.mdc`](/.cursor/rules/frontend-react-telegram-ui-standards.mdc). Кратко:
 
-- перед PR: **`cd frontend && npm run lint && npm run build`** — без ошибок и без «заглушек» `eslint-disable` для `no-unsafe-*` / `react-hooks/*` (только осознанное исключение с обоснованием в PR);
-- чистые функции над DTO API (фильтры списков, форматирование без React) — в **узких** `frontend/src/lib/*.ts`, без смешения с токенами/парсерами, чтобы не ловить ложные `no-unsafe-call` при импорте из «толстых» модулей;
+- перед PR: **`cd apps/frontend && npm run lint && npm run build`** — без ошибок и без «заглушек» `eslint-disable` для `no-unsafe-*` / `react-hooks/*` (только осознанное исключение с обоснованием в PR);
+- чистые функции над DTO API (фильтры списков, форматирование без React) — в **узких** `apps/frontend/src/lib/*.ts`, без смешения с токенами/парсерами, чтобы не ловить ложные `no-unsafe-call` при импорте из «толстых» модулей;
 - проблемный `setState` внутри `useEffect` — чинить паттерном (отложенный колбэк, `key` на дочернем виджете, перенос состояния), а не отключением правила.
 
 ### 4.4. Проверки
 
 ```bash
-cd frontend && npm run lint && npm run build
+cd apps/frontend && npm run lint && npm run build
 ```
 
 ## 5. Поиск неиспользуемого кода и «висячих» файлов
 
-Автоматика **не даёт 100% гарантии**: динамические импорты, FastAPI-роутинг, Alembic, pytest-плагины и строковые entrypoints дают ложные срабатывания.
+Автоматика **не даёт 100% гарантии**: динамические импорты, chi-роутинг, строковые CLI entrypoints и re-export дают ложные срабатывания.
 
 ### 5.1. TypeScript / React
 
 - **[knip](https://github.com/webpro/knip)** или **ts-prune**: задать entry (`main.tsx`, `vite.config.ts`), исключить `*.d.ts` и конфиги.
 - После отчёта — **ручная** проверка: действительно ли символ не используется (динамический `import`, re-export).
 
-### 5.2. Python
+### 5.2. Go
 
-- **[vulture](https://github.com/jendelovsky/vulture)** с whitelist для ложных срабатываний (например, имя модуля в Alembic, `pytest_plugins`).
-- Дополнительно: просмотр `src/utils`, `src/const` на предмет отсутствия импортов из `api/` и `services/`.
+- **`go test` / staticcheck / deadcode** (по мере подключения в CI) — с ручной проверкой handler-only символов.
+- Неиспользуемый код в `internal/` — grep по импортам и `register.go`.
 
 Итог любого автоматического отчёта помечать в PR как «проверено вручную» для спорных символов.
 
@@ -146,12 +146,12 @@ cd frontend && npm run lint && npm run build
 | Слой | Команда |
 |------|---------|
 | Бэкенд | `make backend-lint`, `make backend-test` (см. [.cursor/tech.md](/.cursor/tech.md)) |
-| Фронтенд | `npm run lint`, `npm run build` в `frontend/` |
+| Фронтенд | `npm run lint`, `npm run build` в `apps/frontend/` |
 | Документация фичи | При изменении поведения — актуализировать `docs/features/<slug>.md` и при работе через агентов — action log |
 
-## 7. Устаревшие имена в коде
+## 7. Legacy Python
 
-- `ListReactionCatalogService` — алиас к `ListReactionCatalogGroupedService`; в новом коде предпочитайте **последнее** (см. [`list_reaction_catalog.py`](/backend/src/services/reactions/list_reaction_catalog.py)).
+Каталог `backend/` (FastAPI, Alembic, Celery) **удалён из основного контура** после Go cutover. Исторические спеки и `.cursor/active/*` могут ссылаться на старые пути — для новой работы ориентируйтесь на `apps/backend-go/` и актуальные правила в `.cursor/rules/`.
 
 ---
 

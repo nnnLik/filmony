@@ -53,7 +53,7 @@ Full SPEC (reference only):
 {paste full SPEC or link to progress.md}
 
 kino constraints: FastAPI backend under backend/, pytest in Docker via Makefile targets
-(see .cursor/tech.md). Obey .cursor/rules/backend-fastapi-standards.mdc and
+(see .cursor/tech.md). Obey .cursor/rules/backend-go-standards.mdc and
 feature-delivery-workflow for .cursor/active/{slug}/ and tests.
 
 Implement this slice only; include test evidence in your reply.

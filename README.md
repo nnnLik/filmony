@@ -1,11 +1,11 @@
 # Filmony
 
 <p align="center">
-  <a href="https://github.com/nnnLik/Filmony/actions/workflows/ci-backend.yml?query=branch%3Amaster"><img src="https://github.com/nnnLik/Filmony/actions/workflows/ci-backend.yml/badge.svg?branch=master" alt="CI Backend"></a>
-  <a href="https://github.com/nnnLik/Filmony/actions/workflows/ci-frontend.yml?query=branch%3Amaster"><img src="https://github.com/nnnLik/Filmony/actions/workflows/ci-frontend.yml/badge.svg?branch=master" alt="CI Frontend"></a>
-  <a href="https://codecov.io/gh/nnnLik/Filmony"><img src="https://codecov.io/gh/nnnLik/Filmony/branch/master/graph/badge.svg" alt="Codecov"></a>
-  <a href="https://github.com/nnnLik/Filmony/actions/workflows/deploy.yml"><img src="https://github.com/nnnLik/Filmony/actions/workflows/deploy.yml/badge.svg" alt="Deploy"></a>
-  <img src="https://img.shields.io/github/last-commit/nnnLik/Filmony?logo=git&logoColor=white" alt="Last commit">
+  <a href="https://github.com/nnnLik/filmony/actions/workflows/ci-backend.yml?query=branch%3Amaster"><img src="https://github.com/nnnLik/filmony/actions/workflows/ci-backend.yml/badge.svg?branch=master" alt="CI Backend (Go)"></a>
+  <a href="https://github.com/nnnLik/filmony/actions/workflows/ci-frontend.yml?query=branch%3Amaster"><img src="https://github.com/nnnLik/filmony/actions/workflows/ci-frontend.yml/badge.svg?branch=master" alt="CI Frontend"></a>
+  <a href="https://codecov.io/gh/nnnLik/filmony"><img src="https://codecov.io/gh/nnnLik/filmony/branch/master/graph/badge.svg" alt="Codecov"></a>
+  <a href="https://github.com/nnnLik/filmony/actions/workflows/deploy.yml"><img src="https://github.com/nnnLik/filmony/actions/workflows/deploy.yml/badge.svg" alt="Deploy"></a>
+  <img src="https://img.shields.io/github/last-commit/nnnLik/filmony?logo=git&logoColor=white" alt="Last commit">
 </p>
 
 <p align="center">
@@ -18,11 +18,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.13+-3776AB?logo=python&logoColor=white" alt="Python 3.13+">
-  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white" alt="Go 1.26">
+  <img src="https://img.shields.io/badge/chi-router-00ADD8?logo=go&logoColor=white" alt="chi HTTP">
   <img src="https://img.shields.io/badge/Postgres-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
   <img src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white" alt="Redis">
-  <img src="https://img.shields.io/badge/Celery-37814A?logo=celery&logoColor=white" alt="Celery">
+  <img src="https://img.shields.io/badge/Asynq-async_jobs-DC382D?logo=redis&logoColor=white" alt="Asynq worker">
   <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Cloudflare_Workers-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers">
 </p>
@@ -91,9 +91,9 @@ Heatmap просмотров, средний балл, полярность оц
 
 Кино-паспорт со штампами, марафоны, полка с физикой — коллекция, которой хочется хвастаться. Каждый просмотренный фильм — ещё один штамп в паспорте.
 
-### «Позже» и смотрим вместе
+### «Позже»
 
-Watchlist «Позже» — фильмы в закладки, пока не созреешь. Видно, кто из друзей тоже отложил — можно пригласить на совместный просмотр.
+Watchlist «Позже» — фильмы в закладки, пока не созреешь. Видно, кто из друзей тоже отложил ту же картину.
 
 <p align="center">
   <img src="docs/assets/screenshots/07-watchlist.png" alt="Watchlist «Позже» — свои отложенные и фильмы друзей" width="240" />
@@ -106,5 +106,7 @@ Watchlist «Позже» — фильмы в закладки, пока не с�
 ---
 
 ## Для разработчиков
+
+Бэкенд — **Go** (`apps/backend-go`): HTTP API, фоновый **worker** (Asynq + Redis), CLI для миграций и batch-операций. Фронт — **React** в `apps/frontend`.
 
 Хочешь поднять локально или покопаться в коде? → [Как запустить / для разработчиков](docs/engineering/getting-started.md)

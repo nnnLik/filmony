@@ -1,50 +1,46 @@
 ---
-description: Backend unit vs integration pytest placement, fixtures, and make/CI targets
+description: Go backend unit vs integration test placement and make/CI targets
 alwaysApply: true
 ---
 
-# Backend Unit vs Integration Tests
+# Backend Unit vs Integration Tests (Go)
 
-**Directories are the source of truth** — not pytest markers. Place tests under `backend/src/tests/unit/**` or `backend/src/tests/integration/**` and mirror domain folders (`api/`, `services/`, `providers/`, …). Shared helpers live in `backend/src/tests/support/` (sibling to both trees, never under `unit/` or `integration/`).
+**Directories are the source of truth.** Tests live under `apps/backend-go/tests/unit/**` or `apps/backend-go/tests/integration/**`. Shared helpers: `apps/backend-go/tests/integration/support/` (and package-level test helpers next to domain code when small).
 
 ## Unit (`tests/unit/**`)
 
-- No Postgres, no `prepare_db`, no `async_client`, no ASGI/httpx against the app
-- Pure logic (parsers, slug helpers, scoring) or services with mocked/fake DAOs only
-- May import shared fakes from `tests/support/`
+- No Postgres, no real HTTP server against production wiring
+- Pure logic (parsers, scoring, JSON helpers) or domain code with fakes/mocks only
 
 ## Integration (`tests/integration/**`)
 
-- Uses **any** of: `prepare_db`, `async_client`, real DB/DAO/session, HTTP route tests
+- Uses **any** of: real Postgres (`DATABASE_TEST_URL`), HTTP harness hitting `filmony-api` routes, migrations/schema bootstrap
 - **Ambiguous → integration** (safe default)
-- All former `api/` tests; `migrations/`, DB-heavy `scripts/`, `tasks/`, `models/`
+- All route-level API tests
 
 ## Forbidden
 
-- `prepare_db` or `async_client` under `unit/` — collection guard fails fast
-- `@pytest.mark.integration` as primary classifier — directories decide type
+- Integration harness (DB pool, full router) under `unit/`
+- Skipping `unit/` or `integration/` path prefix in `make backend-test-one target=…`
 
 ## Run (Docker-first — see `.cursor/tech.md`)
 
 | Target | Scope |
 |--------|--------|
-| `make backend-test-unit` | `src/tests/unit` — Postgres **not** required |
-| `make backend-test-integration` | `src/tests/integration` — Postgres required |
-| `make backend-test` | Both sequentially (full suite) |
-| `make backend-test-one target=…` | Path must include `unit/` or `integration/` prefix |
+| `make backend-test-unit` | `tests/unit` — Postgres **not** required |
+| `make backend-test-integration` | `tests/integration` — Postgres required |
+| `make backend-test` | Both (via `infra/scripts/backend-go-test.sh`) |
+| `make backend-test-one target=…` | Path must be under `tests/unit/` or `tests/integration/` |
 
 ## Path examples
 
-❌ **BAD:** `backend/src/tests/services/test_scoring.py` (legacy flat layout)  
-✅ **GOOD:** `backend/src/tests/unit/services/taste_quiz/test_scoring.py`
+❌ **BAD:** `apps/backend-go/tests/foo_test.go` at repo root of tests tree  
+✅ **GOOD:** `apps/backend-go/tests/unit/monthlyrecap/json_strings_test.go`
 
-❌ **BAD:** `backend/src/tests/unit/api/test_public_routes.py` (API = integration)  
-✅ **GOOD:** `backend/src/tests/integration/api/test_public_routes.py`
-
-❌ **BAD:** unit test requesting `prepare_db`  
-✅ **GOOD:** mock DAO in unit; move to `integration/services/` if real DB needed
+❌ **BAD:** HTTP route test under `unit/`  
+✅ **GOOD:** `apps/backend-go/tests/integration/post_auth_telegram_test.go`
 
 ## References
 
 - Skill: `.cursor/skills/backend-unit-integration-tests/SKILL.md`
-- Design: `docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md`
+- Design (historical split rationale): `docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md`

@@ -1,6 +1,6 @@
 ---
 description: Domain naming, reactions, catalog_item provider XOR, migrations awareness
-globs: backend/**/*.py
+globs: apps/backend-go/**/*.go,apps/backend-go/db/migrations/**/*.sql
 alwaysApply: false
 ---
 
@@ -18,7 +18,7 @@ alwaysApply: false
 
 ## Catalog and `catalog_item` / providers
 
-- **`catalog_item` (and related catalog rows)** must satisfy **provider exclusivity**: fields that identify the upstream source should be **mutually consistent** — e.g. exactly one provider identity or a documented XOR between provider key columns (no ambiguous double-assignment). Enforce in services on write and, where possible, with DB checks or constraints in **migrations** under `backend/src/migrations/versions/`.
+- **`catalog_item` (and related catalog rows)** must satisfy **provider exclusivity**: fields that identify the upstream source should be **mutually consistent** — e.g. exactly one provider identity or a documented XOR between provider key columns (no ambiguous double-assignment). Enforce in domain services on write and, where possible, with DB checks or constraints in **goose migrations** under `apps/backend-go/db/migrations/`.
 - When introducing provider-specific tables (e.g. games vs films), keep **`catalog_item` as the stable join surface** and document which provider fields must be populated for each type.
 
 **Good:** migration adds `CHECK` or partial unique index mirroring the XOR rule the service already validates.

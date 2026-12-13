@@ -1,6 +1,6 @@
 ---
 description: Letterboxd list → Kinopoisk full JSON → prod collection seed/backfill pipeline invariants
-globs: backend/src/manage_seed_letterboxd*.py,backend/src/manage_backfill_collection_progress.py,backend/src/data/curated/**/*.json,.cursor/active/collections-core/collections/**,.cursor/skills/letterboxd-list-to-collection/**
+globs: infra/scripts/python-ops.sh,infra/scripts/backend-manage.sh,Makefile,.cursor/active/collections-core/collections/**,.cursor/skills/letterboxd-list-to-collection/**
 alwaysApply: false
 ---
 
@@ -14,8 +14,8 @@ Follow the skill [`.cursor/skills/letterboxd-list-to-collection/SKILL.md`](../sk
 2. Map Kinopoisk ids — three tiers: (1) IMDb id → `films?imdbId=`, (2) EN keyword/year (`map_lb_kp.py`), (3) RU aliases via `--ru-aliases` → `keyword_ru`.
 3. Resolve all `TODO` kinopoisk ids or get explicit user acceptance of gaps.
 4. Build `collections/<slug>/letterboxd_<slug>_kinopoisk_full.json` (embedded `film` + `director` + `actors`; staff via `GET /v1/staff?filmId=`).
-5. Promote manifest to `backend/src/data/curated/`.
-6. Register `LIST_CONFIGS` in `manage_seed_letterboxd_list_full.py` (short key e.g. `horror_250`, DB slug `letterboxd-horror-250`).
+5. Promote manifest to the git-tracked curated path used by seed scripts (see skill reference; legacy tree lives in `archive/python-backend` worktree via `python-ops.sh`).
+6. Register collection in the appropriate `manage_seed_letterboxd_*` script (`LIST_CONFIGS` where applicable).
 7. Prod dry-run seed → apply seed (user confirmed).
 8. `seed-achievements` (+ `sync-film-award-badges` when relevant).
 9. Backfill director/gamification metadata and cast (KP → DB).
@@ -28,15 +28,16 @@ Follow the skill [`.cursor/skills/letterboxd-list-to-collection/SKILL.md`](../sk
 | Working root | `.cursor/active/collections-core/collections/` |
 | Scrape / mapping / ru_aliases | `collections/<slug>/intermediate/` |
 | Working full manifest | `collections/<slug>/letterboxd_<slug>_kinopoisk_full.json` |
-| Git-tracked manifests | `backend/src/data/curated/letterboxd_<slug>_kinopoisk_full.json` |
+| Git-tracked manifests | curated JSON per skill (promoted from `collections/<slug>/`) |
 | Shared tools | `collections/_tools/{scrape_letterboxd_list,map_lb_kp,build_lb_kp_full}.py` |
 
 Legacy `collections-core/data/` is redirect-only — do not use as working root.
 
 ## Run environment
 
-- **Pipeline tools (scrape/map/build):** host, from `backend/` with `uv run` + `vars/.env.development.local`. `.cursor/` is not mounted in Docker.
-- **Seed/backfill:** `docker compose exec -w /opt/app backend …` (service `backend`, container `filmony-backend`).
+- **Pipeline tools (scrape/map/build):** host, `uv run` where noted in skill + `vars/.env.development.local`.
+- **Seed/backfill (legacy Python manage scripts):** `make seed-letterboxd-top-500` / `bash infra/scripts/python-ops.sh manage_….py` (spawns `archive/python-backend` worktree; not the Go API binary).
+- **Runtime API/DB:** Go `filmony-backend` container (`make start`).
 - **Staff API:** `GET /v1/staff?filmId=` — not `/v2.2/films/{id}/staff` (400).
 
 ## Idempotent seed

@@ -1,45 +1,55 @@
 # backend-go
 
-Нативная пересборка Filmony API на Go: **те же HTTP-контракты и те же чтения/записи в Postgres**, что у Python. Трафик на Go **не переключаем** — приложение развиваем параллельно для сверки (diff ответов, контрактные тесты).
+Каноничный **HTTP API**, **фоновый worker** и **CLI** Filmony на Go. Те же JSON-контракты и Postgres-схема, что у исторического Python/FastAPI стека; прод переведён на этот код (декабрь 2026).
 
-Дизайн: [docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md](../docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md)
-
-**Прокси на Python нет** — каждый эндпоинт переносится через порт соответствующего `services/*` и SQL (sqlc + pgx).
+Дизайн миграции: [docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md](../../docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md)  
+Паритет маршрутов: [docs/engineering/backend-go-api-parity.md](../../docs/engineering/backend-go-api-parity.md)
 
 ## Binaries
 
 | Command | Role |
 |---------|------|
 | `cmd/filmony-api` | HTTP API (chi) |
-| `cmd/filmony-worker` | Asynq (Redis) |
-| `cmd/filmony-cli` | Cron / batch ops |
+| `cmd/filmony-worker` | Asynq jobs (Redis) |
+| `cmd/filmony-cli` | Migrations (`migrate up`), batch/cron ops |
 
-## GET migration status
+## Layout
 
-См. [.cursor/active/backend-go-init/get-endpoints-inventory.md](../.cursor/active/backend-go-init/get-endpoints-inventory.md).
-
-Перенесённые GET (нативно): `/api/hello`, `/api/me`, `/api/me/streak`, `/api/me/developer-mode`, `/api/me/feature-flags`, `/api/reactions/catalog`, `/api/reactions/actors`, `/health*`, `/`.
-
-Остальные GET пока **501** `not implemented` до портирования логики.
+```
+cmd/                    # entrypoints
+internal/               # domain packages (cards, feed, auth, …)
+internal/transport/http/ # handlers, routing
+db/schema.sql           # frozen baseline snapshot
+db/migrations/          # goose SQL after baseline
+db/queries/             # sqlc
+tests/unit/             # pure logic, no Postgres
+tests/integration/      # HTTP + DB
+```
 
 ## Local run
 
+**Docker (рекомендуется):** из корня репозитория `make start`, `make migrate`.
+
+**С хоста** (нужны `DATABASE_URL`, секреты из `vars/.env.development*`):
+
 ```bash
-cd backend-go
+cd apps/backend-go
 go build ./...
 go run ./cmd/filmony-api
 ```
 
-Те же `vars/.env.development*` / `DATABASE_URL`, `AUTH_JWT_SECRET`, флаги year recap, `REACTION_MEDIA_*`, `RUSTFS_*`, что у Python.
-
-## Docker
-
-```bash
-make backend-go-up
-```
-
 ## Database
 
-- `db/schema.sql` — снимок схемы Postgres (freeze baseline)
-- `db/queries/` — sqlc
-- `db/migrations/` — goose после freeze
+- Новые DDL — только `db/migrations/*.sql` (goose); не дублировать старый Alembic.
+- `make migrate` / `filmony-cli migrate up` в контейнере `backend`.
+- sqlc: `make backend-go-sqlc` из корня репо.
+
+## Tests & lint
+
+```bash
+make backend-test
+make backend-lint
+make backend-test-one target=./tests/integration/...
+```
+
+См. [`.cursor/tech.md`](../../.cursor/tech.md) и [`.cursor/rules/backend-go-standards.mdc`](../../.cursor/rules/backend-go-standards.mdc).

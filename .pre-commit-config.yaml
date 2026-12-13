@@ -1,9 +1,6 @@
 # See https://pre-commit.com for more information
-# Ruff config: backend/pyproject.toml ([tool.ruff])
-# Do NOT pass --config here: from repo root that path breaks isort first-party
-# detection for backend/src/...; Ruff discovers backend/pyproject.toml via cwd.
-#
-# Backend security: blocking govulncheck on apps/backend-go. Frontend npm audit remains advisory.
+# Backend: blocking govulncheck on apps/backend-go (infra/scripts/security-audit-backend.sh).
+# Frontend: advisory npm audit.
 repos:
   - repo: local
     hooks:

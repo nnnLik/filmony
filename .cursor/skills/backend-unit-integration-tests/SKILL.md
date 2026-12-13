@@ -1,99 +1,60 @@
 ---
 name: backend-unit-integration-tests
 description: >-
-  Classifies and writes backend pytest as unit or integration under
-  tests/unit vs tests/integration, with correct fixtures and Make/CI targets.
-  Use when adding or moving backend tests, choosing unit vs integration,
-  mocking DAOs, or optimizing pytest runs.
+  Classifies and writes Go backend tests as unit or integration under
+  apps/backend-go/tests/unit vs tests/integration, with Make/CI targets.
+  Use when adding or moving backend tests or choosing unit vs integration.
 ---
 
-# Backend Unit vs Integration Tests
+# Backend Unit vs Integration Tests (Go)
 
 Rule: [`.cursor/rules/backend-unit-integration-tests.mdc`](../../rules/backend-unit-integration-tests.mdc)  
-Deep reference: [reference.md](reference.md)  
-Design spec: [`docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md`](../../../docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md)
+Design spec (historical): [`docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md`](../../../docs/superpowers/specs/2026-08-04-backend-unit-integration-test-split-design.md)
 
 ## When to use
 
-- Adding or moving a backend test module
-- Choosing unit vs integration for a new service or route test
-- Deciding whether to mock DAOs or use `prepare_db`
+- Adding or moving a test under `apps/backend-go/tests/`
+- Choosing unit vs integration for handlers, domain logic, or SQL
 - Running fast local loops vs full DB/HTTP coverage
-- Reviewing test placement during or after the unit/integration migration
-
-**Note:** Place new tests under `unit/` or `integration/` only — legacy flat folders at `tests/` root are removed.
 
 ## Workflow checklist
 
-1. **Identify signals** — grep the test (or planned test) for `prepare_db`, `async_client`, `db_setup`, real DAO usage, or ASGI client.
-2. **Classify** — if **any** integration signal → `integration/`; if **all** unit requirements hold → `unit/`; if unsure → `integration/`.
-3. **Pick path** — mirror domain under the chosen tree, e.g. `unit/services/franchises/test_franchise_label.py`.
-4. **Pick fixtures** — unit: mocks/fakes only; integration: `prepare_db` / `async_client` as needed; shared fakes from `tests/support/`.
-5. **Run the right target** — `make backend-test-unit` for unit-only; `make backend-test-integration` for DB/HTTP; `make backend-test` before merge.
-6. **Verify guard** — unit files must not request forbidden fixtures (`prepare_db`, `async_client`).
+1. **Identify signals** — does the test need Postgres, `support.Harness`, or HTTP against registered routes?
+2. **Classify** — any integration signal → `tests/integration/`; pure logic only → `tests/unit/`; if unsure → integration.
+3. **Pick path** — mirror domain, e.g. `tests/integration/post_auth_telegram_test.go`.
+4. **Run** — `make backend-test-unit`, `make backend-test-integration`, or `make backend-test` before merge.
 
-## Decision checklist (unit vs integration)
+## Decision checklist
 
 **Integration** when **any** of:
 
-- [ ] Uses `prepare_db` or `async_client`
-- [ ] Opens real DB session / DAO against Postgres
-- [ ] HTTP route test (ASGI + httpx)
-- [ ] Under `api/`, `migrations/`, DB-side-effect `scripts/`
-- [ ] Ambiguous — default to integration
+- [ ] Uses integration `support.New(t)` harness or `DATABASE_TEST_URL`
+- [ ] HTTP route test (real router + DB)
+- [ ] Goose/schema-dependent behavior
 
 **Unit** only when **all** of:
 
-- [ ] No Postgres, no `prepare_db`, no `async_client`, no ASGI app
-- [ ] Deterministic with mocks/fakes/stubs for DAOs and external clients
-- [ ] Pure logic or mock-only service orchestration
+- [ ] No Postgres, no HTTP server, no harness
+- [ ] Deterministic with stubs for external deps
 
 ## Where to put the file
 
 ```
-backend/src/tests/
-├── support/          # shared — NOT under unit/ or integration/
-├── unit/
-│   ├── lib/
-│   ├── providers/
-│   ├── services/
-│   └── …
-└── integration/
-    ├── api/
-    ├── services/
-    ├── migrations/
-    └── …
+apps/backend-go/tests/
+├── integration/
+│   ├── support/       # harness, helpers
+│   └── *_test.go
+└── unit/
+    └── **/*_test.go
 ```
 
-Mirror domain segments inside each tree (`services/cards/`, `services/catalog/`, etc.).
+## Commands
 
-## Fixture rules
+| Command | When |
+|---------|------|
+| `make backend-test-unit` | Fast, no DB |
+| `make backend-test-integration` | Full API + DB |
+| `make backend-test-one target=./tests/integration/foo_test.go` | Single package/file |
+| `make backend-test` | Pre-merge |
 
-| Fixture | Allowed in |
-|---------|------------|
-| `prepare_db`, `async_client` | `integration/**` only |
-| Shared fakes (`fake_kinopoisk_*`, helpers) | both trees |
-| Autouse patches in `support/plugins.py` | both trees |
-
-Unit collection guard rejects `prepare_db` / `async_client` under `unit/`. Markers are **not** the primary classifier.
-
-## How to run
-
-Run pytest **inside** the `backend` container (see `.cursor/tech.md`).
-
-| Command | Postgres | Coverage |
-|---------|----------|----------|
-| `make backend-test-unit` | not required | off (`--no-cov`) |
-| `make backend-test-integration` | required | on (as today) |
-| `make backend-test` | required for integration leg | integration leg only |
-| `make backend-test-one target=src/tests/unit/…` | depends on path | `--no-cov` |
-
-CI: `backend-unit` (no Postgres) and `backend-integration` (Postgres + Codecov) run in parallel; `backend-lint` unchanged.
-
-## Out of scope (v1)
-
-- Rewriting DB-backed service tests as mocked unit tests (move only; rewrite is follow-up)
-- Frontend Vitest changes
-- Merged coverage gate across unit + integration jobs
-
-See [reference.md](reference.md) for full classification tables, Makefile/CI details, and migration heuristics.
+From `apps/backend-go` on host (with env): `go test -tags=integration ./tests/integration/...`

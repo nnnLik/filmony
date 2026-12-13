@@ -104,7 +104,7 @@ Agent bodies may mention another product stack. For **this** repo, the orchestra
 
 - Backend: **FastAPI**, services under `backend/`, tests under `backend/src/tests/`, run via **`Makefile` / Docker** (see `.cursor/tech.md`).
 - Frontend: React + Telegram UI per **`.cursor/rules/frontend-react-telegram-ui-standards.mdc`**.
-- Layering and services: **`.cursor/rules/backend-fastapi-standards.mdc`**.
+- Layering and services: **`.cursor/rules/backend-go-standards.mdc`**.
 
 When spawning `backend-dev`, **`frontend-dev`**, or `code-reviewer`, **state these mappings explicitly** in the Task prompt so work matches kino (FastAPI + React/Telegram UI), not legacy stack examples inside older agent text.
 
