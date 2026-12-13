@@ -234,7 +234,8 @@ UPDATE user_card SET
   is_planned = FALSE,
   completed_at = COALESCE(completed_at, now()),
   updated_at = now()
-WHERE id = $1 AND user_id = $2 AND is_planned IS TRUE AND rating >= 1`, cardID, profile.ID)
+WHERE id = $1 AND user_id = $2 AND rating >= 1
+  AND (is_planned IS TRUE OR completed_at IS NULL)`, cardID, profile.ID)
 	if gradTag.RowsAffected() > 0 {
 		d.bumpFeed(r)
 	}
