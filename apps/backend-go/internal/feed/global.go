@@ -16,11 +16,11 @@ import (
 type GlobalKind string
 
 const (
-	KindAll     GlobalKind = "all"
-	KindPosts   GlobalKind = "posts"
-	KindCards   GlobalKind = "cards"
-	KindNotSeen GlobalKind = "not_seen"
-	cursorPrefix           = "gf1."
+	KindAll      GlobalKind = "all"
+	KindPosts    GlobalKind = "posts"
+	KindCards    GlobalKind = "cards"
+	KindNotSeen  GlobalKind = "not_seen"
+	cursorPrefix            = "gf1."
 )
 
 // ListGlobal serves GET /api/feed/global.
@@ -119,7 +119,8 @@ WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL`
 	postBranch := `
 SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
        date_trunc('second', fp.created_at AT TIME ZONE 'UTC') AS sort_at
-FROM feed_post fp`
+FROM feed_post fp
+WHERE 1=1`
 	args := []any{}
 	argn := 1
 	if excludeOwn {

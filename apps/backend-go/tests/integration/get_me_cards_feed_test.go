@@ -112,6 +112,10 @@ RETURNING id`, cardID, ownerID).Scan(&commentID)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("global feed %d", resp.StatusCode)
 	}
+	resp = h.GET(t, "/api/feed/global?limit=5&kind=not_seen", viewerTok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("global feed not_seen %d", resp.StatusCode)
+	}
 }
 
 func TestGateAccessRequestsDeveloperOnly(t *testing.T) {
