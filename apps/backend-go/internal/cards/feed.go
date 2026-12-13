@@ -104,32 +104,38 @@ func ListPersonalFeed(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUI
 func fetchMergedEntries(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, excludeOwnMovies bool, limit int, cursor *string) ([]mergedEntry, error) {
 	cur := decodePersonalCursor(cursor)
 	cardFilter := `uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL`
+	args := []any{}
 	if excludeOwnMovies {
 		cardFilter += ` AND uc.user_id != $1`
+		args = append(args, viewerID)
 	}
+
 	q := fmt.Sprintf(`
-WITH u AS (
-  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
-         date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') AS sort_at
-  FROM user_card uc
-  WHERE %s
-  UNION ALL
-  SELECT 'post', 1, fp.id, date_trunc('second', fp.created_at AT TIME ZONE 'UTC')
-  FROM feed_post fp
-)
-SELECT kind, kind_rank, eid, sort_at FROM u
-WHERE 1=1`, cardFilter)
-	args := []any{viewerID}
-	argn := 2
+		WITH u AS (
+		  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+		         date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') AS sort_at
+		  FROM user_card uc
+		  WHERE %s
+		  UNION ALL
+		  SELECT 'post', 1, fp.id, date_trunc('second', fp.created_at AT TIME ZONE 'UTC')
+		  FROM feed_post fp
+		)
+		SELECT kind, kind_rank, eid, sort_at FROM u
+		WHERE 1=1`,
+		cardFilter,
+	)
+
+	n := len(args) + 1
 	if cur != nil {
 		q += fmt.Sprintf(`
   AND (
     sort_at < $%d
     OR (sort_at = $%d AND kind_rank < $%d)
     OR (sort_at = $%d AND kind_rank = $%d AND eid < $%d)
-  )`, argn, argn, argn+1, argn, argn+1, argn+2)
+  )`, n, n, n+1, n, n+1, n+2)
 		args = append(args, cur.SortAt, cur.Rank, cur.ID)
 	}
+
 	q += fmt.Sprintf(` ORDER BY sort_at DESC, kind_rank DESC, eid DESC LIMIT %d`, limit)
 
 	rows, err := pool.Query(ctx, q, args...)

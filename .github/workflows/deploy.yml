@@ -112,9 +112,18 @@ jobs:
             export GITHUB_ACTOR="${{ github.actor }}"
             echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             export SENTRY_RELEASE="${{ github.sha }}"
+            export SENTRY_DSN="${{ secrets.SENTRY_DSN }}"
+            if [[ -z "$SENTRY_DSN" ]]; then
+              export SENTRY_DSN='https://7e389c091e81159803ded1e39e02b03f@o4510392802017280.ingest.de.sentry.io/4512590809595984'
+            fi
+            export SENTRY_TRACES_SAMPLE_RATE="${SENTRY_TRACES_SAMPLE_RATE:-0.1}"
             export CORS_ALLOW_ORIGINS='["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]'
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" docker compose -f compose.yml pull
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" docker compose -f compose.yml up -d
+            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
+              SENTRY_TRACES_SAMPLE_RATE="$SENTRY_TRACES_SAMPLE_RATE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" \
+              docker compose -f compose.yml pull
+            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
+              SENTRY_TRACES_SAMPLE_RATE="$SENTRY_TRACES_SAMPLE_RATE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" \
+              docker compose -f compose.yml up -d
             GITHUB_REPO="$GITHUB_REPO" docker compose -f compose.yml exec -T backend filmony-cli migrate up
             docker image prune -f
 

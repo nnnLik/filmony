@@ -25,7 +25,7 @@ func (d *Deps) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		HttpOnly: true,
 		Secure:   d.IsProd,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: d.sessionCookieSameSite(),
 	})
 	w.Header().Set("Cache-Control", "no-store")
 	apijson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -159,9 +159,17 @@ func (d *Deps) setSessionCookie(w http.ResponseWriter, token string) {
 		MaxAge:   86400,
 		HttpOnly: true,
 		Secure:   d.IsProd,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: d.sessionCookieSameSite(),
 	})
 	w.Header().Set("Cache-Control", "no-store")
+}
+
+// sessionCookieSameSite mirrors Python auth: cross-origin SPA+API in prod uses None+Secure.
+func (d *Deps) sessionCookieSameSite() http.SameSite {
+	if d.IsProd {
+		return http.SameSiteNoneMode
+	}
+	return http.SameSiteLaxMode
 }
 
 func (d *Deps) handleGateRequestCool(w http.ResponseWriter, r *http.Request) {
