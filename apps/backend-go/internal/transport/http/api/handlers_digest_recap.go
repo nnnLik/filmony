@@ -88,8 +88,7 @@ func (d *Deps) serveMonthlyRecap(w http.ResponseWriter, r *http.Request, year, m
 			apijson.DetailError(w, http.StatusNotFound, "recap not found")
 			return
 		}
-		d.Logger.Error("monthly recap", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		d.respondInternalError(w, r, "monthly recap", err, "monthly_recap")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -124,8 +123,7 @@ func (d *Deps) serveWeeklyDigest(w http.ResponseWriter, r *http.Request, periodK
 			apijson.DetailError(w, http.StatusNotFound, "digest not found")
 			return
 		}
-		d.Logger.Error("weekly digest", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		d.respondInternalError(w, r, "weekly digest", err, "weekly_digest")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

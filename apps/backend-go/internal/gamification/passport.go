@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
 )
 
 // Stamp matches PassportStampResponse.
@@ -62,7 +64,7 @@ ORDER BY COALESCE(uc.completed_at, uc.created_at) ASC, uc.id ASC`, userID)
 		var title string
 		var year *int
 		var poster *string
-		var countryList, genreList []string
+		var countryList, genreList filmjson.StringArray
 		if err := rows.Scan(&cardID, &completed, &title, &year, &poster, &countryList, &genreList); err != nil {
 			return PassportResult{}, err
 		}

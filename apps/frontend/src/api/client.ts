@@ -72,10 +72,16 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   })
   if (!res.ok) {
     const detail = await readErrorDetail(res)
+    const method = init?.method ?? 'GET'
     const err = new ApiError(res.status, detail)
     if (isSentryEnabled() && res.status >= 500) {
-      captureException(err, {
-        extra: { path, method: init?.method ?? 'GET' },
+      const detailText = formatApiDetail(detail)
+      const reportable = new Error(`${method} ${path} → HTTP ${res.status}: ${detailText}`)
+      reportable.name = 'ApiHTTPError'
+      captureException(reportable, {
+        extra: { path, method, status: res.status, detail },
+        fingerprint: ['api-http-error', method, path, String(res.status)],
+        tags: { 'http.path': path, 'http.method': method, 'http.status': String(res.status) },
       })
     }
     throw err

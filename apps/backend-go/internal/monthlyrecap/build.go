@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/franchises"
 	"github.com/filmony/filmony/backend-go/internal/gamification"
 	"github.com/filmony/filmony/backend-go/internal/streaks"
@@ -241,7 +242,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 		var company, moodAfter *string
 		var completed time.Time
 		var filmTitle, poster *string
-		var genres, countries stringJSONArray
+		var genres, countries filmjson.StringArray
 		var year *int
 		var dirKpID *int64
 		var dirName *string
@@ -593,7 +594,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 	defer rows.Close()
 	prior := map[string]struct{}{}
 	for rows.Next() {
-		var countries stringJSONArray
+		var countries filmjson.StringArray
 		if err := rows.Scan(&countries); err != nil {
 			return 0, err
 		}
@@ -761,6 +762,10 @@ ORDER BY ua.unlocked_at ASC`, userID, start, end)
 		var rarity *float64
 		if err := rows.Scan(&slug, &title, &rarity); err != nil {
 			return nil, err
+		}
+		if rarity != nil {
+			safe := jsonSafeFloat(*rarity)
+			rarity = &safe
 		}
 		items = append(items, AchievementItem{Slug: slug, Title: title, RarityPercent: rarity})
 	}
