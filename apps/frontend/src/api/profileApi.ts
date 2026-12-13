@@ -381,6 +381,20 @@ export async function getMyPlannedCard(params: GetMyPlannedCardParams): Promise<
   return apiJson<PlannedUserCard>(`/api/me/planned-card?${q.toString()}`)
 }
 
+/** Returns null when the user has no «Позже» planned card for the target (404 from API). */
+export async function getMyPlannedCardOptional(
+  params: GetMyPlannedCardParams,
+): Promise<PlannedUserCard | null> {
+  try {
+    return await getMyPlannedCard(params)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) {
+      return null
+    }
+    throw e
+  }
+}
+
 /** @deprecated Use postCreateWatchlistEntry({ film_id }) */
 export async function postMyWatchlistFilm(filmId: number): Promise<WatchlistEntryItem> {
   return postCreateWatchlistEntry({ film_id: filmId })

@@ -10,7 +10,7 @@ import { createMovieCard, getFilmById, getMovieCardById } from '../api/cardApi'
 import {
   createMyCardCategory,
   getMyMovieCardTagStats,
-  getMyPlannedCard,
+  getMyPlannedCardOptional,
   getMyProfile,
   getMyCardCategories,
 } from '../api/profileApi'
@@ -197,13 +197,11 @@ export function CreateCardPage() {
 
     const params = plannedCardLookupParams(binding)
     if (params == null) return
-    try {
-      const planned = await getMyPlannedCard(params)
+    const planned = await getMyPlannedCardOptional(params)
+    if (planned != null) {
       setCompany(planned.company)
       setSelectedShelfId(planned.category_id)
       setWatchNote(planned.watch_note)
-    } catch {
-      // no planned card
     }
   }, [])
 

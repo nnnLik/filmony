@@ -2,9 +2,13 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -89,7 +93,7 @@ func (d *Deps) finishTelegramAuth(w http.ResponseWriter, r *http.Request, tu aut
 	var id uuid.UUID
 	err := d.DB.QueryRow(ctx, `SELECT id FROM "user" WHERE telegram_user_id = $1`, tu.TelegramUserID).Scan(&id)
 	if err == nil {
-		tok, err := auth.IssueSessionJWT(d.Auth.JWTSecret, id, 86400)
+		tok, err := auth.IssueSessionJWT(d.Auth.JWTSecret, id, d.sessionMaxAgeSeconds())
 		if err != nil {
 			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 			return
@@ -116,7 +120,7 @@ RETURNING id`, gateID, tu.TelegramUserID, tu.Username, tu.FirstName, tu.LastName
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	tok, err := auth.IssueGateSessionJWT(d.Auth.JWTSecret, gateID, 86400)
+	tok, err := auth.IssueGateSessionJWT(d.Auth.JWTSecret, gateID, d.sessionMaxAgeSeconds())
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
@@ -151,12 +155,20 @@ func memberAuth(tok string, p user.Profile) map[string]any {
 	}
 }
 
+func (d *Deps) sessionMaxAgeSeconds() int64 {
+	if d.Auth.SessionMaxAgeSeconds > 0 {
+		return d.Auth.SessionMaxAgeSeconds
+	}
+	return 60 * 60 * 24 * 7
+}
+
 func (d *Deps) setSessionCookie(w http.ResponseWriter, token string) {
+	maxAge := int(d.sessionMaxAgeSeconds())
 	http.SetCookie(w, &http.Cookie{
 		Name:     d.Auth.SessionCookieName,
 		Value:    token,
 		Path:     "/",
-		MaxAge:   86400,
+		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   d.IsProd,
 		SameSite: d.sessionCookieSameSite(),
@@ -792,13 +804,53 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	if catalogID > 0 {
 		catalogArg = catalogID
 	}
-	err := d.DB.QueryRow(ctx, `
+	completedAt := time.Now().UTC()
+	var plannedID int
+	var plannedErr error
+	if filmID != nil {
+		plannedErr = d.DB.QueryRow(ctx, `
+SELECT id FROM user_card
+WHERE user_id = $1 AND is_planned IS TRUE AND film_id = $2`, profile.ID, *filmID).Scan(&plannedID)
+	} else if catalogID > 0 {
+		plannedErr = d.DB.QueryRow(ctx, `
+SELECT id FROM user_card
+WHERE user_id = $1 AND is_planned IS TRUE AND catalog_item_id = $2`, profile.ID, catalogID).Scan(&plannedID)
+	} else {
+		plannedErr = pgx.ErrNoRows
+	}
+	var err error
+	if plannedErr == nil {
+		err = d.DB.QueryRow(ctx, `
+UPDATE user_card SET
+  is_planned = FALSE,
+  rating = $2,
+  company = $3,
+  mood_before = $4,
+  mood_after = $5,
+  watch_note = $6,
+  user_card_category_id = $7,
+  completed_at = $8,
+  updated_at = $8,
+  film_id = COALESCE(film_id, $9),
+  catalog_item_id = COALESCE(catalog_item_id, $10),
+  provider = COALESCE(NULLIF(provider, ''), $11),
+  external_id = COALESCE(external_id, $12)
+WHERE id = $1
+RETURNING id`,
+			plannedID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, completedAt, filmID, catalogArg, provider, nullIfEmpty(externalID)).Scan(&cardID)
+	} else if errors.Is(plannedErr, pgx.ErrNoRows) {
+		err = d.DB.QueryRow(ctx, `
 INSERT INTO user_card (
   user_id, film_id, catalog_item_id, provider, user_card_category_id,
-  rating, company, mood_before, mood_after, watch_note, external_id, display_title, is_planned
-) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false)
+  rating, company, mood_before, mood_after, watch_note, external_id, display_title, is_planned, completed_at
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,$13)
 RETURNING id`,
-		profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle).Scan(&cardID)
+			profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle, completedAt).Scan(&cardID)
+	} else {
+		d.Logger.Error("find planned card", "err", plannedErr)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
 	if err != nil {
 		apijson.DetailError(w, http.StatusConflict, "card already exists")
 		return

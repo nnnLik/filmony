@@ -61,12 +61,6 @@ func (d *Deps) handleGlobalFeedEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	defer release()
 
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
@@ -76,7 +70,9 @@ func (d *Deps) handleGlobalFeedEvents(w http.ResponseWriter, r *http.Request) {
 	defer unsub()
 
 	writeFeedHeadSSE(w, initVer)
-	flusher.Flush()
+	if !sse.FlushResponse(w) {
+		return
+	}
 
 	pingInterval := 25 * time.Second
 	if strings.EqualFold(os.Getenv("ENV"), "test") || strings.EqualFold(os.Getenv("APP_ENV"), "test") {
@@ -94,10 +90,10 @@ func (d *Deps) handleGlobalFeedEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			writeFeedHeadSSE(w, ver)
-			flusher.Flush()
+			sse.FlushResponse(w)
 		case <-ticker.C:
 			_, _ = w.Write([]byte(": ping\n\n"))
-			flusher.Flush()
+			sse.FlushResponse(w)
 		}
 	}
 }

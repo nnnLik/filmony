@@ -122,9 +122,12 @@ func decodeFavCursor(cur string) (time.Time, int, bool) {
 	if len(parts) != 3 || parts[0] != "fav1" {
 		return time.Time{}, 0, false
 	}
-	var us int64
-	var cid int
-	if _, err := fmt.Sscanf(parts[1]+" "+parts[2], "%d %d", &us, &cid); err != nil {
+	us, err := strconv.ParseInt(strings.TrimSpace(parts[1]), 10, 64)
+	if err != nil {
+		return time.Time{}, 0, false
+	}
+	cid, err := strconv.Atoi(strings.TrimSpace(parts[2]))
+	if err != nil {
 		return time.Time{}, 0, false
 	}
 	return time.UnixMicro(us).UTC(), cid, true
@@ -141,8 +144,8 @@ func encodeRecentCursor(completed *time.Time, cardID int) string {
 func decodeRecentCursor(cur string) (time.Time, int, bool, bool) {
 	parts := strings.Split(cur, ".")
 	if len(parts) == 2 && parts[0] == "rec0" {
-		var cid int
-		if _, err := fmt.Sscanf(parts[1], "%d", &cid); err != nil {
+		cid, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+		if err != nil {
 			return time.Time{}, 0, false, false
 		}
 		return time.Time{}, cid, true, true
@@ -150,12 +153,15 @@ func decodeRecentCursor(cur string) (time.Time, int, bool, bool) {
 	if len(parts) != 3 || parts[0] != "rec1" {
 		return time.Time{}, 0, false, false
 	}
-	var us int64
-	var cid int
-	if _, err := fmt.Sscanf(parts[1]+" "+parts[2], "%d %d", &us, &cid); err != nil {
+	us, err := strconv.ParseInt(strings.TrimSpace(parts[1]), 10, 64)
+	if err != nil {
 		return time.Time{}, 0, false, false
 	}
-	return time.UnixMicro(us).UTC(), cid, true, false
+	cid, err := strconv.Atoi(strings.TrimSpace(parts[2]))
+	if err != nil {
+		return time.Time{}, 0, false, false
+	}
+	return time.UnixMicro(us).UTC(), cid, false, true
 }
 
 func encodeRatingCursor(rating float64, cardID int, desc bool) string {

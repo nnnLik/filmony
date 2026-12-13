@@ -1,9 +1,11 @@
 import path from 'node:path'
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
-import { cloudflare } from "@cloudflare/vite-plugin";
+import { cloudflare } from '@cloudflare/vite-plugin'
+import type { PluginOption } from 'vite'
 
 const envDir = path.resolve(import.meta.dirname, '../vars')
 
@@ -21,6 +23,21 @@ export default defineConfig(({ mode }) => {
   const clientOrigin = normalizeApiOrigin(env.VITE_API_ORIGIN)
   const proxyTarget = clientOrigin || DEFAULT_DEV_API_PROXY_TARGET
 
+  const plugins: PluginOption[] = [react(), tailwindcss(), cloudflare()]
+  const sentryAuth = env.SENTRY_AUTH_TOKEN?.trim() ?? ''
+  if (sentryAuth !== '') {
+    plugins.push(
+      sentryVitePlugin({
+        org: 'homelab-infra',
+        project: 'filmony-frontend',
+        authToken: sentryAuth,
+        release: env.VITE_SENTRY_RELEASE
+          ? { name: env.VITE_SENTRY_RELEASE }
+          : undefined,
+      }),
+    )
+  }
+
   const proxy = {
     '/api': {
       target: proxyTarget,
@@ -31,7 +48,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir,
-    plugins: [react(), tailwindcss(), cloudflare()],
+    plugins,
     build: {
       chunkSizeWarningLimit: 550,
       rollupOptions: {

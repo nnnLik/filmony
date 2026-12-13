@@ -11,8 +11,9 @@ const bearerPrefix = "Bearer "
 
 // MiddlewareConfig drives optional or required session auth.
 type MiddlewareConfig struct {
-	JWTSecret         string
-	SessionCookieName string
+	JWTSecret            string
+	SessionCookieName    string
+	SessionMaxAgeSeconds int64
 }
 
 // TokenFromRequest reads bearer token or session cookie value.

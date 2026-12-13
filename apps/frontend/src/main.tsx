@@ -1,4 +1,7 @@
+import './instrument'
+
 import { init, isTMA } from '@telegram-apps/sdk'
+import { reactErrorHandler } from '@sentry/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
@@ -27,7 +30,13 @@ if (import.meta.env.DEV) {
     })
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: reactErrorHandler((error, errorInfo) => {
+    console.error('Uncaught error', error, errorInfo.componentStack)
+  }),
+  onCaughtError: reactErrorHandler(),
+  onRecoverableError: reactErrorHandler(),
+}).render(
   <StrictMode>
     <BrowserRouter>
       <App />

@@ -11,6 +11,7 @@ import { FilmDetailPage } from './pages/FilmDetailPage'
 import { CatalogDetailPage } from './pages/CatalogDetailPage'
 import { CollectionsIndexPage } from './pages/CollectionsIndexPage'
 import { LazyRoute } from './routes/lazyRoute'
+import { SentryVerifyPage } from './pages/SentryVerifyPage'
 const CreateCardPage = lazy(async () => {
   const m = await import('./pages/CreateCardPage')
   return { default: m.CreateCardPage }
@@ -115,6 +116,9 @@ const GateAccessAdminPage = lazy(async () => {
 export function AppRoutes() {
   return (
     <Routes>
+      {import.meta.env.DEV ? (
+        <Route path="/__sentry-verify" element={<SentryVerifyPage />} />
+      ) : null}
       <Route
         path="/login"
         element={

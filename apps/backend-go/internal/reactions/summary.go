@@ -58,6 +58,7 @@ ORDER BY ur.target_id, COUNT(*) DESC`, targetKind, ids, viewer)
 		if mine {
 			s.MyReactionTypeIDs = append(s.MyReactionTypeIDs, rtid)
 		}
+		s = s.WithResolvedImageURLs()
 		out[tid] = s
 	}
 	return out, rows.Err()

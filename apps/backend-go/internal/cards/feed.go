@@ -104,10 +104,16 @@ func ListPersonalFeed(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUI
 func fetchMergedEntries(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, excludeOwnMovies bool, limit int, cursor *string) ([]mergedEntry, error) {
 	cur := decodePersonalCursor(cursor)
 	cardFilter := `uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL`
-	args := []any{}
+	args := []any{viewerID}
+	cardFilter += ` AND (
+  uc.user_id = $1
+  OR EXISTS (
+    SELECT 1 FROM user_subscription us
+    WHERE us.follower_user_id = $1 AND us.following_user_id = uc.user_id
+  )
+)`
 	if excludeOwnMovies {
 		cardFilter += ` AND uc.user_id != $1`
-		args = append(args, viewerID)
 	}
 
 	q := fmt.Sprintf(`

@@ -65,10 +65,18 @@ jobs:
 
       - name: Build frontend
         working-directory: apps/frontend
-        run: npm ci && npm run build
         env:
           VITE_API_ORIGIN: ${{ secrets.VITE_API_ORIGIN }}
           VITE_TELEGRAM_BOT_USERNAME: ${{ secrets.VITE_TELEGRAM_BOT_USERNAME }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${VITE_SENTRY_DSN:-}" ]]; then
+            export VITE_SENTRY_DSN='https://8f05cb39c25d107060db511ec68a06dd@o4510392802017280.ingest.de.sentry.io/4512594300764240'
+          fi
+          npm ci && npm run build
 
       - name: Ensure static directory on server
         uses: appleboy/ssh-action@v1

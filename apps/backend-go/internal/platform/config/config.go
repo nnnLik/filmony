@@ -49,8 +49,9 @@ type Config struct {
 	S3SecretKey       string
 	S3Bucket          string
 	AppEnv            string
-	AuthJWTSecret     string
-	SessionCookieName string
+	AuthJWTSecret         string
+	SessionCookieName     string
+	SessionMaxAgeSeconds  int64
 	FeatureFlags      FeatureFlags
 	ReactionMedia     ReactionMedia
 	Kinopoisk         Kinopoisk
@@ -87,7 +88,8 @@ func Load() (Config, error) {
 		S3Bucket:          os.Getenv("S3_BUCKET"),
 		AppEnv:            envOr("APP_ENV", envOr("ENV", "development")),
 		AuthJWTSecret:     envOr("AUTH_JWT_SECRET", "development-only-change-me-32chars!!"),
-		SessionCookieName: envOr("SESSION_COOKIE_NAME", "filmony_session"),
+		SessionCookieName:    envOr("SESSION_COOKIE_NAME", "filmony_session"),
+		SessionMaxAgeSeconds: envInt64("SESSION_MAX_AGE_SECONDS", 604800),
 		FeatureFlags: FeatureFlags{
 			YearRecapEnabled:         envBool("YEAR_RECAP_ENABLED", false),
 			YearRecapPublicEnabled:   envBool("YEAR_RECAP_PUBLIC_ENABLED", false),
@@ -170,6 +172,18 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func envInt64(key string, fallback int64) int64 {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return fallback
+	}
+	return n
 }
 
 func envFloat(key string, fallback float64) float64 {

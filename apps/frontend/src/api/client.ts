@@ -1,3 +1,6 @@
+import { captureException } from '@sentry/react'
+
+import { isSentryEnabled } from '../instrument'
 import { readAccessToken } from '../lib/filmonySession'
 
 import { readHttpErrorDetail } from './readHttpErrorDetail'
@@ -68,7 +71,14 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) {
-    throw new ApiError(res.status, await readErrorDetail(res))
+    const detail = await readErrorDetail(res)
+    const err = new ApiError(res.status, detail)
+    if (isSentryEnabled() && res.status >= 500) {
+      captureException(err, {
+        extra: { path, method: init?.method ?? 'GET' },
+      })
+    }
+    throw err
   }
   return (await res.json()) as T
 }

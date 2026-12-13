@@ -1,5 +1,6 @@
 import '@telegram-apps/telegram-ui/dist/styles.css'
 
+import { ErrorBoundary } from '@sentry/react'
 import { AppRoot } from '@telegram-apps/telegram-ui'
 import { isTMA } from '@telegram-apps/sdk'
 
@@ -42,16 +43,18 @@ function AppRoutesGate() {
 export default function App() {
   return (
     <AppRoot appearance="dark">
-      <div className="filmony-theme min-h-dvh">
-        <QueryProvider>
-          <AuthProvider>
-            <AuthWarmQueries />
-            <TelegramMiniAppStartParamRedirect />
-            <AppRoutesGate />
-          </AuthProvider>
-        </QueryProvider>
-        <ScrollToTopFab />
-      </div>
+      <ErrorBoundary fallback={<p className="p-4 text-(--tgui--text_color)">Что-то пошло не так.</p>}>
+        <div className="filmony-theme min-h-dvh">
+          <QueryProvider>
+            <AuthProvider>
+              <AuthWarmQueries />
+              <TelegramMiniAppStartParamRedirect />
+              <AppRoutesGate />
+            </AuthProvider>
+          </QueryProvider>
+          <ScrollToTopFab />
+        </div>
+      </ErrorBoundary>
     </AppRoot>
   )
 }

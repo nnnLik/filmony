@@ -52,8 +52,11 @@ export function watchlistYoutubeCardId(externalId: string): string {
 }
 
 export function plannedCardLookupParams(binding: CreationBinding): GetMyPlannedCardParams | null {
-  if (binding.kind === 'film' || binding.kind === 'catalog_film') {
+  if (binding.kind === 'film') {
     return { film_id: binding.film.id }
+  }
+  if (binding.kind === 'catalog_film') {
+    return { film_id: binding.film.id, catalog_item_id: binding.catalogItemId }
   }
   if (binding.kind === 'catalog_game') {
     return { catalog_item_id: binding.catalogItemId }

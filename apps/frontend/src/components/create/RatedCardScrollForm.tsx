@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { CardCompany, CardMoodAfter, CardMoodBefore, MyMovieCardTagStatItem } from '../../api/profileTypes'
-import { getMyPlannedCard } from '../../api/profileApi'
+import { getMyPlannedCardOptional } from '../../api/profileApi'
 import { CardCoverBlock } from './CardCoverBlock'
 import { CardFormFields } from './CardFormFields'
 import {
@@ -78,7 +78,7 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
   const plannedParams = useMemo(() => plannedCardLookupParams(props.binding), [props.binding])
   const plannedQuery = useQuery({
     queryKey: ['myPlannedCard', plannedParams],
-    queryFn: () => getMyPlannedCard(plannedParams!),
+    queryFn: () => getMyPlannedCardOptional(plannedParams!),
     enabled: plannedParams != null,
     retry: false,
   })
@@ -109,7 +109,7 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
         </div>
       ) : null}
 
-      {plannedQuery.isSuccess ? (
+      {plannedQuery.isSuccess && plannedQuery.data != null ? (
         <div className="rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--link_color)_8%,var(--tgui--bg_color))] px-3 py-2.5">
           <p className="text-sm text-(--tgui--text_color)">
             Эта тема уже в списке «Позже» — при сохранении карточки заметка и полка могут перенестись из планируемой

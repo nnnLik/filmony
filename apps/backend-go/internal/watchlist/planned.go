@@ -34,7 +34,14 @@ func GetPlannedCard(
 		watchNote  string
 		err        error
 	)
-	if filmID != nil {
+	if filmID != nil && catalogItemID != nil {
+		err = pool.QueryRow(ctx, `
+SELECT id, company, user_card_category_id, watch_note
+FROM user_card
+WHERE user_id = $1 AND is_planned IS TRUE AND (film_id = $2 OR catalog_item_id = $3)
+ORDER BY CASE WHEN film_id = $2 THEN 0 ELSE 1 END
+LIMIT 1`, userID, *filmID, *catalogItemID).Scan(&userCardID, &company, &categoryID, &watchNote)
+	} else if filmID != nil {
 		err = pool.QueryRow(ctx, `
 SELECT id, company, user_card_category_id, watch_note
 FROM user_card

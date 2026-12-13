@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 type loadedRow struct {
@@ -255,13 +256,29 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, ids []int, viewerID
 	if err != nil {
 		return nil, err
 	}
+	sums, err := reactions.Load(ctx, pool, viewerID, "card", cardIDs)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Detail, 0, len(rows))
 	for _, r := range rows {
 		st, err := communityForRow(ctx, pool, r)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, rowToDetail(r, catNames[r.catID], tagsByCard[r.id], viewerID, r.userID, st))
+		detail := rowToDetail(r, catNames[r.catID], tagsByCard[r.id], viewerID, r.userID, st)
+		if s, ok := sums[r.id]; ok {
+			detail.Reactions = reactionSummaryFrom(s)
+		}
+		out = append(out, detail)
 	}
 	return out, nil
+}
+
+func reactionSummaryFrom(s reactions.Summary) ReactionSummary {
+	counts := make([]any, len(s.Counts))
+	for i := range s.Counts {
+		counts[i] = s.Counts[i]
+	}
+	return ReactionSummary{Counts: counts, MyReactionTypeIDs: s.MyReactionTypeIDs}
 }

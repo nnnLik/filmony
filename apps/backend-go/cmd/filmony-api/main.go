@@ -70,8 +70,9 @@ func main() {
 		TelegramBotToken: cfg.TelegramBotToken,
 		Jobs:             jobs.New(cfg.RedisURL, logger),
 		Auth: auth.MiddlewareConfig{
-			JWTSecret:         cfg.AuthJWTSecret,
-			SessionCookieName: cfg.SessionCookieName,
+			JWTSecret:            cfg.AuthJWTSecret,
+			SessionCookieName:    cfg.SessionCookieName,
+			SessionMaxAgeSeconds: cfg.SessionMaxAgeSeconds,
 		},
 		CORSAllowOrigins: cfg.CORSAllowOrigins,
 	}

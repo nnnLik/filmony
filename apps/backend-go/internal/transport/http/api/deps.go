@@ -6,6 +6,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
@@ -40,6 +41,7 @@ func (d *Deps) MediaClient() *platforms3.ReactionClient {
 
 // InitReactionStore builds the RustFS client from Reaction settings unless ReactionGetter is set.
 func (d *Deps) InitReactionStore() error {
+	reactions.ConfigureMedia(d.Reaction.PublicBaseURL, d.Reaction.RustfsInternalBaseURL)
 	if d.ReactionGetter != nil {
 		return nil
 	}
