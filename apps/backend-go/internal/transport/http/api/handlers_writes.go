@@ -20,6 +20,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -318,7 +319,17 @@ VALUES ($1,$2,$3,$4)`, profile.ID, body.ReactionTypeID, body.TargetKind, body.Ta
 			"reaction_type_id": body.ReactionTypeID,
 		})
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"active": active})
+	sums, err := reactions.Load(r.Context(), d.DB.Pool, profile.ID, body.TargetKind, []int{body.TargetID})
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{
+		"target_kind": body.TargetKind,
+		"target_id":   body.TargetID,
+		"reactions":   sums[body.TargetID],
+		"active":      active,
+	})
 }
 
 func (d *Deps) handleCreateFeedPost(w http.ResponseWriter, r *http.Request) {

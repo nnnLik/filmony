@@ -124,7 +124,9 @@ export function ReactionStrip({
           target_id: targetId,
           reaction_type_id: reactionTypeId,
         })
-        onSummaryChange(res.reactions)
+        if (res.reactions != null) {
+          onSummaryChange(res.reactions)
+        }
         recordRecentReactionTypeId(reactionTypeId)
         setRecentRevision((n) => n + 1)
         closePicker()
