@@ -49,7 +49,18 @@ func ListUserCards(ctx context.Context, pool *pgxpool.Pool, p ListCardsParams) (
 		p.Sort = "recent"
 	}
 	if p.YearRecapsOnly {
-		return UserCardPage{Items: []UserCardItem{}}, nil
+		recaps, err := loadYearRecapLibraryItems(ctx, pool, p.UserID, p.ViewerID, time.Now().UTC())
+		if err != nil {
+			return UserCardPage{}, err
+		}
+		items := make([]UserCardItem, 0, len(recaps))
+		for _, r := range recaps {
+			items = append(items, r.item)
+		}
+		if len(items) > p.Limit {
+			items = items[:p.Limit]
+		}
+		return UserCardPage{Items: items}, nil
 	}
 	if p.CategoryID != nil {
 		ok, err := categoryOwned(ctx, pool, p.UserID, *p.CategoryID)
@@ -222,9 +233,35 @@ SELECT uc.id, uc.provider, uc.external_id, uc.film_id, f.kinopoisk_id, f.genres,
 	}
 
 	items := make([]UserCardItem, 0, len(raw))
+	sortable := make([]sortableCard, 0, len(raw))
 	for _, r := range raw {
 		item := mapCardRow(r, catNames, tagsByCard[r.id])
 		items = append(items, item)
+		sortAt := time.Time{}
+		if r.completed != nil {
+			sortAt = *r.completed
+		}
+		sortable = append(sortable, sortableCard{item: item, sortAt: sortAt})
+	}
+
+	if p.Cursor == "" && p.Sort == "recent" && filtersAllowYearRecapMerge(p, genreLabel) {
+		recaps, err := loadYearRecapLibraryItems(ctx, pool, p.UserID, p.ViewerID, time.Now().UTC())
+		if err != nil {
+			return UserCardPage{}, err
+		}
+		if len(recaps) > 0 {
+			poolLimit := p.Limit
+			if hasMore {
+				poolLimit++
+			}
+			merged := mergeYearRecapsIntoRecentPage(recaps, sortable, poolLimit)
+			if len(merged) > p.Limit {
+				hasMore = true
+				items = merged[:p.Limit]
+			} else {
+				items = merged
+			}
+		}
 	}
 
 	var next *string

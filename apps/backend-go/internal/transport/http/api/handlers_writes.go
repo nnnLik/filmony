@@ -688,14 +688,14 @@ func (d *Deps) handleYearRecapVisibility(w http.ResponseWriter, r *http.Request)
 	}
 	year, _ := strconv.Atoi(chi.URLParam(r, "year"))
 	var body struct {
-		Visibility string `json:"visibility"`
+		Hidden bool `json:"hidden"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Visibility == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
 	tag, err := d.DB.Exec(r.Context(), `
-UPDATE year_recap_snapshot SET visibility = $3 WHERE user_id = $1 AND year = $2`, profile.ID, year, body.Visibility)
+UPDATE year_recap_snapshot SET is_hidden = $3 WHERE user_id = $1 AND year = $2`, profile.ID, year, body.Hidden)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
