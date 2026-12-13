@@ -169,6 +169,44 @@ WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
 	return CommentListResponse{Items: items, NextCursor: next}, nil
 }
 
+// GetCommentByID loads one comment with the same JSON shape as list items.
+func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (CommentItem, error) {
+	_ = viewerID
+	const q = `
+SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
+       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
+FROM feed_post_comment c
+JOIN "user" u ON u.id = c.user_id
+WHERE c.id = $1`
+	var (
+		it       CommentItem
+		authorID uuid.UUID
+	)
+	err := pool.QueryRow(ctx, q, commentID).Scan(
+		&it.ID, &it.FeedPostID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
+		&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
+		&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CommentItem{}, ErrCommentNotFound
+	}
+	if err != nil {
+		return CommentItem{}, err
+	}
+	it.Author.ID = authorID
+	it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
+	it.ReferencedMovieCards = []any{}
+	it.ReferencedMentions = []any{}
+	var replies int
+	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM feed_post_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
+	if err != nil {
+		return CommentItem{}, err
+	}
+	it.RepliesCount = replies
+	it.TotalDescendantsCount = replies
+	return it, nil
+}
+
 func itoa(n int) string {
 	if n == 0 {
 		return "0"

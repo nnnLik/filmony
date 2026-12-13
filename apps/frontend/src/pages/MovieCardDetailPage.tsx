@@ -458,12 +458,15 @@ export function MovieCardDetailPage() {
     setSubmitBusy(true)
     setCommentsError(null)
     try {
-      await submitMovieCardCommentApi(parsedCardId, {
+      const created = await submitMovieCardCommentApi(parsedCardId, {
         text,
         parent_comment_id: replyTo?.id ?? null,
         image_url: img === '' ? null : img,
       })
-      await loadComments(false)
+      setComments((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev
+        return [...prev, created].sort((a, b) => a.id - b.id)
+      })
       resetDraft()
       setCommentImageUrl(null)
       setReplyTo(null)

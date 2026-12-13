@@ -15,7 +15,9 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
+	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
+	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/user"
@@ -522,7 +524,21 @@ INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) V
 			})
 		}
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "text": body.Text})
+	if table == "card_comment" {
+		item, err := cards.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "comment created but load failed")
+			return
+		}
+		apijson.Write(w, http.StatusOK, item)
+		return
+	}
+	item, err := feedposts.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "comment created but load failed")
+		return
+	}
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handlePatchCardComment(w http.ResponseWriter, r *http.Request) {

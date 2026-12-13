@@ -5,6 +5,7 @@ import type { ThreadComment } from '../lib/commentThreadTypes'
 
 type UseFeedInlineCommentsPanelArgs<T extends ThreadComment> = {
   postId: number
+  /** Kept for call-site symmetry with feed cards; panel reloads on open/postId only. */
   commentsCount: number
   open: boolean
   enabled?: boolean
@@ -22,7 +23,7 @@ type UseFeedInlineCommentsPanelResult<T extends ThreadComment> = {
 
 export function useFeedInlineCommentsPanel<T extends ThreadComment>({
   postId,
-  commentsCount,
+  commentsCount: _commentsCount,
   open,
   enabled = true,
   listAllComments,
@@ -85,7 +86,7 @@ export function useFeedInlineCommentsPanel<T extends ThreadComment>({
     return () => {
       cancelled = true
     }
-  }, [commentsCount, enabled, listAllComments, open, postId, resetPanel])
+  }, [enabled, listAllComments, open, postId, resetPanel])
 
   return {
     panelComments,

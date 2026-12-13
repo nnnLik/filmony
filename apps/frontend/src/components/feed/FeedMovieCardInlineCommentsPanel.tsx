@@ -92,6 +92,7 @@ export function FeedMovieCardInlineCommentsPanel({
 
   const {
     panelComments,
+    setPanelComments,
     panelLoading,
     panelError,
     previewCommentsById,
@@ -136,6 +137,10 @@ export function FeedMovieCardInlineCommentsPanel({
     setSubmitError(null)
     try {
       const created = await createMovieCardComment(card.id, { text })
+      setPanelComments((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev
+        return [...prev, created].sort((a, b) => a.id - b.id)
+      })
       mergedPreviewAfterCreate(created)
       setDraft('')
       setDraftInlineCardRefs(new Map())
@@ -146,7 +151,7 @@ export function FeedMovieCardInlineCommentsPanel({
     } finally {
       setSubmitBusy(false)
     }
-  }, [card.id, dismissDraftShortcode, draft, mergedPreviewAfterCreate])
+  }, [card.id, dismissDraftShortcode, draft, mergedPreviewAfterCreate, setPanelComments])
 
   const charsLeft = COMMENT_BODY_MAX_LEN - draft.length
 

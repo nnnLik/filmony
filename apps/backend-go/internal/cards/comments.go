@@ -112,3 +112,41 @@ WHERE cc.card_id = $1`
 	}
 	return CommentPage{Items: items, NextCursor: next}, rows.Err()
 }
+
+// GetCommentByID loads one comment with the same JSON shape as list items.
+func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (Comment, error) {
+	_ = viewerID
+	const q = `
+SELECT cc.id, cc.card_id, cc.parent_comment_id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
+       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
+FROM card_comment cc
+JOIN "user" u ON u.id = cc.user_id
+WHERE cc.id = $1`
+	var (
+		c      Comment
+		author CommentAuthor
+	)
+	err := pool.QueryRow(ctx, q, commentID).Scan(
+		&c.ID, &c.MovieCardID, &c.ParentCommentID, &c.Text, &c.ImageURL, &c.CreatedAt,
+		&author.ID, &author.ProfileSlug, &author.Username, &author.FirstName, &author.LastName,
+		&author.PhotoURL, &author.DisplayName,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Comment{}, ErrCommentNotFound
+	}
+	if err != nil {
+		return Comment{}, err
+	}
+	c.Author = author
+	c.Reactions = emptyReactions()
+	c.ReferencedMovieCards = []any{}
+	c.ReferencedMentions = []any{}
+	var replies int
+	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM card_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
+	if err != nil {
+		return Comment{}, err
+	}
+	c.RepliesCount = replies
+	c.TotalDescendantsCount = replies
+	return c, nil
+}

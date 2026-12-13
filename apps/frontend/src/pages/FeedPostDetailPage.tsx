@@ -259,17 +259,20 @@ export function FeedPostDetailPage() {
     setSubmitBusy(true)
     setCommentsError(null)
     try {
-      await createFeedPostComment(parsedPostId, {
+      const created = await createFeedPostComment(parsedPostId, {
         text,
         parent_comment_id: replyTo?.id ?? null,
       })
-      await loadComments(false)
-      try {
-        const fresh = await getFeedPostById(parsedPostId)
-        setPost(fresh)
-      } catch {
-        void 0
-      }
+      setComments((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev
+        return [...prev, created].sort((a, b) => a.id - b.id)
+      })
+      setPost((prev) => {
+        if (prev == null) return prev
+        const next = { ...prev, comments_count: prev.comments_count + 1 }
+        storePrefetchedFeedPost(next)
+        return next
+      })
       resetDraft()
       setReplyTo(null)
       safeHapticSuccess()

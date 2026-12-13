@@ -295,6 +295,7 @@ function FeedPostCardComponent({
   )
   const {
     panelComments,
+    setPanelComments,
     panelLoading,
     panelError,
     previewCommentsById,
@@ -441,11 +442,16 @@ function FeedPostCardComponent({
   const mergedPreviewAfterCreate = useCallback(
     (incoming: FeedPostComment) => {
       const nextCount = post.comments_count + 1
-      const merged = [...post.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
-      onCommentsState?.(post.id, { comments_count: nextCount, comments_preview: merged })
+      const mergedPreview = [...post.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
+      onCommentsState?.(post.id, { comments_count: nextCount, comments_preview: mergedPreview })
+      storePrefetchedFeedPost({
+        ...post,
+        comments_count: nextCount,
+        comments_preview: mergedPreview,
+      })
       setCommentsPreviewOpen(true)
     },
-    [onCommentsState, post.comments_count, post.comments_preview, post.id],
+    [onCommentsState, post],
   )
 
   const send = useCallback(async () => {
@@ -455,6 +461,10 @@ function FeedPostCardComponent({
     setSubmitError(null)
     try {
       const created = await createFeedPostComment(post.id, { text })
+      setPanelComments((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev
+        return [...prev, created].sort((a, b) => a.id - b.id)
+      })
       mergedPreviewAfterCreate(created)
       setDraft('')
       setDraftInlineCardRefs(new Map())
@@ -465,7 +475,7 @@ function FeedPostCardComponent({
     } finally {
       setSubmitBusy(false)
     }
-  }, [dismissDraftShortcode, draft, mergedPreviewAfterCreate, post.id])
+  }, [dismissDraftShortcode, draft, mergedPreviewAfterCreate, post.id, setPanelComments])
 
   const handleDraftChange = useCallback(
     (value: string) => {
