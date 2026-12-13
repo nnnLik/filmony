@@ -1,9 +1,4 @@
-import {
-  feedbackIntegration,
-  init,
-  reactRouterV6BrowserTracingIntegration,
-  replayIntegration,
-} from '@sentry/react'
+import { init, reactRouterV6BrowserTracingIntegration, replayIntegration } from '@sentry/react'
 import { useEffect } from 'react'
 import {
   createRoutesFromChildren,
@@ -14,13 +9,25 @@ import {
 
 const dsn = import.meta.env.VITE_SENTRY_DSN?.trim() ?? ''
 
+function apiOrigin(): string {
+  return import.meta.env.VITE_API_ORIGIN?.trim().replace(/\/$/, '') ?? ''
+}
+
 function apiTraceTargets(): (string | RegExp)[] {
-  const origin = import.meta.env.VITE_API_ORIGIN?.trim().replace(/\/$/, '') ?? ''
+  const origin = apiOrigin()
   const targets: (string | RegExp)[] = [/^\//]
   if (origin !== '') {
     targets.push(origin)
   }
   return targets
+}
+
+function sentryTunnelPath(): string | undefined {
+  const origin = apiOrigin()
+  if (origin !== '') {
+    return `${origin}/api/sentry-tunnel`
+  }
+  return '/api/sentry-tunnel'
 }
 
 if (dsn !== '') {
@@ -29,6 +36,7 @@ if (dsn !== '') {
     dsn,
     environment: isProd ? 'production' : 'development',
     release: import.meta.env.VITE_SENTRY_RELEASE?.trim() || undefined,
+    tunnel: sentryTunnelPath(),
     integrations: [
       reactRouterV6BrowserTracingIntegration({
         useEffect,
@@ -38,7 +46,6 @@ if (dsn !== '') {
         matchRoutes,
       }),
       replayIntegration(),
-      feedbackIntegration({ colorScheme: 'system' }),
     ],
     tracesSampleRate: isProd ? 0.1 : 1,
     replaysSessionSampleRate: isProd ? 0.05 : 0,

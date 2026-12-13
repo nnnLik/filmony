@@ -44,10 +44,8 @@ func ListFollowingRatingsForTitle(
 	filmID *int,
 	catalogItemID *int,
 ) (FollowingRatingsList, error) {
-	hasFilm := filmID != nil
-	hasCatalog := catalogItemID != nil
-	if hasFilm == hasCatalog {
-		return FollowingRatingsList{}, ErrInvalidTitleRef
+	if filmID == nil && catalogItemID == nil {
+		return FollowingRatingsList{ViewerRating: nil, Items: []FollowingRatingEntry{}}, nil
 	}
 
 	viewerRow, err := loadViewerRow(ctx, pool, viewerUserID, filmID, catalogItemID)
@@ -55,15 +53,8 @@ func ListFollowingRatingsForTitle(
 		return FollowingRatingsList{}, err
 	}
 
-	matchSQL := ""
-	args := []any{viewerUserID}
-	if filmID != nil {
-		matchSQL = `uc.film_id = $2`
-		args = append(args, *filmID)
-	} else {
-		matchSQL = `uc.catalog_item_id = $2`
-		args = append(args, *catalogItemID)
-	}
+	matchSQL, titleArgs := titleMatchSQL(filmID, catalogItemID, 2)
+	args := append([]any{viewerUserID}, titleArgs...)
 
 	q := fmt.Sprintf(`
 SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
@@ -91,6 +82,17 @@ LIMIT %d`, matchSQL, TopLimit)
 	return FollowingRatingsList{ViewerRating: viewerRow, Items: items}, nil
 }
 
+func titleMatchSQL(filmID, catalogItemID *int, argStart int) (string, []any) {
+	switch {
+	case filmID != nil && catalogItemID != nil:
+		return fmt.Sprintf(`(uc.film_id = $%d OR uc.catalog_item_id = $%d)`, argStart, argStart+1), []any{*filmID, *catalogItemID}
+	case filmID != nil:
+		return fmt.Sprintf(`uc.film_id = $%d`, argStart), []any{*filmID}
+	default:
+		return fmt.Sprintf(`uc.catalog_item_id = $%d`, argStart), []any{*catalogItemID}
+	}
+}
+
 func loadViewerRow(
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -98,29 +100,20 @@ func loadViewerRow(
 	filmID *int,
 	catalogItemID *int,
 ) (*FollowingRatingEntry, error) {
-	var q string
-	var arg any
-	if filmID != nil {
-		q = `
-SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-       uc.id, uc.rating, uc.is_planned
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-WHERE uc.film_id = $2 AND uc.user_id = $1
-ORDER BY uc.id DESC`
-		arg = *filmID
-	} else {
-		q = `
-SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-       uc.id, uc.rating, uc.is_planned
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-WHERE uc.catalog_item_id = $2 AND uc.user_id = $1
-ORDER BY uc.id DESC`
-		arg = *catalogItemID
+	if filmID == nil && catalogItemID == nil {
+		return nil, nil
 	}
+	matchSQL, titleArgs := titleMatchSQL(filmID, catalogItemID, 2)
+	q := fmt.Sprintf(`
+SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
+       uc.id, uc.rating, uc.is_planned
+FROM user_card uc
+JOIN "user" u ON u.id = uc.user_id
+WHERE %s AND uc.user_id = $1
+ORDER BY uc.id DESC`, matchSQL)
+	args := append([]any{viewerUserID}, titleArgs...)
 
-	rows, err := pool.Query(ctx, q, viewerUserID, arg)
+	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}

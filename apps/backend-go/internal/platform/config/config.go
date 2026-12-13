@@ -58,9 +58,10 @@ type Config struct {
 	Rawg              Rawg
 	TelegramBotToken    string
 	TelegramBotUsername string
-	SentryDSN             string
-	SentryRelease         string
+	SentryDSN              string
+	SentryRelease          string
 	SentryTracesSampleRate float64
+	FrontendSentryDSN      string
 	CORSAllowOrigins    []string
 	CORSAllowCredentials bool
 }
@@ -115,9 +116,10 @@ func Load() (Config, error) {
 		},
 		TelegramBotToken:    envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
 		TelegramBotUsername: os.Getenv("TELEGRAM_BOT_USERNAME"),
-		SentryDSN:             os.Getenv("SENTRY_DSN"),
-		SentryRelease:         os.Getenv("SENTRY_RELEASE"),
+		SentryDSN:              os.Getenv("SENTRY_DSN"),
+		SentryRelease:          os.Getenv("SENTRY_RELEASE"),
 		SentryTracesSampleRate: envFloat("SENTRY_TRACES_SAMPLE_RATE", 0),
+		FrontendSentryDSN:      os.Getenv("FRONTEND_SENTRY_DSN"),
 		CORSAllowOrigins:     parseCORSAllowOrigins(os.Getenv("CORS_ALLOW_ORIGINS")),
 		CORSAllowCredentials: envBool("CORS_ALLOW_CREDENTIALS", true),
 	}

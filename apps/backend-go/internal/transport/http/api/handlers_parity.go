@@ -228,8 +228,18 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
 	}
+	ctx := r.Context()
+	gradTag, _ := d.DB.Exec(ctx, `
+UPDATE user_card SET
+  is_planned = FALSE,
+  completed_at = COALESCE(completed_at, now()),
+  updated_at = now()
+WHERE id = $1 AND user_id = $2 AND is_planned IS TRUE AND rating >= 1`, cardID, profile.ID)
+	if gradTag.RowsAffected() > 0 {
+		d.bumpFeed(r)
+	}
 	var filmID *int
-	_ = d.DB.QueryRow(r.Context(), `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
+	_ = d.DB.QueryRow(ctx, `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
 	d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
 	w.WriteHeader(http.StatusNoContent)
 }

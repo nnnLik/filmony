@@ -26,6 +26,8 @@ func Mount(r chi.Router, d *Deps) {
 		})
 	})
 
+	r.Post("/sentry-tunnel", d.handleSentryTunnel)
+
 	r.Get("/hello", d.handleHello)
 	r.With(optional).Get("/collections", d.handleCollectionsList)
 	r.With(optional).Get("/collections/{slug}/films", d.handleCollectionFilms)

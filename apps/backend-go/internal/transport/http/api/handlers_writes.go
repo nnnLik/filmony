@@ -807,7 +807,13 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	completedAt := time.Now().UTC()
 	var plannedID int
 	var plannedErr error
-	if filmID != nil {
+	if filmID != nil && catalogID > 0 {
+		plannedErr = d.DB.QueryRow(ctx, `
+SELECT id FROM user_card
+WHERE user_id = $1 AND is_planned IS TRUE AND (film_id = $2 OR catalog_item_id = $3)
+ORDER BY CASE WHEN film_id = $2 THEN 0 ELSE 1 END
+LIMIT 1`, profile.ID, *filmID, catalogID).Scan(&plannedID)
+	} else if filmID != nil {
 		plannedErr = d.DB.QueryRow(ctx, `
 SELECT id FROM user_card
 WHERE user_id = $1 AND is_planned IS TRUE AND film_id = $2`, profile.ID, *filmID).Scan(&plannedID)

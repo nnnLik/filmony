@@ -225,9 +225,34 @@ SELECT card_id, COUNT(*)::int FROM card_comment WHERE card_id = ANY($1) GROUP BY
 	return out, rows.Err()
 }
 
+func feedPostCommentCounts(ctx context.Context, pool *pgxpool.Pool, postIDs []int) (map[int]int, error) {
+	if len(postIDs) == 0 {
+		return map[int]int{}, nil
+	}
+	rows, err := pool.Query(ctx, `
+SELECT feed_post_id, COUNT(*)::int FROM feed_post_comment WHERE feed_post_id = ANY($1) GROUP BY feed_post_id`, postIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int]int{}
+	for rows.Next() {
+		var pid, n int
+		if err := rows.Scan(&pid, &n); err != nil {
+			return nil, err
+		}
+		out[pid] = n
+	}
+	return out, rows.Err()
+}
+
 func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, ids []int, feedSource string) ([]FeedPageItem, error) {
 	if len(ids) == 0 {
 		return nil, nil
+	}
+	commentCounts, err := feedPostCommentCounts(ctx, pool, ids)
+	if err != nil {
+		return nil, err
 	}
 	q := `
 SELECT fp.id, fp.user_id, fp.body, fp.image_url, fp.referenced_card_id, fp.source_comment_id, fp.created_at,
@@ -278,7 +303,7 @@ WHERE fp.id = ANY($1)`
 			"feed_source":                 src,
 			"referenced_card":             nil,
 			"reactions":                   emptyReactions(),
-			"comments_count":              0,
+			"comments_count":              commentCounts[id],
 			"comments_preview":            []any{},
 			"body_referenced_movie_cards": []any{},
 			"body_referenced_mentions":    []any{},

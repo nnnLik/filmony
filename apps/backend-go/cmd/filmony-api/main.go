@@ -74,7 +74,8 @@ func main() {
 			SessionCookieName:    cfg.SessionCookieName,
 			SessionMaxAgeSeconds: cfg.SessionMaxAgeSeconds,
 		},
-		CORSAllowOrigins: cfg.CORSAllowOrigins,
+		CORSAllowOrigins:  cfg.CORSAllowOrigins,
+		FrontendSentryDSN: cfg.FrontendSentryDSN,
 	}
 	if err := deps.InitReactionStore(); err != nil {
 		logger.Warn("reaction rustfs client", "err", err)

@@ -31,7 +31,12 @@ type Deps struct {
 	TelegramBotToken string
 	FeedHead         *globalhead.Broker
 	Jobs             *jobs.Enqueuer
-	CORSAllowOrigins []string
+	CORSAllowOrigins    []string
+	FrontendSentryDSN   string
+}
+
+func (d *Deps) frontendSentryIngestURL() (string, bool) {
+	return sentryIngestEnvelopeURL(d.FrontendSentryDSN)
 }
 
 // MediaClient is the configured RustFS client, if any.

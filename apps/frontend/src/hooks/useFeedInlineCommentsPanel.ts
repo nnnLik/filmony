@@ -47,7 +47,7 @@ export function useFeedInlineCommentsPanel<T extends ThreadComment>({
 
   useEffect(() => {
     let cancelled = false
-    if (!enabled || !open || commentsCount === 0) {
+    if (!enabled || !open) {
       void Promise.resolve().then(() => {
         if (cancelled) return
         resetPanel()

@@ -203,20 +203,31 @@ export async function getFollowingRatingsForCatalogItem(
   )
 }
 
+function feedCommentsCount(raw: Record<string, unknown>): number {
+  const v = raw.comments_count
+  return typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0
+}
+
 export function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageItem {
   if (raw.kind === 'feed_post') {
-    const commentsCount = typeof raw.comments_count === 'number' ? raw.comments_count : 0
     const preview = Array.isArray(raw.comments_preview)
       ? (raw.comments_preview as FeedPostComment[])
       : []
     return {
       ...(raw as unknown as FeedPostInFeed),
       kind: 'feed_post',
-      comments_count: commentsCount,
+      comments_count: feedCommentsCount(raw),
       comments_preview: preview,
     }
   }
-  return { ...raw, kind: 'movie_card' as const } as FeedMovieCard
+  return {
+    ...(raw as unknown as FeedMovieCard),
+    kind: 'movie_card',
+    comments_count: feedCommentsCount(raw),
+    comments_preview: Array.isArray(raw.comments_preview)
+      ? (raw.comments_preview as FeedMovieCard['comments_preview'])
+      : [],
+  }
 }
 
 export async function getMovieCardFeedPage(params?: {
