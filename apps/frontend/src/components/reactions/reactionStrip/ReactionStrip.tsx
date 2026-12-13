@@ -11,6 +11,7 @@ import type {
   ReactionSummary,
 } from '../../../api/profileTypes'
 import { setUserReaction } from '../../../api/reactionApi'
+import { invalidateReactionActorsForTarget } from '../../../lib/reactionActorsCache'
 import { loadReactionCatalog } from '../../../lib/reactionCatalogCache'
 import {
   readRecentReactionTypeIds,
@@ -124,6 +125,7 @@ export function ReactionStrip({
           target_id: targetId,
           reaction_type_id: reactionTypeId,
         })
+        invalidateReactionActorsForTarget(targetKind, targetId)
         if (res.reactions != null) {
           onSummaryChange(res.reactions)
         }
@@ -192,6 +194,9 @@ export function ReactionStrip({
               imageUrl={c.image_url}
               count={c.count}
               reactors={c.reactors ?? []}
+              targetKind={targetKind}
+              targetId={targetId}
+              reactionTypeId={c.reaction_type_id}
               compact={compact}
               pillTight={pillTight}
               onPick={() => void apply(c.reaction_type_id)}

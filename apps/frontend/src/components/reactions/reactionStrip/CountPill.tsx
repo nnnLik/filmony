@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 
 import type { ReactionActor } from '../../../api/profileTypes'
+import type { UserReactionSetBody } from '../../../api/reactionApi'
+import { loadReactionActorsCached } from '../../../lib/reactionActorsCache'
 import { displayActorName } from './displayActorName'
 import { ReactionThumb } from './ReactionThumb'
 import { userPhotoSrc } from '../../../lib/userPhotoSrc'
@@ -19,6 +21,9 @@ export type CountPillProps = {
   imageUrl: string
   count: number
   reactors: ReactionActor[]
+  targetKind: UserReactionSetBody['target_kind']
+  targetId: number
+  reactionTypeId: number
   onPick: () => void
   compact: boolean
   pillTight?: boolean
@@ -30,6 +35,9 @@ export function CountPill({
   imageUrl,
   count,
   reactors,
+  targetKind,
+  targetId,
+  reactionTypeId,
   onPick,
   compact,
   pillTight = false,
@@ -38,6 +46,9 @@ export function CountPill({
   const leaveTimerRef = useRef<number | null>(null)
   const [tipOpen, setTipOpen] = useState(false)
   const [tipStyle, setTipStyle] = useState<CSSProperties | null>(null)
+  const [hoverActors, setHoverActors] = useState<ReactionActor[] | null>(null)
+  const [actorsLoading, setActorsLoading] = useState(false)
+  const [actorsError, setActorsError] = useState<string | null>(null)
 
   const cancelScheduledClose = useCallback(() => {
     if (leaveTimerRef.current != null) {
@@ -94,8 +105,43 @@ export function CountPill({
 
   useEffect(() => () => cancelScheduledClose(), [cancelScheduledClose])
 
+  useEffect(() => {
+    if (!tipOpen || count < 1) return undefined
+    if (reactors.length > 0) {
+      queueMicrotask(() => {
+        setHoverActors(reactors)
+        setActorsLoading(false)
+        setActorsError(null)
+      })
+      return undefined
+    }
+    let alive = true
+    queueMicrotask(() => {
+      if (!alive) return
+      setActorsLoading(true)
+      setActorsError(null)
+    })
+    void loadReactionActorsCached(targetKind, targetId, reactionTypeId)
+      .then((items) => {
+        if (!alive) return
+        setHoverActors(items)
+      })
+      .catch(() => {
+        if (!alive) return
+        setHoverActors([])
+        setActorsError('Не удалось загрузить')
+      })
+      .finally(() => {
+        if (alive) setActorsLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [tipOpen, count, reactors, reactionTypeId, targetId, targetKind])
+
   const showTip = tipOpen && tipStyle != null
-  const moreHidden = count > reactors.length
+  const shownReactors = hoverActors ?? (reactors.length > 0 ? reactors : [])
+  const moreHidden = count > shownReactors.length
 
   const tipPortal =
     showTip &&
@@ -110,11 +156,15 @@ export function CountPill({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <p className="mb-1 text-[10px] font-medium text-(--tgui--hint_color)">Кто реагировал</p>
-        {reactors.length === 0 ? (
+        {actorsLoading ? (
+          <p className="text-[10px] text-(--tgui--hint_color)">Загрузка…</p>
+        ) : actorsError != null ? (
+          <p className="text-[10px] text-(--tgui--destructive_text_color)">{actorsError}</p>
+        ) : shownReactors.length === 0 ? (
           <p className="text-[10px] text-(--tgui--hint_color)">Нет данных</p>
         ) : (
           <ul className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">
-            {reactors.map((a) => {
+            {shownReactors.map((a) => {
               const label = displayActorName(a)
               const stopBubbling = (e: MouseEvent) => {
                 e.stopPropagation()
@@ -145,7 +195,7 @@ export function CountPill({
         )}
         {moreHidden ? (
           <p className="mt-1.5 text-[9px] text-(--tgui--hint_color)">
-            И ещё {count - reactors.length}…
+            И ещё {count - shownReactors.length}…
           </p>
         ) : null}
       </div>,

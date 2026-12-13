@@ -1,4 +1,4 @@
-import type { ReactionGroupedCatalog, ReactionSummary } from './profileTypes'
+import type { ReactionActor, ReactionGroupedCatalog, ReactionSummary } from './profileTypes'
 
 import { apiJson } from './client'
 
@@ -24,4 +24,20 @@ export async function setUserReaction(body: UserReactionSetBody): Promise<UserRe
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+export async function getReactionActors(params: {
+  target_kind: UserReactionSetBody['target_kind']
+  target_id: number
+  reaction_type_id: number
+  limit?: number
+}): Promise<ReactionActor[]> {
+  const search = new URLSearchParams({
+    target_kind: params.target_kind,
+    target_id: String(params.target_id),
+    reaction_type_id: String(params.reaction_type_id),
+  })
+  if (params.limit != null) search.set('limit', String(params.limit))
+  const data = await apiJson<{ items?: ReactionActor[] }>(`/api/reactions/actors?${search}`)
+  return Array.isArray(data.items) ? data.items : []
 }
