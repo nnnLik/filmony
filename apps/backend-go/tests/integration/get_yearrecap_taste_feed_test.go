@@ -129,6 +129,26 @@ func TestTasteQuizGetSession(t *testing.T) {
 	}
 }
 
+func TestTasteQuizResolveInviteOwnerOpensOwnInvite(t *testing.T) {
+	h := support.New(t)
+	ownerID, ownerTok := h.InsertUser(t, 99220)
+	support.SeedRatedCards(t, h.Pool, ownerID, 10, 992199)
+	support.SeedTasteQuizInvite(t, h.Pool, ownerID, "tok-own-invite")
+
+	resp := h.GET(t, "/api/taste-quiz/invites/tok-own-invite", ownerTok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	var body struct {
+		CanPlay bool    `json:"can_play"`
+		Reason  *string `json:"reason"`
+	}
+	decodeJSON(t, resp.Body, &body)
+	if body.CanPlay || body.Reason == nil || *body.Reason != "cannot_play_self" {
+		t.Fatalf("bad %+v", body)
+	}
+}
+
 func TestTasteQuizResolveInvite(t *testing.T) {
 	h := support.New(t)
 	ownerID, _ := h.InsertUser(t, 99221)

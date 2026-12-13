@@ -4,6 +4,8 @@ export type TasteQuizCanPlayReason =
   | 'owner_insufficient_cards'
   | 'not_following'
   | 'active_session_exists'
+  | 'cannot_play_self'
+  | 'invite_expired'
   | null
 
 export type TasteQuizCanPlayResponse = {

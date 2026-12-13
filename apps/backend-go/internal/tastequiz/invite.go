@@ -74,13 +74,21 @@ SELECT profile_slug, display_name, photo_url FROM "user" WHERE id = $1`, ownerID
 		reason = strPtr("owner_insufficient_cards")
 		canPlay = false
 	} else if guesserID != nil {
-		check, err := CheckCanPlay(ctx, pool, *guesserID, ownerID, &token)
-		if err != nil {
-			return ResolveInviteResponse{}, err
-		}
-		if check.ActiveSessionID != nil {
+		if *guesserID == ownerID {
 			canPlay = false
-			reason = strPtr("active_session_exists")
+			reason = strPtr("cannot_play_self")
+		} else {
+			check, err := CheckCanPlay(ctx, pool, *guesserID, ownerID, &token)
+			if err != nil {
+				return ResolveInviteResponse{}, err
+			}
+			if !check.CanPlay {
+				canPlay = false
+				reason = check.Reason
+			} else if check.ActiveSessionID != nil {
+				canPlay = false
+				reason = strPtr("active_session_exists")
+			}
 		}
 	}
 	share := buildTasteQuizShareURL(token)
