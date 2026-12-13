@@ -29,7 +29,13 @@ SET default_table_access_method = heap;
 
 CREATE TABLE public.achievement (
     slug character varying(64) NOT NULL,
-    collection_slug character varying(64) NOT NULL,
+    collection_slug character varying(64),
+    kind character varying(16) DEFAULT 'collection'::character varying NOT NULL,
+    family_slug character varying(64),
+    tier smallint,
+    target_value integer,
+    progress_metric character varying(64),
+    sort_order integer DEFAULT 0 NOT NULL,
     title character varying(255) NOT NULL,
     description text,
     icon_key character varying(64),
@@ -826,6 +832,8 @@ CREATE TABLE public.user_achievement (
     achievement_id integer NOT NULL,
     unlocked_at timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    unlock_context json,
+    notified_at timestamp with time zone,
     id integer NOT NULL
 );
 
@@ -1617,10 +1625,6 @@ ALTER TABLE ONLY public.taste_quiz_session
 -- Name: achievement uq_achievement_collection_slug; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.achievement
-    ADD CONSTRAINT uq_achievement_collection_slug UNIQUE (collection_slug);
-
-
 --
 -- Name: achievement uq_achievement_slug; Type: CONSTRAINT; Schema: public; Owner: -
 --
@@ -1949,10 +1953,31 @@ CREATE INDEX ix_achievement_collection_slug ON public.achievement USING btree (c
 
 
 --
+-- Name: ix_achievement_family_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_achievement_family_slug ON public.achievement USING btree (family_slug);
+
+
+--
+-- Name: ix_achievement_kind; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_achievement_kind ON public.achievement USING btree (kind);
+
+
+--
 -- Name: ix_achievement_slug; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ix_achievement_slug ON public.achievement USING btree (slug);
+
+
+--
+-- Name: uq_achievement_collection_slug_partial; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_achievement_collection_slug_partial ON public.achievement USING btree (collection_slug) WHERE (collection_slug IS NOT NULL);
 
 
 --

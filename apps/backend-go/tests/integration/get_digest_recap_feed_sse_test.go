@@ -1,10 +1,13 @@
 package integration_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
 	"github.com/filmony/filmony/backend-go/tests/integration/support"
 )
 
@@ -14,6 +17,49 @@ func TestMonthlyRecapNotFoundWithoutActivity(t *testing.T) {
 	resp := h.GET(t, "/api/me/recap/latest", tok)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status: got %d, want 404", resp.StatusCode)
+	}
+}
+
+func TestMonthlyRecapLatestWithPriorMonthActivity(t *testing.T) {
+	h := support.New(t)
+	userID, tok := h.InsertUser(t, 993002)
+	cardID := support.SeedUserCardRating(t, h.Pool, userID, support.SeedFilm(t, h.Pool, 99300201, "Recap Film", []string{"драма"}, 9930021, "Director R"), 99300201, 8.5)
+
+	year, month := monthlyrecap.PreviousCompleteMonth(time.Now().UTC())
+	mid, _ := monthlyrecap.MonthBounds(year, month)
+	completedAt := mid.AddDate(0, 0, 10).UTC()
+	_, err := h.Pool.Exec(context.Background(), `UPDATE user_card SET completed_at = $2 WHERE id = $1`, cardID, completedAt)
+	if err != nil {
+		t.Fatalf("set completed_at: %v", err)
+	}
+
+	achID := support.SeedAchievement(t, h.Pool, "test-marathon-recap", "marathon", "director-marathon", 1, 5, "director_marathon_count")
+	support.UnlockAchievement(t, h.Pool, userID, achID)
+	_, err = h.Pool.Exec(context.Background(),
+		`UPDATE user_achievement SET unlocked_at = $3, unlock_context = $4::json WHERE user_id = $1 AND achievement_id = $2`,
+		userID, achID, completedAt, `{"director_name":"Director R"}`,
+	)
+	if err != nil {
+		t.Fatalf("marathon unlock: %v", err)
+	}
+
+	resp := h.GET(t, "/api/me/recap/latest", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: got %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		TotalRated int `json:"total_rated"`
+		Year       int `json:"year"`
+		Month      int `json:"month"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body.TotalRated < 1 {
+		t.Fatalf("total_rated: got %d", body.TotalRated)
+	}
+	if body.Year != year || body.Month != month {
+		t.Fatalf("period: got %d-%d, want %d-%d", body.Year, body.Month, year, month)
 	}
 }
 

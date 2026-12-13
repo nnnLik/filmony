@@ -143,9 +143,14 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 		FunFacts:                funFacts,
 	}
 	normalizeEmptySlices(&resp)
+	resp.AverageRating = jsonSafeFloat(resp.AverageRating)
+	if resp.VsPreviousAverageRating != nil {
+		v := jsonSafeFloat(*resp.VsPreviousAverageRating)
+		resp.VsPreviousAverageRating = &v
+	}
 	raw, err := json.Marshal(resp)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("marshal monthly recap: %w", err)
 	}
 	return raw, nil
 }
@@ -236,7 +241,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 		var company, moodAfter *string
 		var completed time.Time
 		var filmTitle, poster *string
-		var genres, countries []string
+		var genres, countries stringJSONArray
 		var year *int
 		var dirKpID *int64
 		var dirName *string
@@ -247,6 +252,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 			&dirKpID, &dirName, &franchiseKey); err != nil {
 			return PeriodAggregate{}, err
 		}
+		rating = jsonSafeFloat(rating)
 		ratingSum += rating
 		agg.Ratings = append(agg.Ratings, rating)
 
@@ -587,7 +593,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 	defer rows.Close()
 	prior := map[string]struct{}{}
 	for rows.Next() {
-		var countries []string
+		var countries stringJSONArray
 		if err := rows.Scan(&countries); err != nil {
 			return 0, err
 		}

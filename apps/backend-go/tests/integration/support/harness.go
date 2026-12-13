@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -57,6 +58,13 @@ func WithReactionGetter(getter platforms3.Getter) HarnessOption {
 func WithFeatureFlags(flags config.FeatureFlags) HarnessOption {
 	return func(d *api.Deps) {
 		d.Flags = flags
+	}
+}
+
+// WithTelegramBotToken sets the bot token used for Telegram auth handlers.
+func WithTelegramBotToken(token string) HarnessOption {
+	return func(d *api.Deps) {
+		d.TelegramBotToken = token
 	}
 }
 
@@ -157,6 +165,22 @@ func (h *Harness) GET(t *testing.T, path string, token string) *http.Response {
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("get %s: %v", path, err)
+	}
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	return resp
+}
+
+// POSTJSON performs POST with application/json body against the test server.
+func (h *Harness) POSTJSON(t *testing.T, path, body string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, h.Server.URL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("post %s: %v", path, err)
 	}
 	t.Cleanup(func() { _ = resp.Body.Close() })
 	return resp

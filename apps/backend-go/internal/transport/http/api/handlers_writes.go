@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -40,13 +41,18 @@ func (d *Deps) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 
 func (d *Deps) handleAuthTelegram(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		InitData string `json:"init_data"`
+		InitData      string `json:"initData"`
+		InitDataSnake string `json:"init_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tu, err := auth.VerifyTelegramInitData(d.TelegramBotToken, body.InitData, 900)
+	initData := strings.TrimSpace(body.InitData)
+	if initData == "" {
+		initData = strings.TrimSpace(body.InitDataSnake)
+	}
+	tu, err := auth.VerifyTelegramInitData(d.TelegramBotToken, initData, 900)
 	if err != nil {
 		apijson.DetailError(w, http.StatusUnauthorized, "invalid init data")
 		return
