@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/profile"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 // ErrNotFound when feed post is missing.
@@ -42,14 +43,27 @@ WHERE fp.id = $1`
 	if err != nil {
 		return profile.FeedPostItem{}, err
 	}
-	_ = viewerID
 	item.Kind = "feed_post"
 	item.ReferencedMovieCardID = refCard
 	item.SourceCommentID = srcComment
 	item.FeedSource = "feed_posts"
 	item.ReferencedCard = nil
 	item.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
-	item.CommentsCount = 0
+	sums, err := reactions.Load(ctx, pool, viewerID, "feed_post", []int{postID})
+	if err != nil {
+		return profile.FeedPostItem{}, err
+	}
+	if s, ok := sums[postID]; ok {
+		counts := make([]any, len(s.Counts))
+		for i := range s.Counts {
+			counts[i] = s.Counts[i]
+		}
+		item.Reactions = profile.ReactionSummary{Counts: counts, MyReactionTypeIDs: s.MyReactionTypeIDs}
+	}
+	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM feed_post_comment WHERE feed_post_id = $1`, postID).Scan(&item.CommentsCount)
+	if err != nil {
+		return profile.FeedPostItem{}, err
+	}
 	item.CommentsPreview = []any{}
 	item.BodyReferencedMovieCards = []any{}
 	item.BodyReferencedMentions = []any{}

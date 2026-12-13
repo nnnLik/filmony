@@ -39,7 +39,7 @@ import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePick
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { inlineMovieCardRefMapFromSnippets, type InlineMovieCardRefMeta } from '../../lib/inlineMovieCardRefMap'
 import { authorLikeToMentionRow } from '../../lib/mentionProfileLookupUtils'
-import { prefetchFeedPostDetail } from '../../lib/detailResourcePrefetch'
+import { prefetchFeedPostDetail, storePrefetchedFeedPost } from '../../lib/detailResourcePrefetch'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
@@ -636,6 +636,16 @@ function FeedPostCardComponent({
 
   const charsLeft = COMMENT_BODY_MAX_LEN - draft.length
 
+  const handlePostReactionChange = useCallback(
+    (next: ReactionSummary) => {
+      setPostReaction(next)
+      const merged = { ...post, reactions: next }
+      onPostUpdated?.(merged)
+      storePrefetchedFeedPost(merged)
+    },
+    [onPostUpdated, post],
+  )
+
   const engagementInner = (
     <EngagementCommentsRow
       commentsCount={post.comments_count}
@@ -644,7 +654,7 @@ function FeedPostCardComponent({
       reactionTargetKind="feed_post"
       reactionTargetId={id}
       reactionSummary={postReaction}
-      onReactionChange={setPostReaction}
+      onReactionChange={handlePostReactionChange}
       panelComments={panelComments}
       previewCommentsById={previewCommentsById}
       panelLoading={panelLoading}

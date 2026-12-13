@@ -219,23 +219,27 @@ export function FeedPostDetailPage() {
         setLoading(false)
         setError(null)
       })
-      return
     }
     let alive = true
     void (async () => {
-      setLoading(true)
-      setError(null)
+      if (cached == null) {
+        setLoading(true)
+        setError(null)
+      }
       try {
         const item = await getFeedPostById(parsedPostId)
         if (!alive) return
         storePrefetchedFeedPost(item)
         setPost(item)
+        setError(null)
       } catch (e) {
         if (!alive) return
-        if (e instanceof ApiError) setError(formatApiDetail(e.detail))
-        else setError('Не удалось загрузить пост')
+        if (cached == null) {
+          if (e instanceof ApiError) setError(formatApiDetail(e.detail))
+          else setError('Не удалось загрузить пост')
+        }
       } finally {
-        if (alive) setLoading(false)
+        if (alive && cached == null) setLoading(false)
       }
     })()
     return () => {
