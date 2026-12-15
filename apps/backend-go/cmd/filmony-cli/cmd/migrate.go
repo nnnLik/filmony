@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
+
+	"github.com/filmony/filmony/backend-go/internal/dbmigrate"
 )
 
 var migrateCmd = &cobra.Command{
@@ -68,7 +70,11 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 		if err != nil {
 			return err
 		}
-		if _, err := pool.Exec(ctx, string(body)); err != nil {
+		upSQL := dbmigrate.GooseUpSQL(string(body))
+		if upSQL == "" {
+			return fmt.Errorf("%s: empty goose Up section", ver)
+		}
+		if _, err := pool.Exec(ctx, upSQL); err != nil {
 			return fmt.Errorf("%s: %w", ver, err)
 		}
 		if _, err := pool.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, ver); err != nil {
