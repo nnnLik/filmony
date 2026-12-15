@@ -19,21 +19,3 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_achievement_collection_slug_partial
   ON achievement (collection_slug) WHERE (collection_slug IS NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_achievement_kind ON achievement (kind);
 CREATE INDEX IF NOT EXISTS ix_achievement_family_slug ON achievement (family_slug);
-
--- +goose Down
-DROP INDEX IF EXISTS ix_achievement_family_slug;
-DROP INDEX IF EXISTS ix_achievement_kind;
-DROP INDEX IF EXISTS uq_achievement_collection_slug_partial;
-
-ALTER TABLE user_achievement DROP COLUMN IF EXISTS notified_at;
-ALTER TABLE user_achievement DROP COLUMN IF EXISTS unlock_context;
-
-ALTER TABLE achievement DROP COLUMN IF EXISTS sort_order;
-ALTER TABLE achievement DROP COLUMN IF EXISTS progress_metric;
-ALTER TABLE achievement DROP COLUMN IF EXISTS target_value;
-ALTER TABLE achievement DROP COLUMN IF EXISTS tier;
-ALTER TABLE achievement DROP COLUMN IF EXISTS family_slug;
-ALTER TABLE achievement DROP COLUMN IF EXISTS kind;
-
-ALTER TABLE achievement ALTER COLUMN collection_slug SET NOT NULL;
-ALTER TABLE achievement ADD CONSTRAINT uq_achievement_collection_slug UNIQUE (collection_slug);
