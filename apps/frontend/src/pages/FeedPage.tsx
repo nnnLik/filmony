@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@telegram-apps/telegram-ui'
+import { Button } from '@telegram-apps/telegram-ui'
 import { UserRoundX } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -268,7 +268,7 @@ export function FeedPage() {
         actions={
           <>
             {auth.kind === 'ready' ? (
-              <IconButton
+              <Button
                 type="button"
                 mode={hideMine ? 'bezeled' : 'gray'}
                 size="s"
@@ -279,14 +279,12 @@ export function FeedPage() {
                     : 'Скрыть из ленты мои посты и карточки'
                 }
                 aria-pressed={hideMine}
-                title={
-                  hideMine
-                    ? 'Показать мои посты и карточки на этой вкладке'
-                    : 'Скрыть мои посты и карточки на этой вкладке'
-                }
               >
-                <UserRoundX className="block size-[18px]" strokeWidth={2} />
-              </IconButton>
+                <span className="flex items-center gap-1.5">
+                  <UserRoundX className="block size-[16px]" strokeWidth={2} aria-hidden />
+                  <span className="text-[12px] font-medium">{hideMine ? 'Без меня' : 'Со мной'}</span>
+                </span>
+              </Button>
             ) : null}
             {auth.kind === 'ready' ? (
               <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>

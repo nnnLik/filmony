@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { CollectionListItem } from '../components/collections/CollectionListItem'
 import { CollectionsSourceTabs } from '../components/collections/CollectionsSourceTabs'
@@ -16,6 +16,7 @@ import {
   type CollectionsCatalogSource,
 } from '../lib/collectionsCatalogSource'
 import { formatQueryError } from '../lib/formatQueryError'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 export function CollectionsIndexPage() {
   const { isAuthPending } = useAuthReadyGate()
@@ -25,6 +26,15 @@ export function CollectionsIndexPage() {
 
   const listErr = formatQueryError(collectionsQuery.error, 'Не удалось загрузить коллекции')
   const items = collectionsQuery.data?.items ?? []
+
+  const handlePullRefresh = useCallback(async () => {
+    await collectionsQuery.refetch()
+  }, [collectionsQuery])
+
+  const { setPullTarget, pullDistance, refreshing } = usePullToRefresh({
+    onRefresh: handlePullRefresh,
+    disabled: isAuthPending,
+  })
 
   if (isAuthPending) {
     return <PageLoadingState authPending className="bg-(--tgui--bg_color)" />
@@ -41,7 +51,12 @@ export function CollectionsIndexPage() {
           </p>
         }
       />
-      <main className="mx-auto max-w-md space-y-4 px-4 pb-4 pt-4">
+      <main ref={setPullTarget} className="mx-auto max-w-md space-y-4 px-4 pb-4 pt-4">
+        {pullDistance > 0 || refreshing ? (
+          <p className="pointer-events-none text-center text-xs text-(--tgui--hint_color)">
+            {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
+          </p>
+        ) : null}
         {collectionsQuery.isPending ? (
           <InlineLoadingState message="Загружаем коллекции…" />
         ) : null}

@@ -20,7 +20,9 @@ import { CommentThreadSection } from '../components/comments/CommentThreadSectio
 import { MentionProfileLookupProvider } from '../context/MentionProfileLookupProvider'
 import { COMMENT_BODY_MAX_LEN } from '../lib/commentReactionTokens'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
+import { DeleteConfirmSheet } from '../components/ui/DeleteConfirmSheet'
 import { ListErrorState } from '../components/ui/ListErrorState'
+import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
 import {
   authorLikeToMentionRow,
   mentionProfileKeyFromSlug,
@@ -60,6 +62,7 @@ export function FeedPostDetailPage() {
   const [editText, setEditText] = useState('')
   const [editBusy, setEditBusy] = useState(false)
   const [deleteCommentBusyId, setDeleteCommentBusyId] = useState<number | null>(null)
+  const [deleteCommentConfirmId, setDeleteCommentConfirmId] = useState<number | null>(null)
 
   const commentsEnabled = parsedPostId != null && error == null && post != null
 
@@ -319,10 +322,13 @@ export function FeedPostDetailPage() {
     }
   }
 
-  async function handleDeleteComment(commentId: number) {
+  function handleDeleteComment(commentId: number) {
     if (parsedPostId == null || deleteCommentBusyId != null) return
-    const confirmed = window.confirm('Удалить комментарий? Ответы на него тоже будут удалены.')
-    if (!confirmed) return
+    setDeleteCommentConfirmId(commentId)
+  }
+
+  async function runDeleteComment(commentId: number) {
+    if (parsedPostId == null || deleteCommentBusyId != null) return
     setDeleteCommentBusyId(commentId)
     setCommentsError(null)
     try {
@@ -336,6 +342,7 @@ export function FeedPostDetailPage() {
         void 0
       }
       safeHapticSuccess()
+      setDeleteCommentConfirmId(null)
     } catch (e) {
       if (e instanceof ApiError) setCommentsError(formatApiDetail(e.detail))
       else setCommentsError('Не удалось удалить комментарий')
@@ -359,6 +366,8 @@ export function FeedPostDetailPage() {
   const handlePostDeleted = useCallback(() => {
     handleNavigateBack()
   }, [handleNavigateBack])
+
+  useTelegramBackButton(handleNavigateBack)
 
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) text-(--tgui--text_color)">
@@ -482,7 +491,7 @@ export function FeedPostDetailPage() {
               }}
               onCancelEditComment={handleCancelEdit}
               onSaveEditComment={(comment) => void handleSaveEdit(comment.id)}
-              onDeleteComment={(commentId) => void handleDeleteComment(commentId)}
+              onDeleteComment={handleDeleteComment}
               setComments={setComments}
               reactionTargetKind="feed_post_comment"
               sectionClassName="mt-4 rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] p-3.5 sm:p-4"
@@ -490,6 +499,18 @@ export function FeedPostDetailPage() {
           </MentionProfileLookupProvider>
         ) : null}
       </main>
+      <DeleteConfirmSheet
+        open={deleteCommentConfirmId != null}
+        title="Удалить комментарий?"
+        body="Ответы на этот комментарий тоже будут удалены."
+        busy={deleteCommentBusyId != null}
+        onClose={() => setDeleteCommentConfirmId(null)}
+        onConfirm={() => {
+          if (deleteCommentConfirmId != null) {
+            void runDeleteComment(deleteCommentConfirmId)
+          }
+        }}
+      />
     </div>
   )
 }

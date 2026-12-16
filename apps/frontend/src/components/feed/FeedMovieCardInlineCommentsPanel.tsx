@@ -23,6 +23,11 @@ import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
 import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
 import { useReactionShortcodePicker } from '../../hooks/useReactionShortcodePicker'
+import {
+  clearInlineCommentDraft,
+  readInlineCommentDraft,
+  writeInlineCommentDraft,
+} from '../../lib/inlineCommentDraftStorage'
 import { EngagementCommentsExpandedPanel } from './EngagementCommentsRow'
 
 export type FeedMovieCardInlineCommentsPanelProps = {
@@ -49,8 +54,8 @@ export function FeedMovieCardInlineCommentsPanel({
   stopNav,
   stopNavKeepFocus,
 }: FeedMovieCardInlineCommentsPanelProps) {
-  const draftInputRef = useRef<HTMLInputElement>(null)
-  const [draft, setDraft] = useState('')
+  const draftTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const [draft, setDraft] = useState(() => readInlineCommentDraft('movie_card', card.id))
   const [draftInlineCardRefs, setDraftInlineCardRefs] = useState(
     () => new Map<number, { film_title: string; film_year: number | null }>(),
   )
@@ -58,9 +63,13 @@ export function FeedMovieCardInlineCommentsPanel({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [previewReactions, setPreviewReactions] = useState<Record<number, ReactionSummary>>({})
 
+  useEffect(() => {
+    writeInlineCommentDraft('movie_card', card.id, draft)
+  }, [card.id, draft])
+
   const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
     setDraft(nextValue)
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     queueMicrotask(() => {
       el?.focus()
       el?.setSelectionRange(caret, caret)
@@ -80,7 +89,7 @@ export function FeedMovieCardInlineCommentsPanel({
     catalogPending: draftShortcodeCatalogPending,
   } = useReactionShortcodePicker({
     value: draft,
-    fieldRef: draftInputRef,
+    fieldRef: draftTextareaRef,
     maxLen: COMMENT_BODY_MAX_LEN,
     onApply: applyDraftShortcodePick,
   })
@@ -144,6 +153,7 @@ export function FeedMovieCardInlineCommentsPanel({
       mergedPreviewAfterCreate(created)
       setDraft('')
       setDraftInlineCardRefs(new Map())
+      clearInlineCommentDraft('movie_card', card.id)
       dismissDraftShortcode()
       safeHapticSuccess()
     } catch (e) {
@@ -183,7 +193,7 @@ export function FeedMovieCardInlineCommentsPanel({
   const insertReactionToken = useCallback((reactionTypeId: number, shortcode: string) => {
     dismissDraftShortcode()
     const token = reactionTokenForInsert(reactionTypeId, shortcode)
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     const inserted = insertSnippetAtCaret(
       draft,
       el?.selectionStart ?? null,
@@ -203,7 +213,7 @@ export function FeedMovieCardInlineCommentsPanel({
   const insertMovieCardInline = useCallback((row: WatchedInlinePickerItem) => {
     dismissDraftShortcode()
     const token = movieCardRefTokenFromId(row.movie_card_id)
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     const inserted = insertSnippetAtCaret(
       draft,
       el?.selectionStart ?? null,
@@ -227,7 +237,7 @@ export function FeedMovieCardInlineCommentsPanel({
 
   const toggleSpoilerInDraft = useCallback(() => {
     dismissDraftShortcode()
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     const toggled = toggleSpoilerAtSelection(
       draft,
       el?.selectionStart ?? null,
@@ -244,7 +254,7 @@ export function FeedMovieCardInlineCommentsPanel({
   }, [dismissDraftShortcode, draft])
 
   const handleInlineReply = useCallback(() => {
-    draftInputRef.current?.focus()
+    draftTextareaRef.current?.focus()
   }, [])
 
   const handleJumpToParent = useCallback(
@@ -277,7 +287,7 @@ export function FeedMovieCardInlineCommentsPanel({
       onReply={handleInlineReply}
       draft={draft}
       onDraftChange={handleDraftChange}
-      draftInputRef={draftInputRef}
+      draftTextareaRef={draftTextareaRef}
       draftInlineCardRefs={draftInlineCardRefs}
       onDraftKeyDown={handleDraftKeyDown}
       onInsertReaction={insertReactionToken}

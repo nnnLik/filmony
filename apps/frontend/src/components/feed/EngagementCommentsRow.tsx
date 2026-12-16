@@ -1,6 +1,9 @@
 import { Link } from 'react-router'
 import type { KeyboardEventHandler, MouseEventHandler, RefObject } from 'react'
 
+import type { CommentComposeBarMode } from '../comments/CommentComposeBar'
+import { useVisualViewportBottomInset } from '../../hooks/useVisualViewportBottomInset'
+
 import type { ReactionCatalogItem, ReactionSummary } from '../../api/profileTypes'
 import type { ThreadComment } from '../../lib/commentThreadTypes'
 import type { ActiveShortcodeQuery } from '../../lib/commentShortcodeCompose'
@@ -119,7 +122,9 @@ export type EngagementCommentsExpandedPanelProps<T extends ThreadComment> = {
   onReply?: (comment: T) => void
   draft: string
   onDraftChange: (value: string) => void
+  composeMode?: CommentComposeBarMode
   draftInputRef?: RefObject<HTMLInputElement | null>
+  draftTextareaRef?: RefObject<HTMLTextAreaElement | null>
   draftInlineCardRefs?: ReadonlyMap<number, { film_title: string; film_year: number | null }>
   onDraftKeyDown?: KeyboardEventHandler<HTMLTextAreaElement | HTMLInputElement>
   onInsertReaction?: (reactionTypeId: number, shortcode: string) => void
@@ -164,7 +169,9 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
   onReply,
   draft,
   onDraftChange,
+  composeMode = 'multiline',
   draftInputRef,
+  draftTextareaRef,
   draftInlineCardRefs,
   onDraftKeyDown,
   onInsertReaction,
@@ -188,6 +195,8 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
   onDismissShortcode,
   shortcodeCatalogPending = false,
 }: EngagementCommentsExpandedPanelProps<T>) {
+  const keyboardBottomInset = useVisualViewportBottomInset()
+
   return (
     <div
       className="flex flex-col gap-2 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_55%,transparent)] pt-2"
@@ -251,16 +260,18 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
         />
       )}
 
-      <CommentComposeBar
-        mode="singleLine"
-        value={draft}
-        onChange={onDraftChange}
-        onSubmit={onSubmit}
-        submitBusy={submitBusy}
-        charsLeft={charsLeft}
-        submitError={submitError}
-        inputRef={draftInputRef}
-        inlineMovieCardRefs={draftInlineCardRefs}
+      <div style={{ paddingBottom: keyboardBottomInset > 0 ? keyboardBottomInset : undefined }}>
+        <CommentComposeBar
+          mode={composeMode}
+          value={draft}
+          onChange={onDraftChange}
+          onSubmit={onSubmit}
+          submitBusy={submitBusy}
+          charsLeft={charsLeft}
+          submitError={submitError}
+          inputRef={composeMode === 'singleLine' ? draftInputRef : undefined}
+          textareaRef={composeMode === 'multiline' ? draftTextareaRef : undefined}
+          inlineMovieCardRefs={draftInlineCardRefs}
         onKeyDown={onDraftKeyDown}
         onInsertReaction={onInsertReaction}
         onToggleSpoiler={onToggleSpoiler}
@@ -273,8 +284,9 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
         shortcodePopoverLayout={shortcodePopoverLayout}
         shortcodeCatalogPending={shortcodeCatalogPending}
         onPickShortcode={onPickShortcode}
-        onDismissShortcode={onDismissShortcode}
-      />
+          onDismissShortcode={onDismissShortcode}
+        />
+      </div>
     </div>
   )
 }
@@ -305,7 +317,9 @@ export type EngagementCommentsRowProps<T extends ThreadComment> = {
   onReply?: (comment: T) => void
   draft: string
   onDraftChange: (value: string) => void
+  composeMode?: CommentComposeBarMode
   draftInputRef?: RefObject<HTMLInputElement | null>
+  draftTextareaRef?: RefObject<HTMLTextAreaElement | null>
   draftInlineCardRefs?: ReadonlyMap<number, { film_title: string; film_year: number | null }>
   onDraftKeyDown?: KeyboardEventHandler<HTMLTextAreaElement | HTMLInputElement>
   onInsertReaction?: (reactionTypeId: number, shortcode: string) => void
@@ -357,7 +371,9 @@ export function EngagementCommentsRow<T extends ThreadComment>({
   onReply,
   draft,
   onDraftChange,
+  composeMode = 'multiline',
   draftInputRef,
+  draftTextareaRef,
   draftInlineCardRefs,
   onDraftKeyDown,
   onInsertReaction,
@@ -422,7 +438,9 @@ export function EngagementCommentsRow<T extends ThreadComment>({
           onReply={onReply}
           draft={draft}
           onDraftChange={onDraftChange}
+          composeMode={composeMode}
           draftInputRef={draftInputRef}
+          draftTextareaRef={draftTextareaRef}
           draftInlineCardRefs={draftInlineCardRefs}
           onDraftKeyDown={onDraftKeyDown}
           onInsertReaction={onInsertReaction}

@@ -7,6 +7,7 @@ import {
   movieCardPrimaryTitle,
   movieCardReleaseCompactSuffix,
 } from './movieCardDisplay'
+import { sanitizeReturnTo } from './sanitizeReturnTo'
 
 export type CreationBinding =
   | { kind: 'film'; film: Film }
@@ -244,9 +245,16 @@ export function bindingFromResolveByUrl(resolved: CatalogResolveByUrlResponse): 
   }
 }
 
-/** После мастера создания сохраняем returnTo=feed в URL при strip query-параметров. */
+/** Preserve sanitized in-app return path in `/cards/new` URL when stripping other query params. */
 export function cardsNewPathPreserveReturnTo(returnTo: string | null): string {
-  return returnTo === 'feed' ? '/cards/new?returnTo=feed' : '/cards/new'
+  if (returnTo === 'feed') {
+    return '/cards/new?returnTo=feed'
+  }
+  const sanitized = sanitizeReturnTo(returnTo)
+  if (sanitized === '/') {
+    return '/cards/new'
+  }
+  return `/cards/new?returnTo=${encodeURIComponent(sanitized)}`
 }
 
 export function mapResolveError(detail: string): string {

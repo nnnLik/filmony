@@ -74,7 +74,9 @@ import { kinopoiskTitleUrlFromCard, openExternalUrl } from '../lib/openExternalU
 import { markGlobalFeedCardDetailOpened } from '../lib/globalFeedViewedIds'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
+import { DeleteConfirmSheet } from '../components/ui/DeleteConfirmSheet'
 import { ListErrorState } from '../components/ui/ListErrorState'
+import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
 import { CommentBodyWithReactionTokens } from '../components/comments/CommentBodyWithReactionTokens'
 import { CommentThreadSection } from '../components/comments/CommentThreadSection'
 import { ReactionStrip } from '../components/reactions/ReactionStrip'
@@ -210,6 +212,9 @@ export function MovieCardDetailPage() {
   const [editBusy, setEditBusy] = useState(false)
   const [deleteCommentBusyId, setDeleteCommentBusyId] = useState<number | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState<
+    { kind: 'card' } | { kind: 'comment'; commentId: number } | null
+  >(null)
   const [actionMenuOpen, setActionMenuOpen] = useState(false)
   const [followingRatings, setFollowingRatings] = useState<FollowingRatingRow[] | null>(null)
   const commentImageFileInputRef = useRef<HTMLInputElement>(null)
@@ -531,10 +536,13 @@ export function MovieCardDetailPage() {
     }
   }
 
-  async function handleDeleteComment(commentId: number) {
+  function handleDeleteComment(commentId: number) {
     if (parsedCardId == null || deleteCommentBusyId != null) return
-    const confirmed = window.confirm('Удалить комментарий? Ответы на него тоже будут удалены.')
-    if (!confirmed) return
+    setDeleteConfirm({ kind: 'comment', commentId })
+  }
+
+  async function runDeleteComment(commentId: number) {
+    if (parsedCardId == null || deleteCommentBusyId != null) return
     setDeleteCommentBusyId(commentId)
     setCommentsError(null)
     try {
@@ -542,6 +550,7 @@ export function MovieCardDetailPage() {
       if (editingCommentId === commentId) handleCancelEdit()
       await loadComments(false)
       safeHapticSuccess()
+      setDeleteConfirm(null)
     } catch (e) {
       if (e instanceof ApiError) {
         setCommentsError(formatApiDetail(e.detail))
@@ -578,10 +587,14 @@ export function MovieCardDetailPage() {
     }
   }, [setCommentsError])
 
-  async function handleDeleteCard() {
+  function requestDeleteCard() {
     if (parsedCardId == null || deleteBusy) return
-    const confirmed = window.confirm('Удалить карточку? Это действие нельзя отменить.')
-    if (!confirmed) return
+    setActionMenuOpen(false)
+    setDeleteConfirm({ kind: 'card' })
+  }
+
+  async function runDeleteCard() {
+    if (parsedCardId == null || deleteBusy) return
 
     setDeleteBusy(true)
     setError(null)
@@ -589,6 +602,7 @@ export function MovieCardDetailPage() {
     try {
       await removeMovieCardRequest(parsedCardId)
       clearMyProfileBundleCache()
+      setDeleteConfirm(null)
       void navigate('/profile')
     } catch (e) {
       if (e instanceof ApiError) {
@@ -601,20 +615,27 @@ export function MovieCardDetailPage() {
     }
   }
 
+  const handleNavigateBack = useCallback(() => {
+    const st = location.state as MovieCardLocationState
+    if (st?.cardEntry === 'telegram_start_param' || location.key === 'default') {
+      void navigate('/')
+      return
+    }
+    void navigate(-1)
+  }, [location.key, location.state, navigate])
+
+  useTelegramBackButton(handleNavigateBack)
+
+  const deleteConfirmBusy =
+    deleteConfirm?.kind === 'card' ? deleteBusy : deleteCommentBusyId != null
+
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) text-(--tgui--text_color)">
       <header className="sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] shadow-[0_1px_0_rgba(0,0,0,0.12)] backdrop-blur-md">
         <div className="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
-            onClick={() => {
-              const st = location.state as MovieCardLocationState
-              if (st?.cardEntry === 'telegram_start_param' || location.key === 'default') {
-                void navigate('/')
-                return
-              }
-              void navigate(-1)
-            }}
+            onClick={handleNavigateBack}
             className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) transition-transform duration-200 active:scale-90 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_08%,transparent)]"
             aria-label="Назад"
           >
@@ -652,9 +673,7 @@ export function MovieCardDetailPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      void handleDeleteCard()
-                    }}
+                    onClick={requestDeleteCard}
                     disabled={deleteBusy}
                     className="mt-1 flex w-full items-center rounded-xl px-3 py-2 text-left text-base text-(--tgui--destructive_text_color) hover:bg-(--tgui--secondary_bg_color)"
                   >
@@ -781,15 +800,31 @@ export function MovieCardDetailPage() {
             }}
             onCancelEditComment={handleCancelEdit}
             onSaveEditComment={handleSaveEdit}
-            onDeleteComment={(commentId) => {
-              void handleDeleteComment(commentId)
-            }}
+            onDeleteComment={handleDeleteComment}
             tasteQuizKnowledgeByAuthor={knowledgeByOwnerId}
             streakByUserId={streakByUserId}
           />
           </MentionProfileLookupProvider>
         ) : null}
       </main>
+      <DeleteConfirmSheet
+        open={deleteConfirm != null}
+        title={deleteConfirm?.kind === 'card' ? 'Удалить карточку?' : 'Удалить комментарий?'}
+        body={
+          deleteConfirm?.kind === 'card'
+            ? 'Карточку и связанные данные нельзя будет восстановить.'
+            : 'Ответы на этот комментарий тоже будут удалены.'
+        }
+        busy={deleteConfirmBusy}
+        onClose={() => setDeleteConfirm(null)}
+        onConfirm={() => {
+          if (deleteConfirm?.kind === 'card') {
+            void runDeleteCard()
+          } else if (deleteConfirm?.kind === 'comment') {
+            void runDeleteComment(deleteConfirm.commentId)
+          }
+        }}
+      />
     </div>
   )
 }

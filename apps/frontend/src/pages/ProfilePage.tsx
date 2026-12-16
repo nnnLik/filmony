@@ -45,6 +45,7 @@ import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import './ProfilePage.css'
 
 function toPublicShape(p: MyProfile): PublicProfile {
@@ -278,6 +279,19 @@ export function ProfilePage() {
     setMoviesSegment('rated')
   }, [setMoviesSegment])
 
+  const drillToFavorites = useCallback(() => {
+    setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
+    drillToRatedSegment()
+  }, [drillToRatedSegment, setRatedQuery])
+
+  const handlePullRefresh = useCallback(async () => {
+    await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
+  }, [cardsQuery, profileQuery])
+
+  const { setPullTarget, pullDistance, refreshing } = usePullToRefresh({
+    onRefresh: handlePullRefresh,
+  })
+
   if (auth.kind === 'error') {
     return <PageErrorState message={auth.message} backLabel="На главную" backHref="/" />
   }
@@ -328,7 +342,12 @@ export function ProfilePage() {
         }
       />
 
-      <main className="px-4 py-6">
+      <main ref={setPullTarget} className="px-4 py-6">
+        {pullDistance > 0 || refreshing ? (
+          <p className="pointer-events-none -mt-2 mb-2 text-center text-xs text-(--tgui--hint_color)">
+            {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
+          </p>
+        ) : null}
         <ProfileHeader
           profile={pub}
           avatarEditable
@@ -340,7 +359,7 @@ export function ProfilePage() {
             favorites_count: profile.favorites_count,
             onRatedClick: drillToRatedSegment,
             onWatchlistClick: drillToWatchlist,
-            onFavoritesClick: drillToRatedSegment,
+            onFavoritesClick: drillToFavorites,
           }}
           className="mb-3"
         />
@@ -453,7 +472,11 @@ export function ProfilePage() {
                 canLoadMore={canLoadMoreCards}
                 isFetchingNextPage={cardsQuery.isFetchingNextPage}
                 loadMoreRef={ratedCardsLoadMoreRef}
+                onRetry={() => {
+                  void cardsQuery.refetch()
+                }}
                 emptyUserId={profile.id}
+                showRateFilmCta
                 showFavoriteToggle
                 showContrarianBadge
                 onFavoriteToggled={handleFavoriteToggled}

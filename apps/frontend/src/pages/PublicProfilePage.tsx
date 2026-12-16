@@ -1,7 +1,7 @@
 import { Section } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { getPublicProfileById } from '../api/profileApi'
@@ -25,17 +25,21 @@ import { PublicProfilePinnedAchievements } from '../components/profile/PublicPro
 import { RarestAchievementCard } from '../components/profile/RarestAchievementCard'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageErrorState } from '../components/ui/PageErrorState'
+import { PageLoadingState } from '../components/ui/PageLoadingState'
 import type { ProfileMoviesSegment } from '../lib/profileMoviesSegment'
 import {
   userCardsQueryKey,
   userPublicProfileQueryKey,
 } from '../lib/profileQueryKeys'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
 export function PublicProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
   const resolvedUserId = useMemo(() => decodeURIComponent(userId ?? ''), [userId])
   const auth = useAuthStatus()
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
 
   const [mainTab, setMainTab] = useState<ProfileMainTab>('movies')
@@ -161,6 +165,11 @@ export function PublicProfilePage() {
     setMoviesSegment('rated')
   }, [])
 
+  const drillToFavorites = useCallback(() => {
+    setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
+    drillToRatedSegment()
+  }, [drillToRatedSegment, setRatedQuery])
+
   const handleHeatmapDaySelect = useCallback(
     (isoDate: string) => {
       setRatedQuery((prev) => ({ ...prev, completedOn: isoDate, categoryId: '', sort: 'recent' }))
@@ -170,8 +179,23 @@ export function PublicProfilePage() {
   )
 
   const handleNavigateBack = useCallback(() => {
-    void navigate('/')
-  }, [navigate])
+    if (location.key === 'default') {
+      void navigate('/')
+      return
+    }
+    void navigate(-1)
+  }, [location.key, navigate])
+
+  useTelegramBackButton(handleNavigateBack)
+
+  const handlePullRefresh = useCallback(async () => {
+    await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
+  }, [cardsQuery, profileQuery])
+
+  const { setPullTarget, pullDistance, refreshing } = usePullToRefresh({
+    onRefresh: handlePullRefresh,
+    disabled: resolvedUserId === '',
+  })
 
   const tasteQuizOwnerIds = useMemo(() => {
     if (profile == null || myUserId == null || profile.id === myUserId) return []
@@ -206,7 +230,7 @@ export function PublicProfilePage() {
   }
 
   if (profile == null && profileQuery.isPending) {
-    return null
+    return <PageLoadingState message="Загрузка профиля…" />
   }
 
   if (profile == null) {
@@ -216,7 +240,15 @@ export function PublicProfilePage() {
   const isOwnPublicProfile = myUserId != null && myUserId === profile.id
 
   return (
-    <div className="min-h-dvh bg-(--tgui--bg_color) pb-6 text-(--tgui--text_color)">
+    <div
+      ref={setPullTarget}
+      className="min-h-dvh bg-(--tgui--bg_color) pb-6 text-(--tgui--text_color)"
+    >
+      {pullDistance > 0 || refreshing ? (
+        <p className="pointer-events-none sticky top-12 z-10 py-1 text-center text-xs text-(--tgui--hint_color)">
+          {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
+        </p>
+      ) : null}
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
         <button
           type="button"
@@ -242,7 +274,7 @@ export function PublicProfilePage() {
             favorites_count: profile.favorites_count,
             onRatedClick: drillToRatedSegment,
             onWatchlistClick: drillToWatchlist,
-            onFavoritesClick: drillToRatedSegment,
+            onFavoritesClick: drillToFavorites,
           }}
           className="mb-3"
         />
@@ -290,6 +322,9 @@ export function PublicProfilePage() {
                   canLoadMore={canLoadMoreCards}
                   isFetchingNextPage={cardsQuery.isFetchingNextPage}
                   loadMoreRef={ratedCardsLoadMoreRef}
+                  onRetry={() => {
+                    void cardsQuery.refetch()
+                  }}
                   emptyUserId={myUserId}
                   emptyFallback="Пока нет карточек."
                   filteredEmptyFallback="Нет карточек с такими фильтрами."

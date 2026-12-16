@@ -1,7 +1,7 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import {
@@ -27,6 +27,7 @@ import { getMyProfile } from '../api/profileApi'
 import { profileInitials } from '../lib/profileDisplay'
 import { PROFILE_RATED_FILTERS_NATIVE_CONTROL_CLASS } from '../lib/profileRatedCardsFilterOptions'
 import { scheduleDeferredPepeDancingPrewarm, useHeaderPepeGifSrc } from '../lib/pepeGif'
+import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 import './SearchPage.css'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
@@ -270,8 +271,9 @@ function SearchCardsPanel({
   )
 }
 
-function SearchPeoplePanel() {
+function SearchPeoplePanel({ communityHub }: { communityHub?: boolean }) {
   const auth = useAuthStatus()
+  const [peopleFilter, setPeopleFilter] = useState('')
   const membersQuery = useQuery({
     queryKey: ['community-members'],
     queryFn: listCommunityMembers,
@@ -285,6 +287,19 @@ function SearchPeoplePanel() {
       : membersQuery.isError
         ? 'Не удалось загрузить список'
         : null
+
+  const users = useMemo(() => membersQuery.data?.items ?? [], [membersQuery.data?.items])
+  const filteredUsers = useMemo(() => {
+    if (!communityHub || peopleFilter.trim() === '') {
+      return users
+    }
+    const q = peopleFilter.trim().toLowerCase()
+    return users.filter((user) => {
+      const label = userListLabel(user).toLowerCase()
+      const slug = user.profile_slug.toLowerCase()
+      return label.includes(q) || slug.includes(q)
+    })
+  }, [communityHub, peopleFilter, users])
 
   if (membersQuery.isPending) {
     return <PageLoadingState className="min-h-[40vh] bg-transparent" />
@@ -301,16 +316,34 @@ function SearchPeoplePanel() {
     )
   }
 
-  const users = membersQuery.data?.items ?? []
   if (users.length === 0) {
     return <p className="text-sm text-(--tgui--hint_color)">Пока никого нет.</p>
   }
 
   return (
-    <div className="flex flex-col">
-      {users.map((user) => (
-        <CommunityMemberRow key={user.id} user={user} />
-      ))}
+    <div className="flex flex-col gap-3">
+      {communityHub ? (
+        <section className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-3">
+          <h2 className="text-sm font-semibold text-(--tgui--text_color)">Участники</h2>
+          <p className="mt-1 text-[13px] leading-snug text-(--tgui--hint_color)">
+            Все, кто пользуется Filmony — открытое сообщество без подписок: профили и лента общие для
+            всех.
+          </p>
+        </section>
+      ) : null}
+      {communityHub ? (
+        <SearchField
+          id="search-people-filter"
+          placeholder="Имя или @ник…"
+          value={peopleFilter}
+          onChange={setPeopleFilter}
+        />
+      ) : null}
+      {filteredUsers.length === 0 ? (
+        <p className="text-sm text-(--tgui--hint_color)">Никого не нашли по этому запросу.</p>
+      ) : (
+        filteredUsers.map((user) => <CommunityMemberRow key={user.id} user={user} />)
+      )}
     </div>
   )
 }
@@ -320,6 +353,8 @@ export function SearchPage() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = tabFromSearch(searchParams)
+  const communityHub = searchParams.get('hub') === 'community'
+  const queryClient = useQueryClient()
 
   const initialCardsQuery =
     typeof location.state === 'object' &&
@@ -371,7 +406,25 @@ export function SearchPage() {
     setSearchParams(nextParams, { replace: true })
   }
 
-  const headerSubtitle = tab === 'cards' ? 'Каталог фильмов сообщества' : 'Участники Filmony'
+  const headerSubtitle =
+    tab === 'cards'
+      ? 'Каталог фильмов сообщества'
+      : communityHub
+        ? 'Все участники Filmony — открытое сообщество'
+        : 'Участники Filmony'
+
+  const handlePullRefresh = useCallback(async () => {
+    if (tab === 'people') {
+      await queryClient.invalidateQueries({ queryKey: ['community-members'] })
+    } else {
+      await queryClient.invalidateQueries({ queryKey: ['catalog-films'] })
+    }
+  }, [queryClient, tab])
+
+  const { setPullTarget, pullDistance, refreshing } = usePullToRefresh({
+    onRefresh: handlePullRefresh,
+    disabled: auth.kind !== 'ready',
+  })
 
   if (auth.kind === 'loading') {
     return <PageLoadingState authPending className="min-h-full bg-(--tgui--bg_color)" />
@@ -401,7 +454,12 @@ export function SearchPage() {
         </div>
       </header>
 
-      <main className="max-w-full overflow-x-hidden px-4 pb-10 pt-4">
+      <main ref={setPullTarget} className="max-w-full overflow-x-hidden px-4 pb-10 pt-4">
+        {pullDistance > 0 || refreshing ? (
+          <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
+            {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
+          </p>
+        ) : null}
         <div className="flex flex-col gap-5">
           <SegmentedControl
             value={tab}
@@ -424,7 +482,7 @@ export function SearchPage() {
               viewerId={viewerId}
             />
           ) : (
-            <SearchPeoplePanel />
+            <SearchPeoplePanel communityHub={communityHub} />
           )}
         </div>
       </main>

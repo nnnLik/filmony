@@ -8,6 +8,7 @@ import { ProfileShelfPhysics } from './gamification/ProfileShelfPhysics'
 import { MoviePosterGrid } from './MoviePosterGrid'
 import { ProfileRatedCardsFilters } from './ProfileRatedCardsFilters'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
+import { ListErrorState } from '../ui/ListErrorState'
 import { TabEmptyState } from '../ui/TabEmptyState'
 
 type ProfileRatedPanelProps = {
@@ -26,6 +27,8 @@ type ProfileRatedPanelProps = {
   emptyUserId?: string | null
   emptyFallback?: string
   filteredEmptyFallback?: string
+  showRateFilmCta?: boolean
+  onRetry?: () => void
   showFavoriteToggle?: boolean
   showContrarianBadge?: boolean
   onFavoriteToggled?: (cardId: number, nextFavorite: boolean) => void
@@ -55,12 +58,14 @@ export function ProfileRatedPanel({
   emptyUserId,
   emptyFallback = 'Ещё нет оценённых карточек',
   filteredEmptyFallback = 'Нет карточек с такими фильтрами',
+  showRateFilmCta = false,
+  onRetry,
   showFavoriteToggle = false,
   showContrarianBadge = false,
   onFavoriteToggled,
   filtersClassName,
   gridClassName = 'px-1',
-  errorClassName = 'filmony-text-panel mb-2 text-center text-sm text-(--tgui--destructive_text_color)',
+  errorClassName: _errorClassName = 'filmony-text-panel mb-2 text-center text-sm text-(--tgui--destructive_text_color)',
   refreshingClassName = 'filmony-text-panel mb-2 text-center text-xs text-(--tgui--hint_color)',
   emptyClassName,
   loadMoreClassName,
@@ -96,7 +101,11 @@ export function ProfileRatedPanel({
       {loading && cards != null ? (
         <p className={refreshingClassName}>Обновляем список…</p>
       ) : null}
-      {error != null ? <p className={errorClassName}>{error}</p> : null}
+      {error != null ? (
+        <div className="mx-4 my-2">
+          <ListErrorState message={error} onRetry={onRetry} />
+        </div>
+      ) : null}
       {cards != null && cards.items.length === 0 && !loading ? (
         isDefaultRatedCardsQuery(ratedQuery) ? (
           <TabEmptyState
@@ -104,6 +113,11 @@ export function ProfileRatedPanel({
             fallback={emptyFallback}
             userId={emptyUserId ?? viewerUserId}
             className={emptyClassName}
+            action={
+              showRateFilmCta
+                ? { label: 'Оценить фильм', href: '/cards/new' }
+                : undefined
+            }
           />
         ) : (
           <TabEmptyState

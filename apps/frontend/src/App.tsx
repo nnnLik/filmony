@@ -15,6 +15,7 @@ import { ScrollRestoreProvider } from './features/scrollRestore/ScrollRestorePro
 import { getPendingStartParamRedirect } from './lib/miniAppCardDeepLink'
 import { QueryProvider } from './providers/QueryProvider'
 import { GatePendingPage } from './pages/GatePendingPage'
+import { PageLoadingState } from './components/ui/PageLoadingState'
 import { AppRoutes } from './routes'
 
 function AppRoutesGate() {
@@ -26,7 +27,7 @@ function AppRoutesGate() {
   }
 
   if (pendingStartParam != null) {
-    return null
+    return <PageLoadingState message="Открываем…" className="min-h-dvh bg-(--tgui--bg_color)" />
   }
 
   return (

@@ -178,7 +178,10 @@ export function AppRoutes() {
             </LazyRoute>
           }
         />
-        <Route path="profile/subscriptions" element={<Navigate to="/search?tab=people" replace />} />
+        <Route
+          path="profile/subscriptions"
+          element={<Navigate to="/search?tab=people&hub=community" replace />}
+        />
       </Route>
       <Route
         path="/u/:userId"
@@ -188,7 +191,10 @@ export function AppRoutes() {
           </LazyRoute>
         }
       />
-      <Route path="/u/:userId/subscriptions" element={<Navigate to="/search?tab=people" replace />} />
+      <Route
+        path="/u/:userId/subscriptions"
+        element={<Navigate to="/search?tab=people&hub=community" replace />}
+      />
       <Route
         path="/u/:userId/year/:year"
         element={

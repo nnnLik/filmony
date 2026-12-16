@@ -65,6 +65,8 @@ import {
   movieCardReleaseCompactSuffix,
 } from '../lib/movieCardDisplay'
 import { catalogCommunityPath, filmCommunityPath } from '../lib/catalogCommunityPath'
+import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
+import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 
 type CreateScreen = 'search' | 'form'
@@ -578,9 +580,16 @@ export function CreateCardPage() {
         setUnlockedAchievements(unlocked)
       }
 
-      const returnToFeed = searchParams.get('returnTo') === 'feed'
-      if (returnToFeed) {
+      const returnToRaw = searchParams.get('returnTo')
+      if (returnToRaw === 'feed') {
         void navigate('/', { replace: true, state: { restoreFeedScroll: true } })
+      } else if (returnToRaw != null && returnToRaw !== '') {
+        const returnPath = sanitizeReturnTo(returnToRaw)
+        if (returnPath !== '/') {
+          void navigate(returnPath, { replace: true })
+        } else {
+          void navigate(`/cards/${newCard.id}`, { replace: true })
+        }
       } else {
         void navigate(`/cards/${newCard.id}`, { replace: true })
       }
@@ -612,8 +621,10 @@ export function CreateCardPage() {
       setSubmitError(null)
       return
     }
-    void navigate('/')
-  }, [navigate, screen])
+    void navigate(sanitizeReturnTo(searchParams.get('returnTo')))
+  }, [navigate, screen, searchParams])
+
+  useTelegramBackButton(goBack)
 
   const resolveErrorMessage =
     resolveQuery.isError && urlLike

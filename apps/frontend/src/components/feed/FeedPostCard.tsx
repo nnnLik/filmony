@@ -49,6 +49,12 @@ import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
 import { CommentDraftMultiline } from '../comments/CommentDraftMirrorField'
 import { ReactionShortcodeSuggestPortal } from '../comments/ReactionShortcodeSuggestPortal'
+import { DeleteConfirmSheet } from '../ui/DeleteConfirmSheet'
+import {
+  clearInlineCommentDraft,
+  readInlineCommentDraft,
+  writeInlineCommentDraft,
+} from '../../lib/inlineCommentDraftStorage'
 import { EngagementCommentsRow } from './EngagementCommentsRow'
 import { PlannedCardBadge } from '../cards/PlannedCardBadge'
 import { PostHeaderActions } from './PostHeaderActions'
@@ -244,9 +250,9 @@ function FeedPostCardComponent({
     () => inlineMovieCardRefMapFromSnippets(sourceCommentQuote?.referenced_movie_cards),
     [sourceCommentQuote?.referenced_movie_cards],
   )
-  const draftInputRef = useRef<HTMLInputElement>(null)
+  const draftTextareaRef = useRef<HTMLTextAreaElement>(null)
   const editBodyRef = useRef<HTMLTextAreaElement>(null)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(() => readInlineCommentDraft('feed_post', id))
   const [draftInlineCardRefs, setDraftInlineCardRefs] = useState(
     () => new Map<number, { film_title: string; film_year: number | null }>(),
   )
@@ -273,6 +279,7 @@ function FeedPostCardComponent({
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [bodyOverride, setBodyOverride] = useState<string | null>(null)
   const [editSync, setEditSync] = useState(() => ({ postId: post.id, body }))
@@ -317,8 +324,12 @@ function FeedPostCardComponent({
   )
 
   const handleInlineReply = useCallback(() => {
-    draftInputRef.current?.focus()
+    draftTextareaRef.current?.focus()
   }, [])
+
+  useEffect(() => {
+    writeInlineCommentDraft('feed_post', id, draft)
+  }, [draft, id])
 
   const mentionProfileRows = useMemo(() => {
     const rows = [authorLikeToMentionRow(author)]
@@ -349,7 +360,7 @@ function FeedPostCardComponent({
 
   const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
     setDraft(nextValue)
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     queueMicrotask(() => {
       el?.focus()
       el?.setSelectionRange(caret, caret)
@@ -369,7 +380,7 @@ function FeedPostCardComponent({
     catalogPending: draftShortcodeCatalogPending,
   } = useReactionShortcodePicker({
     value: draft,
-    fieldRef: draftInputRef,
+    fieldRef: draftTextareaRef,
     maxLen: COMMENT_BODY_MAX_LEN,
     onApply: applyDraftShortcodePick,
   })
@@ -401,15 +412,14 @@ function FeedPostCardComponent({
     onApply: applyEditShortcodePick,
   })
 
-  const handleDeletePost = useCallback(async () => {
+  const runDeletePost = useCallback(async () => {
     if (deleteBusy) return
-    const confirmed = window.confirm('Удалить пост? Комментарии тоже будут удалены.')
-    if (!confirmed) return
     setDeleteBusy(true)
     setDeleteError(null)
     try {
       await deleteFeedPost(id)
       safeHapticSuccess()
+      setDeleteConfirmOpen(false)
       onPostDeleted?.(id)
     } catch (e) {
       setDeleteError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось удалить пост')
@@ -468,6 +478,7 @@ function FeedPostCardComponent({
       mergedPreviewAfterCreate(created)
       setDraft('')
       setDraftInlineCardRefs(new Map())
+      clearInlineCommentDraft('feed_post', id)
       dismissDraftShortcode()
       safeHapticSuccess()
     } catch (e) {
@@ -475,7 +486,7 @@ function FeedPostCardComponent({
     } finally {
       setSubmitBusy(false)
     }
-  }, [dismissDraftShortcode, draft, mergedPreviewAfterCreate, post.id, setPanelComments])
+  }, [dismissDraftShortcode, draft, id, mergedPreviewAfterCreate, post.id, setPanelComments])
 
   const handleDraftChange = useCallback(
     (value: string) => {
@@ -517,7 +528,7 @@ function FeedPostCardComponent({
     (reactionTypeId: number, shortcode: string) => {
       dismissDraftShortcode()
       const token = reactionTokenForInsert(reactionTypeId, shortcode)
-      const el = draftInputRef.current
+      const el = draftTextareaRef.current
       const inserted = insertSnippetAtCaret(
         draft,
         el?.selectionStart ?? null,
@@ -540,7 +551,7 @@ function FeedPostCardComponent({
     (row: WatchedInlinePickerItem) => {
       dismissDraftShortcode()
       const token = movieCardRefTokenFromId(row.movie_card_id)
-      const el = draftInputRef.current
+      const el = draftTextareaRef.current
       const inserted = insertSnippetAtCaret(
         draft,
         el?.selectionStart ?? null,
@@ -566,7 +577,7 @@ function FeedPostCardComponent({
 
   const toggleSpoilerInDraft = useCallback(() => {
     dismissDraftShortcode()
-    const el = draftInputRef.current
+    const el = draftTextareaRef.current
     const toggled = toggleSpoilerAtSelection(
       draft,
       el?.selectionStart ?? null,
@@ -685,7 +696,7 @@ function FeedPostCardComponent({
       onReply={handleInlineReply}
       draft={draft}
       onDraftChange={handleDraftChange}
-      draftInputRef={draftInputRef}
+      draftTextareaRef={draftTextareaRef}
       draftInlineCardRefs={draftInlineCardRefs}
       onDraftKeyDown={handleDraftKeyDown}
       onInsertReaction={insertReactionToken}
@@ -785,7 +796,7 @@ function FeedPostCardComponent({
                 <PostHeaderActions
                   canManage={isOwn}
                   onEdit={handleStartPostEdit}
-                  onDelete={() => void handleDeletePost()}
+                  onDelete={() => setDeleteConfirmOpen(true)}
                   busy={editBusy}
                   deleteBusy={deleteBusy}
                   disabled={editBusy}
@@ -992,6 +1003,14 @@ function FeedPostCardComponent({
 
         {engagementInner}
       </article>
+      <DeleteConfirmSheet
+        open={deleteConfirmOpen}
+        title="Удалить пост?"
+        body="Комментарии к посту тоже будут удалены. Это нельзя отменить."
+        busy={deleteBusy}
+        onClose={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void runDeletePost()}
+      />
     </MentionProfileLookupProvider>
   )
 }
