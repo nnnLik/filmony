@@ -58,8 +58,9 @@ jobs:
   backend-go-test:
     runs-on: ubuntu-latest
     services:
+      # AWS Public ECR mirror — avoids Docker Hub anonymous pull rate limits (429) on GHA runners.
       postgres:
-        image: postgres:18-alpine
+        image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
           POSTGRES_USER: filmony
           POSTGRES_PASSWORD: filmony
@@ -72,7 +73,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       redis:
-        image: redis:8-alpine
+        image: public.ecr.aws/docker/library/redis:8-alpine
         ports:
           - 6379:6379
         options: >-
