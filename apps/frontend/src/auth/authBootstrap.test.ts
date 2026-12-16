@@ -8,7 +8,6 @@ import type { AuthStatus } from './auth-context'
 const sampleBootstrap = (profileSlug = 'u1'): AppBootstrapPayload =>
   ({
     profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: profileSlug },
-    feedForYou: { items: [], next_cursor: null, feed_head_version: 0 },
   }) as unknown as AppBootstrapPayload
 
 const mocks = vi.hoisted(() => ({
@@ -64,16 +63,8 @@ vi.mock('../lib/userCardCategoriesStorage', () => ({
 }))
 
 vi.mock('../lib/appBootstrapHydration', () => ({
-  parseAppBootstrapJson: (body: {
-    profile: { id: string; profile_slug: string }
-    feed_for_you: { items: unknown[]; next_cursor: string | null }
-  }) => ({
+  parseAppBootstrapJson: (body: { profile: { id: string; profile_slug: string } }) => ({
     profile: body.profile,
-    feedForYou: {
-      items: body.feed_for_you.items,
-      next_cursor: body.feed_for_you.next_cursor,
-      feed_head_version: 0,
-    },
   }),
   storeAppBootstrap: vi.fn(),
 }))
@@ -86,7 +77,6 @@ function mockBootstrapResponse(ok: boolean, status = ok ? 200 : 401): Response {
     json: () =>
       Promise.resolve({
         profile: { id: '00000000-0000-0000-0000-000000000001', profile_slug: 'u1' },
-        feed_for_you: { items: [], next_cursor: null },
       }),
   } as Response
 }

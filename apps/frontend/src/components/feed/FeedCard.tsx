@@ -163,12 +163,19 @@ function FeedCardComponent({
     e.stopPropagation()
   }
 
+  const stopCardNavClick: MouseEventHandler = (e) => {
+    e.stopPropagation()
+  }
+
   return (
     <MentionProfileLookupProvider value={mentionProfileRows}>
     <article
       data-testid={`feed-card-${card.id}`}
       onPointerEnter={warmDetailRoutes}
-      className={`flex max-w-full flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] ${
+      onClick={() => {
+        void navigate(cardHref, { state: { fromFeed: true } })
+      }}
+      className={`flex max-w-full cursor-pointer flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-[0.97] ${
         isOwnCard
           ? 'border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)] bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
           : 'border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
@@ -277,7 +284,11 @@ function FeedCardComponent({
         </div>
         {posterFullscreen.overlay}
         {hasAttachedAudio ? (
-          <div className="pointer-events-auto absolute bottom-3 right-3 z-10">
+          <div
+            className="pointer-events-auto absolute bottom-3 right-3 z-10"
+            onClick={stopCardNavClick}
+            onMouseDown={stopCardNav}
+          >
             <MovieCardAudioPlayer
               cardId={card.id}
               audioUrl={audioUrlTrimmed}
@@ -299,6 +310,7 @@ function FeedCardComponent({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
             <Link
               to={profileHref}
+              onClick={stopCardNavClick}
               className="relative z-10 flex shrink-0 rounded-full p-0.5 no-underline ring-1 ring-transparent transition-[box-shadow,ring-color] hover:ring-(--tgui--link_color) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--tgui--link_color)"
               title={name}
               aria-label={`Профиль: ${name}`}
@@ -387,6 +399,9 @@ function FeedCardComponent({
             reactionTargetId={card.id}
             reactionSummary={cardReaction}
             onReactionChange={setCardReaction}
+            linkToDetail
+            stopNav={stopCardNav}
+            stopNavClick={stopCardNavClick}
           />
           {commentsPreviewOpen ? (
             <FeedMovieCardInlineCommentsPanel

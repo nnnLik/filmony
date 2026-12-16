@@ -105,14 +105,7 @@ export async function runAuthBootstrap(deps: AuthBootstrapDeps): Promise<void> {
         writeAccessToken(null)
         return false
       }
-      const body = (await probe.json()) as {
-        profile: MyProfile
-        feed_for_you: {
-          items: Record<string, unknown>[]
-          next_cursor: string | null
-          feed_head_version?: number
-        }
-      }
+      const body = (await probe.json()) as { profile: MyProfile }
       storeAppBootstrap(parseAppBootstrapJson(body))
       writeAuthSessionFlag(true)
       setState({ kind: 'ready' })

@@ -1,4 +1,4 @@
-import { IconButton } from '@telegram-apps/telegram-ui'
+import { Button, IconButton } from '@telegram-apps/telegram-ui'
 import { ArrowLeft } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -20,6 +20,7 @@ import { CommentThreadSection } from '../components/comments/CommentThreadSectio
 import { MentionProfileLookupProvider } from '../context/MentionProfileLookupProvider'
 import { COMMENT_BODY_MAX_LEN } from '../lib/commentReactionTokens'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
+import { ListErrorState } from '../components/ui/ListErrorState'
 import {
   authorLikeToMentionRow,
   mentionProfileKeyFromSlug,
@@ -210,6 +211,22 @@ export function FeedPostDetailPage() {
     }
   }, [viewerId])
 
+  const reloadPost = useCallback(async () => {
+    if (parsedPostId == null) return
+    setLoading(true)
+    setError(null)
+    try {
+      const item = await getFeedPostById(parsedPostId)
+      storePrefetchedFeedPost(item)
+      setPost(item)
+    } catch (e) {
+      if (e instanceof ApiError) setError(formatApiDetail(e.detail))
+      else setError('Не удалось загрузить пост')
+    } finally {
+      setLoading(false)
+    }
+  }, [parsedPostId])
+
   useEffect(() => {
     if (parsedPostId == null) return
     const cached = peekPrefetchedFeedPost(parsedPostId)
@@ -223,8 +240,8 @@ export function FeedPostDetailPage() {
     let alive = true
     void (async () => {
       if (cached == null) {
-        setLoading(true)
-        setError(null)
+        await reloadPost()
+        return
       }
       try {
         const item = await getFeedPostById(parsedPostId)
@@ -232,20 +249,14 @@ export function FeedPostDetailPage() {
         storePrefetchedFeedPost(item)
         setPost(item)
         setError(null)
-      } catch (e) {
-        if (!alive) return
-        if (cached == null) {
-          if (e instanceof ApiError) setError(formatApiDetail(e.detail))
-          else setError('Не удалось загрузить пост')
-        }
-      } finally {
-        if (alive && cached == null) setLoading(false)
+      } catch {
+        void 0
       }
     })()
     return () => {
       alive = false
     }
-  }, [parsedPostId])
+  }, [parsedPostId, reloadPost])
 
   useEffect(() => {
     if (parsedPostId == null || post == null) return
@@ -375,7 +386,17 @@ export function FeedPostDetailPage() {
         ) : null}
 
         {error != null ? (
-          <p className="filmony-text-panel py-8 text-center text-sm text-(--tgui--destructive_text_color)">{error}</p>
+          <div className="py-4">
+            <ListErrorState
+              message={error}
+              onRetry={() => {
+                void reloadPost()
+              }}
+            />
+            <Button stretched mode="gray" className="mt-3" onClick={handleNavigateBack}>
+              Назад
+            </Button>
+          </div>
         ) : null}
 
         {!showLoading && post != null ? (

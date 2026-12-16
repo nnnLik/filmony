@@ -118,14 +118,7 @@ export async function getMyProfile(): Promise<MyProfile> {
 export type { AppBootstrapPayload } from '../lib/appBootstrapHydration'
 
 export async function fetchAppBootstrap(): Promise<AppBootstrapPayload> {
-  const body = await apiJson<{
-    profile: MyProfile
-    feed_for_you: {
-      items: Record<string, unknown>[]
-      next_cursor: string | null
-      feed_head_version?: number
-    }
-  }>('/api/me/bootstrap')
+  const body = await apiJson<{ profile: MyProfile }>('/api/me/bootstrap')
   return parseAppBootstrapJson(body)
 }
 
@@ -134,14 +127,7 @@ export async function fetchAppBootstrapWithCredentials(): Promise<AppBootstrapPa
   if (!res.ok) {
     return null
   }
-  const body = (await res.json()) as {
-    profile: MyProfile
-    feed_for_you: {
-      items: Record<string, unknown>[]
-      next_cursor: string | null
-      feed_head_version?: number
-    }
-  }
+  const body = (await res.json()) as { profile: MyProfile }
   return parseAppBootstrapJson(body)
 }
 

@@ -1,4 +1,6 @@
+import { formatQueryError } from '../../lib/formatQueryError'
 import { useUserActivityHeatmapQuery } from '../../hooks/useUserActivityHeatmapQuery'
+import { ListErrorState } from '../ui/ListErrorState'
 
 import { ProfileActivityHeatmap } from './ProfileActivityHeatmap'
 
@@ -24,8 +26,19 @@ export function ProfileActivityHeatmapSection({
     return null
   }
 
-  if (heatmapQuery.isError && heatmap == null) {
-    return null
+  const errorMessage =
+    heatmap == null ? formatQueryError(heatmapQuery.error, 'Не удалось загрузить активность') : null
+  if (errorMessage != null) {
+    return (
+      <div className={className}>
+        <ListErrorState
+          message={errorMessage}
+          onRetry={() => {
+            void heatmapQuery.refetch()
+          }}
+        />
+      </div>
+    )
   }
 
   if (loading && heatmap == null) {

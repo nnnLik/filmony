@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
+	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/tastequiz"
@@ -218,31 +220,39 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 	if v, ok := body["category_id"].(float64); ok {
 		add("user_card_category_id", int(v))
 	}
-	if len(sets) == 0 {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	q := fmt.Sprintf(`UPDATE user_card SET %s, updated_at = now() WHERE id = $1 AND user_id = $2`, strings.Join(sets, ", "))
-	tag, err := d.DB.Exec(r.Context(), q, args...)
-	if err != nil || tag.RowsAffected() == 0 {
-		apijson.DetailError(w, http.StatusNotFound, "not found")
-		return
-	}
 	ctx := r.Context()
-	gradTag, _ := d.DB.Exec(ctx, `
+	if len(sets) > 0 {
+		q := fmt.Sprintf(`UPDATE user_card SET %s, updated_at = now() WHERE id = $1 AND user_id = $2`, strings.Join(sets, ", "))
+		tag, err := d.DB.Exec(ctx, q, args...)
+		if err != nil || tag.RowsAffected() == 0 {
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+			return
+		}
+		gradTag, _ := d.DB.Exec(ctx, `
 UPDATE user_card SET
   is_planned = FALSE,
   completed_at = COALESCE(completed_at, now()),
   updated_at = now()
 WHERE id = $1 AND user_id = $2 AND rating >= 1
   AND (is_planned IS TRUE OR completed_at IS NULL)`, cardID, profile.ID)
-	if gradTag.RowsAffected() > 0 {
-		d.bumpFeed(r)
+		if gradTag.RowsAffected() > 0 {
+			d.bumpFeed(r)
+		}
+		var filmID *int
+		_ = d.DB.QueryRow(ctx, `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
+		d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
 	}
-	var filmID *int
-	_ = d.DB.QueryRow(ctx, `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
-	d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
-	w.WriteHeader(http.StatusNoContent)
+	detail, err := cards.GetDetail(ctx, d.DB.Pool, cardID, profile.ID)
+	if err != nil {
+		if errors.Is(err, cards.ErrNotFound) {
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+			return
+		}
+		d.Logger.Error("card patch load", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, detail)
 }
 
 func (d *Deps) handleDeleteCardAudio(w http.ResponseWriter, r *http.Request) {

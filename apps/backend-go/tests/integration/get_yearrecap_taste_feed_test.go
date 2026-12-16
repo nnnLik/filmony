@@ -181,12 +181,32 @@ func TestFeedPostGetAndComments(t *testing.T) {
 		t.Fatalf("get post status %d", resp.StatusCode)
 	}
 	var post struct {
-		Kind string `json:"kind"`
-		Body string `json:"body"`
+		Kind            string `json:"kind"`
+		Body            string `json:"body"`
+		CommentsCount   int    `json:"comments_count"`
+		CommentsPreview []struct {
+			Text      string `json:"text"`
+			Reactions struct {
+				Counts            []any `json:"counts"`
+				MyReactionTypeIDs []int `json:"my_reaction_type_ids"`
+			} `json:"reactions"`
+		} `json:"comments_preview"`
 	}
 	decodeJSON(t, resp.Body, &post)
 	if post.Kind != "feed_post" || post.Body != "hello feed" {
 		t.Fatalf("bad post %+v", post)
+	}
+	if post.CommentsCount < 1 {
+		t.Fatalf("comments_count=%d want >0", post.CommentsCount)
+	}
+	if len(post.CommentsPreview) != 1 {
+		t.Fatalf("comments_preview len=%d want 1", len(post.CommentsPreview))
+	}
+	if post.CommentsPreview[0].Text != "first comment" {
+		t.Fatalf("preview text %q", post.CommentsPreview[0].Text)
+	}
+	if post.CommentsPreview[0].Reactions.Counts == nil || post.CommentsPreview[0].Reactions.MyReactionTypeIDs == nil {
+		t.Fatalf("preview reactions missing %+v", post.CommentsPreview[0].Reactions)
 	}
 
 	resp = h.GET(t, fmt.Sprintf("/api/feed-posts/%d/comments", postID), tok)

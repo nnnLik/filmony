@@ -50,10 +50,7 @@ func TestMeProfileBootstrapAndTags(t *testing.T) {
 		t.Fatalf("bootstrap %d", resp.StatusCode)
 	}
 	var boot struct {
-		Profile    map[string]any `json:"profile"`
-		FeedForYou struct {
-			Items []map[string]any `json:"items"`
-		} `json:"feed_for_you"`
+		Profile map[string]any `json:"profile"`
 	}
 	decodeJSON(t, resp.Body, &boot)
 	if boot.Profile["id"] != ownerID.String() {

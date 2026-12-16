@@ -2,7 +2,7 @@ import { Button, IconButton } from '@telegram-apps/telegram-ui'
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { Download, Settings } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { postExportMyCardsCsv } from '../api/profileApi'
@@ -22,6 +22,7 @@ import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
+import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
@@ -286,7 +287,7 @@ export function ProfilePage() {
   }
 
   if (profile == null && profileQuery.isPending) {
-    return null
+    return <PageLoadingState message="Загрузка профиля…" />
   }
 
   if (profile == null) {
@@ -312,11 +313,17 @@ export function ProfilePage() {
             >
               <Download className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
             </IconButton>
-            <Link to="/profile/edit" className="no-underline" aria-label="Настройки профиля">
-              <IconButton type="button" size="s" mode="gray" aria-label="Настройки профиля">
-                <Settings className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
-              </IconButton>
-            </Link>
+            <IconButton
+              type="button"
+              size="s"
+              mode="gray"
+              aria-label="Настройки профиля"
+              onClick={() => {
+                void navigate('/profile/edit')
+              }}
+            >
+              <Settings className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
+            </IconButton>
           </>
         }
       />

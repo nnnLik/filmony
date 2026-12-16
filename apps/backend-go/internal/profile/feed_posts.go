@@ -12,7 +12,6 @@ import (
 
 // ListFeedPosts returns profile text posts tab content.
 func ListFeedPosts(ctx context.Context, pool *pgxpool.Pool, userID, viewerID uuid.UUID, cursor string, limit int) (FeedPostsPage, error) {
-	_ = viewerID
 	if limit < 1 {
 		limit = 20
 	}
@@ -80,6 +79,9 @@ LIMIT $%d`, where, argn)
 	}
 	if items == nil {
 		items = []FeedPostItem{}
+	}
+	if err := enrichFeedPostItems(ctx, pool, viewerID, items); err != nil {
+		return FeedPostsPage{}, err
 	}
 	var next *string
 	if hasMore {

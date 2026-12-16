@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -326,7 +327,17 @@ WHERE fp.id = ANY($1)`
 			order = append(order, it)
 		}
 	}
-	return order, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	pageMaps := make([]map[string]any, len(order))
+	for i := range order {
+		pageMaps[i] = order[i]
+	}
+	if err := feedposts.EnrichFeedPageItems(ctx, pool, viewer, pageMaps); err != nil {
+		return nil, err
+	}
+	return order, nil
 }
 
 type personalCursor struct {

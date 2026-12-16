@@ -579,13 +579,28 @@ func (d *Deps) patchComment(w http.ResponseWriter, r *http.Request, table string
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
+	ctx := r.Context()
 	q := fmt.Sprintf(`UPDATE %s SET text = $3 WHERE id = $1 AND user_id = $2`, table)
-	tag, err := d.DB.Exec(r.Context(), q, id, profile.ID, body.Text)
+	tag, err := d.DB.Exec(ctx, q, id, profile.ID, body.Text)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	if table == "card_comment" {
+		item, err := cards.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "comment updated but load failed")
+			return
+		}
+		apijson.Write(w, http.StatusOK, item)
+		return
+	}
+	item, err := feedposts.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "comment updated but load failed")
+		return
+	}
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handleDeleteCardComment(w http.ResponseWriter, r *http.Request) {

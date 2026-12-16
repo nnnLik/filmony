@@ -74,6 +74,7 @@ import { kinopoiskTitleUrlFromCard, openExternalUrl } from '../lib/openExternalU
 import { markGlobalFeedCardDetailOpened } from '../lib/globalFeedViewedIds'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
+import { ListErrorState } from '../components/ui/ListErrorState'
 import { CommentBodyWithReactionTokens } from '../components/comments/CommentBodyWithReactionTokens'
 import { CommentThreadSection } from '../components/comments/CommentThreadSection'
 import { ReactionStrip } from '../components/reactions/ReactionStrip'
@@ -374,39 +375,57 @@ export function MovieCardDetailPage() {
     }
   }, [viewerId])
 
+  const reloadCard = useCallback(async () => {
+    if (parsedCardId == null) return
+    setLoading(true)
+    setError(null)
+    try {
+      const item = await getMovieCardById(parsedCardId)
+      storePrefetchedMovieCard(item)
+      setCard(item)
+      setActionMenuOpen(false)
+    } catch (e) {
+      if (e instanceof ApiError) {
+        setError(formatApiDetail(e.detail))
+      } else {
+        setError('Не удалось загрузить карточку')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [parsedCardId])
+
   useEffect(() => {
     if (parsedCardId == null) return
-    let alive = true
-    void (async () => {
-      const cached = peekPrefetchedMovieCard(parsedCardId)
-      if (cached != null) {
+    const cached = peekPrefetchedMovieCard(parsedCardId)
+    if (cached != null) {
+      queueMicrotask(() => {
         setCard(cached)
         setLoading(false)
+        setError(null)
+      })
+    }
+    let alive = true
+    void (async () => {
+      if (cached == null) {
+        await reloadCard()
         return
       }
-      setLoading(true)
-      setError(null)
       try {
         const item = await getMovieCardById(parsedCardId)
         if (!alive) return
         storePrefetchedMovieCard(item)
         setCard(item)
         setActionMenuOpen(false)
-      } catch (e) {
-        if (!alive) return
-        if (e instanceof ApiError) {
-          setError(formatApiDetail(e.detail))
-        } else {
-          setError('Не удалось загрузить карточку')
-        }
-      } finally {
-        if (alive) setLoading(false)
+        setError(null)
+      } catch {
+        void 0
       }
     })()
     return () => {
       alive = false
     }
-  }, [parsedCardId])
+  }, [parsedCardId, reloadCard])
 
   useEffect(() => {
     if (auth.kind !== 'ready') {
@@ -661,11 +680,16 @@ export function MovieCardDetailPage() {
         ) : null}
 
         {error != null && !invalidCardId ? (
-          <div className="py-10 text-center">
-            <p className="filmony-text-panel text-sm text-(--tgui--destructive_text_color)">{error}</p>
-            <Link to="/profile" className="mt-3 inline-block text-sm text-(--tgui--link_color)">
-              Вернуться в профиль
-            </Link>
+          <div className="py-4">
+            <ListErrorState
+              message={error}
+              onRetry={() => {
+                void reloadCard()
+              }}
+            />
+            <Button stretched mode="gray" className="mt-3" onClick={() => void navigate(-1)}>
+              Назад
+            </Button>
           </div>
         ) : null}
 
