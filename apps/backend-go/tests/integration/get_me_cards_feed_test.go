@@ -61,7 +61,7 @@ func TestMeProfileBootstrapAndTags(t *testing.T) {
 func TestCardsFeedDetailCommentsGlobal(t *testing.T) {
 	h := support.New(t)
 	ownerID, ownerTok := h.InsertUser(t, 99201)
-	_, viewerTok := h.InsertUser(t, 99202)
+	viewerID, viewerTok := h.InsertUser(t, 99202)
 	filmID := support.SeedFilm(t, h.Pool, 99201001, "Feed Film", []string{"комедия"}, 99201001, "Dir A")
 	cardID := support.SeedUserCardRating(t, h.Pool, ownerID, filmID, 99201001, 9.0)
 	_, err := h.Pool.Exec(context.Background(), `UPDATE user_card SET completed_at = $2 WHERE id = $1`, cardID, time.Now().UTC())
@@ -74,6 +74,18 @@ INSERT INTO card_comment (card_id, user_id, text) VALUES ($1, $2, 'hello')
 RETURNING id`, cardID, ownerID).Scan(&commentID)
 	if err != nil {
 		t.Fatalf("comment: %v", err)
+	}
+	support.SeedReactionCatalog(t, h.Pool)
+	var reactionTypeID int
+	err = h.Pool.QueryRow(context.Background(), `SELECT id FROM reaction_type ORDER BY id LIMIT 1`).Scan(&reactionTypeID)
+	if err != nil {
+		t.Fatalf("reaction type: %v", err)
+	}
+	_, err = h.Pool.Exec(context.Background(), `
+INSERT INTO user_reaction (user_id, reaction_type_id, target_kind, target_id)
+VALUES ($1, $2, 'movie_card_comment', $3)`, viewerID, reactionTypeID, commentID)
+	if err != nil {
+		t.Fatalf("user_reaction: %v", err)
 	}
 
 	resp := h.GET(t, fmt.Sprintf("/api/cards/%d", cardID), viewerTok)
@@ -92,6 +104,23 @@ RETURNING id`, cardID, ownerID).Scan(&commentID)
 	resp = h.GET(t, fmt.Sprintf("/api/cards/%d/comments", cardID), viewerTok)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("comments %d", resp.StatusCode)
+	}
+	var comments struct {
+		Items []struct {
+			ID        int `json:"id"`
+			Reactions struct {
+				Counts []struct {
+					Count int `json:"count"`
+				} `json:"counts"`
+			} `json:"reactions"`
+		} `json:"items"`
+	}
+	decodeJSON(t, resp.Body, &comments)
+	if len(comments.Items) != 1 || comments.Items[0].ID != commentID {
+		t.Fatalf("comments items %+v", comments.Items)
+	}
+	if len(comments.Items[0].Reactions.Counts) != 1 || comments.Items[0].Reactions.Counts[0].Count != 1 {
+		t.Fatalf("comment reactions %+v", comments.Items[0].Reactions)
 	}
 	resp = h.GET(t, fmt.Sprintf("/api/cards/%d/following-ratings", cardID), viewerTok)
 	if resp.StatusCode != http.StatusOK {

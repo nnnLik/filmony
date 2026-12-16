@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/profile"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 // ErrCommentNotFound when parent comment is missing or mismatched.
@@ -58,7 +59,6 @@ func ListComments(
 	limit int,
 	flat bool,
 ) (CommentListResponse, error) {
-	_ = viewerID
 	if limit < 1 {
 		limit = 20
 	}
@@ -161,6 +161,9 @@ WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
 	if items == nil {
 		items = []CommentItem{}
 	}
+	if err := attachFeedPostCommentReactions(ctx, pool, viewerID, items); err != nil {
+		return CommentListResponse{}, err
+	}
 	var next *int
 	if hasMore {
 		last := items[len(items)-1].ID
@@ -169,9 +172,28 @@ WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
 	return CommentListResponse{Items: items, NextCursor: next}, nil
 }
 
+func attachFeedPostCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, items []CommentItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids := make([]int, len(items))
+	for i := range items {
+		ids[i] = items[i].ID
+	}
+	sums, err := reactions.Load(ctx, pool, viewerID, "feed_post_comment", ids)
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if s, ok := sums[items[i].ID]; ok {
+			items[i].Reactions = reactionSummaryFromLoad(s)
+		}
+	}
+	return nil
+}
+
 // GetCommentByID loads one comment with the same JSON shape as list items.
 func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (CommentItem, error) {
-	_ = viewerID
 	const q = `
 SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
        u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
@@ -194,9 +216,15 @@ WHERE c.id = $1`
 		return CommentItem{}, err
 	}
 	it.Author.ID = authorID
-	it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
 	it.ReferencedMovieCards = []any{}
 	it.ReferencedMentions = []any{}
+	if sums, err := reactions.Load(ctx, pool, viewerID, "feed_post_comment", []int{commentID}); err != nil {
+		return CommentItem{}, err
+	} else if s, ok := sums[commentID]; ok {
+		it.Reactions = reactionSummaryFromLoad(s)
+	} else {
+		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
+	}
 	var replies int
 	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM feed_post_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
 	if err != nil {

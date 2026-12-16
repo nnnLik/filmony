@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 var ErrCommentNotFound = errors.New("comment not found")
@@ -24,7 +26,6 @@ func ListComments(
 	limit int,
 	flat bool,
 ) (CommentPage, error) {
-	_ = viewerID
 	if limit < 1 {
 		limit = 20
 	}
@@ -110,12 +111,34 @@ WHERE cc.card_id = $1`
 	if items == nil {
 		items = []Comment{}
 	}
+	if err := attachCommentReactions(ctx, pool, viewerID, items); err != nil {
+		return CommentPage{}, err
+	}
 	return CommentPage{Items: items, NextCursor: next}, rows.Err()
+}
+
+func attachCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, items []Comment) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids := make([]int, len(items))
+	for i := range items {
+		ids[i] = items[i].ID
+	}
+	sums, err := reactions.Load(ctx, pool, viewerID, "movie_card_comment", ids)
+	if err != nil {
+		return err
+	}
+	for i := range items {
+		if s, ok := sums[items[i].ID]; ok {
+			items[i].Reactions = reactionSummaryFrom(s)
+		}
+	}
+	return nil
 }
 
 // GetCommentByID loads one comment with the same JSON shape as list items.
 func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (Comment, error) {
-	_ = viewerID
 	const q = `
 SELECT cc.id, cc.card_id, cc.parent_comment_id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
        u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
@@ -138,9 +161,15 @@ WHERE cc.id = $1`
 		return Comment{}, err
 	}
 	c.Author = author
-	c.Reactions = emptyReactions()
 	c.ReferencedMovieCards = []any{}
 	c.ReferencedMentions = []any{}
+	if sums, err := reactions.Load(ctx, pool, viewerID, "movie_card_comment", []int{commentID}); err != nil {
+		return Comment{}, err
+	} else if s, ok := sums[commentID]; ok {
+		c.Reactions = reactionSummaryFrom(s)
+	} else {
+		c.Reactions = emptyReactions()
+	}
 	var replies int
 	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM card_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
 	if err != nil {
