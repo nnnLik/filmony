@@ -9,9 +9,16 @@ function item(partial: Partial<WatchlistEntryItem>): WatchlistEntryItem {
     card_id: 'kp:1',
     provider: 'kinopoisk',
     title: 'T',
+    poster_url: null,
+    year: null,
     watch_tag: 'watch_later',
+    watch_with_user_id: null,
     created_at: '2026-01-01T00:00:00Z',
+    film_id: null,
+    film_kinopoisk_id: null,
     film_genres: [],
+    catalog_item_id: null,
+    external_id: null,
     ...partial,
   }
 }
