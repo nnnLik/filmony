@@ -104,6 +104,13 @@ SELECT id, company, user_card_category_id, watch_note
 FROM user_card
 WHERE user_id = $1 AND is_planned IS TRUE AND source_url = $2`,
 			userID, cardID).Scan(userCardID, company, categoryID, watchNote)
+	case strings.HasPrefix(cardID, "youtube:"):
+		externalID := strings.TrimPrefix(cardID, "youtube:")
+		return pool.QueryRow(ctx, `
+SELECT id, company, user_card_category_id, watch_note
+FROM user_card
+WHERE user_id = $1 AND is_planned IS TRUE AND provider = 'youtube' AND external_id = $2`,
+			userID, externalID).Scan(userCardID, company, categoryID, watchNote)
 	default:
 		return pgx.ErrNoRows
 	}

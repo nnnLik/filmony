@@ -2,13 +2,17 @@ package profile
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
 type rawEntry struct {
@@ -78,9 +82,13 @@ LIMIT $` + strconv.Itoa(argn)
 	if hasMore {
 		entries = entries[:limit]
 	}
+	plannedByKey, err := watchlist.LoadPlannedUserCardIDsByKey(ctx, pool, userID)
+	if err != nil {
+		return WatchlistEntryPage{}, err
+	}
 	items := make([]WatchlistEntryItem, 0, len(entries))
 	for _, e := range entries {
-		items = append(items, hydrateWatchlistEntry(ctx, pool, e))
+		items = append(items, hydrateWatchlistEntry(ctx, pool, e, plannedByKey))
 	}
 	var next *string
 	if hasMore && len(entries) > 0 {
@@ -108,7 +116,33 @@ func decodeWatchlistCursor(cur string) (time.Time, int, bool) {
 	return time.UnixMicro(us).UTC(), id, true
 }
 
-func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry) WatchlistEntryItem {
+// HydrateWatchlistEntryForUser returns one watchlist row in API shape.
+func HydrateWatchlistEntryForUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, entryID int) (WatchlistEntryItem, error) {
+	var e rawEntry
+	var metaJSON []byte
+	var watchIDs []uuid.UUID
+	err := pool.QueryRow(ctx, `
+SELECT we.id, we.card_id, we.provider_meta, we.watch_tag, we.watch_with_user_id, we.watch_with_user_ids, we.created_at
+FROM watchlist_entry we
+WHERE we.user_id = $1 AND we.id = $2`, userID, entryID).Scan(
+		&e.id, &e.cardID, &metaJSON, &e.watchTag, &e.watchWith, &watchIDs, &e.created,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return WatchlistEntryItem{}, err
+		}
+		return WatchlistEntryItem{}, err
+	}
+	_ = metaJSON
+	e.watchList = watchIDs
+	plannedByKey, err := watchlist.LoadPlannedUserCardIDsByKey(ctx, pool, userID)
+	if err != nil {
+		return WatchlistEntryItem{}, err
+	}
+	return hydrateWatchlistEntry(ctx, pool, e, plannedByKey), nil
+}
+
+func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry, plannedByKey map[string]int) WatchlistEntryItem {
 	provider := "unknown"
 	if strings.HasPrefix(e.cardID, "kp:") {
 		provider = "kinopoisk"
@@ -146,6 +180,12 @@ SELECT id, title, year, poster_url, genres FROM film WHERE kinopoisk_id = $1`, k
 	if e.watchList == nil {
 		e.watchList = []uuid.UUID{}
 	}
+	var plannedUserCardID *int
+	if plannedByKey != nil {
+		if pid, ok := plannedByKey[e.cardID]; ok {
+			plannedUserCardID = &pid
+		}
+	}
 	ext := strings.TrimPrefix(e.cardID, "kp:")
 	var filmTitle, filmPoster *string
 	var filmYear *int
@@ -158,6 +198,7 @@ SELECT id, title, year, poster_url, genres FROM film WHERE kinopoisk_id = $1`, k
 		EntryID: e.id, CardID: e.cardID, Provider: provider, Title: title, PosterURL: poster, Year: year,
 		WatchTag: e.watchTag, WatchWithUserID: e.watchWith, WatchWithUserIDs: e.watchList, CreatedAt: e.created,
 		FilmID: filmID, FilmKinopoiskID: kpID, FilmGenres: genres, ExternalID: &ext,
+		PlannedUserCardID: plannedUserCardID,
 		FilmTitle: filmTitle, FilmYear: filmYear, FilmPosterURL: filmPoster,
 	}
 }

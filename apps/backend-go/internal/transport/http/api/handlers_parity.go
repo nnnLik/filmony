@@ -19,7 +19,9 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	profiledomain "github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/tastequiz"
+	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
 func (d *Deps) handleUploadMedia(w http.ResponseWriter, r *http.Request) {
@@ -401,45 +403,65 @@ func (d *Deps) handleCreateWatchlist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if !d.requireDB(w) {
+		return
+	}
 	var body struct {
-		FilmID        *int   `json:"film_id"`
-		CatalogItemID *int   `json:"catalog_item_id"`
-		CardID        string `json:"card_id"`
-		WatchTag      string `json:"watch_tag"`
-		WatchNote     string `json:"watch_note"`
+		FilmID           *int             `json:"film_id"`
+		CatalogItemID    *int             `json:"catalog_item_id"`
+		CardID           string           `json:"card_id"`
+		ProviderMeta     json.RawMessage  `json:"provider_meta"`
+		WatchTag         string           `json:"watch_tag"`
+		Company          string           `json:"company"`
+		CategoryID       *int             `json:"category_id"`
+		WatchNote        string           `json:"watch_note"`
+		WatchWithUserIDs []uuid.UUID      `json:"watch_with_user_ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	cardID := body.CardID
-	if cardID == "" && body.CatalogItemID != nil {
-		cardID = strconv.Itoa(*body.CatalogItemID)
-	}
-	if cardID == "" && body.FilmID != nil {
-		var cid int
-		if err := d.DB.QueryRow(r.Context(), `SELECT id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&cid); err != nil {
-			apijson.DetailError(w, http.StatusNotFound, "film not found")
-			return
-		}
-		cardID = strconv.Itoa(cid)
-	}
-	if cardID == "" {
+	if body.FilmID == nil && body.CatalogItemID == nil && strings.TrimSpace(body.CardID) == "" {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "card reference required")
 		return
 	}
-	if body.WatchTag == "" {
-		body.WatchTag = "later"
-	}
-	var id int
-	err := d.DB.QueryRow(r.Context(), `
-INSERT INTO watchlist_entry (user_id, card_id, provider_meta, watch_tag, watch_with_user_ids)
-VALUES ($1,$2,'{}'::json,$3,'[]'::json) RETURNING id`, profile.ID, cardID, body.WatchTag).Scan(&id)
+	result, err := watchlist.CreateEntry(r.Context(), d.DB.Pool, watchlist.CreateEntryInput{
+		UserID:           profile.ID,
+		FilmID:           body.FilmID,
+		CatalogItemID:    body.CatalogItemID,
+		CardID:           body.CardID,
+		ProviderMeta:     body.ProviderMeta,
+		WatchTag:         body.WatchTag,
+		Company:          body.Company,
+		CategoryID:       body.CategoryID,
+		WatchNote:        body.WatchNote,
+		WatchWithUserIDs: body.WatchWithUserIDs,
+	})
 	if err != nil {
-		apijson.DetailError(w, http.StatusConflict, "watchlist entry already exists")
+		switch {
+		case errors.Is(err, watchlist.ErrCardReferenceRequired):
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "card reference required")
+		case errors.Is(err, watchlist.ErrFilmNotFound):
+			apijson.DetailError(w, http.StatusNotFound, "film not found")
+		case errors.Is(err, watchlist.ErrCatalogItemNotFound):
+			apijson.DetailError(w, http.StatusNotFound, "catalog item not found")
+		case errors.Is(err, watchlist.ErrDuplicateEntry):
+			apijson.DetailError(w, http.StatusConflict, "watchlist entry already exists")
+		case errors.Is(err, watchlist.ErrMovieCardExists):
+			apijson.DetailError(w, http.StatusConflict, "movie card already exists")
+		default:
+			d.Logger.Error("create watchlist", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		}
 		return
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "card_id": cardID})
+	item, err := profiledomain.HydrateWatchlistEntryForUser(r.Context(), d.DB.Pool, profile.ID, result.EntryID)
+	if err != nil {
+		d.Logger.Error("hydrate watchlist entry", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusCreated, item)
 }
 
 func (d *Deps) handlePatchWatchlist(w http.ResponseWriter, r *http.Request) {

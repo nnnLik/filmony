@@ -221,6 +221,11 @@ type plannedMeta struct {
 	watchNote string
 }
 
+// LoadPlannedUserCardIDsByKey maps watchlist card_id keys to planned user_card ids.
+func LoadPlannedUserCardIDsByKey(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (map[string]int, error) {
+	return loadPlannedCardIDsByKey(ctx, pool, userID)
+}
+
 func loadPlannedCardIDsByKey(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (map[string]int, error) {
 	rows, err := pool.Query(ctx, `
 SELECT id, provider, external_id, source_url
@@ -237,7 +242,7 @@ WHERE user_id = $1 AND is_planned IS TRUE`, userID)
 		if err := rows.Scan(&id, &provider, &externalID, &sourceURL); err != nil {
 			return nil, err
 		}
-		key := plannedLookupKey(provider, externalID, sourceURL)
+		key := PlannedLookupKey(provider, externalID, sourceURL)
 		if key != "" {
 			out[key] = id
 		}
@@ -245,7 +250,8 @@ WHERE user_id = $1 AND is_planned IS TRUE`, userID)
 	return out, rows.Err()
 }
 
-func plannedLookupKey(provider, externalID, sourceURL *string) string {
+// PlannedLookupKey maps a planned user_card row to the watchlist card_id key.
+func PlannedLookupKey(provider, externalID, sourceURL *string) string {
 	if provider != nil && externalID != nil {
 		p := *provider
 		e := *externalID
@@ -254,6 +260,9 @@ func plannedLookupKey(provider, externalID, sourceURL *string) string {
 		}
 		if p == "rawg" && e != "" {
 			return "rawg:" + e
+		}
+		if p == "youtube" && e != "" {
+			return "youtube:" + e
 		}
 	}
 	if sourceURL != nil && *sourceURL != "" {
