@@ -1,44 +1,12 @@
 import { Users } from 'lucide-react'
 
 import type { WatchlistEntryItem } from '../../api/profileTypes'
+import { watchlistEntryOpenPath } from '../../lib/watchlistEntryOpenPath'
 import { PosterGrid } from '../cards/PosterGrid'
 import { PosterTile } from '../cards/PosterTile'
 
 type WatchlistPosterGridProps = {
   items: WatchlistEntryItem[]
-}
-
-function watchlistNewHref(item: WatchlistEntryItem): string {
-  const params = new URLSearchParams()
-  if (item.provider === 'kinopoisk' && item.film_id != null && item.film_id > 0) {
-    params.set('filmId', String(item.film_id))
-    return `/watchlist/new?${params.toString()}`
-  }
-  if (item.catalog_item_id != null && item.catalog_item_id > 0) {
-    params.set('catalogItemId', String(item.catalog_item_id))
-    return `/watchlist/new?${params.toString()}`
-  }
-  if (item.card_id.trim() !== '') {
-    params.set('watchlistCardId', item.card_id)
-  }
-  return `/watchlist/new?${params.toString()}`
-}
-
-function watchlistItemHref(item: WatchlistEntryItem): string | null {
-  const plannedId = item.planned_user_card_id
-  if (plannedId != null && plannedId > 0) {
-    return `/cards/${plannedId}`
-  }
-  if (item.provider === 'kinopoisk' && item.film_id != null && item.film_id > 0) {
-    return watchlistNewHref(item)
-  }
-  if (item.catalog_item_id != null && item.catalog_item_id > 0) {
-    return watchlistNewHref(item)
-  }
-  if (item.card_id.trim() !== '') {
-    return watchlistNewHref(item)
-  }
-  return null
 }
 
 function watchlistItemTitle(item: WatchlistEntryItem): string {
@@ -52,7 +20,7 @@ function watchlistItemPoster(item: WatchlistEntryItem): string | null {
 function WatchlistPosterCell({ item }: { item: WatchlistEntryItem }) {
   const title = watchlistItemTitle(item)
   const poster = watchlistItemPoster(item)
-  const href = watchlistItemHref(item)
+  const href = watchlistEntryOpenPath(item)
   const hasWatchWith =
     (item.watch_with_user_ids != null && item.watch_with_user_ids.length > 0) ||
     (item.watch_with_user_id != null && item.watch_with_user_id !== '')

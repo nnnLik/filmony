@@ -86,7 +86,7 @@ func CreateEntry(ctx context.Context, pool *pgxpool.Pool, in CreateEntryInput) (
 	if err != nil {
 		return CreateEntryResult{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	plannedID, err := upsertPlannedCard(ctx, tx, in.UserID, target, company, catID, in.WatchNote)
 	if err != nil {
