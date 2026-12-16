@@ -83,6 +83,12 @@ RETURNING id`, cardID, ownerID).Scan(&commentID)
 	}
 	_, err = h.Pool.Exec(context.Background(), `
 INSERT INTO user_reaction (user_id, reaction_type_id, target_kind, target_id)
+VALUES ($1, $2, 'movie_card', $3)`, ownerID, reactionTypeID, cardID)
+	if err != nil {
+		t.Fatalf("card user_reaction: %v", err)
+	}
+	_, err = h.Pool.Exec(context.Background(), `
+INSERT INTO user_reaction (user_id, reaction_type_id, target_kind, target_id)
 VALUES ($1, $2, 'movie_card_comment', $3)`, viewerID, reactionTypeID, commentID)
 	if err != nil {
 		t.Fatalf("user_reaction: %v", err)
@@ -95,10 +101,18 @@ VALUES ($1, $2, 'movie_card_comment', $3)`, viewerID, reactionTypeID, commentID)
 	var detail struct {
 		ID        int    `json:"id"`
 		FilmTitle string `json:"film_title"`
+		Reactions struct {
+			Counts []struct {
+				Count int `json:"count"`
+			} `json:"counts"`
+		} `json:"reactions"`
 	}
 	decodeJSON(t, resp.Body, &detail)
 	if detail.ID != cardID || detail.FilmTitle == "" {
 		t.Fatalf("detail %+v", detail)
+	}
+	if len(detail.Reactions.Counts) != 1 || detail.Reactions.Counts[0].Count != 1 {
+		t.Fatalf("card reactions %+v", detail.Reactions)
 	}
 
 	resp = h.GET(t, fmt.Sprintf("/api/cards/%d/comments", cardID), viewerTok)

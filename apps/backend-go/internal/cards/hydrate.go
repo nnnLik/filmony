@@ -256,7 +256,7 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, ids []int, viewerID
 	if err != nil {
 		return nil, err
 	}
-	sums, err := reactions.Load(ctx, pool, viewerID, "card", cardIDs)
+	sums, err := reactions.Load(ctx, pool, viewerID, "movie_card", cardIDs)
 	if err != nil {
 		return nil, err
 	}

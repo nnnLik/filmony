@@ -184,7 +184,7 @@ func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
-	sums, err := reactions.Load(ctx, pool, viewer, "card", cardIDs)
+	sums, err := reactions.Load(ctx, pool, viewer, "movie_card", cardIDs)
 	if err != nil {
 		return nil, err
 	}
