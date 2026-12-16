@@ -3,23 +3,23 @@ import { describe, expect, it } from 'vitest'
 import type { WatchlistEntryItem } from '../../api/profileTypes'
 import { watchlistEntryOpenPath } from '../watchlistEntryOpenPath'
 
-function item(partial: Partial<WatchlistEntryItem>): WatchlistEntryItem {
+function item(partial: Partial<WatchlistEntryItem> = {}): WatchlistEntryItem {
   return {
-    entry_id: 1,
-    card_id: 'kp:1',
-    provider: 'kinopoisk',
-    title: 'T',
-    poster_url: null,
-    year: null,
-    watch_tag: 'watch_later',
-    watch_with_user_id: null,
-    created_at: '2026-01-01T00:00:00Z',
-    film_id: null,
-    film_kinopoisk_id: null,
-    film_genres: [],
-    catalog_item_id: null,
-    external_id: null,
     ...partial,
+    entry_id: partial.entry_id ?? 1,
+    card_id: partial.card_id ?? 'kp:1',
+    provider: partial.provider ?? 'kinopoisk',
+    title: partial.title ?? 'T',
+    poster_url: partial.poster_url ?? null,
+    year: partial.year ?? null,
+    watch_tag: partial.watch_tag ?? 'watch_later',
+    watch_with_user_id: partial.watch_with_user_id ?? null,
+    created_at: partial.created_at ?? '2026-01-01T00:00:00Z',
+    film_id: partial.film_id ?? null,
+    film_kinopoisk_id: partial.film_kinopoisk_id ?? null,
+    film_genres: partial.film_genres ?? [],
+    catalog_item_id: partial.catalog_item_id ?? null,
+    external_id: partial.external_id ?? null,
   }
 }
 
