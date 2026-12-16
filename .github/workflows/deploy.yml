@@ -46,6 +46,9 @@ jobs:
           tags: ghcr.io/${{ steps.repo.outputs.repo }}/backend:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            GO_IMAGE=public.ecr.aws/docker/library/golang:1.26.12-bookworm
+            DEBIAN_IMAGE=public.ecr.aws/docker/library/debian:bookworm-slim
 
   deploy:
     needs: build-and-push

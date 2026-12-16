@@ -1,13 +1,14 @@
-# syntax=docker/dockerfile:1
-
 # Align with go.mod; override: docker build --build-arg GO_VERSION=1.26.12
 ARG GO_VERSION=1.26.12
 ARG DEBIAN_VERSION=bookworm
+# Override in CI (e.g. public.ecr.aws/docker/library/golang:1.26.12-bookworm) to avoid Docker Hub rate limits.
+ARG GO_IMAGE=golang:${GO_VERSION}-${DEBIAN_VERSION}
+ARG DEBIAN_IMAGE=debian:${DEBIAN_VERSION}-slim
 
 # -----------------------------------------------------------------------------
 # Shared Go toolchain (builder + dev-live)
 # -----------------------------------------------------------------------------
-FROM golang:${GO_VERSION}-${DEBIAN_VERSION} AS go-base
+FROM ${GO_IMAGE} AS go-base
 WORKDIR /src
 ENV CGO_ENABLED=0 \
     GOTOOLCHAIN=local
@@ -45,7 +46,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # dev — local compose: curl healthchecks, same image for api / worker / cli
 #   docker build --target dev -t filmony-go:dev .
 # -----------------------------------------------------------------------------
-FROM debian:${DEBIAN_VERSION}-slim AS dev
+FROM ${DEBIAN_IMAGE} AS dev
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
@@ -74,7 +75,7 @@ CMD ["go", "run", "./cmd/filmony-api"]
 # prod — static binaries plus curl for the compose healthcheck.
 # Listen address comes from PORT (prod 6949) when HTTP_ADDR is unset.
 # -----------------------------------------------------------------------------
-FROM debian:${DEBIAN_VERSION}-slim AS prod
+FROM ${DEBIAN_IMAGE} AS prod
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
