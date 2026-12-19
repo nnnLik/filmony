@@ -17,6 +17,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/cards"
+	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
@@ -793,8 +794,10 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		CatalogItemID *int    `json:"catalog_item_id"`
 		Provider      string  `json:"provider"`
 		ExternalID    *string `json:"external_id"`
-		DisplayTitle  *string `json:"display_title"`
-		Rating        float64 `json:"rating"`
+		DisplayTitle    *string `json:"display_title"`
+		DisplayCoverURL *string `json:"display_cover_url"`
+		DisplaySummary  *string `json:"display_summary"`
+		Rating          float64 `json:"rating"`
 		Company       string  `json:"company"`
 		MoodBefore    string  `json:"mood_before"`
 		MoodAfter     string  `json:"mood_after"`
@@ -838,6 +841,16 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		}
 		provider = "no_provider"
 	}
+	displayCover := trimmedStringPtr(body.DisplayCoverURL)
+	if displayCover == nil && catalogID > 0 {
+		bg, bgErr := catalog.GameBackgroundImageForCatalogItem(ctx, d.DB.Pool, catalogID)
+		if bgErr != nil {
+			d.Logger.Error("game cover for catalog item", "catalog_item_id", catalogID, "err", bgErr)
+		} else {
+			displayCover = bg
+		}
+	}
+	displaySummary := trimmedStringPtr(body.DisplaySummary)
 	catID := 0
 	if body.CategoryID != nil {
 		catID = *body.CategoryID
@@ -888,18 +901,21 @@ UPDATE user_card SET
   film_id = COALESCE(film_id, $9),
   catalog_item_id = COALESCE(catalog_item_id, $10),
   provider = COALESCE(NULLIF(provider, ''), $11),
-  external_id = COALESCE(external_id, $12)
+  external_id = COALESCE(external_id, $12),
+  display_title = COALESCE($13, display_title),
+  display_cover_url = COALESCE($14, display_cover_url),
+  display_summary = COALESCE($15, display_summary)
 WHERE id = $1
 RETURNING id`,
-			plannedID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, completedAt, filmID, catalogArg, provider, nullIfEmpty(externalID)).Scan(&cardID)
+			plannedID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, completedAt, filmID, catalogArg, provider, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary)).Scan(&cardID)
 	} else if errors.Is(plannedErr, pgx.ErrNoRows) {
 		err = d.DB.QueryRow(ctx, `
 INSERT INTO user_card (
   user_id, film_id, catalog_item_id, provider, user_card_category_id,
-  rating, company, mood_before, mood_after, watch_note, external_id, display_title, is_planned, completed_at
-) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,$13)
+  rating, company, mood_before, mood_after, watch_note, external_id, display_title, display_cover_url, display_summary, is_planned, completed_at
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,false,$15)
 RETURNING id`,
-			profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle, completedAt).Scan(&cardID)
+			profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary), completedAt).Scan(&cardID)
 	} else {
 		d.Logger.Error("find planned card", "err", plannedErr)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -928,6 +944,24 @@ func nullIfEmpty(s string) any {
 		return nil
 	}
 	return s
+}
+
+func trimmedStringPtr(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	t := strings.TrimSpace(*s)
+	if t == "" {
+		return nil
+	}
+	return &t
+}
+
+func nullStringPtr(s *string) any {
+	if s == nil {
+		return nil
+	}
+	return *s
 }
 
 func (d *Deps) handleDeleteWatchlist(w http.ResponseWriter, r *http.Request) {

@@ -173,11 +173,20 @@ func (h *Harness) GET(t *testing.T, path string, token string) *http.Response {
 // POSTJSON performs POST with application/json body against the test server.
 func (h *Harness) POSTJSON(t *testing.T, path, body string) *http.Response {
 	t.Helper()
+	return h.POSTJSONAuth(t, path, body, "")
+}
+
+// POSTJSONAuth performs authenticated POST with application/json body.
+func (h *Harness) POSTJSONAuth(t *testing.T, path, body, token string) *http.Response {
+	t.Helper()
 	req, err := http.NewRequest(http.MethodPost, h.Server.URL+path, strings.NewReader(body))
 	if err != nil {
 		t.Fatalf("new request: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("post %s: %v", path, err)

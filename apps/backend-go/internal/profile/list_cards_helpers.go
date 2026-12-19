@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -16,7 +17,7 @@ type cardRow struct {
 	externalID, displayTitle, audio        *string
 	filmID, kpID, dirKp, catItem           *int
 	genres                                 []string
-	dirName, filmTitle, poster, cover, gameReleased *string
+	dirName, filmTitle, poster, cover, gameReleased, gameBackground *string
 	filmYear                               *int
 	rating                                 float64
 	isFavorite                             bool
@@ -269,7 +270,7 @@ func mapCardRow(r cardRow, catNames map[int]string, tags []string) UserCardItem 
 		FilmPrimaryDirectorKinopoiskID: r.dirKp, FilmPrimaryDirectorName: r.dirName,
 		FilmTitle: title, FilmYear: r.filmYear, ReleaseYear: releaseYear, ReleaseDate: releaseDate,
 		FilmPosterURL: r.poster, CatalogItemID: r.catItem, Provider: r.provider, ExternalID: ext,
-		DisplayTitle: display, DisplayCoverURL: r.cover, Rating: r.rating, Company: r.company,
+		DisplayTitle: display, DisplayCoverURL: catalog.EffectiveCardCoverURL(r.cover, r.poster, r.gameBackground), Rating: r.rating, Company: r.company,
 		MoodBefore: r.moodB, MoodAfter: r.moodA, CustomTags: tags, WatchNote: watch,
 		Category: CardCategorySnippet{ID: r.catID, Name: catName}, IsFavorite: r.isFavorite, AudioURL: r.audio,
 	}

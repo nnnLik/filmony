@@ -194,7 +194,7 @@ SELECT uc.id, uc.provider, uc.external_id, uc.film_id, f.kinopoisk_id, f.genres,
        f.primary_director_kinopoisk_id, f.primary_director_name, f.title, f.year, f.poster_url,
        uc.catalog_item_id, uc.display_title, uc.display_cover_url, uc.rating, uc.company,
        uc.mood_before, uc.mood_after, uc.watch_note, uc.is_favorite, uc.user_card_category_id,
-       uc.audio_url, uc.completed_at, uc.favorite_marked_at, g.released` + base
+       uc.audio_url, uc.completed_at, uc.favorite_marked_at, g.released, g.background_image` + base
 
 	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
@@ -209,7 +209,7 @@ SELECT uc.id, uc.provider, uc.external_id, uc.film_id, f.kinopoisk_id, f.genres,
 			&r.id, &r.provider, &r.externalID, &r.filmID, &r.kpID, &r.genres,
 			&r.dirKp, &r.dirName, &r.filmTitle, &r.filmYear, &r.poster,
 			&r.catItem, &r.displayTitle, &r.cover, &r.rating, &r.company,
-			&r.moodB, &r.moodA, &r.watch, &r.isFavorite, &r.catID, &r.audio, &r.completed, &r.favoriteMarked, &r.gameReleased,
+			&r.moodB, &r.moodA, &r.watch, &r.isFavorite, &r.catID, &r.audio, &r.completed, &r.favoriteMarked, &r.gameReleased, &r.gameBackground,
 		); err != nil {
 			return UserCardPage{}, err
 		}

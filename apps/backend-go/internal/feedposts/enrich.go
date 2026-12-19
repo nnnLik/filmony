@@ -12,6 +12,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/profile"
+	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -427,7 +428,7 @@ SELECT uc.id,
        COALESCE(NULLIF(f.title, ''), NULLIF(uc.display_title, ''), 'Untitled'),
        f.year, f.poster_url,
        uc.display_title, uc.display_cover_url, uc.rating, uc.is_planned,
-       g.released
+       g.released, g.background_image
 FROM user_card uc
 LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
 LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
@@ -445,8 +446,8 @@ WHERE uc.id = ANY($1)`, ids)
 		var displayTitle, displayCover *string
 		var rating float64
 		var isPlanned bool
-		var gameReleased *string
-		if err := rows.Scan(&id, &filmTitle, &filmYear, &poster, &displayTitle, &displayCover, &rating, &isPlanned, &gameReleased); err != nil {
+		var gameReleased, gameBackground *string
+		if err := rows.Scan(&id, &filmTitle, &filmYear, &poster, &displayTitle, &displayCover, &rating, &isPlanned, &gameReleased, &gameBackground); err != nil {
 			return nil, err
 		}
 		display := filmTitle
@@ -472,7 +473,7 @@ WHERE uc.id = ANY($1)`, ids)
 			"release_date":      releaseDate,
 			"film_poster_url":   poster,
 			"display_title":     display,
-			"display_cover_url": displayCover,
+			"display_cover_url": catalog.EffectiveCardCoverURL(displayCover, poster, gameBackground),
 			"rating":            rating,
 			"is_planned":        isPlanned,
 		}
