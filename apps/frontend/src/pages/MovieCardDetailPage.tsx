@@ -451,8 +451,12 @@ export function MovieCardDetailPage() {
       try {
         const data = await getFollowingRatingsForCard(parsedCardId)
         if (!alive) return
+        const hideViewerOnOwnCard =
+          card?.user_id != null && viewerId != null && card.user_id === viewerId
         setFollowingRatings(
-          buildFollowingRatingDisplayRows(data.viewer_rating ?? null, data.items),
+          buildFollowingRatingDisplayRows(data.viewer_rating ?? null, data.items, {
+            includeViewerInList: !hideViewerOnOwnCard,
+          }),
         )
       } catch {
         if (!alive) return
@@ -462,7 +466,7 @@ export function MovieCardDetailPage() {
     return () => {
       alive = false
     }
-  }, [auth.kind, parsedCardId, card?.is_planned])
+  }, [auth.kind, parsedCardId, card?.is_planned, card?.user_id, viewerId])
 
   useEffect(() => {
     if (card == null || viewerId == null) return

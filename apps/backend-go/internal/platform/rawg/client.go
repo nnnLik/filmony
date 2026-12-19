@@ -141,6 +141,72 @@ func parseGameListItem(d map[string]any) (GameListItem, error) {
 	}, nil
 }
 
+// GameDetail is GET /games/{id} for persisted catalog enrichment.
+type GameDetail struct {
+	ID              int
+	Description     *string
+	DescriptionRaw  *string
+}
+
+// GetGame fetches a single game by RAWG id.
+func (c *Client) GetGame(rawgID int) (GameDetail, error) {
+	u, err := url.Parse(fmt.Sprintf("%s/games/%d", c.baseURL, rawgID))
+	if err != nil {
+		return GameDetail{}, &TransportError{Msg: err.Error()}
+	}
+	q := u.Query()
+	q.Set("key", c.apiKey)
+	u.RawQuery = q.Encode()
+	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
+	if err != nil {
+		return GameDetail{}, &TransportError{Msg: err.Error()}
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return GameDetail{}, &TransportError{Msg: fmt.Sprintf("RAWG game detail: upstream request failed (%T)", err)}
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return GameDetail{}, &TransportError{
+			Msg: fmt.Sprintf("RAWG game detail: unexpected status %d", resp.StatusCode),
+		}
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return GameDetail{}, &TransportError{Msg: "RAWG game detail: invalid json response"}
+	}
+	idRaw, ok := doc["id"]
+	if !ok {
+		return GameDetail{}, &TransportError{Msg: "RAWG game detail: missing id"}
+	}
+	var id int
+	switch v := idRaw.(type) {
+	case float64:
+		id = int(v)
+	case json.Number:
+		n, _ := v.Int64()
+		id = int(n)
+	default:
+		return GameDetail{}, &TransportError{Msg: "RAWG game detail: bad id"}
+	}
+	detail := GameDetail{ID: id, Description: optionalString(doc, "description"), DescriptionRaw: optionalString(doc, "description_raw")}
+	return detail, nil
+}
+
+// PreferredDescription returns plain text preferring description_raw over HTML description.
+func (g GameDetail) PreferredDescription() *string {
+	if g.DescriptionRaw != nil && strings.TrimSpace(*g.DescriptionRaw) != "" {
+		s := strings.TrimSpace(*g.DescriptionRaw)
+		return &s
+	}
+	if g.Description != nil && strings.TrimSpace(*g.Description) != "" {
+		s := strings.TrimSpace(*g.Description)
+		return &s
+	}
+	return nil
+}
+
 func optionalString(d map[string]any, key string) *string {
 	v, ok := d[key]
 	if !ok || v == nil {

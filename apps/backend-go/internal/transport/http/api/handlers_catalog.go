@@ -204,6 +204,9 @@ func (d *Deps) handleCatalogItemDetail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if err := catalog.EnsureGameDescriptionForCatalogItem(r.Context(), d.DB.Pool, d.RAWG, catalogItemID); err != nil {
+		d.Logger.Error("enrich game description", "catalog_item_id", catalogItemID, "err", err)
+	}
 	detail, err := catalog.GetItemDetail(r.Context(), d.DB.Pool, catalogItemID)
 	if err != nil {
 		if errors.Is(err, catalog.ErrCatalogItemNotFound) {

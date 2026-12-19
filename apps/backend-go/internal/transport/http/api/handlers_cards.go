@@ -11,6 +11,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/cards"
+	"github.com/filmony/filmony/backend-go/internal/catalog"
 	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
 )
 
@@ -70,6 +71,9 @@ func (d *Deps) handleCardByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil || cardID < 1 {
 		apijson.DetailError(w, http.StatusNotFound, "movie card not found")
 		return
+	}
+	if err := catalog.EnsureGameDescriptionForUserCard(r.Context(), d.DB.Pool, d.RAWG, cardID); err != nil {
+		d.Logger.Error("enrich game description", "card_id", cardID, "err", err)
 	}
 	detail, err := cards.GetDetail(r.Context(), d.DB.Pool, cardID, id)
 	if err != nil {

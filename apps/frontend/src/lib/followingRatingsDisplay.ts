@@ -9,12 +9,19 @@ export function followingRowShowsPlannedLabel(row: FollowingRatingRow): boolean 
   return row.is_planned === true || row.rating == null || row.rating < 1
 }
 
+export type BuildFollowingRatingDisplayRowsOptions = {
+  /** When false, omit viewer row from the friends list (e.g. on your own card). Default true. */
+  includeViewerInList?: boolean
+}
+
 export function buildFollowingRatingDisplayRows(
   viewerRating: FollowingRatingRow | null | undefined,
   items: FollowingRatingRow[],
+  options?: BuildFollowingRatingDisplayRowsOptions,
 ): FollowingRatingRow[] {
+  const includeViewer = options?.includeViewerInList !== false
   const rows: FollowingRatingRow[] = []
-  if (viewerRating != null) {
+  if (includeViewer && viewerRating != null) {
     rows.push({ ...viewerRating, is_viewer: true })
   }
   for (const row of items) {

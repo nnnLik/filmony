@@ -93,7 +93,7 @@ SELECT name, released, background_image, description FROM game WHERE id = $1`, *
 			title = strings.TrimSpace(*name)
 		}
 		year := parseReleasedYear(released)
-		shortDesc := gameShortDescription(description)
+		shortDesc := GameShortDescription(description)
 		gid := *gameID
 		return ItemDetail{
 			CatalogItemID:    catalogItemID,
@@ -123,19 +123,4 @@ func parseReleasedYear(released *string) *int {
 		return nil
 	}
 	return &y
-}
-
-func gameShortDescription(description *string) *string {
-	if description == nil {
-		return nil
-	}
-	text := strings.TrimSpace(*description)
-	if text == "" {
-		return nil
-	}
-	if len(text) <= 280 {
-		return &text
-	}
-	trunc := strings.TrimSpace(text[:277]) + "…"
-	return &trunc
 }

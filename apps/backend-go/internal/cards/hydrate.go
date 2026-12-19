@@ -20,7 +20,7 @@ type loadedRow struct {
 	externalID, displayTitle, audio        *string
 	filmID, kpID, dirKp, catItem           *int
 	genres                                 []string
-	dirName, filmTitle, poster, cover, gameReleased, gameBackground *string
+	dirName, filmTitle, poster, cover, gameReleased, gameBackground, gameDescription *string
 	filmYear                               *int
 	rating                                 float64
 	isFavorite, isPlanned                  bool
@@ -41,7 +41,7 @@ SELECT uc.id, uc.user_id, uc.provider, uc.company, uc.mood_before, uc.mood_after
        uc.external_id, uc.display_title, uc.display_cover_url, uc.display_summary, uc.audio_url,
        uc.film_id, f.kinopoisk_id, f.genres, f.primary_director_kinopoisk_id, f.primary_director_name,
        f.title, f.year, f.poster_url, f.short_description, f.description,
-       uc.catalog_item_id, g.released, g.background_image, uc.rating, uc.is_favorite, uc.is_planned, uc.user_card_category_id,
+       uc.catalog_item_id, g.released, g.background_image, g.description, uc.rating, uc.is_favorite, uc.is_planned, uc.user_card_category_id,
        u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
 FROM user_card uc
 JOIN "user" u ON u.id = uc.user_id
@@ -63,7 +63,7 @@ WHERE uc.id = ANY($1)`
 			&r.externalID, &r.displayTitle, &r.cover, &r.displaySummary, &r.audio,
 			&r.filmID, &r.kpID, &r.genres, &r.dirKp, &r.dirName,
 			&r.filmTitle, &r.filmYear, &r.poster, &r.filmShort, &r.filmLong,
-			&r.catItem, &r.gameReleased, &r.gameBackground, &r.rating, &r.isFavorite, &r.isPlanned, &r.catID,
+			&r.catItem, &r.gameReleased, &r.gameBackground, &r.gameDescription, &r.rating, &r.isFavorite, &r.isPlanned, &r.catID,
 			&r.slug, &r.username, &r.firstName, &r.lastName, &r.photoURL, &r.displayName,
 		); err != nil {
 			return nil, err
@@ -135,6 +135,14 @@ func rowToDetail(r loadedRow, catName string, tags []string, viewerID, ownerID u
 	if tags == nil {
 		tags = []string{}
 	}
+	filmShort := r.filmShort
+	filmLong := r.filmLong
+	if (filmShort == nil || strings.TrimSpace(*filmShort) == "") &&
+		(filmLong == nil || strings.TrimSpace(*filmLong) == "") &&
+		r.gameDescription != nil && strings.TrimSpace(*r.gameDescription) != "" {
+		filmShort = catalog.GameShortDescription(r.gameDescription)
+		filmLong = r.gameDescription
+	}
 	genres := r.genres
 	if genres == nil {
 		genres = []string{}
@@ -173,7 +181,7 @@ func rowToDetail(r loadedRow, catName string, tags []string, viewerID, ownerID u
 		Category: CategorySnippet{ID: r.catID, Name: catName},
 		IsFavorite: r.isFavorite, IsPlanned: r.isPlanned, Reactions: emptyReactions(), AudioURL: r.audio,
 		CommunityAvgRating: community.AvgRating, IsContrarian: contrarian,
-		AwardBadges: []any{}, FilmShortDescription: r.filmShort, FilmDescription: r.filmLong,
+		AwardBadges: []any{}, FilmShortDescription: filmShort, FilmDescription: filmLong,
 		PlannedWatchPartners: []PlannedPartner{}, WatchlistEntryID: nil,
 	}
 }
