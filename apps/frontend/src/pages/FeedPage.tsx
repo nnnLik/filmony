@@ -47,6 +47,7 @@ import {
   isGlobalFeedMediaNewsDetailOpened,
   isGlobalFeedPostDetailOpened,
 } from '../lib/globalFeedViewedIds'
+import { useScrollChromeVisible } from '../lib/bottomNavAutoHide'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { useFeedScrollDepthSecret } from '../hooks/useFeedScrollDepthSecret'
 import { useGlobalFeed } from '../hooks/useGlobalFeed'
@@ -111,6 +112,9 @@ export function FeedPage() {
   const navigate = useNavigate()
   const { openCompose } = useComposeFeedPost()
   const scrollContainerRef = useRef<HTMLElement | null>(null)
+  const feedChromeRef = useRef<HTMLDivElement | null>(null)
+  const [feedChromeHeight, setFeedChromeHeight] = useState(0)
+  const scrollChromeVisible = useScrollChromeVisible()
   const feedRestoreBootstrappedRef = useRef(false)
   const pendingFeedRestoreRef = useRef<FeedScrollPayload | null>(null)
 
@@ -174,6 +178,22 @@ export function FeedPage() {
   useEffect(() => {
     scheduleDeferredPepeDancingPrewarm()
   }, [])
+
+  useLayoutEffect(() => {
+    const el = feedChromeRef.current
+    if (el == null) {
+      return undefined
+    }
+    const measure = () => {
+      setFeedChromeHeight(el.offsetHeight)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+    }
+  }, [auth.kind, feedKind])
 
   const refreshRecentStrip = useCallback(() => {
     const uid = readViewerUserIdFromCache()
@@ -337,38 +357,51 @@ export function FeedPage() {
   return (
     <FeedCardGlobalAudioProvider>
     <div className="min-h-full">
-      <PageHeader
-        title="Лента"
-        pepeClassName="feed-page__title-pepe"
-        actions={
-          auth.kind === 'ready' ? (
-            <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
-              Создать
-            </Button>
-          ) : null
-        }
-        tabs={
-          <SegmentedControl
-            value={feedKind}
-            onChange={onFeedKindChange}
-            ariaLabel="Тип ленты"
-            segments={FEED_KIND_TABS.map((entry) => ({
-              value: entry.value,
-              label: entry.segmentLabel,
-            }))}
-          />
-        }
-        subtitle={
-          <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
-            {isNewsFeed
-              ? 'Кинопоиск, Film.ru и КГ-Портал — без дублей.'
-              : isNotSeenFeed
-                ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости вперемешку по времени.'
-                : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
-          </p>
-        }
-      />
+      <div
+        ref={feedChromeRef}
+        className={`feed-page__chrome sticky top-0 z-20 transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${
+          scrollChromeVisible ? 'translate-y-0' : '-translate-y-full pointer-events-none'
+        }`}
+        aria-hidden={!scrollChromeVisible}
+      >
+        <PageHeader
+          sticky={false}
+          title="Лента"
+          pepeClassName="feed-page__title-pepe"
+          actions={
+            auth.kind === 'ready' ? (
+              <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
+                Создать
+              </Button>
+            ) : null
+          }
+          tabs={
+            <SegmentedControl
+              value={feedKind}
+              onChange={onFeedKindChange}
+              ariaLabel="Тип ленты"
+              segments={FEED_KIND_TABS.map((entry) => ({
+                value: entry.value,
+                label: entry.segmentLabel,
+              }))}
+            />
+          }
+          subtitle={
+            <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
+              {isNewsFeed
+                ? 'Кинопоиск, Film.ru и КГ-Портал — без дублей.'
+                : isNotSeenFeed
+                  ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости вперемешку по времени.'
+                  : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
+            </p>
+          }
+        />
+      </div>
 
+      <div
+        className="transition-[margin-top] duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0"
+        style={{ marginTop: scrollChromeVisible ? 0 : -feedChromeHeight }}
+      >
       <RecentCardsStrip items={recentStrip} />
 
       <main
@@ -439,6 +472,7 @@ export function FeedPage() {
           ) : null}
         </div>
       </main>
+      </div>
 
       {auth.kind === 'ready' ? (
         <FeedTopFab

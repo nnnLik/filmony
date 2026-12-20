@@ -10,6 +10,8 @@ type PageHeaderProps = {
   tabs?: ReactNode
   subtitle?: ReactNode
   className?: string
+  /** When false, parent controls sticky/scroll-hide (e.g. feed chrome wrapper). */
+  sticky?: boolean
 }
 
 export function PageHeader({
@@ -20,12 +22,17 @@ export function PageHeader({
   tabs,
   subtitle,
   className,
+  sticky = true,
 }: PageHeaderProps) {
   const headerPepeSrc = useHeaderPepeGifSrc()
 
+  const positionClass = sticky
+    ? 'sticky top-0 z-20'
+    : 'relative z-0'
+
   return (
     <header
-      className={`sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md ${className ?? ''}`}
+      className={`${positionClass} border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md ${className ?? ''}`}
     >
       <div className="px-4 pb-3 pt-3">
         <div className={`flex items-center gap-2 ${tabs != null || subtitle != null ? 'mb-3' : ''}`}>

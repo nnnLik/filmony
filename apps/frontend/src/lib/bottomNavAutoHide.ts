@@ -90,3 +90,6 @@ export function useBottomNavVisible(): boolean {
   useEffect(() => subscribeBottomNavVisibility(setVisible), [])
   return visible
 }
+
+/** Same scroll chrome visibility (feed header + bottom nav). */
+export const useScrollChromeVisible = useBottomNavVisible
