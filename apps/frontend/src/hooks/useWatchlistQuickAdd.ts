@@ -6,6 +6,12 @@ import { postCreateWatchlistEntry } from '../api/profileApi'
 import type { WatchlistEntryItem } from '../api/profileTypes'
 import { clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { safeHapticSuccess } from '../lib/safeHaptic'
+import {
+  bumpMyProfileWatchlistCount,
+  invalidateUserWatchlistQueries,
+  myProfileUserId,
+  prependWatchlistEntryToCache,
+} from '../lib/watchlistQueryCache'
 import { buildWatchlistCreatePayload, type WatchlistBinding } from '../lib/watchlistBinding'
 
 export type WatchlistQuickAddResult =
@@ -29,8 +35,11 @@ export function useWatchlistQuickAdd() {
       setBusy(true)
       try {
         const entry = await postCreateWatchlistEntry(payload)
+        const userId = myProfileUserId(queryClient)
+        prependWatchlistEntryToCache(queryClient, userId, entry)
+        bumpMyProfileWatchlistCount(queryClient, 1)
         clearMyProfileBundleCache()
-        void queryClient.invalidateQueries({ queryKey: ['userWatchlist'] })
+        await invalidateUserWatchlistQueries(queryClient)
         void queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
         safeHapticSuccess()
         return { ok: true, entry }

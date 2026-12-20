@@ -9,6 +9,7 @@ import { patchMyWatchlistEntry } from '../../api/profileApi'
 import type { CardCompany, WatchlistOverlapItem } from '../../api/profileTypes'
 import { getMyWatchlistOverlaps } from '../../api/watchlistApi'
 import { clearMyProfileBundleCache } from '../../lib/myProfileBundleCache'
+import { invalidateUserWatchlistQueries } from '../../lib/watchlistQueryCache'
 import {
   buildWatchlistNewHref,
   findWatchlistOverlapForAnchor,
@@ -136,7 +137,7 @@ export function WatchlistOverlapSection({ enabled = true, title = 'Ещё хот
       setActionError(null)
       clearMyProfileBundleCache()
       await queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
-      await queryClient.invalidateQueries({ queryKey: ['userWatchlist'] })
+      await invalidateUserWatchlistQueries(queryClient)
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError) {
@@ -248,7 +249,7 @@ export function WatchlistOverlapAnchorBanner({
       setActionError(null)
       clearMyProfileBundleCache()
       await queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
-      await queryClient.invalidateQueries({ queryKey: ['userWatchlist'] })
+      await invalidateUserWatchlistQueries(queryClient)
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError) {

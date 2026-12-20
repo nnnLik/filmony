@@ -242,6 +242,9 @@ WHERE id = $1 AND user_id = $2 AND rating >= 1
 		}
 		var filmID *int
 		_ = d.DB.QueryRow(ctx, `SELECT film_id FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&filmID)
+		if rating, ok := body["rating"].(float64); ok && rating >= 1 {
+			d.removeWatchlistForCardID(ctx, profile.ID, cardID)
+		}
 		d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
 	}
 	detail, err := cards.GetDetail(ctx, d.DB.Pool, cardID, profile.ID)

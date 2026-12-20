@@ -143,8 +143,16 @@ WHERE we.user_id = $1 AND we.id = $2`, userID, entryID).Scan(
 }
 
 func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry, plannedByKey map[string]int) WatchlistEntryItem {
+	lookupKey := e.cardID
+	var legacyMeta *watchlist.LegacyCatalogItemResolution
+	if _, legacy := watchlist.ParseLegacyCatalogItemCardID(e.cardID); legacy {
+		if res, err := watchlist.ResolveLegacyCatalogItemCardID(ctx, pool, e.cardID); err == nil && res.CanonicalCardID != "" {
+			legacyMeta = &res
+			lookupKey = res.CanonicalCardID
+		}
+	}
 	provider := "unknown"
-	if strings.HasPrefix(e.cardID, "kp:") {
+	if strings.HasPrefix(lookupKey, "kp:") {
 		provider = "kinopoisk"
 	}
 	title := e.cardID
@@ -152,8 +160,22 @@ func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry, 
 	var year *int
 	var filmID, kpID *int
 	var genres []string
-	if provider == "kinopoisk" {
-		kpStr := strings.TrimPrefix(e.cardID, "kp:")
+	if legacyMeta != nil {
+		title = legacyMeta.Title
+		poster = legacyMeta.PosterURL
+		filmID = legacyMeta.FilmID
+		kpID = legacyMeta.KinopoiskID
+		if filmID != nil {
+			var fy *int
+			var g []string
+			if err := pool.QueryRow(ctx, `
+SELECT year, genres FROM film WHERE id = $1`, *filmID).Scan(&fy, &g); err == nil {
+				year = fy
+				genres = g
+			}
+		}
+	} else if provider == "kinopoisk" {
+		kpStr := strings.TrimPrefix(lookupKey, "kp:")
 		if kp, err := strconv.Atoi(kpStr); err == nil {
 			kpID = &kp
 			var fid int
@@ -182,11 +204,11 @@ SELECT id, title, year, poster_url, genres FROM film WHERE kinopoisk_id = $1`, k
 	}
 	var plannedUserCardID *int
 	if plannedByKey != nil {
-		if pid, ok := plannedByKey[e.cardID]; ok {
+		if pid, ok := plannedByKey[lookupKey]; ok {
 			plannedUserCardID = &pid
 		}
 	}
-	ext := strings.TrimPrefix(e.cardID, "kp:")
+	ext := strings.TrimPrefix(lookupKey, "kp:")
 	var filmTitle, filmPoster *string
 	var filmYear *int
 	if provider == "kinopoisk" {

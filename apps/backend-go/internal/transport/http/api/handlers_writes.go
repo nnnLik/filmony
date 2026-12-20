@@ -26,6 +26,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/telegram"
 	"github.com/filmony/filmony/backend-go/internal/user"
+	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
 func (d *Deps) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
@@ -952,6 +953,20 @@ RETURNING id`,
 		})
 	}
 	if body.Rating >= 1 {
+		var extPtr *string
+		if externalID != "" {
+			extPtr = &externalID
+		}
+		var catalogPtr *int
+		if catalogID > 0 {
+			catalogPtr = &catalogID
+		}
+		d.removeWatchlistAfterRatedCard(ctx, profile.ID, watchlist.RatedCardIdentity{
+			FilmID:        filmID,
+			CatalogItemID: catalogPtr,
+			Provider:      provider,
+			ExternalID:    extPtr,
+		})
 		d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
 	}
 	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
@@ -1004,8 +1019,14 @@ func (d *Deps) handleDeleteWatchlistFilm(w http.ResponseWriter, r *http.Request)
 	filmID, _ := strconv.Atoi(chi.URLParam(r, "film_id"))
 	_, err := d.DB.Exec(r.Context(), `
 DELETE FROM watchlist_entry we
-USING catalog_item ci
-WHERE we.user_id = $1 AND we.card_id = ci.id AND ci.film_id = $2`, profile.ID, filmID)
+WHERE we.user_id = $1
+  AND (
+    we.card_id IN (SELECT ci.id::text FROM catalog_item ci WHERE ci.film_id = $2)
+    OR EXISTS (
+      SELECT 1 FROM film f
+      WHERE f.id = $2 AND we.card_id = 'kp:' || f.kinopoisk_id::text
+    )
+  )`, profile.ID, filmID)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return

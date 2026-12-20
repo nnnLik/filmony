@@ -28,6 +28,12 @@ import { myCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { useCatalogCandidates } from '../../hooks/useCatalogCandidates'
 import { createManualBinding, bindingFromResolveByUrl, mapResolveError } from '../../lib/createCardBinding'
 import { clearMyProfileBundleCache } from '../../lib/myProfileBundleCache'
+import {
+  bumpMyProfileWatchlistCount,
+  invalidateUserWatchlistQueries,
+  myProfileUserId,
+  prependWatchlistEntryToCache,
+} from '../../lib/watchlistQueryCache'
 import { loadCommunityMembers } from '../../lib/communityMembers'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
@@ -303,9 +309,12 @@ export function WatchlistForm({
     setWatchlistBusy(true)
     setWatchlistError(null)
     try {
-      await postCreateWatchlistEntry(payload)
+      const entry = await postCreateWatchlistEntry(payload)
+      const userId = myProfileUserId(queryClient)
+      prependWatchlistEntryToCache(queryClient, userId, entry)
+      bumpMyProfileWatchlistCount(queryClient, 1)
       clearMyProfileBundleCache()
-      void queryClient.invalidateQueries({ queryKey: ['userWatchlist'] })
+      await invalidateUserWatchlistQueries(queryClient)
       void queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
       safeHapticSuccess()
       void navigate('/profile?movies=watchlist', { replace: true })
@@ -359,7 +368,7 @@ export function WatchlistForm({
     try {
       await patchMyWatchlistEntry(editMode.entryId, body)
       clearMyProfileBundleCache()
-      void queryClient.invalidateQueries({ queryKey: ['userWatchlist'] })
+      await invalidateUserWatchlistQueries(queryClient)
       safeHapticSuccess()
       void navigate(`/cards/${editMode.cardId}`, { replace: true })
     } catch (e) {

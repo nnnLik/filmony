@@ -72,6 +72,53 @@ func TestPostMeWatchlistCreateFilm(t *testing.T) {
 	}
 }
 
+func TestPostMeWatchlistRemovedWhenCardRated(t *testing.T) {
+	h := support.New(t)
+	userID, tok := h.InsertUser(t, 97103)
+	kpID := 770103
+	filmID := support.SeedFilm(t, h.Pool, kpID, "Rate Clears Watchlist", []string{"драма"}, 77103, "Dir")
+
+	wl := postMeWatchlistAuth(t, h, fmt.Sprintf(`{"film_id":%d}`, filmID), tok)
+	if wl.StatusCode != http.StatusCreated {
+		t.Fatalf("watchlist status %d", wl.StatusCode)
+	}
+
+	createBody := fmt.Sprintf(`{"film_id":%d,"rating":9,"company":"alone","mood_before":"","mood_after":"","watch_note":""}`, filmID)
+	resp := h.POSTJSONAuth(t, "/api/cards", createBody, tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create card status %d", resp.StatusCode)
+	}
+
+	listResp := h.GET(t, fmt.Sprintf("/api/users/%s/watchlist", userID), tok)
+	if listResp.StatusCode != http.StatusOK {
+		t.Fatalf("list watchlist status %d", listResp.StatusCode)
+	}
+	var page struct {
+		Items []struct {
+			CardID string `json:"card_id"`
+		} `json:"items"`
+	}
+	decodeJSON(t, listResp.Body, &page)
+	want := fmt.Sprintf("kp:%d", kpID)
+	for _, it := range page.Items {
+		if it.CardID == want {
+			t.Fatalf("watchlist still contains %s after rating", want)
+		}
+	}
+
+	presence := h.GET(t, fmt.Sprintf("/api/me/watchlist/presence?card_id=%s", want), tok)
+	if presence.StatusCode != http.StatusOK {
+		t.Fatalf("presence status %d", presence.StatusCode)
+	}
+	var membership struct {
+		InWatchlist bool `json:"in_watchlist"`
+	}
+	decodeJSON(t, presence.Body, &membership)
+	if membership.InWatchlist {
+		t.Fatal("presence should be false after rating")
+	}
+}
+
 func TestPostMeWatchlistCreateRejectsRatedCard(t *testing.T) {
 	h := support.New(t)
 	userID, tok := h.InsertUser(t, 97102)
