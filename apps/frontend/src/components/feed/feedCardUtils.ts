@@ -58,7 +58,7 @@ export function feedCardSourceBadge(
     case 'own_cards':
       return 'Моя карточка'
     case 'global':
-      return 'Публичное'
+      return null
     default:
       return 'Лента'
   }
