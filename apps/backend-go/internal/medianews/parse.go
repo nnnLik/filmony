@@ -13,9 +13,10 @@ import (
 )
 
 var (
-	htmlTagRe    = regexp.MustCompile(`(?is)<[^>]*>`)
-	htmlImgSrcRe = regexp.MustCompile(`(?is)<img[^>]+src\s*=\s*["']([^"']+)["']`)
-	spaceRe      = regexp.MustCompile(`\s+`)
+	htmlTagRe         = regexp.MustCompile(`(?is)<[^>]*>`)
+	htmlUnclosedTagRe = regexp.MustCompile(`(?is)<[^>]*$`)
+	htmlImgSrcRe      = regexp.MustCompile(`(?is)<img[^>]+src\s*=\s*["']([^"']+)["']`)
+	spaceRe           = regexp.MustCompile(`\s+`)
 )
 
 // ParsedItem is a normalized RSS entry ready to upsert.
@@ -33,7 +34,13 @@ func StripHTML(s string) string {
 	if s == "" {
 		return ""
 	}
-	s = htmlTagRe.ReplaceAllString(s, " ")
+	for i := 0; i < 4 && strings.Contains(s, "<"); i++ {
+		s = htmlTagRe.ReplaceAllString(s, " ")
+		s = htmlUnclosedTagRe.ReplaceAllString(s, "")
+		if idx := strings.LastIndex(s, "<"); idx >= 0 {
+			s = strings.TrimSpace(s[:idx])
+		}
+	}
 	s = html.UnescapeString(s)
 	s = spaceRe.ReplaceAllString(s, " ")
 	return strings.TrimSpace(s)

@@ -92,7 +92,7 @@ JOIN media_news_item i ON i.id = m.item_id
 WHERE m.cluster_id = $1 AND i.source_id = $2
 LIMIT 1`, clusterID, primarySourceID).Scan(&summary)
 	if err == nil {
-		return summary, nil
+		return StripHTML(summary), nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
@@ -109,5 +109,5 @@ LIMIT 1`, clusterID).Scan(&summary)
 	if err != nil {
 		return "", err
 	}
-	return summary, nil
+	return StripHTML(summary), nil
 }

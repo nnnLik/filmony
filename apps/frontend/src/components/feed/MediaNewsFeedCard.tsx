@@ -46,6 +46,7 @@ import {
   writeInlineCommentDraft,
 } from '../../lib/inlineCommentDraftStorage'
 import { EngagementCommentsRow } from './EngagementCommentsRow'
+import { MediaNewsTagRow } from './MediaNewsTagRow'
 
 export type MediaNewsFeedCardProps = {
   item: MediaNewsInFeed
@@ -131,7 +132,7 @@ function MediaNewsFeedCardComponent({
   onItemUpdated,
 }: MediaNewsFeedCardProps) {
   const navigate = useNavigate()
-  const { id, title, summary, image_url, link, source_label } = item
+  const { id, title, summary, image_url, link, source_slug } = item
   const detailHref = `/media-news/${id}`
 
   const warmDetail = useCallback(() => {
@@ -501,9 +502,7 @@ function MediaNewsFeedCardComponent({
         {...surfaceProps}
       >
         <div className="flex items-center justify-between gap-2 px-0.5">
-          <p className="text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">
-            {source_label}
-          </p>
+          <MediaNewsTagRow sourceSlug={source_slug} title={title} />
           <Button
             size="s"
             mode="gray"

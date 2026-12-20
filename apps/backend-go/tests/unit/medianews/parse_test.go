@@ -14,6 +14,15 @@ func TestStripHTMLRemovesTagsAndUnescapes(t *testing.T) {
 	}
 }
 
+func TestStripHTMLUnclosedVideoTag(t *testing.T) {
+	raw := `На Rotten Tomatoes — 100%: <figure> <video width="1920" height="1080"`
+	got := medianews.StripHTML(raw)
+	want := "На Rotten Tomatoes — 100%:"
+	if got != want {
+		t.Fatalf("StripHTML = %q, want %q", got, want)
+	}
+}
+
 func TestParseFeedPublishedAtFromPubDate(t *testing.T) {
 	body := []byte(`<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
