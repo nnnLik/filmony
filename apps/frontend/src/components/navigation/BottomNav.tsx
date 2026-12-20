@@ -3,6 +3,7 @@ import { Home, Layers, Search, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
+import { useBottomNavVisible } from '../../lib/bottomNavAutoHide'
 import { prefetchPrimaryNavTargets } from '../../lib/prefetchNavTargets'
 
 function NavIcon({
@@ -27,13 +28,20 @@ const itemBase =
 
 export function BottomNav() {
   const queryClient = useQueryClient()
+  const navVisible = useBottomNavVisible()
 
   const warmNav = () => {
     prefetchPrimaryNavTargets(queryClient)
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,calc(8px+env(safe-area-inset-bottom)))] pt-2">
+    <div
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,calc(8px+env(safe-area-inset-bottom)))] pt-2 transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${
+        navVisible
+          ? 'translate-y-0'
+          : 'translate-y-[calc(100%+max(10px,env(safe-area-inset-bottom)))]'
+      }`}
+    >
       <nav
         className="pointer-events-auto relative w-full max-w-md overflow-hidden rounded-[26px] border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] bg-[color-mix(in_srgb,var(--filmony-surface,#111b27)_78%,transparent)] px-1.5 py-1.5 shadow-[0_12px_48px_rgba(0,0,0,.45),0_0_0_1px_rgba(94,234,212,.06),inset_0_1px_0_rgba(255,255,255,.04)] backdrop-blur-2xl backdrop-saturate-150"
         style={{ WebkitBackdropFilter: 'blur(24px) saturate(1.4)' }}

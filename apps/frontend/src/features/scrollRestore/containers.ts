@@ -1,11 +1,25 @@
-type ContainerEntry = { id: string; element: HTMLElement };
-const registry = new Map<string, ContainerEntry>();
+import { notifyContainerScroll } from '../../lib/bottomNavAutoHide'
+
+import {
+  deleteScrollContainerEntry,
+  getScrollContainerFromRegistry,
+  setScrollContainerEntry,
+} from './scrollContainerRegistry'
+
+export { readMaxRegisteredContainerScrollTop } from './scrollContainerRegistry'
 
 export function registerScrollContainer(id: string, element: HTMLElement): () => void {
-  registry.set(id, { id, element });
-  return () => registry.delete(id);
+  setScrollContainerEntry(id, element)
+  const onScroll = () => {
+    notifyContainerScroll(element)
+  }
+  element.addEventListener('scroll', onScroll, { passive: true })
+  return () => {
+    element.removeEventListener('scroll', onScroll)
+    deleteScrollContainerEntry(id)
+  }
 }
 
 export function getScrollContainer(id: string): HTMLElement | null {
-  return registry.get(id)?.element ?? null;
+  return getScrollContainerFromRegistry(id)
 }

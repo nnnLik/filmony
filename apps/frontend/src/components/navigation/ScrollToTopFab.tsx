@@ -3,6 +3,8 @@ import { ChevronUp } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 
+import { useBottomNavVisible } from '../../lib/bottomNavAutoHide'
+
 const SCROLL_SHOW_AFTER_PX = 240
 
 function pathHasBottomNav(pathname: string): boolean {
@@ -22,6 +24,7 @@ export function ScrollToTopFab() {
   const { pathname } = useLocation()
   const isFeedRoot = pathname === '/'
   const aboveBottomNav = pathHasBottomNav(pathname)
+  const bottomNavVisible = useBottomNavVisible()
   const [scrollY, setScrollY] = useState(0)
 
   useEffect(() => {
@@ -56,9 +59,10 @@ export function ScrollToTopFab() {
         visible ? 'pointer-events-auto opacity-100 translate-y-0' : 'pointer-events-none opacity-0 translate-y-3'
       }`}
       style={{
-        bottom: aboveBottomNav
-          ? 'calc(5.75rem + env(safe-area-inset-bottom, 0px) + 10px)'
-          : 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
+        bottom:
+          aboveBottomNav && bottomNavVisible
+            ? 'calc(5.75rem + env(safe-area-inset-bottom, 0px) + 10px)'
+            : 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
       }}
       aria-hidden={!visible}
     >

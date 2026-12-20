@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { Outlet } from 'react-router'
 
 import { BottomNav } from '../components/navigation/BottomNav'
+import { BottomNavScrollSync } from '../components/navigation/BottomNavScrollSync'
 import {
   PEPE_DANCING_GIF_URL,
   SIDE_DISCO_RAIN_GIF_URL,
@@ -232,6 +233,7 @@ export function AppShell() {
           </>
         ) : null}
       </div>
+      <BottomNavScrollSync />
       <BottomNav />
     </div>
   )
