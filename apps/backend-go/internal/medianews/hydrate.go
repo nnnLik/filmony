@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -20,7 +21,7 @@ type hydratedCluster struct {
 }
 
 // HydrateClusters loads feed JSON maps for the given cluster ids, preserving order.
-func HydrateClusters(ctx context.Context, pool *pgxpool.Pool, ids []int) ([]map[string]any, error) {
+func HydrateClusters(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, ids []int) ([]map[string]any, error) {
 	if len(ids) == 0 {
 		return []map[string]any{}, nil
 	}
@@ -75,6 +76,9 @@ WHERE c.id = ANY($1)`, ids)
 			"source_slug":  row.SourceSlug,
 			"source_label": SourceLabel(row.SourceSlug),
 		})
+	}
+	if err := enrichFeedItems(ctx, pool, viewerID, out); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

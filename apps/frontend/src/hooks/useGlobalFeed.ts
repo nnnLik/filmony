@@ -10,7 +10,12 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { getGlobalFeedPage } from '../api/cardApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import type { FeedMovieCardPage } from '../api/feedListPageTypes'
-import type { FeedPostComment, GlobalFeedKind, MovieCardComment } from '../api/profileTypes'
+import type {
+  FeedPostComment,
+  GlobalFeedKind,
+  MediaNewsComment,
+  MovieCardComment,
+} from '../api/profileTypes'
 import type { AuthStatus } from '../auth/auth-context'
 import { globalFeedQueryKey } from '../feed/feedQueryKeys'
 import {
@@ -70,6 +75,10 @@ export type UseGlobalFeedResult = {
   onFeedPostCommentsState: (
     postId: number,
     nextState: { comments_count: number; comments_preview: FeedPostComment[] },
+  ) => void
+  onMediaNewsCommentsState: (
+    clusterId: number,
+    nextState: { comments_count: number; comments_preview: MediaNewsComment[] },
   ) => void
   onFeedPostDeleted: (postId: number) => void
   onRefetchFeed: () => Promise<void>
@@ -288,6 +297,27 @@ export function useGlobalFeed({
     [updateFeedCache],
   )
 
+  const onMediaNewsCommentsState = useCallback(
+    (
+      clusterId: number,
+      nextState: { comments_count: number; comments_preview: MediaNewsComment[] },
+    ) => {
+      updateFeedCache((old) => ({
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          items: page.items.map((entry) => {
+            if (entry.kind !== 'media_news' || entry.id !== clusterId) {
+              return entry
+            }
+            return { ...entry, ...nextState }
+          }),
+        })),
+      }))
+    },
+    [updateFeedCache],
+  )
+
   const onFeedPostDeleted = useCallback(
     (postId: number) => {
       updateFeedCache((old) => ({
@@ -322,6 +352,7 @@ export function useGlobalFeed({
     showOfflineStaleBanner,
     onCommentsState,
     onFeedPostCommentsState,
+    onMediaNewsCommentsState,
     onFeedPostDeleted,
     onRefetchFeed,
   }

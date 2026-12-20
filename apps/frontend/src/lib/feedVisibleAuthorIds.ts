@@ -25,6 +25,14 @@ export function collectFeedPrimaryAuthorIds(
 
   for (const item of items) {
     if (item.kind === 'media_news') {
+      for (const c of item.comments_preview) {
+        if (isNonEmptyUserId(c.author.id)) {
+          streakUserIds.add(c.author.id)
+          if (!isViewer(viewerUserId, c.author.id)) {
+            tasteQuizOwnerIds.add(c.author.id)
+          }
+        }
+      }
       continue
     }
     if (item.kind === 'feed_post') {

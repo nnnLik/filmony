@@ -45,6 +45,10 @@ func MountWrites(r chi.Router, d *Deps) {
 	r.With(require).Patch("/feed-posts/{post_id}/comments/{comment_id}", d.handlePatchFeedPostComment)
 	r.With(require).Delete("/feed-posts/{post_id}/comments/{comment_id}", d.handleDeleteFeedPostComment)
 
+	r.With(require).Post("/media-news/{cluster_id}/comments", d.handleCreateMediaNewsComment)
+	r.With(require).Patch("/media-news/{cluster_id}/comments/{comment_id}", d.handlePatchMediaNewsComment)
+	r.With(require).Delete("/media-news/{cluster_id}/comments/{comment_id}", d.handleDeleteMediaNewsComment)
+
 	r.With(require).Post("/reactions", d.handleSetReaction)
 	r.With(require).Post("/me/notifications/ping", d.handleNotificationsPing)
 	r.With(require).Post("/me/card-categories", d.handleCreateCardCategory)

@@ -6,7 +6,6 @@ import type {
   CardMoodBefore,
   FeedListMode,
   FeedMovieCard,
-  FeedPostComment,
   Film,
   FilmCommunityCardsPage,
   FollowingRatingsResponse,
@@ -17,8 +16,9 @@ import type {
   UserCardProvider,
 } from './profileTypes'
 import type { CatalogCommunityCardsPage, CatalogItemDetail } from './catalogTypes'
+import { resolveCommentAuthor } from '../lib/authorDisplayName'
 import type { FeedMovieCardPage, FeedPageItem, MediaNewsInFeed } from './feedListPageTypes'
-import type { FeedPostInFeed } from './feedInFeedTypes'
+import { normalizeFeedPostInFeed } from './feedPostApi'
 import type { WatchedInlinePickerItem } from './watchedInlinePickerTypes'
 
 export { uploadMovieCardCommentImage } from './movieCardCommentImageApi'
@@ -229,6 +229,9 @@ function feedNumberId(raw: Record<string, unknown>): number {
 
 export function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageItem {
   if (raw.kind === 'media_news') {
+    const preview = Array.isArray(raw.comments_preview)
+      ? (raw.comments_preview as MediaNewsInFeed['comments_preview'])
+      : []
     const item: MediaNewsInFeed = {
       kind: 'media_news',
       id: feedNumberId(raw),
@@ -239,23 +242,34 @@ export function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageIte
       link: feedStringField(raw, 'link'),
       source_slug: feedStringField(raw, 'source_slug'),
       source_label: feedStringField(raw, 'source_label'),
+      comments_count: feedCommentsCount(raw),
+      comments_preview: preview,
+      reactions: (raw as { reactions?: MediaNewsInFeed['reactions'] }).reactions,
     }
     return item
   }
   if (raw.kind === 'feed_post') {
-    const preview = Array.isArray(raw.comments_preview)
-      ? (raw.comments_preview as FeedPostComment[])
-      : []
-    return {
-      ...(raw as unknown as FeedPostInFeed),
-      kind: 'feed_post',
-      comments_count: feedCommentsCount(raw),
-      comments_preview: preview,
-    }
+    return normalizeFeedPostInFeed(raw)
   }
+  const userIdRaw = raw.user_id
+  const user_id =
+    typeof userIdRaw === 'string'
+      ? userIdRaw
+      : typeof userIdRaw === 'number' && Number.isFinite(userIdRaw)
+        ? String(userIdRaw)
+        : ''
+  const cardAuthorRaw = raw.card_author
+  const card_author = resolveCommentAuthor(
+    cardAuthorRaw != null && typeof cardAuthorRaw === 'object'
+      ? (cardAuthorRaw as FeedMovieCard['card_author'])
+      : null,
+    user_id,
+  )
   return {
     ...(raw as unknown as FeedMovieCard),
     kind: 'movie_card',
+    user_id,
+    card_author,
     comments_count: feedCommentsCount(raw),
     comments_preview: Array.isArray(raw.comments_preview)
       ? (raw.comments_preview as FeedMovieCard['comments_preview'])

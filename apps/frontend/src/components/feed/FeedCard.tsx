@@ -36,6 +36,7 @@ import { FeedRatingRing } from './FeedRatingRing'
 import {
   authorLabel,
   COMPANY_SHORT,
+  feedCardAuthor,
   MOOD_AFTER_SHORT,
   MOOD_BEFORE_SHORT,
   ratingPalette,
@@ -100,6 +101,7 @@ function FeedCardComponent({
   const playerPaused = !isThisCardActive || feedAudio.paused
   const profileHref = `/u/${encodeURIComponent(card.user_id)}`
   const cardHref = `/cards/${card.id}`
+  const cardAuthor = feedCardAuthor(card)
   const name = authorLabel(card)
   const primaryTitle = movieCardPrimaryTitle(card)
   const primaryPoster = movieCardPrimaryPoster(card)
@@ -144,15 +146,19 @@ function FeedCardComponent({
     !isPlannedCard && card.custom_tags.length > 2 ? card.custom_tags.length - 2 : 0
   const shownTags = isPlannedCard ? [] : card.custom_tags.slice(0, 2)
   const mentionProfileRows = useMemo(() => {
-    const rows = [authorLikeToMentionRow(card.card_author)]
+    const rows = [authorLikeToMentionRow(cardAuthor)]
     for (const c of card.comments_preview) {
-      rows.push(authorLikeToMentionRow(c.author))
+      if (c.author != null) {
+        rows.push(authorLikeToMentionRow(c.author))
+      }
     }
     for (const c of panelMentionComments) {
-      rows.push(authorLikeToMentionRow(c.author))
+      if (c.author != null) {
+        rows.push(authorLikeToMentionRow(c.author))
+      }
     }
     return rows
-  }, [card.card_author, card.comments_preview, panelMentionComments])
+  }, [cardAuthor, card.comments_preview, panelMentionComments])
 
   const stopCardNav: MouseEventHandler = (e) => {
     e.preventDefault()
@@ -317,7 +323,7 @@ function FeedCardComponent({
             >
               <Avatar
                 size={22}
-                src={userPhotoSrc(card.card_author.photo_url)}
+                src={userPhotoSrc(cardAuthor.photo_url)}
                 acronym={(name.slice(0, 1) || '?').toUpperCase()}
               />
             </Link>

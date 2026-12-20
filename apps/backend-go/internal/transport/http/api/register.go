@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/filmony/filmony/backend-go/internal/apiremoved"
 	"github.com/filmony/filmony/backend-go/internal/apijson"
+	"github.com/filmony/filmony/backend-go/internal/apiremoved"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 )
 
@@ -73,6 +73,10 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/feed-posts/{post_id}/comments/{comment_id}/replies", d.handleFeedPostCommentReplies)
 	r.With(require).Get("/feed-posts/{post_id}/comments", d.handleFeedPostComments)
 	r.With(require).Get("/feed-posts/{post_id}", d.handleFeedPostByID)
+
+	r.With(require).Get("/media-news/{cluster_id}/comments/{comment_id}/replies", d.handleMediaNewsCommentReplies)
+	r.With(require).Get("/media-news/{cluster_id}/comments", d.handleMediaNewsComments)
+	r.With(require).Get("/media-news/{cluster_id}", d.handleMediaNewsByID)
 
 	r.Get("/reactions/asset/*", d.handleReactionAsset)
 	r.With(require).Get("/reactions/catalog", d.handleReactionCatalog)

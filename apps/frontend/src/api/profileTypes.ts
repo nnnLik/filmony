@@ -406,6 +406,25 @@ export type FeedPostCommentPage = {
   next_cursor: string | null
 }
 
+export type MediaNewsComment = {
+  id: number
+  media_news_id: number
+  parent_comment_id: number | null
+  text: string
+  created_at: string
+  replies_count: number
+  total_descendants_count: number
+  author: MovieCardCommentAuthor
+  reactions?: ReactionSummary
+  referenced_movie_cards?: ReferencedInlineMovieCardSnippet[]
+  referenced_mentions?: ReferencedMentionSnippet[]
+}
+
+export type MediaNewsCommentPage = {
+  items: MediaNewsComment[]
+  next_cursor: string | null
+}
+
 export type FilmAwardBadge = {
   kind: 'oscar_best_picture_nominee' | 'oscar_best_picture_winner'
   ceremony_year: number

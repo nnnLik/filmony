@@ -261,6 +261,40 @@ ALTER SEQUENCE public.feed_post_comment_id_seq OWNED BY public.feed_post_comment
 
 
 --
+-- Name: media_news_comment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.media_news_comment (
+    id integer NOT NULL,
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    media_news_id integer NOT NULL,
+    user_id uuid NOT NULL,
+    parent_comment_id integer,
+    text character varying(250) NOT NULL
+);
+
+
+--
+-- Name: media_news_comment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.media_news_comment_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: media_news_comment_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.media_news_comment_id_seq OWNED BY public.media_news_comment.id;
+
+
+--
 -- Name: feed_post_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -1282,6 +1316,13 @@ ALTER TABLE ONLY public.feed_post_comment ALTER COLUMN id SET DEFAULT nextval('p
 
 
 --
+-- Name: media_news_comment id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment ALTER COLUMN id SET DEFAULT nextval('public.media_news_comment_id_seq'::regclass);
+
+
+--
 -- Name: film id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1475,6 +1516,14 @@ ALTER TABLE ONLY public.collection
 
 ALTER TABLE ONLY public.feed_post_comment
     ADD CONSTRAINT feed_post_comment_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_news_comment media_news_comment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment
+    ADD CONSTRAINT media_news_comment_pkey PRIMARY KEY (id);
 
 
 --
@@ -2079,6 +2128,34 @@ CREATE INDEX ix_feed_post_comment_user_id ON public.feed_post_comment USING btre
 
 
 --
+-- Name: ix_media_news_comment_media_news_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_media_news_comment_media_news_id ON public.media_news_comment USING btree (media_news_id);
+
+
+--
+-- Name: ix_media_news_comment_parent_comment_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_media_news_comment_parent_comment_id ON public.media_news_comment USING btree (parent_comment_id);
+
+
+--
+-- Name: ix_media_news_comment_post_parent_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_media_news_comment_post_parent_id ON public.media_news_comment USING btree (media_news_id, parent_comment_id, id);
+
+
+--
+-- Name: ix_media_news_comment_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_media_news_comment_user_id ON public.media_news_comment USING btree (user_id);
+
+
+--
 -- Name: ix_feed_post_created_at_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2661,6 +2738,30 @@ ALTER TABLE ONLY public.feed_post_comment
 
 ALTER TABLE ONLY public.feed_post_comment
     ADD CONSTRAINT feed_post_comment_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_comment media_news_comment_media_news_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment
+    ADD CONSTRAINT media_news_comment_media_news_id_fkey FOREIGN KEY (media_news_id) REFERENCES public.media_news_cluster(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_comment media_news_comment_parent_comment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment
+    ADD CONSTRAINT media_news_comment_parent_comment_id_fkey FOREIGN KEY (parent_comment_id) REFERENCES public.media_news_comment(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_comment media_news_comment_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment
+    ADD CONSTRAINT media_news_comment_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --

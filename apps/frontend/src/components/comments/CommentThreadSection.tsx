@@ -69,7 +69,7 @@ export type CommentThreadSectionProps<T extends ThreadComment> = {
   onSaveEditComment: (comment: T) => void
   onDeleteComment: (commentId: number) => void
   setComments: Dispatch<SetStateAction<T[]>>
-  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment'
+  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment' | 'media_news_comment'
   commentImageUrl?: string | null
   setCommentImageUrl?: Dispatch<SetStateAction<string | null>>
   commentImageUploadBusy?: boolean

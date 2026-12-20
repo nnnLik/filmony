@@ -21,6 +21,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	"github.com/filmony/filmony/backend-go/internal/medianews"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
@@ -402,12 +403,23 @@ func (d *Deps) handlePatchFeedPost(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Exec(r.Context(), `UPDATE feed_post SET body = $3 WHERE id = $1 AND user_id = $2`, postID, profile.ID, body.Body)
+	ctx := r.Context()
+	tag, err := d.DB.Exec(ctx, `UPDATE feed_post SET body = $3 WHERE id = $1 AND user_id = $2`, postID, profile.ID, body.Body)
 	if err != nil || tag.RowsAffected() == 0 {
 		apijson.DetailError(w, http.StatusNotFound, "not found")
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	item, err := feedposts.GetFeedItem(ctx, d.DB.Pool, postID, profile.ID)
+	if err != nil {
+		if errors.Is(err, feedposts.ErrNotFound) {
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+			return
+		}
+		d.Logger.Error("feed post update load", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "post updated but load failed")
+		return
+	}
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handleDeleteFeedPost(w http.ResponseWriter, r *http.Request) {
@@ -599,6 +611,15 @@ func (d *Deps) patchComment(w http.ResponseWriter, r *http.Request, table string
 		apijson.Write(w, http.StatusOK, item)
 		return
 	}
+	if table == "media_news_comment" {
+		item, err := medianews.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "comment updated but load failed")
+			return
+		}
+		apijson.Write(w, http.StatusOK, item)
+		return
+	}
 	item, err := feedposts.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "comment updated but load failed")
@@ -613,6 +634,81 @@ func (d *Deps) handleDeleteCardComment(w http.ResponseWriter, r *http.Request) {
 
 func (d *Deps) handleDeleteFeedPostComment(w http.ResponseWriter, r *http.Request) {
 	d.deleteOwned(w, r, "feed_post_comment", "comment_id")
+}
+
+func (d *Deps) handleCreateMediaNewsComment(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	clusterID, err := strconv.Atoi(chi.URLParam(r, "cluster_id"))
+	if err != nil || clusterID < 1 {
+		apijson.DetailError(w, http.StatusNotFound, "media news not found")
+		return
+	}
+	var body struct {
+		Text            string `json:"text"`
+		ParentCommentID *int   `json:"parent_comment_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Text == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	if _, err := mentionparse.RecipientUserIDs(r.Context(), d.DB.Pool, profile.ID, body.Text); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	ctx := r.Context()
+	var exists int
+	err = d.DB.QueryRow(ctx, `SELECT id FROM media_news_cluster WHERE id = $1`, clusterID).Scan(&exists)
+	if errors.Is(err, pgx.ErrNoRows) {
+		apijson.DetailError(w, http.StatusNotFound, "media news not found")
+		return
+	}
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	if body.ParentCommentID != nil {
+		var pid int
+		err := d.DB.QueryRow(ctx, `SELECT media_news_id FROM media_news_comment WHERE id = $1`, *body.ParentCommentID).Scan(&pid)
+		if errors.Is(err, pgx.ErrNoRows) || pid != clusterID {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+			return
+		}
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+	}
+	var id int
+	if body.ParentCommentID == nil {
+		err = d.DB.QueryRow(ctx, `
+INSERT INTO media_news_comment (user_id, media_news_id, text) VALUES ($1,$2,$3) RETURNING id`,
+			profile.ID, clusterID, body.Text).Scan(&id)
+	} else {
+		err = d.DB.QueryRow(ctx, `
+INSERT INTO media_news_comment (user_id, media_news_id, parent_comment_id, text) VALUES ($1,$2,$3,$4) RETURNING id`,
+			profile.ID, clusterID, *body.ParentCommentID, body.Text).Scan(&id)
+	}
+	if err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid comment")
+		return
+	}
+	item, err := medianews.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+	if err != nil {
+		apijson.DetailError(w, http.StatusInternalServerError, "comment created but load failed")
+		return
+	}
+	apijson.Write(w, http.StatusOK, item)
+}
+
+func (d *Deps) handlePatchMediaNewsComment(w http.ResponseWriter, r *http.Request) {
+	d.patchComment(w, r, "media_news_comment")
+}
+
+func (d *Deps) handleDeleteMediaNewsComment(w http.ResponseWriter, r *http.Request) {
+	d.deleteOwned(w, r, "media_news_comment", "comment_id")
 }
 
 func (d *Deps) deleteOwned(w http.ResponseWriter, r *http.Request, table, param string) {
@@ -776,8 +872,8 @@ func (d *Deps) handleExportCardsCSV(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, telegram.ErrChatUnavailable) {
 			apijson.DetailObject(w, http.StatusUnprocessableEntity, map[string]any{
-				"code":    "telegram_chat_unavailable",
-				"message": "Чтобы получать уведомления, откройте бота в Telegram и нажмите «Start» / «Запустить», затем попробуйте снова.",
+				"code":         "telegram_chat_unavailable",
+				"message":      "Чтобы получать уведомления, откройте бота в Telegram и нажмите «Start» / «Запустить», затем попробуйте снова.",
 				"bot_username": strings.TrimPrefix(strings.TrimSpace(d.TelegramBotUsername), "@"),
 			})
 			return
@@ -809,19 +905,19 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		FilmID        *int    `json:"film_id"`
-		CatalogItemID *int    `json:"catalog_item_id"`
-		Provider      string  `json:"provider"`
-		ExternalID    *string `json:"external_id"`
+		FilmID          *int    `json:"film_id"`
+		CatalogItemID   *int    `json:"catalog_item_id"`
+		Provider        string  `json:"provider"`
+		ExternalID      *string `json:"external_id"`
 		DisplayTitle    *string `json:"display_title"`
 		DisplayCoverURL *string `json:"display_cover_url"`
 		DisplaySummary  *string `json:"display_summary"`
 		Rating          float64 `json:"rating"`
-		Company       string  `json:"company"`
-		MoodBefore    string  `json:"mood_before"`
-		MoodAfter     string  `json:"mood_after"`
-		WatchNote     string  `json:"watch_note"`
-		CategoryID    *int    `json:"category_id"`
+		Company         string  `json:"company"`
+		MoodBefore      string  `json:"mood_before"`
+		MoodAfter       string  `json:"mood_after"`
+		WatchNote       string  `json:"watch_note"`
+		CategoryID      *int    `json:"category_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Rating < 1 {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "rating is required")

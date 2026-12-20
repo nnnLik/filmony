@@ -1,6 +1,6 @@
 const KEY_PREFIX = 'filmony:inline-comment-draft:'
 
-export type InlineCommentDraftKind = 'feed_post' | 'movie_card'
+export type InlineCommentDraftKind = 'feed_post' | 'movie_card' | 'media_news'
 
 function storageKey(kind: InlineCommentDraftKind, targetId: number): string {
   return `${KEY_PREFIX}${kind}:${targetId}`

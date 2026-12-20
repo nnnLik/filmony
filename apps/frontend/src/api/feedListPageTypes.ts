@@ -4,7 +4,7 @@
  */
 
 import type { FeedPostInFeed } from './feedInFeedTypes'
-import type { FeedMovieCard } from './profileTypes'
+import type { FeedMovieCard, MediaNewsComment, ReactionSummary } from './profileTypes'
 
 /** Новость СМИ в глобальной ленте (`kind: 'media_news'`). */
 export type MediaNewsInFeed = {
@@ -17,6 +17,9 @@ export type MediaNewsInFeed = {
   link: string
   source_slug: string
   source_label: string
+  reactions?: ReactionSummary
+  comments_count: number
+  comments_preview: MediaNewsComment[]
 }
 
 export type FeedPageItem = FeedMovieCard | FeedPostInFeed | MediaNewsInFeed

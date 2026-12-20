@@ -6,6 +6,7 @@ import type {
   FeedPostPayload,
 } from './profileTypes'
 import type { ReferencedInlineMovieCardSnippet, ReferencedMentionSnippet } from './inlineReferenceSnippetTypes'
+import { resolveCommentAuthor } from '../lib/authorDisplayName'
 import type {
   FeedPostAuthorInFeed,
   FeedPostInFeed,
@@ -35,6 +36,40 @@ export async function uploadFeedPostImage(file: File): Promise<string> {
     throw new ApiError(res.status, 'invalid upload response')
   }
   return data.url.trim()
+}
+
+function feedPostUserIdString(raw: Record<string, unknown>): string {
+  const userId = raw.user_id
+  if (typeof userId === 'string') {
+    return userId
+  }
+  if (typeof userId === 'number' && Number.isFinite(userId)) {
+    return String(userId)
+  }
+  return ''
+}
+
+function parseFeedPostAuthorField(raw: unknown, fallbackUserId: string): FeedPostAuthorInFeed {
+  if (raw == null || typeof raw !== 'object') {
+    return resolveCommentAuthor(null, fallbackUserId)
+  }
+  const a = raw as Record<string, unknown>
+  let authorId = ''
+  if (typeof a.id === 'string') {
+    authorId = a.id
+  } else if (typeof a.id === 'number' && Number.isFinite(a.id)) {
+    authorId = String(a.id)
+  }
+  const resolvedId = authorId !== '' ? authorId : fallbackUserId
+  return {
+    id: resolvedId,
+    profile_slug: typeof a.profile_slug === 'string' ? a.profile_slug : '',
+    username: typeof a.username === 'string' ? a.username : null,
+    first_name: typeof a.first_name === 'string' ? a.first_name : null,
+    last_name: typeof a.last_name === 'string' ? a.last_name : null,
+    photo_url: typeof a.photo_url === 'string' ? a.photo_url : null,
+    display_name: typeof a.display_name === 'string' ? a.display_name : null,
+  }
 }
 
 function parseFeedPostSourceComment(raw: unknown): FeedPostSourceCommentInFeed | null {
@@ -98,9 +133,13 @@ export function normalizeFeedPostInFeed(raw: Record<string, unknown>): FeedPostI
   const commentsCount = typeof raw.comments_count === 'number' ? raw.comments_count : 0
   const preview = Array.isArray(raw.comments_preview) ? (raw.comments_preview as FeedPostComment[]) : []
   const source_comment = parseFeedPostSourceComment(raw.source_comment)
+  const user_id = feedPostUserIdString(raw)
+  const author = parseFeedPostAuthorField(raw.author, user_id)
   return {
     ...(raw as unknown as FeedPostInFeed),
     kind: 'feed_post',
+    user_id,
+    author,
     comments_count: commentsCount,
     comments_preview: preview,
     source_comment: source_comment ?? undefined,
@@ -163,12 +202,19 @@ export async function updateFeedPostComment(
 }
 
 export async function updateFeedPost(postId: number, body: { body: string }): Promise<FeedPostInFeed> {
-  const raw = await apiJson<Record<string, unknown>>(`/api/feed-posts/${postId}`, {
+  const res = await apiFetch(`/api/feed-posts/${postId}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json' },
   })
-  return normalizeFeedPostInFeed(raw)
+  if (!res.ok) {
+    throw new ApiError(res.status, await readHttpErrorDetail(res))
+  }
+  const text = await res.text()
+  if (text.trim() === '') {
+    return getFeedPostById(postId)
+  }
+  return normalizeFeedPostInFeed(JSON.parse(text) as Record<string, unknown>)
 }
 
 export async function deleteFeedPostComment(postId: number, commentId: number): Promise<void> {

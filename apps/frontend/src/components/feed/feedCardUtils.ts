@@ -7,7 +7,7 @@ import type {
   MovieCardCommentAuthor,
 } from '../../api/profileTypes'
 import { commentAuthorLabel, formatCommentTime, snippetPreview } from '../../lib/commentDisplay'
-import { displayNameFromAuthorFields } from '../../lib/authorDisplayName'
+import { displayNameFromAuthorFields, resolveCommentAuthor } from '../../lib/authorDisplayName'
 import { formatRating, ratingDashOffset, ratingPalette } from '../../lib/ratingDisplay'
 
 export { formatCommentTime, formatRating, ratingDashOffset, ratingPalette, snippetPreview }
@@ -69,7 +69,11 @@ export function authorLabelFromAuthor(a: MovieCardCommentAuthor): string {
 }
 
 export function authorLabel(card: FeedMovieCard): string {
-  return authorLabelFromAuthor(card.card_author)
+  return authorLabelFromAuthor(resolveCommentAuthor(card.card_author, card.user_id))
+}
+
+export function feedCardAuthor(card: FeedMovieCard): MovieCardCommentAuthor {
+  return resolveCommentAuthor(card.card_author, card.user_id)
 }
 
 export function commentAuthorDisplay(comment: MovieCardComment): string {

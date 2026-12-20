@@ -43,7 +43,7 @@ export type CommentListItemProps = {
   onDelete?: () => void
   onPublishToFeed?: () => void
   deleteCommentBusyId?: number | null
-  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment'
+  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment' | 'media_news_comment'
   reactionSummary?: ReactionSummary
   onReactionChange?: (next: ReactionSummary) => void
   detailHref?: string

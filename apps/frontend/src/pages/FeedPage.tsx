@@ -43,6 +43,7 @@ import { FeedAuthorBadgesProvider } from '../context/FeedAuthorBadgesProvider'
 import { FeedCardGlobalAudioProvider } from '../context/FeedCardGlobalAudioProvider'
 import {
   isGlobalFeedCardDetailOpened,
+  isGlobalFeedMediaNewsDetailOpened,
   isGlobalFeedPostDetailOpened,
 } from '../lib/globalFeedViewedIds'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
@@ -134,6 +135,7 @@ export function FeedPage() {
     showOfflineStaleBanner,
     onCommentsState,
     onFeedPostCommentsState,
+    onMediaNewsCommentsState,
     onFeedPostDeleted,
     onRefetchFeed,
   } = useGlobalFeed({ auth, viewerUserIdString })
@@ -216,7 +218,16 @@ export function FeedPage() {
   const renderFeedEntry = useCallback(
     (entry: FeedMovieCardPage['items'][number], index: number) => {
       if (entry.kind === 'media_news') {
-        return <MediaNewsFeedCard item={entry} />
+        const dimN = isGlobalFeedMediaNewsDetailOpened(entry.id)
+        return (
+          <div className={dimN ? 'opacity-[0.88]' : undefined}>
+            <MediaNewsFeedCard
+              item={entry}
+              viewerUserId={viewerUserIdString}
+              onCommentsState={onMediaNewsCommentsState}
+            />
+          </div>
+        )
       }
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
@@ -246,6 +257,7 @@ export function FeedPage() {
     [
       onCommentsState,
       onFeedPostCommentsState,
+      onMediaNewsCommentsState,
       onFeedPostDeleted,
       viewerUserIdString,
     ],

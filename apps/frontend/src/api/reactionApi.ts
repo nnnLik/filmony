@@ -3,7 +3,13 @@ import type { ReactionActor, ReactionGroupedCatalog, ReactionSummary } from './p
 import { apiJson } from './client'
 
 export type UserReactionSetBody = {
-  target_kind: 'movie_card' | 'movie_card_comment' | 'feed_post_comment' | 'feed_post'
+  target_kind:
+    | 'movie_card'
+    | 'movie_card_comment'
+    | 'feed_post_comment'
+    | 'feed_post'
+    | 'media_news'
+    | 'media_news_comment'
   target_id: number
   reaction_type_id: number
 }

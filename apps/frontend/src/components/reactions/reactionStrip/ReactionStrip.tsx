@@ -28,7 +28,13 @@ import { ReactionStripPopover } from './ReactionStripPopover'
 import { usePopoverPosition } from './usePopoverPosition'
 
 export type ReactionStripProps = {
-  targetKind: 'movie_card' | 'movie_card_comment' | 'feed_post_comment' | 'feed_post'
+  targetKind:
+    | 'movie_card'
+    | 'movie_card_comment'
+    | 'feed_post_comment'
+    | 'feed_post'
+    | 'media_news'
+    | 'media_news_comment'
   targetId: number
   summary: ReactionSummary | undefined
   onSummaryChange: (next: ReactionSummary) => void

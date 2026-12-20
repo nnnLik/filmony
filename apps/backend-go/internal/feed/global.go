@@ -74,7 +74,7 @@ func ListGlobal(
 	if err != nil {
 		return cards.FeedPage{}, err
 	}
-	newsItems, err := medianews.HydrateClusters(ctx, pool, newsIDs)
+	newsItems, err := medianews.HydrateClusters(ctx, pool, viewerID, newsIDs)
 	if err != nil {
 		return cards.FeedPage{}, err
 	}

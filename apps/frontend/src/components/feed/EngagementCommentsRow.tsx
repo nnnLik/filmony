@@ -21,7 +21,7 @@ export type EngagementCommentsChromeProps = {
   commentsCount: number
   commentsPreviewOpen: boolean
   onTogglePreview: () => void
-  reactionTargetKind: 'movie_card' | 'feed_post'
+  reactionTargetKind: 'movie_card' | 'feed_post' | 'media_news'
   reactionTargetId: number
   reactionSummary?: ReactionSummary
   onReactionChange: (next: ReactionSummary) => void
@@ -115,7 +115,7 @@ export type EngagementCommentsExpandedPanelProps<T extends ThreadComment> = {
   streakByUserId?: Record<string, StreakBatchItem>
   previewReactions?: Record<number, ReactionSummary>
   onPreviewReactionChange?: (commentId: number, next: ReactionSummary) => void
-  commentReactionTargetKind: 'movie_card_comment' | 'feed_post_comment'
+  commentReactionTargetKind: 'movie_card_comment' | 'feed_post_comment' | 'media_news_comment'
   setCommentRef?: (commentId: number, element: HTMLDivElement | null) => void
   highlightCommentId?: number | null
   onJumpToParent?: (parentCommentId: number) => void
@@ -295,7 +295,7 @@ export type EngagementCommentsRowProps<T extends ThreadComment> = {
   commentsCount: number
   commentsPreviewOpen: boolean
   onTogglePreview: () => void
-  reactionTargetKind: 'movie_card' | 'feed_post'
+  reactionTargetKind: 'movie_card' | 'feed_post' | 'media_news'
   reactionTargetId: number
   reactionSummary?: ReactionSummary
   onReactionChange: (next: ReactionSummary) => void
@@ -310,7 +310,7 @@ export type EngagementCommentsRowProps<T extends ThreadComment> = {
   streakByUserId?: Record<string, StreakBatchItem>
   previewReactions?: Record<number, ReactionSummary>
   onPreviewReactionChange?: (commentId: number, next: ReactionSummary) => void
-  commentReactionTargetKind: 'movie_card_comment' | 'feed_post_comment'
+  commentReactionTargetKind: 'movie_card_comment' | 'feed_post_comment' | 'media_news_comment'
   setCommentRef?: (commentId: number, element: HTMLDivElement | null) => void
   highlightCommentId?: number | null
   onJumpToParent?: (parentCommentId: number) => void

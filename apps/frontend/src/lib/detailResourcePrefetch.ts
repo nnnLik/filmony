@@ -1,6 +1,8 @@
 import { getFilmById, getMovieCardById } from '../api/cardApi'
 import { getFeedPostById } from '../api/feedPostApi'
+import { getMediaNewsById } from '../api/mediaNewsApi'
 import type { FeedPostInFeed } from '../api/feedInFeedTypes'
+import type { MediaNewsInFeed } from '../api/feedListPageTypes'
 import type { Film, MovieCard } from '../api/profileTypes'
 
 const movieCardById = new Map<number, MovieCard>()
@@ -63,6 +65,33 @@ export function prefetchFeedPostDetail(postId: number): void {
       inflightFeedPost.delete(postId)
     })
   inflightFeedPost.set(postId, promise)
+  void promise.catch(() => {})
+}
+
+const mediaNewsById = new Map<number, MediaNewsInFeed>()
+const inflightMediaNews = new Map<number, Promise<MediaNewsInFeed>>()
+
+export function peekPrefetchedMediaNews(clusterId: number): MediaNewsInFeed | undefined {
+  return mediaNewsById.get(clusterId)
+}
+
+export function storePrefetchedMediaNews(item: MediaNewsInFeed): void {
+  mediaNewsById.set(item.id, item)
+}
+
+export function prefetchMediaNewsDetail(clusterId: number): void {
+  if (clusterId < 1 || mediaNewsById.has(clusterId) || inflightMediaNews.has(clusterId)) {
+    return
+  }
+  const promise = getMediaNewsById(clusterId)
+    .then((item) => {
+      mediaNewsById.set(clusterId, item)
+      return item
+    })
+    .finally(() => {
+      inflightMediaNews.delete(clusterId)
+    })
+  inflightMediaNews.set(clusterId, promise)
   void promise.catch(() => {})
 }
 

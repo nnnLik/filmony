@@ -28,7 +28,7 @@ import {
 } from '../../api/feedPostApi'
 import type { FeedPostComment, ReactionSummary, ReferencedMentionSnippet } from '../../api/profileTypes'
 import { MentionProfileLookupProvider } from '../../context/MentionProfileLookupProvider'
-import { displayNameFromAuthorFields } from '../../lib/authorDisplayName'
+import { displayNameFromAuthorFields, resolveCommentAuthor } from '../../lib/authorDisplayName'
 import {
   COMMENT_BODY_MAX_LEN,
   insertSnippetAtCaret,
@@ -232,7 +232,8 @@ function FeedPostCardComponent({
     referenced_card != null ? feedPostReferencedCardTitle(referenced_card) : ''
   const referencedReleaseSuffix =
     referenced_card != null ? movieCardReleaseCompactSuffix(referenced_card) : null
-  const name = useMemo(() => displayNameFromAuthorFields(author), [author])
+  const postAuthor = useMemo(() => resolveCommentAuthor(author, user_id), [author, user_id])
+  const name = useMemo(() => displayNameFromAuthorFields(postAuthor), [postAuthor])
   const postHref = `/feed-posts/${id}`
   const warmPostDetail = useCallback(() => {
     if (linkToDetail) {
@@ -332,18 +333,22 @@ function FeedPostCardComponent({
   }, [draft, id])
 
   const mentionProfileRows = useMemo(() => {
-    const rows = [authorLikeToMentionRow(author)]
-    if (sourceCommentQuote != null) {
+    const rows = [authorLikeToMentionRow(postAuthor)]
+    if (sourceCommentQuote?.author != null) {
       rows.push(authorLikeToMentionRow(sourceCommentQuote.author))
     }
     for (const c of post.comments_preview) {
-      rows.push(authorLikeToMentionRow(c.author))
+      if (c.author != null) {
+        rows.push(authorLikeToMentionRow(c.author))
+      }
     }
     for (const c of panelComments) {
-      rows.push(authorLikeToMentionRow(c.author))
+      if (c.author != null) {
+        rows.push(authorLikeToMentionRow(c.author))
+      }
     }
     return rows
-  }, [author, post.comments_preview, panelComments, sourceCommentQuote])
+  }, [postAuthor, post.comments_preview, panelComments, sourceCommentQuote])
 
   const handleCancelPostEdit = useCallback(() => {
     setEditingPost(false)
@@ -764,7 +769,7 @@ function FeedPostCardComponent({
             >
               <Avatar
                 size={22}
-                src={userPhotoSrc(author.photo_url)}
+                src={userPhotoSrc(postAuthor.photo_url)}
                 acronym={(name.slice(0, 1) || '?').toUpperCase()}
               />
             </Link>

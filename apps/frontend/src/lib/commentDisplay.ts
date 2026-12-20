@@ -1,7 +1,10 @@
 import type { MovieCardCommentAuthor } from '../api/profileTypes'
 
 /** Human-readable label for a comment author (detail pages, thread UI). */
-export function commentAuthorLabel(author: MovieCardCommentAuthor): string {
+export function commentAuthorLabel(author: MovieCardCommentAuthor | null | undefined): string {
+  if (author == null) {
+    return 'Пользователь'
+  }
   if (author.display_name != null && author.display_name.trim() !== '') {
     return author.display_name
   }

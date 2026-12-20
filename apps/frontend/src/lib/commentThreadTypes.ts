@@ -1,6 +1,8 @@
 import type {
   FeedPostComment,
   FeedPostCommentPage,
+  MediaNewsComment,
+  MediaNewsCommentPage,
   MovieCardComment,
   MovieCardCommentPage,
   MovieCardCommentAuthor,
@@ -25,7 +27,7 @@ export type ThreadCommentBase = {
   referenced_mentions?: ReferencedMentionSnippet[]
 }
 
-export type ThreadComment = FeedPostComment | MovieCardComment
+export type ThreadComment = FeedPostComment | MovieCardComment | MediaNewsComment
 
 export type CommentPage<T extends ThreadComment = ThreadComment> = {
   items: T[]
@@ -34,4 +36,11 @@ export type CommentPage<T extends ThreadComment = ThreadComment> = {
 
 export type ReplyToState = { id: number; label: string } | null
 
-export type { FeedPostComment, FeedPostCommentPage, MovieCardComment, MovieCardCommentPage }
+export type {
+  FeedPostComment,
+  FeedPostCommentPage,
+  MediaNewsComment,
+  MediaNewsCommentPage,
+  MovieCardComment,
+  MovieCardCommentPage,
+}

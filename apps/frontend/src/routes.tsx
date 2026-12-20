@@ -52,6 +52,10 @@ const FeedPostDetailPage = lazy(async () => {
   const m = await import('./pages/FeedPostDetailPage')
   return { default: m.FeedPostDetailPage }
 })
+const MediaNewsDetailPage = lazy(async () => {
+  const m = await import('./pages/MediaNewsDetailPage')
+  return { default: m.MediaNewsDetailPage }
+})
 const ShareMovieCardPage = lazy(async () => {
   const m = await import('./pages/ShareMovieCardPage')
   return { default: m.ShareMovieCardPage }
@@ -259,6 +263,14 @@ export function AppRoutes() {
         element={
           <LazyRoute>
             <FeedPostDetailPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/media-news/:clusterId"
+        element={
+          <LazyRoute>
+            <MediaNewsDetailPage />
           </LazyRoute>
         }
       />

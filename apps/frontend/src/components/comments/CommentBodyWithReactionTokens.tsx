@@ -107,6 +107,9 @@ export function CommentBodyWithReactionTokens({
     }
     const m = new Map<string, MentionProfileRow>(mentionProfiles)
     for (const s of extras) {
+      if (s == null || typeof s !== 'object') {
+        continue
+      }
       const key = mentionProfileKeyFromSlug(s.profile_slug)
       m.set(key, {
         userId: s.user_id,

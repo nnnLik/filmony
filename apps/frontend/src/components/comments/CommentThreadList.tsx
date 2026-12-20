@@ -26,7 +26,7 @@ export type CommentThreadListProps<T extends ThreadComment> = {
   onDelete?: (commentId: number) => void
   onPublishToFeed?: (comment: T) => void
   deleteCommentBusyId?: number | null
-  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment'
+  reactionTargetKind: 'movie_card_comment' | 'feed_post_comment' | 'media_news_comment'
   previewReactions?: Record<number, ReactionSummary>
   onPreviewReactionChange?: (commentId: number, next: ReactionSummary) => void
   onReactionChange?: (commentId: number, next: ReactionSummary) => void
