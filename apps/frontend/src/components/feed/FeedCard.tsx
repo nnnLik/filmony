@@ -383,7 +383,9 @@ function FeedCardComponent({
         {(shownTags.length > 0 || remainder > 0) && (
           <div className="flex max-w-full flex-wrap items-center gap-0.5">
             {shownTags.map((tag) => (
-              <FeedMetaTagChip key={tag}>{tag}</FeedMetaTagChip>
+              <FeedMetaTagChip key={tag} variant="card">
+                {tag}
+              </FeedMetaTagChip>
             ))}
             {remainder > 0 ? (
               <span className="text-[10px] font-semibold text-(--tgui--hint_color)">+{remainder}</span>

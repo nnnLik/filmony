@@ -1,6 +1,6 @@
 import type { UserCardCategorySnippet } from '../../api/profileTypes'
 
-import { feedMetaTagChipClassName } from '../feed/FeedMetaTagChip'
+import { feedMetaTagChipClassName, feedTagChipCardAccentClassName } from '../feed/FeedMetaTagChip'
 
 /** Small shelf label derived from GET card payload (`category`). */
 export function CardCategoryChip({
@@ -13,7 +13,7 @@ export function CardCategoryChip({
 }) {
   const raw = typeof category?.name === 'string' ? category.name.trim() : ''
   if (raw === '') return null
-  const base = `${feedMetaTagChipClassName} max-w-full border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_40%,transparent)] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)] text-(--tgui--text_color)`
+  const base = `${feedMetaTagChipClassName} max-w-full ${feedTagChipCardAccentClassName}`
   return (
     <span className={[base, className].filter(Boolean).join(' ')} title="Полка">
       {raw}

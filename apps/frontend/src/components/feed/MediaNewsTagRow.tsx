@@ -12,7 +12,9 @@ export function MediaNewsTagRow({ sourceSlug, title }: MediaNewsTagRowProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
       {tags.map((tag) => (
-        <FeedMetaTagChip key={tag}>{tag}</FeedMetaTagChip>
+        <FeedMetaTagChip key={tag} variant="card">
+          {tag}
+        </FeedMetaTagChip>
       ))}
     </div>
   )

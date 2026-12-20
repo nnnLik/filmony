@@ -2,7 +2,11 @@ import type { FeedPostInFeed } from '../../api/feedInFeedTypes'
 import type { FeedMovieCard } from '../../api/profileTypes'
 import { feedCardSourceBadge } from './feedCardUtils'
 import { feedPostSourceBadge } from './feedPostSourceBadge'
-import { feedMetaTagChipClassName } from './FeedMetaTagChip'
+import {
+  feedMetaTagChipClassName,
+  feedTagChipCardAccentClassName,
+  feedTagChipPostAccentClassName,
+} from './FeedMetaTagChip'
 
 type FeedExplainabilityChipProps =
   | {
@@ -62,14 +66,9 @@ export function FeedExplainabilityChip(props: FeedExplainabilityChipProps) {
   }
   const title = feedSourceTitle(feedSource, isOwn, props.variant)
 
-  const cardStyles =
-    'border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_38%,transparent)] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_10%,transparent)]'
-  const postStyles =
-    'border-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_42%,transparent)] bg-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_12%,transparent)]'
-
   return (
     <span
-      className={`${feedMetaTagChipClassName} text-(--tgui--text_color) ${isCard ? cardStyles : postStyles}`}
+      className={`${feedMetaTagChipClassName} ${isCard ? feedTagChipCardAccentClassName : feedTagChipPostAccentClassName}`}
       title={title}
     >
       {label}
