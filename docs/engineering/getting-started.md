@@ -105,7 +105,7 @@ make backend-format
 
 ### Pre-commit
 
-`pre-commit install` — govulncheck (Go) + advisory npm audit. Конфиг: `.pre-commit-config.yaml`.
+`make pre-commit-install` — git hooks (в т.ч. при `core.hooksPath` от Cursor): gofmt, golangci-lint, Go-тесты, eslint/vitest, govulncheck, advisory npm audit. Конфиг: `.pre-commit-config.yaml`, скрипты `infra/scripts/pre-commit/`. Вручную: `make pre-commit-run`.
 
 ### Фикстуры
 

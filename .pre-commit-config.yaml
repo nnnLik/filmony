@@ -1,9 +1,62 @@
-# See https://pre-commit.com for more information
-# Backend: blocking govulncheck on apps/backend-go (infra/scripts/security-audit-backend.sh).
-# Frontend: advisory npm audit.
+# https://pre-commit.com — mirrors CI linters/formatters/tests where practical.
+# Install: pre-commit install   (or: make pre-commit-install)
+# Manual:  pre-commit run --all-files
+
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^apps/frontend/package-lock\.json$
+      - id: end-of-file-fixer
+        exclude: ^apps/frontend/package-lock\.json$
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+
   - repo: local
     hooks:
+      # --- Formatters ---
+      - id: backend-go-fmt
+        name: backend-go gofmt
+        language: system
+        entry: bash infra/scripts/pre-commit/backend-go-fmt.sh
+        files: ^apps/backend-go/.*\.go$
+      - id: frontend-eslint-fix
+        name: frontend eslint --fix (staged)
+        language: system
+        entry: bash infra/scripts/pre-commit/frontend-eslint-fix.sh
+        files: ^apps/frontend/.*\.(ts|tsx|js|jsx)$
+
+      # --- Linters (CI parity) ---
+      - id: backend-go-lint
+        name: backend-go golangci-lint
+        language: system
+        entry: bash infra/scripts/pre-commit/backend-go-lint.sh
+        pass_filenames: false
+        files: ^apps/backend-go/
+      - id: frontend-lint
+        name: frontend eslint
+        language: system
+        entry: bash infra/scripts/pre-commit/frontend-lint.sh
+        pass_filenames: false
+        files: ^apps/frontend/
+
+      # --- Tests ---
+      - id: backend-go-test
+        name: backend-go test (unit; integration if DATABASE_TEST_URL)
+        language: system
+        entry: bash infra/scripts/pre-commit/backend-go-test.sh
+        pass_filenames: false
+        files: ^apps/backend-go/
+      - id: frontend-test
+        name: frontend vitest
+        language: system
+        entry: bash infra/scripts/pre-commit/frontend-test.sh
+        pass_filenames: false
+        files: ^apps/frontend/
+
+      # --- Security (existing advisory / govulncheck) ---
       - id: security-audit-backend
         name: backend-go govulncheck
         language: system
@@ -11,6 +64,7 @@ repos:
         pass_filenames: false
         always_run: true
         verbose: true
+        stages: [pre-commit, pre-push]
       - id: security-audit-frontend
         name: frontend npm audit (advisory)
         language: system
@@ -18,3 +72,4 @@ repos:
         pass_filenames: false
         always_run: true
         verbose: true
+        stages: [pre-commit, pre-push]

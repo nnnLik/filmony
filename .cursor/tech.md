@@ -49,7 +49,7 @@ make migrate
 make make-migration msg=short_slug
 ```
 
-**Pre-commit:** `pre-commit install` (один раз); хуки — `govulncheck` для `apps/backend-go` и advisory `npm audit` для фронта (`.pre-commit-config.yaml`). Вручную: `pre-commit run --all-files` или `make security-audit`.
+**Pre-commit:** `make pre-commit-install` (git hooks `pre-commit` + `pre-push`). Хуки: `gofmt`, `golangci-lint`, Go-тесты (unit; integration при `DATABASE_TEST_URL`), `eslint` (+ `--fix` на staged TS), `vitest`, `govulncheck`, advisory `npm audit` — см. `.pre-commit-config.yaml`, скрипты `infra/scripts/pre-commit/`. Вручную: `make pre-commit-run` или `pre-commit run --all-files`.
 
 **Без Makefile** (из корня, compose `up`):
 
@@ -80,7 +80,7 @@ cd apps/backend-go && go test -tags=integration ./tests/integration/...
 
 **Фронт — линт и типы:** `cd apps/frontend && npm run lint && npm run build`. См. [`.cursor/rules/frontend-react-telegram-ui-standards.mdc`](./rules/frontend-react-telegram-ui-standards.mdc).
 
-UI: [`docs/frontend/ui-conventions.md`](../docs/frontend/ui-conventions.md).  
+UI: [`docs/frontend/ui-conventions.md`](../docs/frontend/ui-conventions.md).
 Структура репо: [`docs/engineering/project-structure-and-style.md`](../docs/engineering/project-structure-and-style.md).
 
 ## 5. Основной функционал

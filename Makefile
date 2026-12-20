@@ -7,7 +7,7 @@ DLOG = docker logs -f -n 50
 BACKEND_GO_DIR = apps/backend-go
 BACKEND_GO_IMAGE = filmony-go
 
-.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
+.PHONY: start build up down backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit pre-commit-install pre-commit-run fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
 
 start: build up
 
@@ -59,6 +59,12 @@ frontend-security-audit:
 	bash infra/scripts/security-audit-frontend.sh
 
 security-audit: backend-security-audit frontend-security-audit
+
+pre-commit-install:
+	bash infra/scripts/pre-commit/install.sh
+
+pre-commit-run:
+	pre-commit run --all-files
 
 logs:
 	$(DLOG) $(APP)
