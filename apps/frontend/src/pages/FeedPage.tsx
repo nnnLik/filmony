@@ -65,9 +65,17 @@ import type { FeedMovieCardPage } from '../api/feedListPageTypes'
 import './FeedPage.css'
 
 type GreetingProfile = Parameters<typeof greetingFirstName>[0]
-type GreetingProfileWithId = GreetingProfile & { id: number }
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
+
+/** MyProfile.id is a string; older guards wrongly required a number. */
+function viewerIdStringFromProfile(value: unknown): string | null {
+  if (!isRecord(value)) return null
+  const id = value.id
+  if (typeof id === 'string' && id.trim() !== '') return id.trim()
+  if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+  return null
+}
 
 const buildRouteKeySafe = buildRouteKey as (loc: Location, keys: string[]) => string
 const registerScrollContainerSafe = registerScrollContainer as (
@@ -76,10 +84,6 @@ const registerScrollContainerSafe = registerScrollContainer as (
 ) => void | (() => void)
 
 const isGreetingProfile = (value: unknown): value is GreetingProfile => isRecord(value)
-const hasGreetingProfileId = (
-  value: GreetingProfile | null | undefined,
-): value is GreetingProfileWithId =>
-  isRecord(value) && typeof (value as Record<string, unknown>).id === 'number'
 
 const getProfileFromBundle = (bundle: unknown): GreetingProfile | null => {
   if (!isRecord(bundle)) return null
@@ -88,10 +92,10 @@ const getProfileFromBundle = (bundle: unknown): GreetingProfile | null => {
   return profile
 }
 
-const readViewerUserIdFromCache = () => {
-  const bundle: unknown = readMyProfileBundleCache()
-  const profile = getProfileFromBundle(bundle)
-  return hasGreetingProfileId(profile) ? profile.id : null
+const readViewerUserIdFromCache = (): string | null => {
+  const bundle = readMyProfileBundleCache()
+  if (bundle == null) return null
+  return viewerIdStringFromProfile(bundle.profile)
 }
 
 const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
@@ -124,13 +128,12 @@ export function FeedPage() {
     return bundle
   })
   const profile = useMemo(() => getProfileFromBundle(myProfileBundle), [myProfileBundle])
-  const viewerUserId = hasGreetingProfileId(profile) ? profile.id : null
-  const viewerUserIdString = viewerUserId != null ? String(viewerUserId) : null
+  const viewerUserIdString = viewerIdStringFromProfile(profile)
   const emptyFeedGreeting = greetingFirstName(profile ?? undefined)
 
   const [recentStrip, setRecentStrip] = useState<RecentCardsStripItems>(() => {
     const uid = readViewerUserIdFromCache()
-    return uid != null ? readRecentCardViews(String(uid)) : getEmptyRecentStrip()
+    return uid != null ? readRecentCardViews(uid) : getEmptyRecentStrip()
   })
 
   const routeKey = useMemo(() => buildRouteKeySafe(location, ['q', 'filter']), [location])
@@ -197,7 +200,7 @@ export function FeedPage() {
 
   const refreshRecentStrip = useCallback(() => {
     const uid = readViewerUserIdFromCache()
-    setRecentStrip(uid != null ? readRecentCardViews(String(uid)) : getEmptyRecentStrip())
+    setRecentStrip(uid != null ? readRecentCardViews(uid) : getEmptyRecentStrip())
   }, [])
 
   const refreshProfileBundle = useCallback(() => {
@@ -275,7 +278,10 @@ export function FeedPage() {
       }
     }
     const onRecent = () => refreshRecentStrip()
-    const onProfile = () => refreshProfileBundle()
+    const onProfile = () => {
+      refreshProfileBundle()
+      refreshRecentStrip()
+    }
     document.addEventListener('visibilitychange', onVis)
     window.addEventListener('filmony-recent-cards-changed', onRecent)
     window.addEventListener(MY_PROFILE_BUNDLE_CHANGED_EVENT, onProfile)
@@ -285,6 +291,15 @@ export function FeedPage() {
       window.removeEventListener(MY_PROFILE_BUNDLE_CHANGED_EVENT, onProfile)
     }
   }, [refreshRecentStrip, refreshProfileBundle])
+
+  useEffect(() => {
+    if (auth.kind !== 'ready') {
+      return
+    }
+    queueMicrotask(() => {
+      refreshRecentStrip()
+    })
+  }, [auth.kind, viewerUserIdString, refreshRecentStrip])
 
   const onFeedKindChange = useCallback(
     (kind: GlobalFeedKind) => {

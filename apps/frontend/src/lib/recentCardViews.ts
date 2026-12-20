@@ -8,14 +8,23 @@ export type RecentCardViewSnapshot = {
   at: number
 }
 
+export function normalizeViewerIdForRecentCards(viewerId: string | number | null | undefined): string {
+  if (viewerId == null) {
+    return ''
+  }
+  const s = typeof viewerId === 'string' ? viewerId.trim() : String(viewerId)
+  return s
+}
+
 function storageKey(viewerId: string): string {
   return `${PREFIX}${viewerId}`
 }
 
-export function readRecentCardViews(viewerId: string): RecentCardViewSnapshot[] {
-  if (viewerId === '') return []
+export function readRecentCardViews(viewerId: string | number): RecentCardViewSnapshot[] {
+  const uid = normalizeViewerIdForRecentCards(viewerId)
+  if (uid === '') return []
   try {
-    const raw = localStorage.getItem(storageKey(viewerId))
+    const raw = localStorage.getItem(storageKey(uid))
     if (raw == null || raw === '') return []
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
@@ -42,16 +51,20 @@ export function readRecentCardViews(viewerId: string): RecentCardViewSnapshot[] 
   }
 }
 
-export function recordRecentCardView(viewerId: string, snapshot: Omit<RecentCardViewSnapshot, 'at'>): void {
-  if (viewerId === '') return
+export function recordRecentCardView(
+  viewerId: string | number,
+  snapshot: Omit<RecentCardViewSnapshot, 'at'>,
+): void {
+  const uid = normalizeViewerIdForRecentCards(viewerId)
+  if (uid === '') return
   const at = Date.now()
-  const prev = readRecentCardViews(viewerId).filter((x) => x.id !== snapshot.id)
+  const prev = readRecentCardViews(uid).filter((x) => x.id !== snapshot.id)
   const next: RecentCardViewSnapshot[] = [
     { ...snapshot, at },
     ...prev,
   ].slice(0, MAX_ITEMS)
   try {
-    localStorage.setItem(storageKey(viewerId), JSON.stringify(next))
+    localStorage.setItem(storageKey(uid), JSON.stringify(next))
     window.dispatchEvent(new CustomEvent('filmony-recent-cards-changed'))
   } catch {
     /* ignore quota / private mode */

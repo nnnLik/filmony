@@ -195,7 +195,10 @@ export function MovieCardDetailPage() {
     return Number.isInteger(value) && value > 0 ? value : null
   }, [cardId])
 
-  const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
+  const [viewerId, setViewerId] = useState<string | null>(() => {
+    const id = readMyProfileBundleCache()?.profile.id
+    return typeof id === 'string' && id.trim() !== '' ? id.trim() : null
+  })
   const [card, setCard] = useState<MovieCard | null>(() =>
     parsedCardId != null ? peekPrefetchedMovieCard(parsedCardId) ?? null : null,
   )
