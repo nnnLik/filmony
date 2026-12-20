@@ -28,7 +28,8 @@ type Deps struct {
 	reactionClient   *platforms3.ReactionClient
 	Kinopoisk        *kinopoisk.Client
 	RAWG             *rawg.Client
-	TelegramBotToken string
+	TelegramBotToken    string
+	TelegramBotUsername string
 	FeedHead         *globalhead.Broker
 	Jobs             *jobs.Enqueuer
 	CORSAllowOrigins    []string

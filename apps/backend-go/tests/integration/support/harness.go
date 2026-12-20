@@ -68,6 +68,13 @@ func WithTelegramBotToken(token string) HarnessOption {
 	}
 }
 
+// WithTelegramBotUsername sets the public bot @username for export/notification errors.
+func WithTelegramBotUsername(username string) HarnessOption {
+	return func(d *api.Deps) {
+		d.TelegramBotUsername = username
+	}
+}
+
 // Harness is an integration test HTTP client + DB against the pytest schema.
 type Harness struct {
 	Server *httptest.Server

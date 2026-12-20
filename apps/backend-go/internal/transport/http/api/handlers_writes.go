@@ -22,7 +22,9 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
+	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
+	"github.com/filmony/filmony/backend-go/internal/telegram"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -753,28 +755,44 @@ UPDATE year_recap_snapshot SET is_hidden = $3 WHERE user_id = $1 AND year = $2`,
 }
 
 func (d *Deps) handleExportCardsCSV(w http.ResponseWriter, r *http.Request) {
-	profile, ok := d.loadCurrentUser(w, r)
+	current, ok := d.loadCurrentUser(w, r)
 	if !ok {
 		return
 	}
-	rows, err := d.DB.Query(r.Context(), `
-SELECT id, rating, watch_note FROM user_card WHERE user_id = $1 ORDER BY id`, profile.ID)
-	if err != nil {
+	var profileSlug string
+	if err := d.DB.Pool.QueryRow(r.Context(), `SELECT profile_slug FROM "user" WHERE id = $1`, current.ID).Scan(&profileSlug); err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	defer rows.Close()
-	w.Header().Set("Content-Type", "text/csv")
-	_, _ = w.Write([]byte("id,rating,watch_note\n"))
-	for rows.Next() {
-		var id int
-		var rating float64
-		var note string
-		if err := rows.Scan(&id, &rating, &note); err != nil {
-			continue
+	err := profile.ExportMyUserCardsCSVToTelegram(
+		r.Context(),
+		d.DB.Pool,
+		current.ID,
+		current.TelegramUserID,
+		profileSlug,
+		d.TelegramBotToken,
+	)
+	if err != nil {
+		if errors.Is(err, telegram.ErrChatUnavailable) {
+			apijson.DetailObject(w, http.StatusUnprocessableEntity, map[string]any{
+				"code":    "telegram_chat_unavailable",
+				"message": "Чтобы получать уведомления, откройте бота в Telegram и нажмите «Start» / «Запустить», затем попробуйте снова.",
+				"bot_username": strings.TrimPrefix(strings.TrimSpace(d.TelegramBotUsername), "@"),
+			})
+			return
 		}
-		_, _ = fmt.Fprintf(w, "%d,%.1f,%q\n", id, rating, note)
+		if errors.Is(err, telegram.ErrDeliveryFailed) {
+			apijson.DetailObject(w, http.StatusBadGateway, map[string]any{
+				"code":    "telegram_delivery_failed",
+				"message": "Не удалось связаться с Telegram. Попробуйте позже.",
+			})
+			return
+		}
+		d.Logger.Error("export cards csv", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
 	}
+	apijson.Write(w, http.StatusOK, map[string]string{"status": "sent"})
 }
 
 func (d *Deps) handleSetAchievementPins(w http.ResponseWriter, r *http.Request) {

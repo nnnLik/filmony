@@ -67,7 +67,8 @@ func main() {
 		Reaction:         cfg.ReactionMedia,
 		Kinopoisk:        kpClient,
 		RAWG:             rawgClient,
-		TelegramBotToken: cfg.TelegramBotToken,
+		TelegramBotToken:    cfg.TelegramBotToken,
+		TelegramBotUsername: cfg.TelegramBotUsername,
 		Jobs:             jobs.New(cfg.RedisURL, logger),
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:            cfg.AuthJWTSecret,
