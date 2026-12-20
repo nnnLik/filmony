@@ -17,10 +17,10 @@ import (
 // RunNotifyCommentReply handles tasks.telegram_engagement.notify_comment_reply.
 func RunNotifyCommentReply(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		ActorUserID       string `json:"actor_user_id"`
-		CardID            int    `json:"card_id"`
-		ParentCommentID   int    `json:"parent_comment_id"`
-		ReplyText         string `json:"reply_text"`
+		ActorUserID     string `json:"actor_user_id"`
+		CardID          int    `json:"card_id"`
+		ParentCommentID int    `json:"parent_comment_id"`
+		ReplyText       string `json:"reply_text"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return err
@@ -167,10 +167,10 @@ func RunNotifyFeedPostRootComment(ctx context.Context, e Env, payload []byte) er
 // RunNotifyFeedPostCommentReply handles notify_feed_post_comment_reply.
 func RunNotifyFeedPostCommentReply(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		ActorUserID       string `json:"actor_user_id"`
-		FeedPostID        int    `json:"feed_post_id"`
-		ParentCommentID   int    `json:"parent_comment_id"`
-		ReplyText         string `json:"reply_text"`
+		ActorUserID     string `json:"actor_user_id"`
+		FeedPostID      int    `json:"feed_post_id"`
+		ParentCommentID int    `json:"parent_comment_id"`
+		ReplyText       string `json:"reply_text"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return err
@@ -207,15 +207,16 @@ func RunNotifyFeedPostCommentReply(ctx context.Context, e Env, payload []byte) e
 // RunNotifyReactionAdded handles notify_reaction_added.
 func RunNotifyReactionAdded(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		ActorUserID       string `json:"actor_user_id"`
-		TargetKind        string `json:"target_kind"`
-		TargetID          int    `json:"target_id"`
-		ReactionTypeID    int    `json:"reaction_type_id"`
+		ActorUserID    string `json:"actor_user_id"`
+		TargetKind     string `json:"target_kind"`
+		TargetID       int    `json:"target_id"`
+		ReactionTypeID int    `json:"reaction_type_id"`
 	}
 	_ = p.ReactionTypeID
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return err
 	}
+	targetKind := CanonicalReactionTargetKind(p.TargetKind)
 	actorID, err := uuid.Parse(p.ActorUserID)
 	if err != nil {
 		return nil
@@ -231,7 +232,7 @@ func RunNotifyReactionAdded(ctx context.Context, e Env, payload []byte) error {
 		countries []byte
 	}
 	var ctxInfo *targetCtx
-	switch p.TargetKind {
+	switch targetKind {
 	case "card":
 		var owner uuid.UUID
 		var filmID *int
@@ -300,7 +301,7 @@ func RunNotifyReactionAdded(ctx context.Context, e Env, payload []byte) error {
 		return err
 	}
 	var lines []string
-	switch p.TargetKind {
+	switch targetKind {
 	case "card":
 		hint := "«…»"
 		if ctxInfo.filmTitle != nil {
@@ -328,10 +329,12 @@ func RunNotifyReactionAdded(ctx context.Context, e Env, payload []byte) error {
 			snip = "…"
 		}
 		title := "⭐ Реакция на ваш комментарий"
-		deep := tg.HTMLCardDeepLinkBlock(e.BotUsername, *ctxInfo.cardID, "")
 		if ctxInfo.postID != nil {
 			title = "⭐ Реакция на ваш комментарий к посту"
-			deep = tg.HTMLFeedPostDeepLinkBlock(e.BotUsername, *ctxInfo.postID, "")
+		}
+		deep, ok := reactionNotificationDeepLink(e, ctxInfo.cardID, ctxInfo.postID)
+		if !ok {
+			return nil
 		}
 		lines = []string{
 			title, "",
@@ -343,13 +346,23 @@ func RunNotifyReactionAdded(ctx context.Context, e Env, payload []byte) error {
 	return deliverChat(ctx, e, *recipient.TelegramID, strings.Join(lines, "\n"))
 }
 
+func reactionNotificationDeepLink(e Env, cardID, postID *int) (string, bool) {
+	if postID != nil {
+		return tg.HTMLFeedPostDeepLinkBlock(e.BotUsername, *postID, ""), true
+	}
+	if cardID != nil {
+		return tg.HTMLCardDeepLinkBlock(e.BotUsername, *cardID, ""), true
+	}
+	return "", false
+}
+
 // RunDeliverSharedMovieCard handles deliver_shared_movie_card.
 func RunDeliverSharedMovieCard(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		ActorUserID       string `json:"actor_user_id"`
-		CardID            int    `json:"card_id"`
-		RecipientUserID   string `json:"recipient_user_id"`
-		ShareComment      string `json:"share_comment"`
+		ActorUserID     string `json:"actor_user_id"`
+		CardID          int    `json:"card_id"`
+		RecipientUserID string `json:"recipient_user_id"`
+		ShareComment    string `json:"share_comment"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return err
@@ -441,10 +454,10 @@ func ratingLine(value float64) string {
 // RunDeliverTasteQuizCompleteNotification handles deliver_taste_quiz_complete_notification.
 func RunDeliverTasteQuizCompleteNotification(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		SessionID      string `json:"session_id"`
-		OwnerUserID    string `json:"owner_user_id"`
-		GuesserUserID  string `json:"guesser_user_id"`
-		RoundPoints    string `json:"round_points"`
+		SessionID     string `json:"session_id"`
+		OwnerUserID   string `json:"owner_user_id"`
+		GuesserUserID string `json:"guesser_user_id"`
+		RoundPoints   string `json:"round_points"`
 	}
 	_ = p.SessionID
 	if err := json.Unmarshal(payload, &p); err != nil {
@@ -496,9 +509,9 @@ func runForRecipientsJSON(ctx context.Context, e Env, actorID uuid.UUID, idsJSON
 // RunNotifyFollowersNewUserCard handles notify_followers_new_user_card.
 func RunNotifyFollowersNewUserCard(ctx context.Context, e Env, payload []byte) error {
 	var p struct {
-		ActorUserID            string `json:"actor_user_id"`
-		CardID                 int    `json:"card_id"`
-		RecipientUserIDsJSON   string `json:"recipient_user_ids_json"`
+		ActorUserID          string `json:"actor_user_id"`
+		CardID               int    `json:"card_id"`
+		RecipientUserIDsJSON string `json:"recipient_user_ids_json"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return err

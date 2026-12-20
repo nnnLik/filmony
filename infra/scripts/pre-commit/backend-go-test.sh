@@ -10,6 +10,10 @@ if [[ -z "${DATABASE_TEST_URL:-}" ]]; then
 	echo 'pre-commit backend-go: skip integration tests (DATABASE_TEST_URL unset)' >&2
 	exit 0
 fi
+if [[ "${DATABASE_TEST_URL}" == *homelab-postgres* ]] && ! (getent hosts homelab-postgres >/dev/null 2>&1 || ping -c 1 -W 1 homelab-postgres >/dev/null 2>&1); then
+	echo 'pre-commit backend-go: skip integration tests (homelab-postgres unreachable on host)' >&2
+	exit 0
+fi
 
 echo 'pre-commit backend-go: integration tests…' >&2
 root="$(filmony_repo_root)"

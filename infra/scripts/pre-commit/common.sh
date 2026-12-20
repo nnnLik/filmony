@@ -3,7 +3,7 @@
 set -euo pipefail
 
 filmony_repo_root() {
-	cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd
+	git rev-parse --show-toplevel
 }
 
 precommit_backend_go_env() {
