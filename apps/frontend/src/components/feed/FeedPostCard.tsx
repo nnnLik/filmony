@@ -60,6 +60,7 @@ import { PlannedCardBadge } from '../cards/PlannedCardBadge'
 import { PostHeaderActions } from './PostHeaderActions'
 import { formatCommentTime, formatRating } from './feedCardUtils'
 import { FeedExplainabilityChip } from './FeedExplainabilityChip'
+import { FeedMetaTagChip } from './FeedMetaTagChip'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import {
   FeedOpenableContainedImage,
@@ -746,12 +747,9 @@ function FeedPostCardComponent({
         <div className="mb-0.5 flex flex-wrap items-center gap-2 px-0.5">
           <FeedExplainabilityChip variant="post" post={post} viewerUserId={viewerUserId} />
           {source_comment_id != null ? (
-            <span
-              className="shrink-0 rounded-md border border-(--tgui--divider_color) bg-(--tgui--section_bg_color) px-1.5 py-0.5 text-[10px] font-medium text-(--tgui--hint_color)"
-              title="Пост создан из вашего комментария к карточке"
-            >
+            <FeedMetaTagChip title="Пост создан из вашего комментария к карточке">
               Из комментария
-            </span>
+            </FeedMetaTagChip>
           ) : null}
           {referenced_card?.is_planned ? <PlannedCardBadge variant="ribbon" /> : null}
         </div>

@@ -42,6 +42,7 @@ import {
   ratingPalette,
 } from './feedCardUtils'
 import { FeedExplainabilityChip } from './FeedExplainabilityChip'
+import { FeedMetaTagChip } from './FeedMetaTagChip'
 import { MovieCardAudioPlayer } from '../cards/MovieCardAudioPlayer'
 import { MovieCardRatingAudioVisualizer } from '../cards/MovieCardRatingAudioVisualizer'
 import { useFeedCardGlobalAudio } from '../../hooks/useFeedCardGlobalAudio'
@@ -381,12 +382,7 @@ function FeedCardComponent({
         {(shownTags.length > 0 || remainder > 0) && (
           <div className="flex max-w-full flex-wrap items-center gap-0.5">
             {shownTags.map((tag) => (
-              <span
-                key={tag}
-                className="max-w-[140px] truncate rounded-md border border-(--tgui--divider_color) bg-(--tgui--section_bg_color) px-1.5 py-0.5 text-[10px] text-(--tgui--hint_color)"
-              >
-                {tag}
-              </span>
+              <FeedMetaTagChip key={tag}>{tag}</FeedMetaTagChip>
             ))}
             {remainder > 0 ? (
               <span className="text-[10px] font-semibold text-(--tgui--hint_color)">+{remainder}</span>

@@ -2,6 +2,7 @@ import type { FeedPostInFeed } from '../../api/feedInFeedTypes'
 import type { FeedMovieCard } from '../../api/profileTypes'
 import { feedCardSourceBadge } from './feedCardUtils'
 import { feedPostSourceBadge } from './feedPostSourceBadge'
+import { feedMetaTagChipClassName } from './FeedMetaTagChip'
 
 type FeedExplainabilityChipProps =
   | {
@@ -68,9 +69,7 @@ export function FeedExplainabilityChip(props: FeedExplainabilityChipProps) {
 
   return (
     <span
-      className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-(--tgui--text_color) ${
-        isCard ? cardStyles : postStyles
-      }`}
+      className={`${feedMetaTagChipClassName} text-(--tgui--text_color) ${isCard ? cardStyles : postStyles}`}
       title={title}
     >
       {label}
