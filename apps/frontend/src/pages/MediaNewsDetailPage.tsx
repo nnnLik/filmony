@@ -349,8 +349,11 @@ export function MediaNewsDetailPage() {
 
   const handleNavigateBack = useCallback(() => {
     const st = location.state as { fromFeed?: boolean } | undefined
-    if (st?.fromFeed || location.key === 'default') {
-      void navigate('/')
+    if (location.key === 'default') {
+      void navigate(
+        '/',
+        st?.fromFeed ? { state: { restoreFeedScroll: true } } : undefined,
+      )
       return
     }
     void navigate(-1)

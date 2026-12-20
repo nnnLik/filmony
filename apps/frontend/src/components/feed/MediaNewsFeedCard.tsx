@@ -39,6 +39,7 @@ import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
 import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
+import { fromFeedNavigationState } from '../../lib/feedScrollRestore'
 import { openExternalUrl } from '../../lib/openExternalUrl'
 import {
   clearInlineCommentDraft,
@@ -420,12 +421,12 @@ function MediaNewsFeedCardComponent({
           role: 'button' as const,
           tabIndex: 0,
           onClick: () => {
-            void navigate(detailHref, { state: { fromFeed: true } })
+            void navigate(detailHref, { state: fromFeedNavigationState() })
           },
           onKeyDown: (ev: KeyboardEvent) => {
             if (ev.key === 'Enter' || ev.key === ' ') {
               ev.preventDefault()
-              void navigate(detailHref, { state: { fromFeed: true } })
+              void navigate(detailHref, { state: fromFeedNavigationState() })
             }
           },
         }

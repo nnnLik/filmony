@@ -34,6 +34,8 @@ export type CreateMovieCardFilmPayload = {
   mood_after: CardMoodAfter
   custom_tags: string[]
   watch_note?: string
+  display_summary?: string | null
+  display_cover_url?: string | null
   category_id?: number
 }
 

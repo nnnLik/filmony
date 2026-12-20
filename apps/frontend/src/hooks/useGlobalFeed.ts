@@ -48,6 +48,7 @@ const readViewerUserIdFromCache = (): string | null => {
 export type UseGlobalFeedOptions = {
   auth: AuthStatus
   viewerUserIdString: string | null
+  initialFeedKind?: GlobalFeedKind
 }
 
 export type UseGlobalFeedResult = {
@@ -87,10 +88,11 @@ export type UseGlobalFeedResult = {
 export function useGlobalFeed({
   auth,
   viewerUserIdString,
+  initialFeedKind,
 }: UseGlobalFeedOptions): UseGlobalFeedResult {
   const queryClient = useQueryClient()
 
-  const [feedKind, setFeedKind] = useState<GlobalFeedKind>('all')
+  const [feedKind, setFeedKind] = useState<GlobalFeedKind>(initialFeedKind ?? 'all')
   const isNotSeenFeed = feedKind === 'not_seen'
   const isNewsFeed = feedKind === 'news'
   const [liveHeadVersion, setLiveHeadVersion] = useState(0)

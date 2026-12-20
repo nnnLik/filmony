@@ -621,8 +621,15 @@ export function MovieCardDetailPage() {
 
   const handleNavigateBack = useCallback(() => {
     const st = location.state as MovieCardLocationState
-    if (st?.cardEntry === 'telegram_start_param' || location.key === 'default') {
+    if (st?.cardEntry === 'telegram_start_param') {
       void navigate('/')
+      return
+    }
+    if (location.key === 'default') {
+      void navigate(
+        '/',
+        st?.fromFeed ? { state: { restoreFeedScroll: true } } : undefined,
+      )
       return
     }
     void navigate(-1)

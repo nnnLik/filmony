@@ -40,6 +40,10 @@ import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { inlineMovieCardRefMapFromSnippets, type InlineMovieCardRefMeta } from '../../lib/inlineMovieCardRefMap'
 import { authorLikeToMentionRow } from '../../lib/mentionProfileLookupUtils'
 import { prefetchFeedPostDetail, storePrefetchedFeedPost } from '../../lib/detailResourcePrefetch'
+import {
+  captureFeedScrollForDetailReturn,
+  fromFeedNavigationState,
+} from '../../lib/feedScrollRestore'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
@@ -242,7 +246,7 @@ function FeedPostCardComponent({
     }
   }, [id, linkToDetail])
   const navigateToPost = useCallback(() => {
-    void navigate(postHref, { state: { fromFeed: true } })
+    void navigate(postHref, { state: fromFeedNavigationState() })
   }, [navigate, postHref])
   const bodyInlineRefMap = useMemo(
     () => inlineMovieCardRefMapFromSnippets(body_referenced_movie_cards),
@@ -650,12 +654,12 @@ function FeedPostCardComponent({
           role: 'button' as const,
           tabIndex: 0,
           onClick: () => {
-            void navigate(postHref, { state: { fromFeed: true } })
+            void navigate(postHref, { state: fromFeedNavigationState() })
           },
           onKeyDown: (ev: KeyboardEvent) => {
             if (ev.key === 'Enter' || ev.key === ' ') {
               ev.preventDefault()
-              void navigate(postHref, { state: { fromFeed: true } })
+              void navigate(postHref, { state: fromFeedNavigationState() })
             }
           },
         }
@@ -952,6 +956,7 @@ function FeedPostCardComponent({
               to={`/cards/${referenced_card.movie_card_id}`}
               state={{ fromFeed: true }}
               onClick={(e) => {
+                captureFeedScrollForDetailReturn()
                 if (linkToDetail) e.stopPropagation()
               }}
               className="flex min-w-0 gap-2.5 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 no-underline transition-[border-color,box-shadow] active:opacity-95 hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_28%,var(--tgui--divider_color))]"

@@ -49,6 +49,7 @@ import { useFeedCardGlobalAudio } from '../../hooks/useFeedCardGlobalAudio'
 import { useFullscreenImageActivator } from '../../hooks/useFullscreenImageActivator'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { prefetchFilmDetail, prefetchMovieCardDetail } from '../../lib/detailResourcePrefetch'
+import { fromFeedNavigationState } from '../../lib/feedScrollRestore'
 
 export type FeedCardProps = {
   card: FeedMovieCard
@@ -112,7 +113,7 @@ function FeedCardComponent({
     [card.award_badges],
   )
   const navigateToCard = useCallback(() => {
-    void navigate(cardHref, { state: { fromFeed: true } })
+    void navigate(cardHref, { state: fromFeedNavigationState() })
   }, [navigate, cardHref])
 
   const warmDetailRoutes = useCallback(() => {
@@ -180,7 +181,7 @@ function FeedCardComponent({
       data-testid={`feed-card-${card.id}`}
       onPointerEnter={warmDetailRoutes}
       onClick={() => {
-        void navigate(cardHref, { state: { fromFeed: true } })
+        void navigate(cardHref, { state: fromFeedNavigationState() })
       }}
       className={`flex max-w-full cursor-pointer flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-[0.97] ${
         isOwnCard

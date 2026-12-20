@@ -493,6 +493,7 @@ export function CreateCardPage() {
           watch_note: watchNotePayload,
           ...shelfOpt,
           ...coverOpt,
+          ...summaryOpt,
         })
       } else if (creationBinding.kind === 'catalog_film') {
         const f = creationBinding.film

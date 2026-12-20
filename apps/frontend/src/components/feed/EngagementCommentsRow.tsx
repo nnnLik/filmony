@@ -16,6 +16,15 @@ import { CommentComposeBar } from '../comments/CommentComposeBar'
 import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import type { WatchedInlinePickerItem } from '../../api/watchedInlinePickerTypes'
+import { captureFeedScrollForDetailReturn } from '../../lib/feedScrollRestore'
+
+function isFromFeedDetailLinkState(detailLinkState: unknown): boolean {
+  return (
+    typeof detailLinkState === 'object' &&
+    detailLinkState != null &&
+    (detailLinkState as { fromFeed?: boolean }).fromFeed === true
+  )
+}
 
 export type EngagementCommentsChromeProps = {
   commentsCount: number
@@ -214,6 +223,11 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
               <Link
                 to={detailHref}
                 state={detailLinkState}
+                onClick={
+                  isFromFeedDetailLinkState(detailLinkState)
+                    ? captureFeedScrollForDetailReturn
+                    : undefined
+                }
                 className="text-(--tgui--link_color) no-underline active:opacity-90"
               >
                 {detailFallbackLabel}
@@ -224,6 +238,11 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
               <Link
                 to={detailHref}
                 state={detailLinkState}
+                onClick={
+                  isFromFeedDetailLinkState(detailLinkState)
+                    ? captureFeedScrollForDetailReturn
+                    : undefined
+                }
                 className="text-(--tgui--link_color) no-underline active:opacity-90"
               >
                 {detailFallbackLabel}

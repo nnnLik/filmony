@@ -5,12 +5,13 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useLayoutEffect,
   useState,
   useTransition,
   type ComponentProps,
 } from 'react'
 
-import { useLocation, type Location } from 'react-router'
+import { NavigationType, useLocation, useNavigate, useNavigationType, type Location } from 'react-router'
 
 import { useComposeFeedPost } from '../compose/useComposeFeedPost'
 
@@ -50,6 +51,14 @@ import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { useFeedScrollDepthSecret } from '../hooks/useFeedScrollDepthSecret'
 import { useGlobalFeed } from '../hooks/useGlobalFeed'
 import { buildRouteKey, registerScrollContainer } from '../features/scrollRestore'
+import {
+  clearActiveFeedScrollCapture,
+  consumeFeedScrollSnapshot,
+  restoreFeedScrollY,
+  setActiveFeedScrollCapture,
+  type FeedReturnLocationState,
+  type FeedScrollPayload,
+} from '../lib/feedScrollRestore'
 import type { FeedMovieCardPage } from '../api/feedListPageTypes'
 
 import './FeedPage.css'
@@ -98,8 +107,12 @@ export function FeedPage() {
   const auth = useAuthStatus()
   const queryClient = useQueryClient()
   const location = useLocation()
+  const navigationType = useNavigationType()
+  const navigate = useNavigate()
   const { openCompose } = useComposeFeedPost()
   const scrollContainerRef = useRef<HTMLElement | null>(null)
+  const feedRestoreBootstrappedRef = useRef(false)
+  const pendingFeedRestoreRef = useRef<FeedScrollPayload | null>(null)
 
   const [createSheetOpen, setCreateSheetOpen] = useState(false)
   const [myProfileBundle, setMyProfileBundle] = useState<unknown>(() => {
@@ -140,6 +153,24 @@ export function FeedPage() {
     onRefetchFeed,
   } = useGlobalFeed({ auth, viewerUserIdString })
 
+  useLayoutEffect(() => {
+    if (feedRestoreBootstrappedRef.current) {
+      return
+    }
+    feedRestoreBootstrappedRef.current = true
+    const explicitRestore =
+      (location.state as FeedReturnLocationState | null)?.restoreFeedScroll === true
+    const shouldRestore = explicitRestore || navigationType === NavigationType.Pop
+    if (!shouldRestore) {
+      return
+    }
+    const payload = consumeFeedScrollSnapshot()
+    pendingFeedRestoreRef.current = payload
+    if (payload != null) {
+      setFeedKind(payload.kind)
+    }
+  }, [location.state, navigationType, setFeedKind])
+
   useEffect(() => {
     scheduleDeferredPepeDancingPrewarm()
   }, [])
@@ -158,6 +189,35 @@ export function FeedPage() {
     if (!container) return undefined
     return registerScrollContainerSafe(routeKey, container)
   }, [routeKey])
+
+  useEffect(() => {
+    setActiveFeedScrollCapture(feedKind, scrollContainerRef.current)
+    return () => {
+      clearActiveFeedScrollCapture()
+    }
+  }, [feedKind])
+
+  useEffect(() => {
+    const pending = pendingFeedRestoreRef.current
+    if (pending == null || feedKind !== pending.kind) {
+      return
+    }
+    if (showSkeleton && items.length === 0) {
+      return
+    }
+    pendingFeedRestoreRef.current = null
+    void restoreFeedScrollY(scrollContainerRef.current, pending.y)
+  }, [feedKind, items.length, showSkeleton])
+
+  useEffect(() => {
+    if ((location.state as FeedReturnLocationState | null)?.restoreFeedScroll !== true) {
+      return
+    }
+    void navigate(location.pathname + location.search, {
+      replace: true,
+      state: null,
+    })
+  }, [location.pathname, location.search, location.state, navigate])
 
   useEffect(() => {
     if (auth.kind !== 'ready') {
