@@ -23,10 +23,11 @@ type PingPayload struct {
 }
 
 // Register mounts default task handlers on the mux.
-func Register(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, botToken, botUsername string) {
+func Register(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, botToken, botUsername, redisURL string) {
 	env := engagement.Env{Pool: pool, BotToken: botToken, BotUsername: botUsername}
 	registerTelegramTasks(mux, logger, env)
 	registerBatchTasks(mux, logger, pool, botToken, botUsername)
+	registerMediaNewsTasks(mux, logger, pool, redisURL)
 
 	mux.HandleFunc(TypePing, func(ctx context.Context, t *asynq.Task) error {
 		var p PingPayload
@@ -74,6 +75,6 @@ func NewServer(redisURL string, logger *slog.Logger, pool *pgxpool.Pool, botToke
 		},
 	})
 	mux := asynq.NewServeMux()
-	Register(mux, logger, pool, botToken, botUsername)
+	Register(mux, logger, pool, botToken, botUsername, redisURL)
 	return srv, mux, nil
 }

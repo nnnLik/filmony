@@ -1,5 +1,5 @@
 # HOT — Cursor session memory
-Updated: 2026-12-12T230800Z
+Updated: 2026-12-21T012200Z
 
 Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
 
@@ -7,45 +7,43 @@ Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `
 1. `profile-heatmap-stats-regroup` — move heatmap to profile; regroup stats sub-tabs (Обзор / Вкус / Сообщество) without losing analytics blocks
    - Feature: `.cursor/features/profile-heatmap-stats-regroup/feature.md`
    - Active: `.cursor/active/profile-heatmap-stats-regroup/`
-3. `remove-watch-parties-playback` — Phase B Go rewrite: drop watch parties / in-app playback (BE+FE+migration)
+2. `remove-watch-parties-playback` — Phase B Go rewrite: drop watch parties / in-app playback (BE+FE+migration)
    - Feature: `.cursor/features/remove-watch-parties-playback/feature.md`
    - Active: `.cursor/active/remove-watch-parties-playback/`
    - Docs: `docs/features/remove-watch-parties-playback.md`
-4. `collections-core` — curated film collections with rated-only progress tracking
+3. `collections-core` — curated film collections with rated-only progress tracking
    - Feature: `.cursor/features/collections-core/feature.md`
    - Active: `.cursor/active/collections-core/`
-5. `film-award-badges` — Oscar nominee/winner badges on films (independent of collections)
+4. `film-award-badges` — Oscar nominee/winner badges on films (independent of collections)
    - Feature: `.cursor/features/film-award-badges/feature.md`
    - Active: `.cursor/active/film-award-badges/`
-6. `achievements-rarity-profile-pins` — sticky collection achievements, rarity stats, profile pins
+5. `achievements-rarity-profile-pins` — sticky collection achievements, rarity stats, profile pins
    - Feature: `.cursor/features/achievements-rarity-profile-pins/feature.md`
    - Active: `.cursor/active/achievements-rarity-profile-pins/`
-7. `feed-created-sort` — sort feed and profile by completed_at (rated-card creation), not updated_at
+6. `feed-created-sort` — sort feed and profile by completed_at (rated-card creation), not updated_at
    - Feature: `.cursor/features/feed-created-sort/feature.md`
    - Active: `.cursor/active/feed-created-sort/`
-8. `achievements-v2-unified` — one achievement system: ~12–15 tiered families (milestones/marathons/collections), persisted unlocks, unlock toast + Telegram DM, progress on locked, rarity for all, pins for any kind, rarest achievement, share to feed, compare with friend; absorbs passport stamps + marathons
+7. `achievements-v2-unified` — one achievement system: ~12–15 tiered families (milestones/marathons/collections), persisted unlocks, unlock toast + Telegram DM, progress on locked, rarity for all, pins for any kind, rarest achievement, share to feed, compare with friend; absorbs passport stamps + marathons
    - Feature: `.cursor/features/achievements-v2-unified/feature.md`
    - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
 
 ## recent_completed
-1. `film-radarr-playback` — cancelled/superseded 2026-12-12T230800Z (Go rewrite Phase B — no in-app playback)
+1. `media-news-rss-feed` — closed 2026-12-21T012200Z
+   - Feature: `.cursor/features/media-news-rss-feed/feature.md`
+   - Active: `.cursor/active/media-news-rss-feed/`
+   - Docs: `docs/features/media-news-rss-feed.md`
+2. `film-radarr-playback` — cancelled/superseded 2026-12-12T230800Z (Go rewrite Phase B — no in-app playback)
    - Feature: `.cursor/features/film-radarr-playback/feature.md`
    - Active: `.cursor/active/film-radarr-playback/`
    - Superseded by: `docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md`
-2. `colon-shortcode-markup` — closed 2026-12-12T213600Z
+3. `colon-shortcode-markup` — closed 2026-12-12T213600Z
    - Feature: `.cursor/features/colon-shortcode-markup/feature.md`
    - Active: `.cursor/active/colon-shortcode-markup/`
    - Docs: `docs/features/colon-shortcode-markup.md`
-3. `year-recap-personal-audio-ux` — closed 2026-12-11T120500Z
-   - Feature: `.cursor/features/year-recap-personal-audio-ux/feature.md`
-   - Active: `.cursor/active/year-recap-personal-audio-ux/`
-   - Docs: `docs/features/year-recap.md`
-4. `year-recap-visual-polish` — closed 2026-12-10T131500Z
-   - Feature: `.cursor/features/year-recap/feature.md`
-   - Active: `.cursor/active/year-recap-visual-polish/`
-   - Docs: `docs/features/year-recap.md`
 
 ## evicted (queue for archive)
+- `year-recap-personal-audio-ux` — evicted from recent_completed top-3 on 2026-12-21T012200Z (was #3)
+- `year-recap-visual-polish` — evicted from recent_completed top-3 on 2026-12-21T012200Z (was #4)
 - `profile-custom-avatar` — evicted from recent_completed top-3 on 2026-12-12T230800Z (was bundled in recent_completed top-3)
 - `film-radarr-playback` — moved to recent_completed as cancelled on 2026-12-12T230800Z
 - `profile-rating-contrast-stats` — evicted from recent_completed top-3 on 2026-12-11T120500Z (was #3)

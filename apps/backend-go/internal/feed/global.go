@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/filmony/filmony/backend-go/internal/cards"
+	"github.com/filmony/filmony/backend-go/internal/medianews"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -20,6 +21,7 @@ const (
 	KindPosts    GlobalKind = "posts"
 	KindCards    GlobalKind = "cards"
 	KindNotSeen  GlobalKind = "not_seen"
+	KindNews     GlobalKind = "news"
 	cursorPrefix            = "gf1."
 )
 
@@ -53,10 +55,14 @@ func ListGlobal(
 	}
 	cardIDs := make([]int, 0)
 	postIDs := make([]int, 0)
+	newsIDs := make([]int, 0)
 	for _, e := range entries {
-		if e.kind == "card" {
+		switch e.kind {
+		case "card":
 			cardIDs = append(cardIDs, e.id)
-		} else {
+		case "news":
+			newsIDs = append(newsIDs, e.id)
+		default:
 			postIDs = append(postIDs, e.id)
 		}
 	}
@@ -65,6 +71,10 @@ func ListGlobal(
 		return cards.FeedPage{}, err
 	}
 	postItems, err := cards.HydrateGlobalPosts(ctx, pool, viewerID, postIDs)
+	if err != nil {
+		return cards.FeedPage{}, err
+	}
+	newsItems, err := medianews.HydrateClusters(ctx, pool, newsIDs)
 	if err != nil {
 		return cards.FeedPage{}, err
 	}
@@ -80,14 +90,27 @@ func ListGlobal(
 			postByID[id] = it
 		}
 	}
+	newsByID := map[int]cards.FeedPageItem{}
+	for _, it := range newsItems {
+		if id, ok := it["id"].(int); ok {
+			newsByID[id] = it
+		}
+	}
 	out := make([]cards.FeedPageItem, 0, len(entries))
 	for _, e := range entries {
-		if e.kind == "card" {
+		switch e.kind {
+		case "card":
 			if it, ok := cardByID[e.id]; ok {
 				out = append(out, it)
 			}
-		} else if it, ok := postByID[e.id]; ok {
-			out = append(out, it)
+		case "news":
+			if it, ok := newsByID[e.id]; ok {
+				out = append(out, it)
+			}
+		default:
+			if it, ok := postByID[e.id]; ok {
+				out = append(out, it)
+			}
 		}
 	}
 	var next *string
@@ -121,9 +144,14 @@ SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
        date_trunc('second', fp.created_at AT TIME ZONE 'UTC') AS sort_at
 FROM feed_post fp
 WHERE 1=1`
+	newsBranch := `
+SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
+       date_trunc('second', c.sort_at AT TIME ZONE 'UTC') AS sort_at
+FROM media_news_cluster c
+WHERE 1=1`
 	args := []any{}
 	argn := 1
-	if excludeOwn {
+	if excludeOwn && kind != KindNews {
 		cardBranch += fmt.Sprintf(` AND uc.user_id != $%d`, argn)
 		postBranch += fmt.Sprintf(` AND fp.user_id != $%d`, argn)
 		args = append(args, viewerID)
@@ -135,6 +163,8 @@ WHERE 1=1`
 		union = cardBranch
 	case KindPosts:
 		union = postBranch
+	case KindNews:
+		union = newsBranch
 	case KindNotSeen:
 		union = cardBranch + fmt.Sprintf(`
   AND (uc.film_id IS NOT NULL OR uc.catalog_item_id IS NOT NULL)
@@ -163,8 +193,9 @@ WHERE 1=1`
  )`, argn)
 		args = append(args, viewerID)
 		argn++
+		union += ` UNION ALL ` + newsBranch
 	default:
-		union = cardBranch + ` UNION ALL ` + postBranch
+		union = cardBranch + ` UNION ALL ` + postBranch + ` UNION ALL ` + newsBranch
 	}
 	q := `WITH u AS (` + union + `) SELECT kind, kind_rank, eid, sort_at FROM u WHERE 1=1`
 	if cur != nil {

@@ -22,6 +22,9 @@ export function FeedVirtualizedList({ scrollRef, items, renderItem }: FeedVirtua
       if (entry == null) {
         return index
       }
+      if (entry.kind === 'media_news') {
+        return `news-${entry.id}`
+      }
       return entry.kind === 'feed_post' ? `post-${entry.id}` : `card-${entry.id}`
     },
   })

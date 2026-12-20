@@ -6,7 +6,20 @@
 import type { FeedPostInFeed } from './feedInFeedTypes'
 import type { FeedMovieCard } from './profileTypes'
 
-export type FeedPageItem = FeedMovieCard | FeedPostInFeed
+/** Новость СМИ в глобальной ленте (`kind: 'media_news'`). */
+export type MediaNewsInFeed = {
+  kind: 'media_news'
+  id: number
+  published_at: string
+  title: string
+  summary: string
+  image_url: string | null
+  link: string
+  source_slug: string
+  source_label: string
+}
+
+export type FeedPageItem = FeedMovieCard | FeedPostInFeed | MediaNewsInFeed
 
 export type FeedMovieCardPage = {
   items: FeedPageItem[]

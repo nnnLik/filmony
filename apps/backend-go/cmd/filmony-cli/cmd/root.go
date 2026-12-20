@@ -20,6 +20,7 @@ func Execute() error {
 func init() {
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(personalDigestCmd)
+	rootCmd.AddCommand(mediaNewsCmd)
 }
 
 func exitErr(err error) {

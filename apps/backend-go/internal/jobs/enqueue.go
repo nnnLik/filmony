@@ -3,7 +3,10 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
+	"strings"
+	"time"
 
 	"github.com/hibiken/asynq"
 )
@@ -41,5 +44,23 @@ func (e *Enqueuer) EnqueueJSON(ctx context.Context, taskType string, payload any
 		return nil
 	}
 	_, err = e.client.EnqueueContext(ctx, asynq.NewTask(taskType, body))
+	return err
+}
+
+// EnqueueJSONIn schedules a task after delay with a Unique TTL so overlapping
+// runs do not pile up. Duplicate unique tasks are treated as success.
+func (e *Enqueuer) EnqueueJSONIn(ctx context.Context, taskType string, payload any, delay time.Duration) error {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	if e == nil || e.client == nil {
+		e.log.Info("job skipped (no redis)", "type", taskType)
+		return nil
+	}
+	_, err = e.client.EnqueueContext(ctx, asynq.NewTask(taskType, body), asynq.ProcessIn(delay), asynq.Unique(6*time.Minute))
+	if err != nil && (errors.Is(err, asynq.ErrDuplicateTask) || strings.Contains(err.Error(), "task already exists")) {
+		return nil
+	}
 	return err
 }

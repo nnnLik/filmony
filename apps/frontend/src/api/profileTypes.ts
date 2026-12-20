@@ -314,7 +314,7 @@ export type MyUserCardCategoryListResponse = {
 export type FeedListMode = 'default' | 'subscriptions_only' | 'subscribers_only'
 
 /** Вкладка ленты: GET /api/feed/global */
-export type GlobalFeedKind = 'all' | 'not_seen'
+export type GlobalFeedKind = 'all' | 'not_seen' | 'news'
 
 /** Источник элемента в ленте (legacy + глобальная лента) */
 export type FeedCardSource =

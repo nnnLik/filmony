@@ -1,5 +1,4 @@
 import { Button } from '@telegram-apps/telegram-ui'
-import { UserRoundX } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
@@ -20,6 +19,7 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import type { GlobalFeedKind } from '../api/profileTypes'
 import { FeedCard } from '../components/feed/FeedCard'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
+import { MediaNewsFeedCard } from '../components/feed/MediaNewsFeedCard'
 import { FeedVirtualizedList } from '../components/feed/FeedVirtualizedList'
 import { CreateActionSheet } from '../components/feed/CreateActionSheet'
 import { FeedTopFab } from '../components/feed/FeedTopFab'
@@ -86,6 +86,7 @@ const readViewerUserIdFromCache = () => {
 const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
   { value: 'all', segmentLabel: 'Все' },
   { value: 'not_seen', segmentLabel: 'Не видел' },
+  { value: 'news', segmentLabel: 'Новости' },
 ]
 
 type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
@@ -119,9 +120,8 @@ export function FeedPage() {
   const {
     feedKind,
     setFeedKind,
-    hideMine,
-    onToggleHideMine,
     isNotSeenFeed,
+    isNewsFeed,
     items,
     feedQuery,
     hasNextPage,
@@ -215,6 +215,9 @@ export function FeedPage() {
 
   const renderFeedEntry = useCallback(
     (entry: FeedMovieCardPage['items'][number], index: number) => {
+      if (entry.kind === 'media_news') {
+        return <MediaNewsFeedCard item={entry} />
+      }
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
         return (
@@ -266,32 +269,11 @@ export function FeedPage() {
         title="Лента"
         pepeClassName="feed-page__title-pepe"
         actions={
-          <>
-            {auth.kind === 'ready' ? (
-              <Button
-                type="button"
-                mode={hideMine ? 'bezeled' : 'gray'}
-                size="s"
-                onClick={onToggleHideMine}
-                aria-label={
-                  hideMine
-                    ? 'Показывать в ленте мои посты и карточки'
-                    : 'Скрыть из ленты мои посты и карточки'
-                }
-                aria-pressed={hideMine}
-              >
-                <span className="flex items-center gap-1.5">
-                  <UserRoundX className="block size-[16px]" strokeWidth={2} aria-hidden />
-                  <span className="text-[12px] font-medium">{hideMine ? 'Без меня' : 'Со мной'}</span>
-                </span>
-              </Button>
-            ) : null}
-            {auth.kind === 'ready' ? (
-              <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
-                Создать
-              </Button>
-            ) : null}
-          </>
+          auth.kind === 'ready' ? (
+            <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
+              Создать
+            </Button>
+          ) : null
         }
         tabs={
           <SegmentedControl
@@ -306,9 +288,11 @@ export function FeedPage() {
         }
         subtitle={
           <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
-            {isNotSeenFeed
-              ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки.'
-              : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
+            {isNewsFeed
+              ? 'Кинопоиск, Film.ru и КГ-Портал — без дублей.'
+              : isNotSeenFeed
+                ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости вперемешку по времени.'
+                : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
           </p>
         }
       />
@@ -334,11 +318,13 @@ export function FeedPage() {
           {!authPending && errorMessage == null && items.length === 0 && !showSkeleton && (
             <EmptyState
               message={
-                isNotSeenFeed
-                  ? 'Ты уже оценил всё, что друзья выложили — или пока никто не добавил новое.'
-                  : emptyFeedGreeting != null
-                    ? 'здесь пока пусто'
-                    : 'Здесь появятся посты и оценки друзей.'
+                isNewsFeed
+                  ? 'Пока нет новостей.'
+                  : isNotSeenFeed
+                    ? 'Ты уже оценил всё, что друзья выложили — или пока никто не добавил новое.'
+                    : emptyFeedGreeting != null
+                      ? 'здесь пока пусто'
+                      : 'Здесь появятся посты и оценки друзей.'
               }
               playfulKey="feed_empty"
               playfulSeedUserId={viewerUserIdString}

@@ -7,8 +7,8 @@ import { readMyProfileBundleCache } from './myProfileBundleCache'
 
 type FeedCacheKey = string
 
-function feedCacheKey(userId: string, kind: GlobalFeedKind, excludeOwn: boolean): FeedCacheKey {
-  return `${userId}:${kind}:${excludeOwn ? '1' : '0'}`
+function feedCacheKey(userId: string, kind: GlobalFeedKind): FeedCacheKey {
+  return `${userId}:${kind}`
 }
 
 const snapshotByKey = new Map<FeedCacheKey, GlobalFeedCacheBlob>()
@@ -30,17 +30,15 @@ export function subscribeGlobalFeedCacheHydration(listener: () => void): () => v
 export function peekHydratedGlobalFeed(
   userId: string,
   kind: GlobalFeedKind,
-  excludeOwn: boolean,
 ): GlobalFeedCacheBlob | undefined {
-  return snapshotByKey.get(feedCacheKey(userId, kind, excludeOwn))
+  return snapshotByKey.get(feedCacheKey(userId, kind))
 }
 
 export function peekHydratedGlobalFeedPayload(
   userId: string,
   kind: GlobalFeedKind,
-  excludeOwn: boolean,
 ): InfiniteData<FeedMovieCardPage, string | null> | undefined {
-  return peekHydratedGlobalFeed(userId, kind, excludeOwn)?.payload
+  return peekHydratedGlobalFeed(userId, kind)?.payload
 }
 
 function viewerUserIdFromProfileCache(): string | null {
@@ -52,12 +50,12 @@ function viewerUserIdFromProfileCache(): string | null {
   return String(profile.id)
 }
 
-async function hydrateOne(userId: string, kind: GlobalFeedKind, excludeOwn: boolean) {
-  const blob = await readCachedGlobalFeedPage(userId, kind, excludeOwn)
+async function hydrateOne(userId: string, kind: GlobalFeedKind) {
+  const blob = await readCachedGlobalFeedPage(userId, kind)
   if (blob == null) {
     return
   }
-  snapshotByKey.set(feedCacheKey(userId, kind, excludeOwn), blob)
+  snapshotByKey.set(feedCacheKey(userId, kind), blob)
   emit()
 }
 
@@ -67,20 +65,18 @@ export function startGlobalFeedCacheHydration(): void {
   if (userId == null) {
     return
   }
-  const kinds: GlobalFeedKind[] = ['all', 'not_seen']
+  const kinds: GlobalFeedKind[] = ['all', 'not_seen', 'news']
   for (const kind of kinds) {
-    void hydrateOne(userId, kind, false)
-    void hydrateOne(userId, kind, true)
+    void hydrateOne(userId, kind)
   }
 }
 
 export function rememberHydratedGlobalFeed(
   userId: string,
   kind: GlobalFeedKind,
-  excludeOwn: boolean,
   payload: InfiniteData<FeedMovieCardPage, string | null>,
 ): void {
-  snapshotByKey.set(feedCacheKey(userId, kind, excludeOwn), {
+  snapshotByKey.set(feedCacheKey(userId, kind), {
     storedAt: Date.now(),
     payload,
   })

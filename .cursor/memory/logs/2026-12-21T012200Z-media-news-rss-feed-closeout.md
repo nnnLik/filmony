@@ -1,0 +1,29 @@
+# 2026-12-21T012200Z — media-news-rss-feed closeout
+
+- Timestamp: 2026-12-21T01:22:00Z
+- Feature slug: `media-news-rss-feed`
+- Action type: closeout
+- Summary: Third global-feed tab **Новости**; **Со мной** removed; Asynq polls three RSS sources every 5 minutes; items and clusters stored and merged into `GET /api/feed/global` (`kind=all|not_seen|news`) by `sort_at`; `MediaNewsFeedCard` hotlinks the image and opens the article via `openExternalUrl`.
+- Files:
+  - `apps/backend-go/db/migrations/20261221100000_media_news_rss.sql`
+  - `apps/backend-go/db/schema.sql`
+  - `apps/backend-go/internal/medianews/`
+  - `apps/backend-go/internal/feed/global.go`
+  - `apps/backend-go/internal/worker/medianews_tasks.go`
+  - `apps/backend-go/cmd/filmony-worker/main.go`
+  - `apps/backend-go/cmd/filmony-cli/cmd/media_news.go`
+  - `apps/frontend/src/pages/FeedPage.tsx`
+  - `apps/frontend/src/components/feed/MediaNewsFeedCard.tsx`
+  - `apps/frontend/src/hooks/useGlobalFeed.ts`
+  - `apps/backend-go/tests/unit/medianews/`
+  - `apps/backend-go/tests/integration/get_feed_global_media_news_test.go`
+  - `docs/features/media-news-rss-feed.md`
+  - `.cursor/active/media-news-rss-feed/result.md`
+- Verification:
+  - Docker backend-go-tool: `go test` unit packages including `./tests/unit/medianews/` passed
+  - `go test -tags=integration -run TestFeedGlobalMediaNews` passed against throwaway `filmony-test-pg` (homelab-postgres was crash-looping: invalid checkpoint)
+  - golangci-lint on changed packages: 0 issues
+  - `cd apps/frontend && npm run lint && npm run build` succeeded (pre-existing `FeedVirtualizedList` compiler warning)
+  - Full integration suite on schema.sql-only throwaway DB failed on pre-existing missing migration objects (`year_recap_snapshot`, `reaction_type.shortcode`, etc.) unrelated to this feature
+- Notes:
+  - Images hotlinked; no SSE bump; live RSS poll not executed in this session; worker/API must be migrated and restarted.

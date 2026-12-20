@@ -23,7 +23,6 @@ import {
   rememberHydratedGlobalFeed,
   subscribeGlobalFeedCacheHydration,
 } from '../lib/globalFeedCacheHydration'
-import { readGlobalFeedHideMine, writeGlobalFeedHideMine } from '../lib/globalFeedHideMine'
 import { consumeGlobalFeedHeadSse } from '../lib/globalFeedSse'
 import {
   readMyProfileBundleCache,
@@ -49,10 +48,8 @@ export type UseGlobalFeedOptions = {
 export type UseGlobalFeedResult = {
   feedKind: GlobalFeedKind
   setFeedKind: (kind: GlobalFeedKind) => void
-  hideMine: boolean
-  onToggleHideMine: () => void
-  excludeOwn: boolean
   isNotSeenFeed: boolean
+  isNewsFeed: boolean
   items: FeedMovieCardPage['items']
   feedQuery: UseInfiniteQueryResult<
     InfiniteData<FeedMovieCardPage, string | null>,
@@ -86,16 +83,10 @@ export function useGlobalFeed({
 
   const [feedKind, setFeedKind] = useState<GlobalFeedKind>('all')
   const isNotSeenFeed = feedKind === 'not_seen'
-  const [hideMine, setHideMine] = useState(() => {
-    if (typeof window === 'undefined') return false
-    const uid = readViewerUserIdFromCache()
-    return readGlobalFeedHideMine(uid)
-  })
+  const isNewsFeed = feedKind === 'news'
   const [liveHeadVersion, setLiveHeadVersion] = useState(0)
   const [ackHeadVersion, setAckHeadVersion] = useState(0)
   const [offlineCacheStoredAt, setOfflineCacheStoredAt] = useState<number | null>(null)
-
-  const excludeOwn = auth.kind === 'ready' && hideMine
 
   const resolvedViewerId = viewerUserIdString ?? readViewerUserIdFromCache()
 
@@ -105,7 +96,7 @@ export function useGlobalFeed({
       if (resolvedViewerId == null) {
         return undefined
       }
-      return peekHydratedGlobalFeed(resolvedViewerId, feedKind, excludeOwn)
+      return peekHydratedGlobalFeed(resolvedViewerId, feedKind)
     },
     () => undefined,
   )
@@ -115,12 +106,6 @@ export function useGlobalFeed({
     (auth.kind === 'loading' && readAccessToken() != null && hydratedBlob != null)
 
   useEffect(() => {
-    queueMicrotask(() => {
-      setHideMine(readGlobalFeedHideMine(viewerUserIdString))
-    })
-  }, [viewerUserIdString])
-
-  useEffect(() => {
     if (viewerUserIdString == null) {
       queueMicrotask(() => {
         setOfflineCacheStoredAt(null)
@@ -128,12 +113,12 @@ export function useGlobalFeed({
       return
     }
     let cancelled = false
-    void readCachedGlobalFeedPage(viewerUserIdString, feedKind, excludeOwn).then((blob) => {
+    void readCachedGlobalFeedPage(viewerUserIdString, feedKind).then((blob) => {
       if (cancelled || blob == null) {
         return
       }
       queryClient.setQueryData<InfiniteData<FeedMovieCardPage, string | null>>(
-        globalFeedQueryKey(feedKind, excludeOwn),
+        globalFeedQueryKey(feedKind),
         blob.payload,
       )
       queueMicrotask(() => {
@@ -143,7 +128,7 @@ export function useGlobalFeed({
     return () => {
       cancelled = true
     }
-  }, [viewerUserIdString, feedKind, excludeOwn, queryClient])
+  }, [viewerUserIdString, feedKind, queryClient])
 
   const feedQuery = useInfiniteQuery<
     FeedMovieCardPage,
@@ -152,13 +137,12 @@ export function useGlobalFeed({
     ReturnType<typeof globalFeedQueryKey>,
     string | null
   >({
-    queryKey: globalFeedQueryKey(feedKind, excludeOwn),
+    queryKey: globalFeedQueryKey(feedKind),
     initialPageParam: null,
     queryFn: async ({ pageParam }) => {
       return getGlobalFeedPage({
         limit: 20,
         kind: feedKind,
-        excludeOwn,
         ...(pageParam != null && pageParam !== '' ? { cursor: pageParam } : {}),
       })
     },
@@ -182,17 +166,11 @@ export function useGlobalFeed({
     queueMicrotask(() => {
       setOfflineCacheStoredAt(null)
     })
-    void writeCachedGlobalFeedPage(
-      viewerUserIdString,
-      feedKind,
-      excludeOwn,
-      feedQuery.data,
-    )
-    rememberHydratedGlobalFeed(viewerUserIdString, feedKind, excludeOwn, feedQuery.data)
+    void writeCachedGlobalFeedPage(viewerUserIdString, feedKind, feedQuery.data)
+    rememberHydratedGlobalFeed(viewerUserIdString, feedKind, feedQuery.data)
   }, [
     viewerUserIdString,
     feedKind,
-    excludeOwn,
     feedQuery.isSuccess,
     feedQuery.data,
     feedQuery.dataUpdatedAt,
@@ -258,17 +236,17 @@ export function useGlobalFeed({
         old: InfiniteData<FeedMovieCardPage, string | null>,
       ) => InfiniteData<FeedMovieCardPage, string | null>,
     ) => {
-      const key = globalFeedQueryKey(feedKind, excludeOwn)
+      const key = globalFeedQueryKey(feedKind)
       queryClient.setQueryData<InfiniteData<FeedMovieCardPage, string | null>>(key, (old) => {
         if (old == null) return old
         const next = updater(old)
         if (viewerUserIdString != null) {
-          void writeCachedGlobalFeedPage(viewerUserIdString, feedKind, excludeOwn, next)
+          void writeCachedGlobalFeedPage(viewerUserIdString, feedKind, next)
         }
         return next
       })
     },
-    [queryClient, feedKind, excludeOwn, viewerUserIdString],
+    [queryClient, feedKind, viewerUserIdString],
   )
 
   const onCommentsState = useCallback(
@@ -278,7 +256,7 @@ export function useGlobalFeed({
         pages: old.pages.map((page) => ({
           ...page,
           items: page.items.map((entry) => {
-            if (entry.kind === 'feed_post') {
+            if (entry.kind === 'feed_post' || entry.kind === 'media_news') {
               return entry
             }
             if (entry.id !== cardId) {
@@ -323,14 +301,6 @@ export function useGlobalFeed({
     [updateFeedCache],
   )
 
-  const onToggleHideMine = useCallback(() => {
-    setHideMine((prev) => {
-      const next = !prev
-      writeGlobalFeedHideMine(viewerUserIdString, next)
-      return next
-    })
-  }, [viewerUserIdString])
-
   const onRefetchFeed = useCallback(async () => {
     await feedQuery.refetch()
   }, [feedQuery])
@@ -338,10 +308,8 @@ export function useGlobalFeed({
   return {
     feedKind,
     setFeedKind,
-    hideMine,
-    onToggleHideMine,
-    excludeOwn,
     isNotSeenFeed,
+    isNewsFeed,
     items,
     feedQuery,
     hasNextPage,

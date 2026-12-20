@@ -8,10 +8,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/log"
-	"github.com/filmony/filmony/backend-go/internal/platform/sentryx"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	"github.com/filmony/filmony/backend-go/internal/platform/sentryx"
 	"github.com/filmony/filmony/backend-go/internal/worker"
 )
 
@@ -44,6 +45,13 @@ func main() {
 	if err != nil {
 		logger.Error("worker init failed", "err", err)
 		os.Exit(1)
+	}
+
+	if raw != nil && cfg.RedisURL != "" {
+		enqueuer := jobs.New(cfg.RedisURL, logger)
+		if err := enqueuer.EnqueueJSONIn(context.Background(), jobs.TypeMediaNewsPollRSS, struct{}{}, 0); err != nil {
+			logger.Error("media news poll enqueue", "err", err)
+		}
 	}
 
 	go func() {

@@ -17,7 +17,7 @@ import type {
   UserCardProvider,
 } from './profileTypes'
 import type { CatalogCommunityCardsPage, CatalogItemDetail } from './catalogTypes'
-import type { FeedMovieCardPage, FeedPageItem } from './feedListPageTypes'
+import type { FeedMovieCardPage, FeedPageItem, MediaNewsInFeed } from './feedListPageTypes'
 import type { FeedPostInFeed } from './feedInFeedTypes'
 import type { WatchedInlinePickerItem } from './watchedInlinePickerTypes'
 
@@ -208,7 +208,40 @@ function feedCommentsCount(raw: Record<string, unknown>): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0
 }
 
+function feedStringField(raw: Record<string, unknown>, key: string): string {
+  const value = raw[key]
+  return typeof value === 'string' ? value : ''
+}
+
+function feedNullableStringField(raw: Record<string, unknown>, key: string): string | null {
+  const value = raw[key]
+  if (typeof value !== 'string') {
+    return null
+  }
+  const trimmed = value.trim()
+  return trimmed === '' ? null : value
+}
+
+function feedNumberId(raw: Record<string, unknown>): number {
+  const value = raw.id
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
 export function normalizeFeedPageItem(raw: Record<string, unknown>): FeedPageItem {
+  if (raw.kind === 'media_news') {
+    const item: MediaNewsInFeed = {
+      kind: 'media_news',
+      id: feedNumberId(raw),
+      published_at: feedStringField(raw, 'published_at'),
+      title: feedStringField(raw, 'title'),
+      summary: feedStringField(raw, 'summary'),
+      image_url: feedNullableStringField(raw, 'image_url'),
+      link: feedStringField(raw, 'link'),
+      source_slug: feedStringField(raw, 'source_slug'),
+      source_label: feedStringField(raw, 'source_label'),
+    }
+    return item
+  }
   if (raw.kind === 'feed_post') {
     const preview = Array.isArray(raw.comments_preview)
       ? (raw.comments_preview as FeedPostComment[])
@@ -266,7 +299,7 @@ export async function getGlobalFeedPage(params?: {
   cursor?: string | null
   limit?: number
   kind?: GlobalFeedKind
-  /** GET /api/feed/global?exclude_own=true — скрыть посты и карточки текущего пользователя */
+  /** Unused: feed client no longer sends exclude_own. */
   excludeOwn?: boolean
 }): Promise<FeedMovieCardPage> {
   const search = new URLSearchParams()
@@ -274,7 +307,6 @@ export async function getGlobalFeedPage(params?: {
   if (params?.limit != null) search.set('limit', String(params.limit))
   const kind = params?.kind ?? 'all'
   if (kind !== 'all') search.set('kind', kind)
-  if (params?.excludeOwn === true) search.set('exclude_own', 'true')
   const suffix = search.toString()
   const body = await apiJson<{
     items: Record<string, unknown>[]

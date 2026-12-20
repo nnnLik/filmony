@@ -7,15 +7,15 @@ import type { GlobalFeedKind } from '../api/profileTypes'
 /** Дольше staleTime ленты: offline snapshot для первого экрана при плохой сети. */
 export const GLOBAL_FEED_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-const KEY_PREFIX = 'filmony.globalFeed.v1:'
+const KEY_PREFIX = 'filmony.globalFeed.v2:'
 
 export type GlobalFeedCacheBlob = {
   storedAt: number
   payload: InfiniteData<FeedMovieCardPage, string | null>
 }
 
-function cacheKey(userId: string, kind: GlobalFeedKind, excludeOwn: boolean): string {
-  return `${KEY_PREFIX}${userId}:${kind}:${excludeOwn ? '1' : '0'}`
+function cacheKey(userId: string, kind: GlobalFeedKind): string {
+  return `${KEY_PREFIX}${userId}:${kind}`
 }
 
 function isValidBlob(value: unknown): value is GlobalFeedCacheBlob {
@@ -53,18 +53,17 @@ function firstPageOnly(
 export async function readCachedGlobalFeedPage(
   userId: string,
   kind: GlobalFeedKind,
-  excludeOwn: boolean,
 ): Promise<GlobalFeedCacheBlob | null> {
   if (userId === '') {
     return null
   }
   try {
-    const raw = await get<unknown>(cacheKey(userId, kind, excludeOwn))
+    const raw = await get<unknown>(cacheKey(userId, kind))
     if (!isValidBlob(raw)) {
       return null
     }
     if (Date.now() - raw.storedAt > GLOBAL_FEED_CACHE_MAX_AGE_MS) {
-      await del(cacheKey(userId, kind, excludeOwn))
+      await del(cacheKey(userId, kind))
       return null
     }
     return {
@@ -79,7 +78,6 @@ export async function readCachedGlobalFeedPage(
 export async function writeCachedGlobalFeedPage(
   userId: string,
   kind: GlobalFeedKind,
-  excludeOwn: boolean,
   data: InfiniteData<FeedMovieCardPage, string | null>,
 ): Promise<void> {
   if (userId === '' || data.pages[0] == null) {
@@ -90,7 +88,7 @@ export async function writeCachedGlobalFeedPage(
       storedAt: Date.now(),
       payload: firstPageOnly(data),
     }
-    await set(cacheKey(userId, kind, excludeOwn), blob)
+    await set(cacheKey(userId, kind), blob)
   } catch {
     /* quota / private mode */
   }

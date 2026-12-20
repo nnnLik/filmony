@@ -3128,8 +3128,262 @@ ALTER TABLE ONLY public.weekly_controversy_state
 
 
 --
+-- Name: media_rss_source; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.media_rss_source (
+    id integer NOT NULL,
+    slug character varying(32) NOT NULL,
+    feed_url character varying(2048) NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    etag text,
+    last_modified text,
+    last_polled_at timestamp with time zone,
+    last_success_at timestamp with time zone,
+    last_error text,
+    backoff_until timestamp with time zone
+);
+
+
+--
+-- Name: media_rss_source_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.media_rss_source_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: media_rss_source_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.media_rss_source_id_seq OWNED BY public.media_rss_source.id;
+
+
+--
+-- Name: media_news_item; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.media_news_item (
+    id integer NOT NULL,
+    source_id integer NOT NULL,
+    guid character varying(2048) NOT NULL,
+    title text NOT NULL,
+    summary text DEFAULT ''::text NOT NULL,
+    link character varying(2048) NOT NULL,
+    image_url character varying(2048),
+    published_at timestamp with time zone NOT NULL,
+    fetched_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: media_news_item_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.media_news_item_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: media_news_item_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.media_news_item_id_seq OWNED BY public.media_news_item.id;
+
+
+--
+-- Name: media_news_cluster; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.media_news_cluster (
+    id integer NOT NULL,
+    sort_at timestamp with time zone NOT NULL,
+    canonical_title text NOT NULL,
+    canonical_link character varying(2048) NOT NULL,
+    primary_image_url character varying(2048),
+    primary_source_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: media_news_cluster_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE IF NOT EXISTS public.media_news_cluster_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: media_news_cluster_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.media_news_cluster_id_seq OWNED BY public.media_news_cluster.id;
+
+
+--
+-- Name: media_news_cluster_member; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE IF NOT EXISTS public.media_news_cluster_member (
+    cluster_id integer NOT NULL,
+    item_id integer NOT NULL
+);
+
+
+--
+-- Name: media_rss_source id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_rss_source ALTER COLUMN id SET DEFAULT nextval('public.media_rss_source_id_seq'::regclass);
+
+
+--
+-- Name: media_news_item id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_item ALTER COLUMN id SET DEFAULT nextval('public.media_news_item_id_seq'::regclass);
+
+
+--
+-- Name: media_news_cluster id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster ALTER COLUMN id SET DEFAULT nextval('public.media_news_cluster_id_seq'::regclass);
+
+
+--
+-- Name: media_rss_source media_rss_source_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_rss_source
+    ADD CONSTRAINT media_rss_source_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_news_item media_news_item_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_item
+    ADD CONSTRAINT media_news_item_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_news_cluster media_news_cluster_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster
+    ADD CONSTRAINT media_news_cluster_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_news_cluster_member media_news_cluster_member_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster_member
+    ADD CONSTRAINT media_news_cluster_member_pkey PRIMARY KEY (cluster_id, item_id);
+
+
+--
+-- Name: media_rss_source media_rss_source_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_rss_source
+    ADD CONSTRAINT media_rss_source_slug_key UNIQUE (slug);
+
+
+--
+-- Name: media_news_item media_news_item_source_id_guid_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_item
+    ADD CONSTRAINT media_news_item_source_id_guid_key UNIQUE (source_id, guid);
+
+
+--
+-- Name: media_news_cluster_member media_news_cluster_member_item_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster_member
+    ADD CONSTRAINT media_news_cluster_member_item_id_key UNIQUE (item_id);
+
+
+--
+-- Name: ix_media_news_item_published_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX IF NOT EXISTS ix_media_news_item_published_at ON public.media_news_item USING btree (published_at);
+
+
+--
+-- Name: ix_media_news_cluster_sort_at_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX IF NOT EXISTS ix_media_news_cluster_sort_at_id ON public.media_news_cluster USING btree (sort_at DESC, id DESC);
+
+
+--
+-- Name: media_news_item media_news_item_source_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_item
+    ADD CONSTRAINT media_news_item_source_id_fkey FOREIGN KEY (source_id) REFERENCES public.media_rss_source(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_cluster media_news_cluster_primary_source_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster
+    ADD CONSTRAINT media_news_cluster_primary_source_id_fkey FOREIGN KEY (primary_source_id) REFERENCES public.media_rss_source(id);
+
+
+--
+-- Name: media_news_cluster_member media_news_cluster_member_cluster_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster_member
+    ADD CONSTRAINT media_news_cluster_member_cluster_id_fkey FOREIGN KEY (cluster_id) REFERENCES public.media_news_cluster(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_cluster_member media_news_cluster_member_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_cluster_member
+    ADD CONSTRAINT media_news_cluster_member_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.media_news_item(id) ON DELETE CASCADE;
+
+
+--
+-- Data for Name: media_rss_source; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.media_rss_source (slug, feed_url)
+VALUES
+    ('kinopoisk', 'https://www.kinopoisk.ru/news.rss'),
+    ('film_ru', 'https://www.film.ru/rss.xml'),
+    ('kg_portal', 'https://kg-portal.ru/rss/news_all.rss')
+ON CONFLICT (slug) DO NOTHING;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
 \unrestrict Gyr2PS2syTBttNfqHYhITIbz0bfzQwvt78AOW7AjqrBOnabCtnEfhiKs6XWbdeq
-

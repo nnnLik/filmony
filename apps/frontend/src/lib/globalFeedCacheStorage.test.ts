@@ -45,7 +45,7 @@ describe('globalFeedCacheStorage', () => {
   })
 
   it('writes and reads first page only', async () => {
-    await writeCachedGlobalFeedPage('user-1', 'all', false, {
+    await writeCachedGlobalFeedPage('user-1', 'all', {
       pages: [
         { items: [], next_cursor: 'a', feed_head_version: 1 },
         { items: [], next_cursor: 'b', feed_head_version: 1 },
@@ -53,45 +53,48 @@ describe('globalFeedCacheStorage', () => {
       pageParams: [null, 'a'],
     })
 
-    const blob = await readCachedGlobalFeedPage('user-1', 'all', false)
+    const blob = await readCachedGlobalFeedPage('user-1', 'all')
     expect(blob).not.toBeNull()
     expect(blob?.payload.pages).toHaveLength(1)
     expect(blob?.payload.pages[0]?.next_cursor).toBe('a')
     expect(blob?.payload.pageParams).toEqual([null])
   })
 
-  it('scopes cache by kind and excludeOwn', async () => {
-    await writeCachedGlobalFeedPage('user-1', 'all', false, sampleFeedData())
-    await writeCachedGlobalFeedPage('user-1', 'not_seen', true, sampleFeedData())
+  it('scopes cache by kind including news', async () => {
+    await writeCachedGlobalFeedPage('user-1', 'all', sampleFeedData())
+    await writeCachedGlobalFeedPage('user-1', 'not_seen', sampleFeedData())
+    await writeCachedGlobalFeedPage('user-1', 'news', sampleFeedData())
 
-    const allBlob = await readCachedGlobalFeedPage('user-1', 'all', false)
-    const postsBlob = await readCachedGlobalFeedPage('user-1', 'not_seen', true)
-    const missing = await readCachedGlobalFeedPage('user-1', 'all', true)
+    const allBlob = await readCachedGlobalFeedPage('user-1', 'all')
+    const notSeenBlob = await readCachedGlobalFeedPage('user-1', 'not_seen')
+    const newsBlob = await readCachedGlobalFeedPage('user-1', 'news')
 
     expect(allBlob).not.toBeNull()
-    expect(postsBlob).not.toBeNull()
-    expect(missing).toBeNull()
+    expect(notSeenBlob).not.toBeNull()
+    expect(newsBlob).not.toBeNull()
+    expect(store.has('filmony.globalFeed.v2:user-1:all')).toBe(true)
+    expect(store.has('filmony.globalFeed.v2:user-1:news')).toBe(true)
   })
 
   it('expires stale blobs', async () => {
-    await writeCachedGlobalFeedPage('user-1', 'all', false, sampleFeedData())
-    const key = 'filmony.globalFeed.v1:user-1:all:0'
+    await writeCachedGlobalFeedPage('user-1', 'all', sampleFeedData())
+    const key = 'filmony.globalFeed.v2:user-1:all'
     const raw = store.get(key) as { storedAt: number }
     raw.storedAt = Date.now() - GLOBAL_FEED_CACHE_MAX_AGE_MS - 1
     store.set(key, raw)
 
-    const blob = await readCachedGlobalFeedPage('user-1', 'all', false)
+    const blob = await readCachedGlobalFeedPage('user-1', 'all')
     expect(blob).toBeNull()
     expect(store.has(key)).toBe(false)
   })
 
   it('clears cache for one user', async () => {
-    await writeCachedGlobalFeedPage('user-1', 'all', false, sampleFeedData())
-    await writeCachedGlobalFeedPage('user-2', 'all', false, sampleFeedData())
+    await writeCachedGlobalFeedPage('user-1', 'all', sampleFeedData())
+    await writeCachedGlobalFeedPage('user-2', 'all', sampleFeedData())
 
     await clearGlobalFeedCacheForUser('user-1')
 
-    expect(await readCachedGlobalFeedPage('user-1', 'all', false)).toBeNull()
-    expect(await readCachedGlobalFeedPage('user-2', 'all', false)).not.toBeNull()
+    expect(await readCachedGlobalFeedPage('user-1', 'all')).toBeNull()
+    expect(await readCachedGlobalFeedPage('user-2', 'all')).not.toBeNull()
   })
 })

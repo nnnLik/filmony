@@ -24,6 +24,9 @@ export function collectFeedPrimaryAuthorIds(
   const streakUserIds = new Set<string>()
 
   for (const item of items) {
+    if (item.kind === 'media_news') {
+      continue
+    }
     if (item.kind === 'feed_post') {
       const isOwnPost = isViewer(viewerUserId, item.user_id)
 
