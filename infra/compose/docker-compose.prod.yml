@@ -17,7 +17,7 @@ x-backend: &backend
     SENTRY_DSN: ${SENTRY_DSN:-}
     FRONTEND_SENTRY_DSN: ${FRONTEND_SENTRY_DSN:-}
     SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
-    CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]}
+    CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-["https://filmony.admin-garbata.lol"]}
   working_dir: /opt/filmony
   networks:
     - filmony

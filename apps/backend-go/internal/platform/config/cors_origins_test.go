@@ -6,8 +6,8 @@ import (
 )
 
 func TestParseCORSAllowOriginsJSONList(t *testing.T) {
-	got := parseCORSAllowOrigins(`["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]`)
-	want := []string{"https://filmony.admin-garbata.lol", "https://filmony.rslmakhmudov.workers.dev"}
+	got := parseCORSAllowOrigins(`["https://filmony.admin-garbata.lol"]`)
+	want := []string{"https://filmony.admin-garbata.lol"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v", got)
 	}

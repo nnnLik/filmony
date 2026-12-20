@@ -135,7 +135,7 @@ jobs:
               export FRONTEND_SENTRY_DSN='https://8f05cb39c25d107060db511ec68a06dd@o4510392802017280.ingest.de.sentry.io/4512594300764240'
             fi
             export SENTRY_TRACES_SAMPLE_RATE="${SENTRY_TRACES_SAMPLE_RATE:-0.1}"
-            export CORS_ALLOW_ORIGINS='["https://filmony.admin-garbata.lol","https://filmony.rslmakhmudov.workers.dev"]'
+            export CORS_ALLOW_ORIGINS='["https://filmony.admin-garbata.lol"]'
             GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
               FRONTEND_SENTRY_DSN="$FRONTEND_SENTRY_DSN" \
               SENTRY_TRACES_SAMPLE_RATE="$SENTRY_TRACES_SAMPLE_RATE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" \

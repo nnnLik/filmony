@@ -40,30 +40,30 @@ type ReactionMedia struct {
 
 // Config holds process-wide settings loaded from the environment.
 type Config struct {
-	HTTPAddr          string
-	DatabaseURL       string
-	RedisURL          string
-	LogLevel          string
-	S3Endpoint        string
-	S3AccessKey       string
-	S3SecretKey       string
-	S3Bucket          string
-	AppEnv            string
-	AuthJWTSecret         string
-	SessionCookieName     string
-	SessionMaxAgeSeconds  int64
-	FeatureFlags      FeatureFlags
-	ReactionMedia     ReactionMedia
-	Kinopoisk         Kinopoisk
-	Rawg              Rawg
-	TelegramBotToken    string
-	TelegramBotUsername string
+	HTTPAddr               string
+	DatabaseURL            string
+	RedisURL               string
+	LogLevel               string
+	S3Endpoint             string
+	S3AccessKey            string
+	S3SecretKey            string
+	S3Bucket               string
+	AppEnv                 string
+	AuthJWTSecret          string
+	SessionCookieName      string
+	SessionMaxAgeSeconds   int64
+	FeatureFlags           FeatureFlags
+	ReactionMedia          ReactionMedia
+	Kinopoisk              Kinopoisk
+	Rawg                   Rawg
+	TelegramBotToken       string
+	TelegramBotUsername    string
 	SentryDSN              string
 	SentryRelease          string
 	SentryTracesSampleRate float64
 	FrontendSentryDSN      string
-	CORSAllowOrigins    []string
-	CORSAllowCredentials bool
+	CORSAllowOrigins       []string
+	CORSAllowCredentials   bool
 }
 
 // IsProduction reports whether the app runs in a production-like environment.
@@ -79,16 +79,16 @@ func (c Config) IsProduction() bool {
 // Load reads configuration from environment variables with sensible defaults for local dev.
 func Load() (Config, error) {
 	cfg := Config{
-		HTTPAddr:          envOr("HTTP_ADDR", ":8080"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		RedisURL:          envOr("REDIS_URL", os.Getenv("CELERY_BROKER_URL")),
-		LogLevel:          envOr("LOG_LEVEL", "info"),
-		S3Endpoint:        os.Getenv("S3_ENDPOINT"),
-		S3AccessKey:       os.Getenv("S3_ACCESS_KEY"),
-		S3SecretKey:       os.Getenv("S3_SECRET_KEY"),
-		S3Bucket:          os.Getenv("S3_BUCKET"),
-		AppEnv:            envOr("APP_ENV", envOr("ENV", "development")),
-		AuthJWTSecret:     envOr("AUTH_JWT_SECRET", "development-only-change-me-32chars!!"),
+		HTTPAddr:             envOr("HTTP_ADDR", ":8080"),
+		DatabaseURL:          os.Getenv("DATABASE_URL"),
+		RedisURL:             envOr("REDIS_URL", os.Getenv("CELERY_BROKER_URL")),
+		LogLevel:             envOr("LOG_LEVEL", "info"),
+		S3Endpoint:           os.Getenv("S3_ENDPOINT"),
+		S3AccessKey:          os.Getenv("S3_ACCESS_KEY"),
+		S3SecretKey:          os.Getenv("S3_SECRET_KEY"),
+		S3Bucket:             os.Getenv("S3_BUCKET"),
+		AppEnv:               envOr("APP_ENV", envOr("ENV", "development")),
+		AuthJWTSecret:        envOr("AUTH_JWT_SECRET", "development-only-change-me-32chars!!"),
 		SessionCookieName:    envOr("SESSION_COOKIE_NAME", "filmony_session"),
 		SessionMaxAgeSeconds: envInt64("SESSION_MAX_AGE_SECONDS", 604800),
 		FeatureFlags: FeatureFlags{
@@ -114,14 +114,14 @@ func Load() (Config, error) {
 			APIKey:  os.Getenv("RAWG_API_KEY"),
 			BaseURL: envOr("RAWG_API_BASE_URL", "https://api.rawg.io/api"),
 		},
-		TelegramBotToken:    envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
-		TelegramBotUsername: os.Getenv("TELEGRAM_BOT_USERNAME"),
+		TelegramBotToken:       envOr("TELEGRAM_BOT_TOKEN", os.Getenv("TG_APP_TOKEN")),
+		TelegramBotUsername:    os.Getenv("TELEGRAM_BOT_USERNAME"),
 		SentryDSN:              os.Getenv("SENTRY_DSN"),
 		SentryRelease:          os.Getenv("SENTRY_RELEASE"),
 		SentryTracesSampleRate: envFloat("SENTRY_TRACES_SAMPLE_RATE", 0),
 		FrontendSentryDSN:      os.Getenv("FRONTEND_SENTRY_DSN"),
-		CORSAllowOrigins:     parseCORSAllowOrigins(os.Getenv("CORS_ALLOW_ORIGINS")),
-		CORSAllowCredentials: envBool("CORS_ALLOW_CREDENTIALS", true),
+		CORSAllowOrigins:       parseCORSAllowOrigins(os.Getenv("CORS_ALLOW_ORIGINS")),
+		CORSAllowCredentials:   envBool("CORS_ALLOW_CREDENTIALS", true),
 	}
 	if port := os.Getenv("PORT"); port != "" && os.Getenv("HTTP_ADDR") == "" {
 		cfg.HTTPAddr = fmt.Sprintf(":%s", port)
@@ -150,7 +150,6 @@ func parseCORSAllowOrigins(raw string) []string {
 			"http://127.0.0.1:5173",
 			"http://127.0.0.1:5176",
 			"https://filmony.admin-garbata.lol",
-			"https://filmony.rslmakhmudov.workers.dev",
 		}
 	}
 	if strings.HasPrefix(raw, "[") {
