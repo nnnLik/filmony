@@ -2741,14 +2741,6 @@ ALTER TABLE ONLY public.feed_post_comment
 
 
 --
--- Name: media_news_comment media_news_comment_media_news_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.media_news_comment
-    ADD CONSTRAINT media_news_comment_media_news_id_fkey FOREIGN KEY (media_news_id) REFERENCES public.media_news_cluster(id) ON DELETE CASCADE;
-
-
---
 -- Name: media_news_comment media_news_comment_parent_comment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3469,6 +3461,14 @@ ALTER TABLE ONLY public.media_news_cluster_member
 
 ALTER TABLE ONLY public.media_news_cluster_member
     ADD CONSTRAINT media_news_cluster_member_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.media_news_item(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_news_comment media_news_comment_media_news_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_news_comment
+    ADD CONSTRAINT media_news_comment_media_news_id_fkey FOREIGN KEY (media_news_id) REFERENCES public.media_news_cluster(id) ON DELETE CASCADE;
 
 
 --
