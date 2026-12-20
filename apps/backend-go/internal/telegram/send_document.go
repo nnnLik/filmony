@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -37,7 +38,10 @@ func SendDocument(ctx context.Context, botToken string, chatID int64, filename, 
 	if caption != "" {
 		_ = w.WriteField("caption", caption)
 	}
-	part, err := w.CreateFormFile("document", filename)
+	docHeader := make(textproto.MIMEHeader)
+	docHeader.Set("Content-Disposition", fmt.Sprintf(`form-data; name="document"; filename="%s"`, strings.ReplaceAll(filename, `"`, `\"`)))
+	docHeader.Set("Content-Type", contentType)
+	part, err := w.CreatePart(docHeader)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrDeliveryFailed, err)
 	}
