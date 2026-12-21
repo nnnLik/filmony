@@ -64,7 +64,7 @@ func main() {
 	}
 
 	var b strings.Builder
-	b.WriteString("-- Seed five director collections (embedded manifest). Regenerate: go run ./scripts/gen_director_collections_migration -out db/migrations/...\n")
+	b.WriteString("-- Seed director collections from JSON. Regenerate: go run ./scripts/gen_director_collections_migration -json <manifest> -out db/migrations/...\n")
 	b.WriteString("-- +goose Up\n")
 	b.WriteString("-- +goose StatementBegin\n\n")
 

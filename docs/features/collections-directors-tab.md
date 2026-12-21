@@ -1,6 +1,6 @@
 # Коллекции: вкладка «Режиссёры»
 
-Пять курируемых подборок режиссёров на `/collections` (вкладка **Режиссёры**): аватар и полное имя в списке, тот же UX прогресса и пина, что у других коллекций.
+Девять курируемых подборок режиссёров на `/collections` (вкладка **Режиссёры**): аватар, краткая биография в карточке коллекции, прогресс и пин как у других коллекций.
 
 ## Пользователь видит
 
@@ -13,8 +13,9 @@
 
 **Основной путь — data-миграция goose** (вместе с `filmony-cli migrate up` / `make migrate` / `make prod-up`):
 
-- Файл: `apps/backend-go/db/migrations/20261221170000_seed_five_director_collections.sql`
-- Источник списка фильмов: `scripts/gen_director_collections_migration/directors_five_kinopoisk.json`
+- Первая пятёрка: `20261221170000_seed_five_director_collections.sql` ← `directors_five_kinopoisk.json`
+- Ещё четверо (Скотт, Скорсезе, Пон Джун-хо, Вильнёв): `20261221230000_seed_four_director_collections.sql` ← `directors_phase2_kinopoisk.json`
+- Биографии первой пятёрки в проде: `20261221220000_director_collection_bios.sql`
 - Миграция идемпотентна: `ON CONFLICT` по `collection.slug`, `film.kinopoisk_id`, `collection_film`; в конце SQL backfill `user_collection_progress`.
 
 Перегенерация SQL после правки JSON:
@@ -22,7 +23,8 @@
 ```bash
 cd apps/backend-go
 go run ./scripts/gen_director_collections_migration \
-  -out db/migrations/20261221170000_seed_five_director_collections.sql
+  -json scripts/gen_director_collections_migration/directors_phase2_kinopoisk.json \
+  -out db/migrations/20261221230000_seed_four_director_collections.sql
 ```
 
 Фильмы, которых ещё нет в БД, создаются с title/year из JSON; уже существующие `film` по `kinopoisk_id` не перезаписываются (`ON CONFLICT DO NOTHING`). Kinopoisk API при migrate не вызывается.

@@ -8,4 +8,6 @@
   - `manifests/directors_curated_draft.json`
   - `manifests/directors_curated_report.md`
 - Applied marathon rules (`filter_director_filmography.py` → `manifests/directors_curated_filtered.*`).
-- **Waiting:** user approval of filtered lists before seed.
+- Phase 2 (2026-12-21): Ridley Scott, Scorsese, Bong Joon-ho, Villeneuve — KP fetch + `marathon-menu-v1+no_poster` filter.
+  - `manifests/directors_phase2_filtered_report.md` (130 films kept).
+  - **Waiting:** user approval before merge into `directors_five_kinopoisk.json` / migration.
