@@ -224,7 +224,8 @@ CREATE TABLE public.feed_post (
     image_url character varying(2048),
     referenced_card_id integer,
     source_comment_id integer,
-    watch_session_id uuid
+    watch_session_id uuid,
+    achievement_id integer
 );
 
 
@@ -492,6 +493,24 @@ ALTER SEQUENCE public.game_id_seq OWNED BY public.game.id;
 
 
 --
+-- Name: gate_access_request; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gate_access_request (
+    id uuid NOT NULL,
+    telegram_user_id bigint NOT NULL,
+    username character varying(255),
+    first_name character varying(255),
+    last_name character varying(255),
+    photo_url character varying(2048),
+    language_code character varying(32),
+    cool_requested_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: monthly_recap_nudge_state; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -703,7 +722,8 @@ CREATE TABLE public.reaction_type (
     created_at timestamp without time zone DEFAULT now() NOT NULL,
     id integer NOT NULL,
     category_slug character varying(120) NOT NULL,
-    asset_key character varying(512) NOT NULL
+    asset_key character varying(512) NOT NULL,
+    shortcode character varying(64)
 );
 
 
@@ -1067,7 +1087,7 @@ ALTER SEQUENCE public.user_reaction_id_seq OWNED BY public.user_reaction.id;
 --
 
 CREATE TABLE public.user_subscription (
-    id uuid NOT NULL,
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
     follower_user_id uuid NOT NULL,
     following_user_id uuid NOT NULL,
     created_at timestamp without time zone DEFAULT now() NOT NULL,
@@ -1259,6 +1279,44 @@ CREATE SEQUENCE public.weekly_controversy_state_id_seq
 --
 
 ALTER SEQUENCE public.weekly_controversy_state_id_seq OWNED BY public.weekly_controversy_state.id;
+
+
+--
+-- Name: year_recap_snapshot_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.year_recap_snapshot_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: year_recap_snapshot; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.year_recap_snapshot (
+    id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    user_id uuid NOT NULL,
+    year integer NOT NULL,
+    payload jsonb NOT NULL,
+    payload_version integer DEFAULT 1 NOT NULL,
+    computed_at timestamp with time zone DEFAULT now() NOT NULL,
+    is_final boolean DEFAULT false NOT NULL,
+    is_hidden boolean DEFAULT false NOT NULL,
+    library_listed_at timestamp with time zone
+);
+
+
+--
+-- Name: year_recap_snapshot_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.year_recap_snapshot_id_seq OWNED BY public.year_recap_snapshot.id;
 
 
 --
@@ -1465,6 +1523,13 @@ ALTER TABLE ONLY public.weekly_controversy_state ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: year_recap_snapshot id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.year_recap_snapshot ALTER COLUMN id SET DEFAULT nextval('public.year_recap_snapshot_id_seq'::regclass);
+
+
+--
 -- Name: achievement achievement_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1566,6 +1631,14 @@ ALTER TABLE ONLY public.film
 
 ALTER TABLE ONLY public.game
     ADD CONSTRAINT game_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gate_access_request gate_access_request_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gate_access_request
+    ADD CONSTRAINT gate_access_request_pkey PRIMARY KEY (id);
 
 
 --
@@ -1741,6 +1814,14 @@ ALTER TABLE ONLY public.game
 
 
 --
+-- Name: gate_access_request uq_gate_access_request_telegram_user_id; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gate_access_request
+    ADD CONSTRAINT uq_gate_access_request_telegram_user_id UNIQUE (telegram_user_id);
+
+
+--
 -- Name: monthly_recap_nudge_state uq_monthly_recap_nudge_user_month; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1770,6 +1851,14 @@ ALTER TABLE ONLY public.personal_digest_delivery_state
 
 ALTER TABLE ONLY public.reaction_type
     ADD CONSTRAINT uq_reaction_type_asset_key UNIQUE (asset_key);
+
+
+--
+-- Name: reaction_type uq_reaction_type_shortcode; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reaction_type
+    ADD CONSTRAINT uq_reaction_type_shortcode UNIQUE (shortcode);
 
 
 --
@@ -1885,6 +1974,14 @@ ALTER TABLE ONLY public.weekly_controversy_state
 
 
 --
+-- Name: year_recap_snapshot uq_year_recap_snapshot_user_year; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.year_recap_snapshot
+    ADD CONSTRAINT uq_year_recap_snapshot_user_year UNIQUE (user_id, year);
+
+
+--
 -- Name: user_achievement_pin user_achievement_pin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1994,6 +2091,14 @@ ALTER TABLE ONLY public.watchlist_entry
 
 ALTER TABLE ONLY public.weekly_controversy_state
     ADD CONSTRAINT weekly_controversy_state_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: year_recap_snapshot year_recap_snapshot_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.year_recap_snapshot
+    ADD CONSTRAINT year_recap_snapshot_pkey PRIMARY KEY (id);
 
 
 --
@@ -2158,6 +2263,13 @@ CREATE INDEX ix_media_news_comment_user_id ON public.media_news_comment USING bt
 
 
 --
+-- Name: ix_feed_post_achievement_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_feed_post_achievement_id ON public.feed_post USING btree (achievement_id);
+
+
+--
 -- Name: ix_feed_post_created_at_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2253,6 +2365,13 @@ CREATE INDEX ix_film_primary_director_kinopoisk_id ON public.film USING btree (p
 --
 
 CREATE UNIQUE INDEX ix_film_tmdb_id ON public.film USING btree (tmdb_id);
+
+
+--
+-- Name: ix_gate_access_request_telegram_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_gate_access_request_telegram_user_id ON public.gate_access_request USING btree (telegram_user_id);
 
 
 --
@@ -2676,6 +2795,13 @@ CREATE INDEX ix_weekly_controversy_state_week_start ON public.weekly_controversy
 
 
 --
+-- Name: ix_year_recap_snapshot_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_year_recap_snapshot_user_id ON public.year_recap_snapshot USING btree (user_id);
+
+
+--
 -- Name: uq_user_card_user_catalog_item_id_partial; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2836,6 +2962,14 @@ ALTER TABLE ONLY public.collection_film
 
 ALTER TABLE ONLY public.feed_post
     ADD CONSTRAINT fk_feed_post_watch_session_id FOREIGN KEY (watch_session_id) REFERENCES public.watch_session(id) ON DELETE SET NULL;
+
+
+--
+-- Name: feed_post fk_feed_post_achievement_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feed_post
+    ADD CONSTRAINT fk_feed_post_achievement_id FOREIGN KEY (achievement_id) REFERENCES public.achievement(id) ON DELETE SET NULL;
 
 
 --
@@ -3220,6 +3354,14 @@ ALTER TABLE ONLY public.weekly_controversy_state
 
 ALTER TABLE ONLY public.weekly_controversy_state
     ADD CONSTRAINT weekly_controversy_state_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: year_recap_snapshot year_recap_snapshot_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.year_recap_snapshot
+    ADD CONSTRAINT year_recap_snapshot_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --
