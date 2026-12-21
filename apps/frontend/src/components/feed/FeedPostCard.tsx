@@ -302,6 +302,18 @@ function FeedPostCardComponent({
     setPreviewReactions({})
   }
 
+  const [commentsCountSync, setCommentsCountSync] = useState(() => ({
+    postId: post.id,
+    comments_count: post.comments_count,
+  }))
+  if (
+    post.id !== commentsCountSync.postId ||
+    post.comments_count !== commentsCountSync.comments_count
+  ) {
+    setCommentsCountSync({ postId: post.id, comments_count: post.comments_count })
+  }
+  const displayCommentsCount = commentsCountSync.comments_count
+
   const listAllComments = useCallback(
     (postId: number) => listAllFeedPostComments(postId),
     [],
@@ -461,8 +473,9 @@ function FeedPostCardComponent({
 
   const mergedPreviewAfterCreate = useCallback(
     (incoming: FeedPostComment) => {
-      const nextCount = post.comments_count + 1
+      const nextCount = displayCommentsCount + 1
       const mergedPreview = [...post.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
+      setCommentsCountSync({ postId: post.id, comments_count: nextCount })
       onCommentsState?.(post.id, { comments_count: nextCount, comments_preview: mergedPreview })
       storePrefetchedFeedPost({
         ...post,
@@ -471,7 +484,7 @@ function FeedPostCardComponent({
       })
       setCommentsPreviewOpen(true)
     },
-    [onCommentsState, post],
+    [displayCommentsCount, onCommentsState, post],
   )
 
   const send = useCallback(async () => {
@@ -679,7 +692,7 @@ function FeedPostCardComponent({
 
   const engagementInner = (
     <EngagementCommentsRow
-      commentsCount={post.comments_count}
+      commentsCount={displayCommentsCount}
       commentsPreviewOpen={commentsPreviewOpen}
       onTogglePreview={() => setCommentsPreviewOpen((open) => !open)}
       reactionTargetKind="feed_post"

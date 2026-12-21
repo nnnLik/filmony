@@ -32,6 +32,8 @@ import { EngagementCommentsExpandedPanel } from './EngagementCommentsRow'
 
 export type FeedMovieCardInlineCommentsPanelProps = {
   card: FeedMovieCard
+  /** Latest count from feed card chrome (optimistic bumps). */
+  commentsCount?: number
   viewerUserId: string | null
   isOwnCard: boolean
   onCommentsState: (
@@ -46,6 +48,7 @@ export type FeedMovieCardInlineCommentsPanelProps = {
 
 export function FeedMovieCardInlineCommentsPanel({
   card,
+  commentsCount = card.comments_count,
   viewerUserId,
   isOwnCard,
   onCommentsState,
@@ -132,11 +135,11 @@ export function FeedMovieCardInlineCommentsPanel({
 
   const mergedPreviewAfterCreate = useCallback(
     (incoming: MovieCardComment) => {
-      const nextCount = card.comments_count + 1
+      const nextCount = commentsCount + 1
       const merged = [...card.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
       onCommentsState(card.id, { comments_count: nextCount, comments_preview: merged })
     },
-    [card.comments_count, card.comments_preview, card.id, onCommentsState],
+    [card.comments_preview, card.id, commentsCount, onCommentsState],
   )
 
   const send = useCallback(async () => {
@@ -266,7 +269,7 @@ export function FeedMovieCardInlineCommentsPanel({
 
   return (
     <EngagementCommentsExpandedPanel
-      commentsCount={card.comments_count}
+      commentsCount={commentsCount}
       panelComments={panelComments}
       previewCommentsById={previewCommentsById}
       panelLoading={panelLoading}

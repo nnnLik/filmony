@@ -90,6 +90,29 @@ function FeedCardComponent({
     setPanelMentionComments([])
   }
 
+  const [commentsCountSync, setCommentsCountSync] = useState(() => ({
+    cardId: card.id,
+    comments_count: card.comments_count,
+  }))
+  if (
+    card.id !== commentsCountSync.cardId ||
+    card.comments_count !== commentsCountSync.comments_count
+  ) {
+    setCommentsCountSync({ cardId: card.id, comments_count: card.comments_count })
+  }
+  const displayCommentsCount = commentsCountSync.comments_count
+
+  const handleCommentsState = useCallback(
+    (
+      cardId: number,
+      next: { comments_count: number; comments_preview: MovieCardComment[] },
+    ) => {
+      setCommentsCountSync({ cardId, comments_count: next.comments_count })
+      onCommentsState(cardId, next)
+    },
+    [onCommentsState],
+  )
+
   const isOwnCard =
     viewerUserId != null && viewerUserId !== '' && card.user_id === viewerUserId
   const isPlannedCard = card.is_planned === true
@@ -395,9 +418,11 @@ function FeedCardComponent({
 
         <div
           className="relative z-10 flex min-w-0 flex-col gap-1.5"
+          onMouseDown={stopCardNavKeepFocus}
+          onClick={stopCardNavClick}
         >
           <EngagementCommentsChrome
-            commentsCount={card.comments_count}
+            commentsCount={displayCommentsCount}
             commentsPreviewOpen={commentsPreviewOpen}
             onTogglePreview={() => setCommentsPreviewOpen((open) => !open)}
             reactionTargetKind="movie_card"
@@ -411,9 +436,10 @@ function FeedCardComponent({
           {commentsPreviewOpen ? (
             <FeedMovieCardInlineCommentsPanel
               card={card}
+              commentsCount={displayCommentsCount}
               viewerUserId={viewerUserId}
               isOwnCard={isOwnCard}
-              onCommentsState={onCommentsState}
+              onCommentsState={handleCommentsState}
               onPanelCommentsChange={setPanelMentionComments}
               cardHref={cardHref}
               stopNav={stopCardNav}

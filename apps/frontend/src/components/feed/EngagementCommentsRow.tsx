@@ -420,6 +420,7 @@ export function EngagementCommentsRow<T extends ThreadComment>({
   return (
     <div
       className="relative z-10 flex min-w-0 flex-col gap-1.5"
+      onMouseDown={linkToDetail ? stopNavKeepFocus ?? stopNavClick : undefined}
       onClick={linkToDetail ? stopNavClick : undefined}
     >
       <EngagementCommentsChrome

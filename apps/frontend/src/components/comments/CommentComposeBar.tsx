@@ -203,7 +203,7 @@ export function CommentComposeBar({
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-3" onMouseDown={onMouseDown}>
       <div className="flex gap-2">
         <div
           ref={(el) => {

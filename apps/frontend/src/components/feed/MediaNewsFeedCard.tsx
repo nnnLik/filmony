@@ -168,6 +168,22 @@ function MediaNewsFeedCardComponent({
     setPreviewReactions({})
   }
 
+  const [commentsCountSync, setCommentsCountSync] = useState(() => ({
+    newsId: item.id,
+    comments_count: item.comments_count,
+  }))
+  if (
+    item.id !== commentsCountSync.newsId ||
+    item.comments_count !== commentsCountSync.comments_count
+  ) {
+    setCommentsCountSync({ newsId: item.id, comments_count: item.comments_count })
+  }
+  const displayCommentsCount = commentsCountSync.comments_count
+
+  const stopNavKeepFocus: MouseEventHandler = (e) => {
+    e.stopPropagation()
+  }
+
   const listAllComments = useCallback((newsId: number) => listAllMediaNewsComments(newsId), [])
   const {
     panelComments,
@@ -272,8 +288,9 @@ function MediaNewsFeedCardComponent({
 
   const mergedPreviewAfterCreate = useCallback(
     (incoming: MediaNewsComment) => {
-      const nextCount = item.comments_count + 1
+      const nextCount = displayCommentsCount + 1
       const mergedPreview = [...item.comments_preview, incoming].sort((a, b) => a.id - b.id).slice(-3)
+      setCommentsCountSync({ newsId: item.id, comments_count: nextCount })
       onCommentsState?.(item.id, { comments_count: nextCount, comments_preview: mergedPreview })
       const merged = {
         ...item,
@@ -284,7 +301,7 @@ function MediaNewsFeedCardComponent({
       onItemUpdated?.(merged)
       setCommentsPreviewOpen(true)
     },
-    [item, onCommentsState, onItemUpdated],
+    [displayCommentsCount, item, onCommentsState, onItemUpdated],
   )
 
   const send = useCallback(async () => {
@@ -438,7 +455,7 @@ function MediaNewsFeedCardComponent({
 
   const engagementInner = (
     <EngagementCommentsRow
-      commentsCount={item.comments_count}
+      commentsCount={displayCommentsCount}
       commentsPreviewOpen={commentsPreviewOpen}
       onTogglePreview={() => setCommentsPreviewOpen((open) => !open)}
       reactionTargetKind="media_news"
@@ -476,6 +493,7 @@ function MediaNewsFeedCardComponent({
       submitError={submitError}
       charsLeft={charsLeft}
       stopNav={linkToDetail ? stopNav : undefined}
+      stopNavKeepFocus={linkToDetail ? stopNavKeepFocus : undefined}
       stopNavClick={linkToDetail ? stopNavClick : undefined}
       linkToDetail={linkToDetail}
       detailFallbackLabel="Открыть новость"
@@ -529,7 +547,10 @@ function MediaNewsFeedCardComponent({
           {title}
         </Title>
         <MediaNewsFeedCardBody summary={summary} linkToDetail={linkToDetail} />
-        <div onMouseDown={linkToDetail ? stopNav : undefined} onClick={linkToDetail ? stopNavClick : undefined}>
+        <div
+          onMouseDown={linkToDetail ? stopNavKeepFocus : undefined}
+          onClick={linkToDetail ? stopNavClick : undefined}
+        >
           {engagementInner}
         </div>
       </article>
