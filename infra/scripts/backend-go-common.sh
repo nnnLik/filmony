@@ -44,6 +44,7 @@ run_backend_go_tool() {
 	else
 		cd "$root/apps/backend-go"
 		export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
-		bash -lc "$cmd"
+		# Non-login shell: avoid sourcing ~/.profile (e.g. stale uv paths in /tmp).
+		bash -c "$cmd"
 	fi
 }
