@@ -4,7 +4,7 @@
 
 -- director-ridley-scott
 INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
-VALUES ('director-ridley-scott', 'director', 'Ридли Скотт', 'Британский режиссёр. «Чужой», «Бегущий по лезвию», «Гладиатор» — научная фантастика, историческая драма и визуальный масштаб.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg', 10015, TRUE)
+VALUES ('director-ridley-scott', 'director', 'Ридли Скотт', 'Кадр настолько красивый, что забываешь спросить, кто выживет — и это не случайность.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg', 10015, TRUE)
 ON CONFLICT (slug) DO UPDATE SET
   kind = EXCLUDED.kind,
   title = EXCLUDED.title,
@@ -580,7 +580,7 @@ WHERE slug = 'director-ridley-scott';
 
 -- director-martin-scorsese
 INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
-VALUES ('director-martin-scorsese', 'director', 'Мартин Скорсезе', 'Американский режиссёр. «Таксист», «Славные парни», «Ирландец» — Нью-Йорк, гангстеры и кино о кино.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg', 10988, TRUE)
+VALUES ('director-martin-scorsese', 'director', 'Мартин Скорсезе', 'Нью-Йорк у него как родственник: громкий, любимый и то и дело не по закону.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg', 10988, TRUE)
 ON CONFLICT (slug) DO UPDATE SET
   kind = EXCLUDED.kind,
   title = EXCLUDED.title,
@@ -1338,7 +1338,7 @@ WHERE slug = 'director-martin-scorsese';
 
 -- director-bong-joon-ho
 INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
-VALUES ('director-bong-joon-ho', 'director', 'Пон Джун-хо', 'Южнокорейский режиссёр. «Паразиты», «Воспоминания об убийстве» — сатира, триллер и резкая социальная оптика.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/493688.jpg', 493688, TRUE)
+VALUES ('director-bong-joon-ho', 'director', 'Пон Джун-хо', 'Сначала смешно, потом неловко, потом проверяешь замок на двери.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/493688.jpg', 493688, TRUE)
 ON CONFLICT (slug) DO UPDATE SET
   kind = EXCLUDED.kind,
   title = EXCLUDED.title,
@@ -1508,7 +1508,7 @@ WHERE slug = 'director-bong-joon-ho';
 
 -- director-denis-villeneuve
 INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
-VALUES ('director-denis-villeneuve', 'director', 'Дени Вильнёв', 'Канадский режиссёр. «Дюна», «Прибытие», «Пленницы» — медитативная фантастика и напряжённый триллер.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg', 415350, TRUE)
+VALUES ('director-denis-villeneuve', 'director', 'Дени Вильнёв', 'Шёпот в пустыне громче взрыва — и длится примерно столько же.', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg', 415350, TRUE)
 ON CONFLICT (slug) DO UPDATE SET
   kind = EXCLUDED.kind,
   title = EXCLUDED.title,

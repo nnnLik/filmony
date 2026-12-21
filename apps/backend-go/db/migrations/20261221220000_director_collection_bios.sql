@@ -1,17 +1,17 @@
 -- +goose Up
-UPDATE collection SET description = 'Японский режиссёр (1910–1998). «Рашомон», «Семь самураев» — одна из ключевых фигур мирового кино.'
+UPDATE collection SET description = 'Четыре свидетеля — четыре правды. Пятый уже ушёл переосмысливать жизнь.'
 WHERE slug = 'director-akira-kurosawa';
 
-UPDATE collection SET description = 'Американский режиссёр. «Криминальное чтиво», «Бесславные ублюдки» — поп-культура, диалоги и жёсткий монтаж.'
+UPDATE collection SET description = 'Считает, что сцена без диалога — это монтажная ошибка.'
 WHERE slug = 'director-quentin-tarantino';
 
-UPDATE collection SET description = 'Британско-американский режиссёр. «Помни», «Начало», «Тёмный рыцарь» — блокбастеры и нелинейный сюжет.'
+UPDATE collection SET description = 'Собрал сюжет как часы и не приложил инструкцию, как их читать.'
 WHERE slug = 'director-christopher-nolan';
 
-UPDATE collection SET description = 'Южнокорейский режиссёр. «Олдбой», трилогия «Месть» — триллер, драма и узнаваемая визуальная манера.'
+UPDATE collection SET description = 'Сначала красиво и вежливо — потом очень некрасиво и по делу.'
 WHERE slug = 'director-park-chan-wook';
 
-UPDATE collection SET description = 'Американский режиссёр. «Семь», «Бойцовский клуб», «Зодиак» — мрачный психологический триллер и точная режиссура.'
+UPDATE collection SET description = 'Уже знает, кто виноват. Ты догадаешься, когда закроются титры.'
 WHERE slug = 'director-david-fincher';
 
 -- +goose Down
