@@ -128,7 +128,7 @@ Also at app root (not in `/api` parity denominator): `/`, `/health`, `/health/re
 
 ## Verification
 
-- Integration: `make backend-go-test-integration`
+- Integration: `make backend-test-integration`
 - Manifest smoke: `go test ./internal/transport/http/api/ -run TestNativeGETRoutesNot501`
 
 ## References

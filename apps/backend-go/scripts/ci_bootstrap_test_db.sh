@@ -9,22 +9,60 @@ else
   ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 fi
 export PGPASSWORD="${PGPASSWORD:-filmony}"
-HOST="${PGHOST:-localhost}"
-PORT="${PGPORT:-5432}"
-USER="${PGUSER:-filmony}"
-DB="${PGDATABASE:-filmony_test}"
-if [[ "$URL" == postgresql://* ]]; then
-  # naive parse for CI defaults
-  :
-fi
-# One bootstrap at a time (parallel `go test` or repeated make must not overlap DROP/CREATE).
+
+log() {
+  echo "bootstrap: $*" >&2
+}
+
+# postgresql://user:pass@host:port/db → same host, connect to postgres for admin.
+admin_psql_url() {
+  local base="${URL%%\?*}"
+  local suffix=""
+  if [[ "$URL" == *"?"* ]]; then
+    suffix="${URL#"$base"}"
+  fi
+  if [[ "$base" =~ ^postgresql://([^/]+)/ ]]; then
+    echo "postgresql://${BASH_REMATCH[1]}/postgres${suffix}"
+    return
+  fi
+  echo "$URL"
+}
+
+test_db_name() {
+  local base="${URL%%\?*}"
+  base="${base#postgresql://}"
+  base="${base#*@}"
+  echo "${base#*/}"
+}
+
+terminate_other_test_sessions() {
+  local db admin
+  db="$(test_db_name)"
+  admin="$(admin_psql_url)"
+  log "terminating other sessions on database \"${db}\"…"
+  psql "$admin" -v ON_ERROR_STOP=1 -c "
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = '${db}'
+  AND pid <> pg_backend_pid()
+  AND backend_type = 'client backend';
+"
+}
+
+terminate_other_test_sessions
+
+log "reset schema ${SCHEMA}…"
 psql "$URL" -v ON_ERROR_STOP=1 <<SQL
-SELECT pg_advisory_lock(71239421);
+SET lock_timeout = '120s';
+SET statement_timeout = '300s';
 DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE;
 CREATE SCHEMA ${SCHEMA};
 GRANT ALL ON SCHEMA ${SCHEMA} TO CURRENT_USER;
 SET search_path TO ${SCHEMA};
 SQL
-grep -v '^\\' "$ROOT/db/schema.sql" | sed "s/public\\./${SCHEMA}./g" | psql "$URL" -v ON_ERROR_STOP=1
-psql "$URL" -v ON_ERROR_STOP=1 -c "SELECT pg_advisory_unlock(71239421);"
-echo "bootstrap ok schema=${SCHEMA}"
+
+SCHEMA_FILE="$ROOT/db/schema.sql"
+log "apply ${SCHEMA_FILE} ($(wc -l <"$SCHEMA_FILE" | tr -d ' ') lines, ~10–30s)…"
+grep -v '^\\' "$SCHEMA_FILE" | sed "s/public\\./${SCHEMA}./g" | psql "$URL" -v ON_ERROR_STOP=1
+
+log "ok schema=${SCHEMA}"

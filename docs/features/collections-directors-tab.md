@@ -11,8 +11,21 @@
 
 ## Данные и прод
 
-- Сид: `make seed-directors` (`filmony-cli collections seed-directors`), JSON в `apps/backend-go/internal/collections/seeddata/`.
-- После деплоя: `make migrate`, затем сид (при необходимости dry-run).
+**Основной путь — data-миграция goose** (вместе с `filmony-cli migrate up` / `make migrate` / `make prod-up`):
+
+- Файл: `apps/backend-go/db/migrations/20261221170000_seed_five_director_collections.sql`
+- Источник списка фильмов: `scripts/gen_director_collections_migration/directors_five_kinopoisk.json`
+- Миграция идемпотентна: `ON CONFLICT` по `collection.slug`, `film.kinopoisk_id`, `collection_film`; в конце SQL backfill `user_collection_progress`.
+
+Перегенерация SQL после правки JSON:
+
+```bash
+cd apps/backend-go
+go run ./scripts/gen_director_collections_migration \
+  -out db/migrations/20261221170000_seed_five_director_collections.sql
+```
+
+Фильмы, которых ещё нет в БД, создаются с title/year из JSON; уже существующие `film` по `kinopoisk_id` не перезаписываются (`ON CONFLICT DO NOTHING`). Kinopoisk API при migrate не вызывается.
 
 ## Проверка
 

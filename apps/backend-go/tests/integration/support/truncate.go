@@ -32,7 +32,7 @@ SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> 'alembic_
 		t.Fatalf("tables: %v", err)
 	}
 	if len(tables) == 0 {
-		t.Fatal("no tables in schema; run make backend-go-test-integration (bootstrap) first")
+		t.Fatal("no tables in schema; run make backend-test-integration (bootstrap) first")
 	}
 	sql := "TRUNCATE " + joinComma(tables) + " RESTART IDENTITY CASCADE"
 	if _, err := pool.Exec(ctx, sql); err != nil {

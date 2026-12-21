@@ -9,7 +9,7 @@ BACKEND_GO_IMAGE = filmony-go
 
 HOMELAB_INFRA_ROOT ?= $(HOME)/Projects/github/homelab-infra
 
-.PHONY: start build up down dev-infra-up backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-security-audit frontend-security-audit security-audit pre-commit-install pre-commit-run fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-directors seed-collections seed-achievements backfill-achievements sync-film-award-badges backend-go-build backend-go-mod backend-go-sqlc backend-go-lint backend-go-vuln-check backend-go-run-api backend-go-docker-dev backend-go-docker-prod backend-go-up backend-go-down backend-go-logs-api
+.PHONY: start build up down dev-infra-up backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-build backend-mod backend-sqlc backend-run backend-up backend-stop backend-docker-dev backend-docker-prod backend-security-audit frontend-security-audit security-audit pre-commit-install pre-commit-run fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges
 
 dev-infra-up:
 	bash infra/scripts/ensure-homelab-postgres.sh
@@ -135,10 +135,6 @@ seed-oscars:
 	YEAR=$${YEAR:+--year $$YEAR}; \
 	bash infra/scripts/python-ops.sh manage_seed_oscars.py $$YEAR $$DRY $$LIM $$SLE $(ARGS)
 
-seed-directors:
-	@DRY=$${DRY_RUN:+--dry-run}; \
-	bash infra/scripts/backend-cli.sh collections seed-directors $$DRY $(ARGS)
-
 seed-collections: seed-letterboxd-top-500 seed-oscars
 
 seed-achievements:
@@ -154,39 +150,30 @@ sync-film-award-badges:
 	@DRY=$${DRY_RUN:+--dry-run}; \
 	bash infra/scripts/python-ops.sh manage_sync_film_award_badges.py $$DRY $(ARGS)
 
-backend-go-mod:
+backend-mod:
 	cd $(BACKEND_GO_DIR) && go mod tidy
 
-backend-go-sqlc:
+backend-sqlc:
 	cd $(BACKEND_GO_DIR) && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0 generate
 
-backend-go-build:
+backend-build:
 	cd $(BACKEND_GO_DIR) && go build ./...
 
 BACKEND_GO_TEST_URL ?= postgresql://filmony:filmony@homelab-postgres:5432/filmony_test
 BACKEND_GO_REDIS_URL ?= redis://homelab-redis:6379/0
 
-backend-go-test-integration: backend-test-integration
-
-backend-go-lint: backend-lint
-
-backend-go-vuln-check:
-	bash infra/scripts/security-audit-backend.sh
-
-backend-go-run-api:
-	cd $(BACKEND_GO_DIR) && go run ./cmd/filmony-api
-
-backend-go-docker-dev:
-	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target dev -t $(BACKEND_GO_IMAGE):dev $(BACKEND_GO_DIR)
-
-backend-go-docker-prod:
-	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target prod -t $(BACKEND_GO_IMAGE):prod $(BACKEND_GO_DIR)
-
-backend-go-up:
+# API + worker only (full stack: make up).
+backend-up:
 	$(DC) up -d --build backend worker
 
-backend-go-down:
+backend-stop:
 	$(DC) stop backend worker
 
-backend-go-logs-api:
-	$(DLOG) $(APP)
+backend-run:
+	cd $(BACKEND_GO_DIR) && go run ./cmd/filmony-api
+
+backend-docker-dev:
+	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target dev -t $(BACKEND_GO_IMAGE):dev $(BACKEND_GO_DIR)
+
+backend-docker-prod:
+	docker build -f $(BACKEND_GO_DIR)/Dockerfile --target prod -t $(BACKEND_GO_IMAGE):prod $(BACKEND_GO_DIR)
