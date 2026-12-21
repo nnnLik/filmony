@@ -1,6 +1,6 @@
 ---
 description: After production deploy or user-facing ship, offer a product feed post (пост в ленте)
-alwaysApply: true
+alwaysApply: false
 ---
 
 # Product release feed posts

@@ -3,29 +3,20 @@
 Каждое изменение хранится в отдельном файле в этой директории.
 
 ## Правило хранения
-- Один файл = одно **milestones**- или **closeout**-действие (не каждый micro-action).
+- Один файл = одно **milestone**- или **closeout**-действие (не каждый micro-action).
 - Формат имени: `YYYY-MM-DDTHHMMSSZ-<feature-slug>-<action-type>.md`.
-- Пример: `2026-05-06T053800Z-movie-card-comments-code.md`.
-- Индекс `Latest Entries` — **не более 25** ссылок на фрагменты (HOT slugs + newest closeouts). Старые фрагменты остаются на диске; в Phase B уезжают в `.cursor/archive/logs/`.
+- Индекс `Latest Entries` — **не более 25** ссылок (newest closeouts + open HOT milestones).
+- Старые фрагменты на диске; cold storage: `.cursor/archive/logs/` (Phase B).
 
 ## Формат записи (внутри файла)
-- Timestamp
-- Feature slug
-- Action type: `plan | code | test | docs | refactor | decision`
-- Summary
-- Files
-- Verification
-- Links (опционально)
+- Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-21T041500Z-cursor-agent-context-refactor-closeout.md`
+- `2026-12-21T010000Z-collections-directors-tab-closeout.md`
 - `2026-12-21T012200Z-media-news-rss-feed-closeout.md`
-- `2026-12-11T120500Z-year-recap-personal-audio-ux-closeout.md`
-- `2026-12-10T131500Z-year-recap-visual-polish-closeout.md`
+- `2026-12-20T232600Z-bottom-nav-scroll-hide-closeout.md`
 - `2026-11-27T214500Z-profile-custom-avatar-closeout.md`
-- `2026-08-24T164500Z-colon-shortcode-markup-test.md`
-- `2026-08-24T163000Z-colon-shortcode-markup-docs.md`
-- `2026-08-24T160300Z-colon-shortcode-markup-code.md`
-- `2026-08-24T154500Z-colon-shortcode-markup-code.md`
 - `2026-08-15T010600Z-profile-rating-contrast-stats-closeout.md`
 - `2026-08-15T010500Z-film-catalog-metadata-ui-closeout.md`
 - `2026-08-15-watch-ux-social-provider-slices-closeout.md`
@@ -43,3 +34,5 @@
 - `2026-08-10-standalone-web-telegram-login-closeout.md`
 - `2026-08-10-film-cast-store-all-closeout.md`
 - `2026-08-08T001000Z-personal-digest-redesign-closeout.md`
+- `2026-08-11T120500Z-year-recap-personal-audio-ux-closeout.md`
+- `2026-12-10T131500Z-year-recap-visual-polish-closeout.md`

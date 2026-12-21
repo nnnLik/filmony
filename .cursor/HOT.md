@@ -1,70 +1,30 @@
 # HOT — Cursor session memory
-Updated: 2026-12-21T012200Z
+Updated: 2026-12-21T041500Z
 
-Agents: read this file first. Do not glob/read `.cursor/archive/**`. Deep-read `active/`, `memory/logs/`, or `plans/` only for slugs listed below (or named by the user).
+Read this file first. Do **not** glob `.cursor/active/` or `.cursor/memory/logs/`. Do **not** read `.cursor/archive/**` unless the user asks for history.
 
-## in_progress
-1. `profile-heatmap-stats-regroup` — move heatmap to profile; regroup stats sub-tabs (Обзор / Вкус / Сообщество) without losing analytics blocks
-   - Feature: `.cursor/features/profile-heatmap-stats-regroup/feature.md`
-   - Active: `.cursor/active/profile-heatmap-stats-regroup/`
-2. `remove-watch-parties-playback` — Phase B Go rewrite: drop watch parties / in-app playback (BE+FE+migration)
-   - Feature: `.cursor/features/remove-watch-parties-playback/feature.md`
-   - Active: `.cursor/active/remove-watch-parties-playback/`
-   - Docs: `docs/features/remove-watch-parties-playback.md`
-3. `collections-core` — curated film collections with rated-only progress tracking
-   - Feature: `.cursor/features/collections-core/feature.md`
-   - Active: `.cursor/active/collections-core/`
-4. `film-award-badges` — Oscar nominee/winner badges on films (independent of collections)
-   - Feature: `.cursor/features/film-award-badges/feature.md`
-   - Active: `.cursor/active/film-award-badges/`
-5. `achievements-rarity-profile-pins` — sticky collection achievements, rarity stats, profile pins
-   - Feature: `.cursor/features/achievements-rarity-profile-pins/feature.md`
-   - Active: `.cursor/active/achievements-rarity-profile-pins/`
-6. `feed-created-sort` — sort feed and profile by completed_at (rated-card creation), not updated_at
-   - Feature: `.cursor/features/feed-created-sort/feature.md`
-   - Active: `.cursor/active/feed-created-sort/`
-7. `achievements-v2-unified` — one achievement system: ~12–15 tiered families (milestones/marathons/collections), persisted unlocks, unlock toast + Telegram DM, progress on locked, rarity for all, pins for any kind, rarest achievement, share to feed, compare with friend; absorbs passport stamps + marathons
-   - Feature: `.cursor/features/achievements-v2-unified/feature.md`
-   - Supersedes/extends: `achievements-rarity-profile-pins`; absorbs `profile-gamification-stamps`
+Deep-read `.cursor/active/{slug}/` only for slugs below or when the user names a slug (restore from `.cursor/archive/active/{slug}/` if promoted from [BACKLOG.md](BACKLOG.md)).
 
-## recent_completed
-1. `media-news-rss-feed` — closed 2026-12-21T012200Z
-   - Feature: `.cursor/features/media-news-rss-feed/feature.md`
-   - Active: `.cursor/active/media-news-rss-feed/`
-   - Docs: `docs/features/media-news-rss-feed.md`
-2. `film-radarr-playback` — cancelled/superseded 2026-12-12T230800Z (Go rewrite Phase B — no in-app playback)
-   - Feature: `.cursor/features/film-radarr-playback/feature.md`
-   - Active: `.cursor/active/film-radarr-playback/`
-   - Superseded by: `docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md`
-3. `colon-shortcode-markup` — closed 2026-12-12T213600Z
-   - Feature: `.cursor/features/colon-shortcode-markup/feature.md`
-   - Active: `.cursor/active/colon-shortcode-markup/`
-   - Docs: `docs/features/colon-shortcode-markup.md`
+## in_progress (max 2)
+1. `profile-heatmap-stats-regroup` — heatmap on profile; stats sub-tabs Обзор / Вкус / Сообщество
+   - `.cursor/features/profile-heatmap-stats-regroup/feature.md`
+   - `.cursor/active/profile-heatmap-stats-regroup/`
+2. `remove-watch-parties-playback` — drop watch parties / in-app playback (Go Phase B)
+   - `.cursor/features/remove-watch-parties-playback/feature.md`
+   - `.cursor/active/remove-watch-parties-playback/`
+   - `docs/features/remove-watch-parties-playback.md`
 
-## evicted (queue for archive)
-- `year-recap-personal-audio-ux` — evicted from recent_completed top-3 on 2026-12-21T012200Z (was #3)
-- `year-recap-visual-polish` — evicted from recent_completed top-3 on 2026-12-21T012200Z (was #4)
-- `profile-custom-avatar` — evicted from recent_completed top-3 on 2026-12-12T230800Z (was bundled in recent_completed top-3)
-- `film-radarr-playback` — moved to recent_completed as cancelled on 2026-12-12T230800Z
-- `profile-rating-contrast-stats` — evicted from recent_completed top-3 on 2026-12-11T120500Z (was #3)
-- `film-catalog-metadata-ui` — evicted from recent_completed top-3 on 2026-12-10T131500Z (was #3)
-- `tma-watch-open-browser` — evicted from recent_completed top-3 on 2026-11-27T214500Z (was #3)
-- `backend-healthcheck` — evicted from recent_completed top-3 on 2026-08-15T010600Z (was #2)
-- `film-watch-party` — evicted from recent_completed top-3 on 2026-08-15T010600Z (was #3)
-- `film-pleer-playback` — evicted from recent_completed top-3 on 2026-08-14T221500Z (was #3)
-- `profile-header-text-metrics` — evicted from recent_completed top-3 on 2026-08-11T023500Z (was #3)
-- `profile-stats-people-restructure` — evicted from recent_completed top-3 on 2026-08-11T014500Z (was #3)
-- `search-catalog-redesign` — evicted from recent_completed top-3 on 2026-08-10T235000Z (was #3)
-- `profile-directors-top20` — evicted from recent_completed top-3 on 2026-08-10T233500Z (was #3)
-- `profile-actors-top20` — evicted from recent_completed top-3 on 2026-08-10T224800Z (was #3)
-- `standalone-web-telegram-login` — evicted from recent_completed top-3 on 2026-08-10T173000Z (was #3)
-- `film-cast-store-all` — evicted from recent_completed top-3 on 2026-08-10T180000Z (was #3)
-- `personal-digest-redesign` — evicted from recent_completed top-3 on 2026-08-10T134500Z (was #3)
-- `actor-cast-profile-stats` — evicted from recent_completed top-3 on 2026-08-10T120000Z (was #3)
-- `profile-streak-stats-legend-ux` — evicted from recent_completed top-3 on 2026-08-10T120000Z (was #3)
-- `backend-test-unit-integration-split` — evicted from recent_completed top-3 on 2026-08-08T001000Z (was #3)
-- `frontend-refactor-ux-polish` — evicted from recent_completed top-3 on 2026-08-07T232200Z (was #3)
-- `feed-post-delete-menu` — evicted from recent_completed top-3 on 2026-08-07T212500Z (was #3)
-- `profile-stats-director-franchise` — evicted from recent_completed top-3 on 2026-08-04T123000Z (was #3)
-- `cursor-memory-hot-archive` — evicted from recent_completed top-3 on 2026-08-04T170000Z (was #3)
-- `tmdb-film-integration` — evicted from recent_completed top-3 on 2026-08-04T111000Z (was #3)
+## recent_completed (exactly 3)
+1. `collections-directors-tab` — closed 2026-12-21T010000Z
+   - `docs/features/collections-directors-tab.md` (if present)
+   - Artifacts: `.cursor/active/collections-directors-tab/`
+2. `bottom-nav-scroll-hide` — closed 2026-12-20T232600Z
+   - `.cursor/active/bottom-nav-scroll-hide/`
+3. `media-news-rss-feed` — closed 2026-12-21T012200Z
+   - `docs/features/media-news-rss-feed.md`
+   - `.cursor/active/media-news-rss-feed/`
+
+## On closeout
+- Move slug from `in_progress` → top of `recent_completed` (by UTC closeout time, keep 3).
+- Evicted `recent_completed` slug: move `.cursor/active/{slug}/` → `.cursor/archive/active/{slug}/` (or run `.cursor/scripts/archive-active-slug.sh {slug}`).
+- One closeout fragment in `.cursor/memory/logs/`; trim `action-log.md` index to ≤25 links.

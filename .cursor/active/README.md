@@ -1,13 +1,10 @@
-# Active Work Folder
+# Active work (HOT only)
 
-Store execution artifacts for a specific feature.
+Only feature slugs listed in [HOT.md](../HOT.md) keep folders here. Everything else lives in [../archive/active/](../archive/active/).
 
-Path format:
-- `.cursor/active/<feature-slug>/plan.md`
-- `.cursor/active/<feature-slug>/progress.md`
-- `.cursor/active/<feature-slug>/result.md`
+Per slug:
+- `plan.md` · `progress.md` · `result.md` (on closeout)
 
-Templates:
-- `.cursor/active/templates/plan-template.md`
-- `.cursor/active/templates/progress-template.md`
-- `.cursor/active/templates/result-template.md`
+Templates: [templates/](templates/)
+
+Promote from backlog: [../BACKLOG.md](../BACKLOG.md) + `../scripts/archive-active-slug.sh` (reverse: move from archive → active).

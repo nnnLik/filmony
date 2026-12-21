@@ -1,51 +1,37 @@
 ---
-description: Mandatory feature lifecycle with planning, result docs, and action memory
+description: Mandatory feature lifecycle (HOT, active artifacts, closeout)
 alwaysApply: true
 ---
 
 # Feature Delivery Workflow
 
-## Session start and hot memory
-- **HOT-first:** At session start, read `.cursor/HOT.md` before globbing or deep-reading `.cursor/active/`, `.cursor/memory/logs/`, or `.cursor/plans/`.
-- **Archive ban:** Never read, glob, or grep `.cursor/archive/**` unless the user explicitly requests historical recovery.
-- **Slug-directed reads:** Deep-read `.cursor/active/{slug}/`, `.cursor/memory/logs/*{slug}*`, and `.cursor/plans/*{slug}*` only when the slug appears in HOT or the user names it.
-- **Hot window:** HOT lists `in_progress` slug(s) plus exactly **three** `recent_completed` slugs. On feature closeout, update HOT (re-sort by closeout date, trim to top 3, queue evicted slug for archive).
+## Session start
+- Read `.cursor/HOT.md` then `.cursor/tech.md` if backend/Docker involved.
+- Do **not** glob `.cursor/active/`, `features/`, or `memory/logs/`. Do **not** read `.cursor/archive/**` unless the user asks.
+- Deep-read `.cursor/active/{slug}/` only for slugs in HOT, BACKLOG when user names one, or explicit user slug.
+- Queued epics: `.cursor/BACKLOG.md`. Max **2** `in_progress` in HOT; must have `plan.md` + `progress.md` before coding.
 
-## Mandatory Folder Structure
-- Session registry: `.cursor/HOT.md` (canonical feature hot set; replaces bulk scans of `active/`).
-- Feature request source: `.cursor/features/{feature-slug}/feature.md`.
-- Planning workspace: `.cursor/active/{feature-slug}/`.
-- Final project docs: `docs/features/{feature-slug}.md`.
-- Persistent memory log: index `.cursor/memory/logs/action-log.md` (фрагменты с записями — отдельные `.md` в той же папке, **≤25** ссылок в индексе; HOT-listed slugs + newest closeouts).
-- Optional feature memory: `.cursor/memory/features/{feature-slug}.md`.
+## Paths
+| Role | Path |
+|------|------|
+| Hot registry | `.cursor/HOT.md` |
+| Queue | `.cursor/BACKLOG.md` |
+| Request | `.cursor/features/{slug}/feature.md` |
+| Work | `.cursor/active/{slug}/` — only HOT slugs on disk; else `archive/active/` |
+| Shipped docs | `docs/features/{slug}.md` |
+| Log index | `.cursor/memory/logs/action-log.md` (≤25 links) |
 
-## Docker-first execution
-- Считайте хостовую машину без Docker **не окружением для бэкенда**: `go test`, golangci-lint, goose-миграции и одноразовые CLI по возможности запускайте **внутри** compose (`docker compose -f docker-compose.yml …` или цели в корневом `Makefile`).
-- Примеры: `make start`, `make backend-test`, `make backend-test-one target=./tests/integration/post_auth_telegram_test.go` — см. также `.cursor/tech.md`.
+## Lifecycle
+1. `feature.md` with scope + acceptance criteria.
+2. `plan.md` before code.
+3. `progress.md` after meaningful steps.
+3a. Backend (`apps/backend-go/`): tests for all new/changed behavior — `tests/unit/` or `tests/integration/`; run via Docker (`make backend-test`, `.cursor/tech.md`). Skill: `backend-unit-integration-tests`.
+4. `result.md` + `docs/features/{slug}.md` on closeout.
+5. HOT: `in_progress` → `recent_completed` (top 3); archive evicted `active/` (script: `.cursor/scripts/archive-active-slug.sh`).
+6. **One** log fragment per milestone/closeout → link in `action-log.md`.
 
-## Required Lifecycle For Every Feature
-1. Create/read `.cursor/features/{feature-slug}/feature.md` with clear scope and acceptance criteria.
-2. Before coding, create `.cursor/active/{feature-slug}/plan.md` with a detailed, step-by-step implementation plan.
-3. During execution, update `.cursor/active/{feature-slug}/progress.md` after every meaningful action.
-3a. **Backend automated tests:** when the feature touches `apps/backend-go/`, before the feature is considered done, add or extend `apps/backend-go/tests/` with `go test` so **all new and changed behavior** in scope has coverage: happy paths, validation errors, auth/authorization where applicable, and regressions for fixed bugs. Place tests under `tests/unit/` or `tests/integration/` per [`.cursor/rules/backend-unit-integration-tests.mdc`](backend-unit-integration-tests.mdc) and [`.cursor/skills/backend-unit-integration-tests/SKILL.md`](../skills/backend-unit-integration-tests/SKILL.md). Run the suite **inside Docker** (`make backend-test` or `make backend-test-one target=…`; see `.cursor/tech.md`).
-4. After implementation, create `.cursor/active/{feature-slug}/result.md` with:
- - what was implemented,
- - changed files,
- - verification steps and outcomes,
- - known limitations and next steps.
-5. Publish final feature documentation to `docs/features/{feature-slug}.md`.
-6. On **milestones** (plan complete, major slice shipped) or **feature closeout**, append one action-log fragment under `.cursor/memory/logs/` and link it from `action-log.md`. Trim the index to **≤25** newest fragment links (HOT slugs + recent closeouts). Do not log every micro-action.
+## Docker-first backend
+No host `go test`/migrate as default — use `Makefile` / compose (see `.cursor/tech.md`).
 
-## Action Log Requirements
-- **One fragment per milestone or closeout** — not per micro-action. Track ongoing work in `progress.md`.
-- Every fragment must include timestamp, feature slug, action type, summary, and file links.
-- File links must use repository paths (for example: `apps/backend-go/internal/cards/create.go`).
-- If an action modifies behavior, include verification evidence (test/lint command or manual check).
-- Never skip a closeout fragment; milestone fragments cover planning, implementation batches, test/docs closeout.
-- Keep `action-log.md` Latest Entries at **≤25** fragment filename links.
-
-## Completion Requirements
-- A feature is considered complete only when `plan.md`, `progress.md`, `result.md`, and `docs/features/{feature-slug}.md` exist and are updated.
-- For any backend work, completion also requires **go test coverage for the full feature surface** (every new or modified endpoint, service public API, and critical branch) documented in `result.md` under verification, with test file paths listed. Evidence should reference Docker-backed commands (for example `make backend-test`) unless a task explicitly documents a different runner.
-- If work is partial, explicitly mark status as `in_progress` in `progress.md` and `result.md`.
-- Never finish a task without leaving updated artifacts and memory records.
+## Done when
+`plan.md`, `progress.md`, `result.md`, `docs/features/{slug}.md`, backend tests documented in `result.md`, HOT updated, closeout log written.

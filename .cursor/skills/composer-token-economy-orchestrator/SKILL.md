@@ -27,8 +27,9 @@ Orchestrator-only execution for token savings:
    - Do not launch premium-model subagents for tasks Composer can handle.
 3. **Parallel fan-out**
    - Split independent work and delegate concurrently when safe.
-4. **Fail closed**
-   - If Composer subagents are unavailable, ask one blocking question; do not silently fall back to heavy main-context execution.
+4. **Fallback (practical)**
+   - Prefer `composer-common-agent` for bulk search/read/edit/test.
+   - If subagents are unavailable or the task is a small audit (≤5 files, read-only), main context may execute directly — then stay brief; no whole-tree globs.
 
 ## Mechanical Work (must be delegated)
 
@@ -63,10 +64,10 @@ DoD:
 3. Launch tasks in parallel when dependencies allow.
 4. Collect results, verify against invariants/DoD; delegate follow-ups or return final result.
 
-## Prohibited in Main Context
+## Main context
 
-- Avoid running searches, bulk file reads, edits, or check commands directly when delegation is available.
-- Keep main context for decisions, user communication, and lifecycle steps defined in `feature-delivery-workflow.mdc`.
+- Decisions, user communication, HOT/closeout, and small targeted reads when delegation adds latency without benefit.
+- Avoid bulk mechanical work in main context when `composer-common-agent` is available.
 
 ## Response Style
 

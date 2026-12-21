@@ -1,6 +1,7 @@
 ---
 description: Go backend service, layering, and quality standards (filmony-api)
-alwaysApply: true
+globs: apps/backend-go/**/*
+alwaysApply: false
 ---
 
 # Backend Standards (Go)
@@ -14,7 +15,7 @@ alwaysApply: true
 - Предпочитай явные параметры `execute`, а не «мешок request».
 
 ## Data & SQL
-- Запросы к Postgres — **sqlc** (`db/queries/`) или узкий SQL в домене, если sqlc не подходит.
+- Запросы к Postgres — **sqlc** (`db/queries/`) по умолчанию; узкий **inline** SQL в домене только для динамики и тяжёлой агрегации в Go — см. **[`backend-sql-queries.mdc`](backend-sql-queries.mdc)** и [`docs/engineering/backend-sql-queries.md`](../../docs/engineering/backend-sql-queries.md).
 - DTO между слоями — typed structs; избегай `map[string]any` в ядре.
 - Миграции — **goose** в `db/migrations/`; baseline — `db/schema.sql`.
 

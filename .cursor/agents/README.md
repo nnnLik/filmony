@@ -9,6 +9,7 @@ Feature delivery lifecycle (HOT-first session start, closeout, action-log policy
 - `.cursor/rules/feature-delivery-workflow.mdc`
 - `.cursor/README.md`
 - `.cursor/HOT.md` — canonical feature registry for the hot window
+- `.cursor/BACKLOG.md` — queued epics (archived `active/` under `archive/active/`)
 
 Do **not** treat agent markdown or pipeline skills as replacing that workflow.
 

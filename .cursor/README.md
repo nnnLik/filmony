@@ -1,28 +1,35 @@
 # .cursor Workflow
 
-Разработка бэкенда и проверки качества по умолчанию ведутся **из Docker** (см. корневой `Makefile`, `docker-compose.yml`, `.cursor/tech.md`). API и worker — **Go** (`apps/backend-go`).
+Backend checks run in **Docker** — `Makefile`, `docker-compose.yml`, [tech.md](tech.md). API/worker: Go (`apps/backend-go`).
 
-## 0) Read HOT (session start)
+## Session start (agents)
+1. [HOT.md](HOT.md) — **only** hot slugs (≤2 in progress, 3 recent completed).
+2. [BACKLOG.md](BACKLOG.md) — when user picks a queued epic.
+3. [tech.md](tech.md) — when touching backend/tests/migrations.
 
-Read [`.cursor/HOT.md`](HOT.md) **first** on every new session. HOT is the **canonical feature registry** for the hot window: which slugs are in progress and the three most recently completed.
+**Do not:** glob `.cursor/active/`, all of `features/`, or `memory/logs/`. **Do not** read `archive/**` unless the user asks.
 
-- Do **not** glob or list all of `.cursor/active/` or `.cursor/memory/logs/`.
-- Do **not** read `.cursor/archive/**` unless the user explicitly asks for historical recovery.
-- Deep-read `active/`, log fragments, or `plans/` only for slugs listed in HOT (or named by the user).
+**Anti-pattern:** `@.cursor/active` or listing 49+ folders — destroys token savings.
 
-## 1) Describe Feature
-Create `.cursor/features/<feature-slug>/feature.md` from `.cursor/features/templates/feature-request-template.md`.
+## Product voice
+User-facing product context: [../docs/product/vision.md](../docs/product/vision.md).
 
-## 2) Build Detailed Plan
-Create `.cursor/active/<feature-slug>/plan.md` from `.cursor/active/templates/plan-template.md`.
+## Feature lifecycle
+| Step | Artifact |
+|------|----------|
+| Request | `.cursor/features/<slug>/feature.md` |
+| Plan | `.cursor/active/<slug>/plan.md` (templates under `active/templates/`) |
+| Execute | `progress.md`; milestone/closeout → `memory/logs/` |
+| Ship | `result.md`, `docs/features/<slug>.md`, update HOT, archive evicted `active/` |
 
-## 3) Execute And Log
-- Update `.cursor/active/<feature-slug>/progress.md` after meaningful actions.
-- Append **one action-log fragment per milestone or closeout** (not every micro-action); link it from `action-log.md` and keep the index at ≤25 links.
+Details: [rules/feature-delivery-workflow.mdc](rules/feature-delivery-workflow.mdc).
 
-## 4) Finalize (closeout)
-- Write `.cursor/active/<feature-slug>/result.md`.
-- If the feature changed `apps/backend-go/`, ship full `go test` coverage for that scope (see `.cursor/rules/feature-delivery-workflow.mdc` step 3a) and record verification via Docker (`make backend-test`, etc.; see `.cursor/tech.md`).
-- Publish final documentation to `docs/features/<feature-slug>.md`.
-- **Update HOT:** move slug from `in_progress` to `recent_completed` (re-sort by closeout date, keep top 3, queue evicted slug for archive).
-- Append one closeout fragment to `.cursor/memory/logs/` and trim `action-log.md` to ≤25 links.
+Archive a slug: `.cursor/scripts/archive-active-slug.sh <slug>`.
+
+## Optional
+- Multi-agent: [skills/feature-agent-pipeline/SKILL.md](skills/feature-agent-pipeline/SKILL.md), [agents/](agents/).
+- Commits: [skills/git-commit-messages/SKILL.md](skills/git-commit-messages/SKILL.md) when user asks to commit.
+- Feed post after prod ship: [skills/product-release-feed-post/SKILL.md](skills/product-release-feed-post/SKILL.md).
+
+## Always-on rules (thin)
+`feature-delivery-workflow`, `composer-token-economy` — plus **globs** for `apps/frontend/**` and `apps/backend-go/**` when editing those trees.

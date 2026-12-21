@@ -1,6 +1,7 @@
 ---
 description: React frontend standards with Telegram UI kit usage
-alwaysApply: true
+globs: apps/frontend/**/*
+alwaysApply: false
 ---
 
 # Frontend Standards (React + Telegram UI)

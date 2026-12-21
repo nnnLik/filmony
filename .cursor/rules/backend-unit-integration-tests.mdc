@@ -1,6 +1,7 @@
 ---
 description: Go backend unit vs integration test placement and make/CI targets
-alwaysApply: true
+globs: apps/backend-go/**/*
+alwaysApply: false
 ---
 
 # Backend Unit vs Integration Tests (Go)
@@ -34,10 +35,10 @@ alwaysApply: true
 
 ## Path examples
 
-❌ **BAD:** `apps/backend-go/tests/foo_test.go` at repo root of tests tree  
+❌ **BAD:** `apps/backend-go/tests/foo_test.go` at repo root of tests tree
 ✅ **GOOD:** `apps/backend-go/tests/unit/monthlyrecap/json_strings_test.go`
 
-❌ **BAD:** HTTP route test under `unit/`  
+❌ **BAD:** HTTP route test under `unit/`
 ✅ **GOOD:** `apps/backend-go/tests/integration/post_auth_telegram_test.go`
 
 ## References
