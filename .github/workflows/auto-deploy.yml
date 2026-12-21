@@ -60,13 +60,15 @@ jobs:
         if: steps.gate.outputs.deploy == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           SHA="${{ steps.gate.outputs.sha }}"
-          if gh run list --workflow=Deploy --branch=master --limit=20 --json headSha,status,conclusion \
+          # No checkout in this job; GH_REPO / --repo required for gh to resolve the repository.
+          if gh run list --repo "$GH_REPO" --workflow=Deploy --branch=master --limit=20 --json headSha,status,conclusion \
             | jq -e --arg sha "$SHA" '.[] | select(.headSha == $sha and .status != "completed")' >/dev/null; then
             echo "Deploy already in progress for $SHA"
             exit 0
           fi
-          gh workflow run Deploy --ref master -f "backend_image_tag=$SHA"
+          gh workflow run Deploy --repo "$GH_REPO" --ref master -f "backend_image_tag=$SHA"
           echo "Triggered Deploy for $SHA"

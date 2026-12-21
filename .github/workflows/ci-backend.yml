@@ -8,6 +8,7 @@ on:
       - 'infra/scripts/ci_bootstrap_test_db.sh'
       - 'infra/scripts/backend-go-test-report.py'
       - '.github/workflows/ci-backend.yml'
+      - '.github/workflows/auto-deploy.yml'
   pull_request:
     branches: [master]
     paths:
@@ -15,6 +16,7 @@ on:
       - 'infra/scripts/ci_bootstrap_test_db.sh'
       - 'infra/scripts/backend-go-test-report.py'
       - '.github/workflows/ci-backend.yml'
+      - '.github/workflows/auto-deploy.yml'
 
 concurrency:
   group: ci-backend-${{ github.ref }}
