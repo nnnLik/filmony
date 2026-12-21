@@ -8,6 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/collections"
 )
 
 // SeedRatedFilm creates film + catalog_item + user_card like test_catalog_browse _seed_rated_film.
@@ -63,6 +65,12 @@ RETURNING id`, kinopoiskID, title, genres, directorKP, directorName).Scan(&filmI
 	if err != nil {
 		t.Fatalf("insert film: %v", err)
 	}
+	_, err = pool.Exec(ctx, `
+INSERT INTO catalog_item (provider, external_id, film_id)
+VALUES ('kinopoisk', $1, $2)`, strconv.Itoa(kinopoiskID), filmID)
+	if err != nil {
+		t.Fatalf("insert catalog: %v", err)
+	}
 	return filmID
 }
 
@@ -106,6 +114,9 @@ RETURNING id`,
 		userID, filmID, catalogID, catID, rating, strconv.Itoa(kinopoiskID)).Scan(&cardID)
 	if err != nil {
 		t.Fatalf("insert card: %v", err)
+	}
+	if err := collections.RefreshProgressForFilm(ctx, pool, userID, filmID, false); err != nil {
+		t.Fatalf("collection progress: %v", err)
 	}
 	return cardID
 }

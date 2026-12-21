@@ -113,11 +113,14 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 	}
 	redisClient, _ := platformredis.NewOptional(ctx, redisURL)
 
+	feedHead := globalhead.New(redisClient)
+	feedHead.ResetForIntegrationTests(ctx)
+
 	deps := api.Deps{
 		Logger:   slog.Default(),
 		DB:       pg,
 		Redis:    redisClient,
-		FeedHead: globalhead.New(redisClient),
+		FeedHead: feedHead,
 		Flags:    config.FeatureFlags{},
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:         jwtSecret(),

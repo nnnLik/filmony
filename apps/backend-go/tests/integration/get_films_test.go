@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/filmony/filmony/backend-go/internal/collections"
 	"github.com/filmony/filmony/backend-go/tests/integration/support"
 )
 
@@ -81,12 +82,7 @@ func TestFilmFollowingRatings(t *testing.T) {
 	viewerID, tok := h.InsertUser(t, 96004)
 	followedID, _ := h.InsertUser(t, 96005)
 	filmID := support.SeedRatedFilm(t, h.Pool, followedID, 760004, "Film Fol Ratings", []string{"драма"}, 76004, "Fol Dir")
-	_, err := h.Pool.Exec(context.Background(), `
-INSERT INTO user_subscription (follower_user_id, following_user_id)
-VALUES ($1, $2)`, viewerID, followedID)
-	if err != nil {
-		t.Fatalf("subscription: %v", err)
-	}
+	support.SeedUserSubscription(t, h.Pool, viewerID, followedID)
 
 	resp := h.GET(t, fmt.Sprintf("/api/films/%d/following-ratings", filmID), tok)
 	if resp.StatusCode != http.StatusOK {
@@ -122,6 +118,9 @@ RETURNING id`, "go-test-coll", "Go Test Collection").Scan(&collID)
 INSERT INTO collection_film (collection_id, film_id, sort_order) VALUES ($1, $2, 0)`, collID, filmA)
 	if err != nil {
 		t.Fatalf("collection_film: %v", err)
+	}
+	if err := collections.RefreshProgressForFilm(context.Background(), h.Pool, userID, filmA, false); err != nil {
+		t.Fatalf("collection progress: %v", err)
 	}
 
 	resp := h.GET(t, fmt.Sprintf("/api/films/%d/collections", filmA), tok)

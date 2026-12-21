@@ -66,6 +66,10 @@ cd apps/backend-go && go test -tags=integration ./tests/integration/...
 
 Для полного прогона в Docker используй `make backend-test` (сервис `backend-go-tool`, profile `tools`).
 
+**Интеграционные тесты и `filmony_test`:** homelab Postgres + bootstrap (`schema.sql` + goose без `*_seed_*`, ~3–5s на пустой БД) + тесты с `TRUNCATE` только. Повторный прогон при том же коде: skip по `apps/backend-go/db/integration-bootstrap.stamp` (~0.3s). Сброс: `INTEGRATION_BOOTSTRAP_FORCE=1`; wedged DB: `INTEGRATION_RECREATE_TEST_DB=1` или `docker restart homelab-postgres`.
+
+**`schema.sql`:** frozen baseline для sqlc и первого наката; новый DDL — `db/migrations/`. Периодически обновляй dump с БД на head миграций и коммить `integration-bootstrap.stamp`.
+
 ## 4. Стек
 
 | Компонент | Технология | Примечание |

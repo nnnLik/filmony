@@ -40,7 +40,17 @@ run_backend_go_tool() {
 	load_backend_go_env
 	cmd="$1"
 	if [[ "${BACKEND_GO_DOCKER:-1}" == "1" ]]; then
-		docker compose -f "$root/docker-compose.yml" --profile tools run --rm -T backend-go-tool bash -lc "$cmd"
+		# bash -c (not -lc): login shells can strip PATH and hide go/psql from the go-base image.
+		docker compose -f "$root/docker-compose.yml" --profile tools run --rm -T --remove-orphans \
+			-e BACKEND_GO_DOCKER=1 \
+			-e DATABASE_URL -e DATABASE_TEST_URL -e INTEGRATION_DB_SCHEMA \
+			-e AUTH_JWT_SECRET -e REDIS_URL -e CELERY_BROKER_URL \
+			-e SKIP_SCHEMA_RESET -e SKIP_ENSURE_FILMONY_TEST_DATABASE \
+			-e INTEGRATION_RECREATE_TEST_DB \
+			-e INTEGRATION_SKIP_SEED_MIGRATIONS -e INTEGRATION_BOOTSTRAP_SKIP_IF_READY \
+			-e INTEGRATION_BOOTSTRAP_FORCE -e INTEGRATION_BOOTSTRAP_STAMP_FILE \
+			-e HOMELAB_PG_SUPERUSER -e HOMELAB_PG_SUPERPASS \
+			backend-go-tool bash -c "set -euo pipefail; $cmd"
 	else
 		cd "$root/apps/backend-go"
 		export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"

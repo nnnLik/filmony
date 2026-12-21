@@ -95,6 +95,9 @@ jobs:
       RAWG_API_KEY: test
       INTEGRATION_DB_SCHEMA: public
       PGPASSWORD: filmony
+      FILMONY_REPO_ROOT: ${{ github.workspace }}
+      INTEGRATION_SKIP_SEED_MIGRATIONS: "1"
+      INTEGRATION_BOOTSTRAP_SKIP_IF_READY: "0"
     steps:
       - uses: actions/checkout@v6
 

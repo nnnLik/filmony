@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
@@ -60,10 +61,20 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 		return err
 	}
 	sort.Strings(matches)
+	skipSeedMigrations := os.Getenv("INTEGRATION_SKIP_SEED_MIGRATIONS") == "1"
 	for _, path := range matches {
 		ver := filepath.Base(path)
 		var exists bool
 		if err := pool.QueryRow(ctx, `SELECT true FROM schema_migrations WHERE version = $1`, ver).Scan(&exists); err == nil && exists {
+			continue
+		}
+		if skipSeedMigrations && strings.Contains(ver, "_seed_") {
+			if !exists {
+				if _, err := pool.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, ver); err != nil {
+					return err
+				}
+				fmt.Println("skipped seed", ver)
+			}
 			continue
 		}
 		body, err := os.ReadFile(path)

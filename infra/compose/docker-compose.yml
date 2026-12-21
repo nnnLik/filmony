@@ -8,6 +8,7 @@ networks:
 
 volumes:
   rustfs-data:
+  backend-go-build-cache:
 
 x-go-backend: &go-backend
   restart: unless-stopped
@@ -69,7 +70,7 @@ services:
     build:
       context: ../../apps/backend-go
       dockerfile: Dockerfile
-      target: go-base
+      target: tool
       args:
         GO_VERSION: "1.26.12"
     profiles: [tools]
@@ -77,12 +78,15 @@ services:
     volumes:
       - ../../apps/backend-go:/src
       - ../../:/repo:ro
+      - backend-go-build-cache:/root/.cache/go-build
     env_file:
       - ../../vars/.env.development
       - ../../vars/.env.development.local
     environment:
       FILMONY_REPO_ROOT: /repo
+      INTEGRATION_BOOTSTRAP_STAMP_FILE: /src/db/integration-bootstrap.stamp
       GOTOOLCHAIN: local
+      GOCACHE: /root/.cache/go-build
     networks:
       - homelab-infra
 

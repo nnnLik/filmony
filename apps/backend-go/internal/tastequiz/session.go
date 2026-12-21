@@ -85,7 +85,7 @@ ORDER BY order_index ASC`, sessionID)
 	var cards []SessionCard
 	for rows.Next() {
 		var c SessionCard
-		var ownerRating, guessRating, points float64
+		var ownerRating, guessRating, points *float64
 		var moodAfter, watchNote, verdict *string
 		var answeredAt *time.Time
 		if err := rows.Scan(
@@ -95,17 +95,13 @@ ORDER BY order_index ASC`, sessionID)
 			return SessionResponse{}, err
 		}
 		answered := answeredAt != nil
+		c.OwnerRating = ownerRating
 		if answered {
-			c.OwnerRating = &ownerRating
 			c.MoodAfter = moodAfter
 			c.WatchNote = watchNote
-			c.RoundPoints = &points
+			c.RoundPoints = points
 		}
-		if c.GuessRating == nil && guessRating != 0 {
-			c.GuessRating = &guessRating
-		} else if answered && c.GuessRating == nil {
-			c.GuessRating = &guessRating
-		}
+		c.GuessRating = guessRating
 		c.VerdictKey = verdict
 		c.AnsweredAt = answeredAt
 		cards = append(cards, c)

@@ -32,7 +32,7 @@ SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename <> 'alembic_
 		t.Fatalf("tables: %v", err)
 	}
 	if len(tables) == 0 {
-		t.Fatal("no tables in schema; run make backend-test-integration (bootstrap) first")
+		t.Fatal("integration schema has no tables (bootstrap missing or DB wedged); run: make backend-test-integration — if it hangs, INTEGRATION_RECREATE_TEST_DB=1 make backend-test-integration or docker restart homelab-postgres")
 	}
 	sql := "TRUNCATE " + joinComma(tables) + " RESTART IDENTITY CASCADE"
 	if _, err := pool.Exec(ctx, sql); err != nil {

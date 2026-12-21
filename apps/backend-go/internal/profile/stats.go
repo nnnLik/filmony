@@ -69,25 +69,26 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE`
 	scanRows := func() error {
 		for rows.Next() {
 			var (
-				cardID             int
-				filmID             int
-				rating             float64
-				company, mood      string
-				completed, created time.Time
-				title              string
-				year               *int
-				poster             *string
-				genres             []string
-				rk, ri             *float64
-				dirKp              *int
-				dirName            *string
-				dirPoster          *string
-				frKey              *string
-				shelfID            *int
-				shelfName          *string
+				cardID        int
+				filmID        int
+				rating        float64
+				company, mood string
+				completedAt   *time.Time
+				created       time.Time
+				title         string
+				year          *int
+				poster        *string
+				genres        []string
+				rk, ri        *float64
+				dirKp         *int
+				dirName       *string
+				dirPoster     *string
+				frKey         *string
+				shelfID       *int
+				shelfName     *string
 			)
 			if err := rows.Scan(
-				&cardID, &filmID, &rating, &company, &mood, &completed, &created,
+				&cardID, &filmID, &rating, &company, &mood, &completedAt, &created,
 				&title, &year, &poster, &genres, &rk, &ri, &dirKp, &dirName, &dirPoster, &frKey, &shelfID, &shelfName,
 			); err != nil {
 				return err
@@ -123,9 +124,9 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE`
 			if frKey != nil && *frKey != "" {
 				franchiseCounts[*frKey]++
 			}
-			ratedAt := completed
-			if ratedAt.IsZero() {
-				ratedAt = created
+			ratedAt := created
+			if completedAt != nil {
+				ratedAt = *completedAt
 			}
 			ratedYearCounts[ratedAt.Year()]++
 			companyCounts[company]++

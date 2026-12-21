@@ -158,12 +158,7 @@ func TestCatalogFollowingRatings(t *testing.T) {
 	followedID, _ := h.InsertUser(t, 95007)
 	filmID := support.SeedRatedFilm(t, h.Pool, followedID, 750006, "Following Film", []string{"драма"}, 75006, "Fol Dir")
 	catalogID := catalogItemIDForFilm(t, h, filmID)
-	_, err := h.Pool.Exec(context.Background(), `
-INSERT INTO user_subscription (follower_user_id, following_user_id)
-VALUES ($1, $2)`, viewerID, followedID)
-	if err != nil {
-		t.Fatalf("subscription: %v", err)
-	}
+	support.SeedUserSubscription(t, h.Pool, viewerID, followedID)
 
 	resp := h.GET(t, fmt.Sprintf("/api/catalog/items/%d/following-ratings", catalogID), tok)
 	if resp.StatusCode != http.StatusOK {

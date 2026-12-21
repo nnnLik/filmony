@@ -9,7 +9,7 @@ BACKEND_GO_IMAGE = filmony-go
 
 HOMELAB_INFRA_ROOT ?= $(HOME)/Projects/github/homelab-infra
 
-.PHONY: start build up down dev-infra-up backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-build backend-mod backend-sqlc backend-run backend-up backend-stop backend-docker-dev backend-docker-prod backend-security-audit frontend-security-audit security-audit pre-commit-install pre-commit-run fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges
+.PHONY: start build up down dev-infra-up backend-restart make-migration migrate backend-format backend-lint backend-fix backend-test backend-test-unit backend-test-integration backend-test-one backend-schema-refresh backend-build backend-mod backend-sqlc backend-run backend-up backend-stop backend-docker-dev backend-docker-prod backend-security-audit frontend-security-audit security-audit pre-commit-install pre-commit-run fixtures-load sync-reactions-rustfs celery-worker-logs worker-logs backfill-film-gamification-metadata backfill-film-tmdb-metadata backfill-film-cast diagnose-film-tmdb-metadata seed-letterboxd-top-500 seed-oscars seed-collections seed-achievements backfill-achievements sync-film-award-badges
 
 dev-infra-up:
 	bash infra/scripts/ensure-homelab-postgres.sh
@@ -52,6 +52,9 @@ backend-test-unit:
 
 backend-test-integration:
 	bash infra/scripts/backend-go-test.sh integration
+
+backend-schema-refresh:
+	bash infra/scripts/backend-schema-refresh.sh
 
 backend-test-one:
 	@test -n "$(target)" || (echo 'usage: make backend-test-one target=./tests/integration/...' >&2; exit 1)

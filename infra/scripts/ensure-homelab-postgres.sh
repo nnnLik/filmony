@@ -53,3 +53,7 @@ if ! wait_port; then
 fi
 
 echo "ensure-homelab-postgres: ok" >&2
+
+if [[ "${SKIP_ENSURE_FILMONY_TEST_DATABASE:-0}" != "1" ]]; then
+	bash "$(dirname "$0")/ensure-filmony-test-database.sh"
+fi

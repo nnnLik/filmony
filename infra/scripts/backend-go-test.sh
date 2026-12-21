@@ -55,9 +55,13 @@ normalize_test_target() {
 
 integration_env() {
 	load_backend_go_env
+	# Postgres/Redis live on homelab-infra Docker network — run tests in backend-go-tool, not on the Mac host.
+	export BACKEND_GO_DOCKER=1
 	export INTEGRATION_DB_SCHEMA="${INTEGRATION_DB_SCHEMA:-public}"
 	export AUTH_JWT_SECRET="${AUTH_JWT_SECRET:-development-only-change-me-32chars!!}"
-	export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/15}"
+	export REDIS_URL="${REDIS_URL:-${CELERY_BROKER_URL:-redis://homelab-redis:6379/15}}"
+	export SKIP_ENSURE_FILMONY_TEST_DATABASE=1
+	export INTEGRATION_SKIP_SEED_MIGRATIONS="${INTEGRATION_SKIP_SEED_MIGRATIONS:-1}"
 }
 
 run_tests() {
@@ -65,7 +69,7 @@ run_tests() {
 	run_backend_go_tool "$1"
 }
 
-integration_go_test_cmd='if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then echo ">>> bootstrap db/schema.sql → ${DATABASE_TEST_URL} (schema ${INTEGRATION_DB_SCHEMA})" >&2; bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; export SKIP_SCHEMA_RESET=1; echo ">>> go test -tags=integration -v ./tests/integration/..." >&2; go test -tags=integration -v -count=1 -p 2 ./tests/integration/...'
+integration_go_test_cmd='if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then echo ">>> bootstrap db/schema.sql → ${DATABASE_TEST_URL} (schema ${INTEGRATION_DB_SCHEMA:-public})" >&2; bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; export SKIP_SCHEMA_RESET=1; echo ">>> go test -tags=integration -v ./tests/integration/..." >&2; go test -tags=integration -v -count=1 -p 2 ./tests/integration/...'
 
 case "$mode" in
 all)

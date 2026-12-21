@@ -118,6 +118,14 @@ func notify(ch chan int, v int) {
 	}
 }
 
+// ResetForIntegrationTests clears Redis key and in-process feed-head state.
+func (b *Broker) ResetForIntegrationTests(ctx context.Context) {
+	if b.redis != nil {
+		_ = b.redis.Del(ctx, RedisKey).Err()
+	}
+	b.ResetForTests()
+}
+
 // ResetForTests clears in-process state (does not touch Redis).
 func (b *Broker) ResetForTests() {
 	b.mu.Lock()

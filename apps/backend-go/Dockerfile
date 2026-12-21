@@ -25,6 +25,12 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
+# CLI/tests in compose (backend-go-tool): modules baked in — not BuildKit-only cache.
+FROM go-base AS tool
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+
 # -----------------------------------------------------------------------------
 # Compile binaries (mod + go build caches via BuildKit)
 # -----------------------------------------------------------------------------

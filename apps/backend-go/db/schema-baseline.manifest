@@ -1,0 +1,12 @@
+# Generated 2026-12-21T01:02:17Z by infra/scripts/backend-schema-refresh.sh
+# New DDL after this squash: add db/migrations/*.sql only; refresh this file occasionally.
+20261213120000_backfill_rated_user_cards.sql
+20261213140000_achievement_v2_unified.sql
+20261215110000_repair_user_achievement_unlock_context.sql
+20261215130000_repair_achievement_v2_columns.sql
+20261221100000_media_news_rss.sql
+20261221120000_media_news_comments.sql
+20261221150000_collection_director_cover.sql
+20261221170000_seed_five_director_collections.sql
+20261221200000_trim_director_collection_films.sql
+20261221210000_integration_schema_parity.sql
