@@ -31,9 +31,9 @@ func TestDirectorSummaryAndFilms(t *testing.T) {
 		t.Fatalf("summary status %d", resp.StatusCode)
 	}
 	var summary struct {
-		Name                string   `json:"name"`
-		FilmsCount          int      `json:"films_count"`
-		AvgCommunityRating  *float64 `json:"avg_community_rating"`
+		Name               string   `json:"name"`
+		FilmsCount         int      `json:"films_count"`
+		AvgCommunityRating *float64 `json:"avg_community_rating"`
 	}
 	decodeJSON(t, resp.Body, &summary)
 	if summary.Name != "Квентин Тарантино" || summary.FilmsCount != 2 {
@@ -49,11 +49,11 @@ func TestDirectorSummaryAndFilms(t *testing.T) {
 	}
 	var films struct {
 		Items []struct {
-			FilmID              int      `json:"film_id"`
-			RatingsCount        int      `json:"ratings_count"`
-			Genres              []string `json:"genres"`
-			CommunityAvgRating  *float64 `json:"community_avg_rating"`
-			MyCardID            *int     `json:"my_card_id"`
+			FilmID             int      `json:"film_id"`
+			RatingsCount       int      `json:"ratings_count"`
+			Genres             []string `json:"genres"`
+			CommunityAvgRating *float64 `json:"community_avg_rating"`
+			MyCardID           *int     `json:"my_card_id"`
 		} `json:"items"`
 	}
 	decodeJSON(t, resp.Body, &films)

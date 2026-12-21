@@ -48,14 +48,14 @@ LIMIT $%d`, where, argn)
 	var items []FeedPostItem
 	for rows.Next() {
 		var (
-			id                                                          int
-			uid                                                         uuid.UUID
-			body                                                        string
-			imageURL                                                    *string
-			refCard, srcComment, achID                                  *int
-			created                                                     time.Time
-			slug                                                        string
-			username, first, last, photo, display                       *string
+			id                                    int
+			uid                                   uuid.UUID
+			body                                  string
+			imageURL                              *string
+			refCard, srcComment, achID            *int
+			created                               time.Time
+			slug                                  string
+			username, first, last, photo, display *string
 		)
 		if err := rows.Scan(&id, &uid, &body, &imageURL, &refCard, &srcComment, &created, &achID, &slug, &username, &first, &last, &photo, &display); err != nil {
 			return FeedPostsPage{}, err
@@ -66,7 +66,7 @@ LIMIT $%d`, where, argn)
 			FeedSource: "feed_posts", ReferencedCard: nil, Reactions: ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}},
 			CommentsCount: 0, CommentsPreview: []any{}, BodyReferencedMovieCards: []any{}, BodyReferencedMentions: []any{},
 			SourceComment: nil,
-			Author: CommentAuthor{ID: uid, ProfileSlug: slug, Username: username, FirstName: first, LastName: last, PhotoURL: photo, DisplayName: display},
+			Author:        CommentAuthor{ID: uid, ProfileSlug: slug, Username: username, FirstName: first, LastName: last, PhotoURL: photo, DisplayName: display},
 		}
 		items = append(items, item)
 	}

@@ -15,27 +15,27 @@ const communityCursorPrefix = "fc1"
 
 // CommunityAuthor matches catalog/film community author JSON.
 type CommunityAuthor struct {
-	ID           uuid.UUID `json:"id"`
-	ProfileSlug  string    `json:"profile_slug"`
-	Username     *string   `json:"username"`
-	FirstName    *string   `json:"first_name"`
-	LastName     *string   `json:"last_name"`
-	PhotoURL     *string   `json:"photo_url"`
-	DisplayName  *string   `json:"display_name"`
+	ID          uuid.UUID `json:"id"`
+	ProfileSlug string    `json:"profile_slug"`
+	Username    *string   `json:"username"`
+	FirstName   *string   `json:"first_name"`
+	LastName    *string   `json:"last_name"`
+	PhotoURL    *string   `json:"photo_url"`
+	DisplayName *string   `json:"display_name"`
 }
 
 // CommunityCardItem matches community card list items.
 type CommunityCardItem struct {
-	ID          int             `json:"id"`
-	Author      CommunityAuthor `json:"author"`
-	Rating      float64         `json:"rating"`
-	Company     string          `json:"company"`
-	MoodBefore  string          `json:"mood_before"`
-	MoodAfter   string          `json:"mood_after"`
-	WatchNote   string          `json:"watch_note"`
-	CustomTags  []string        `json:"custom_tags"`
-	UpdatedAt   time.Time       `json:"updated_at"`
-	IsFavorite  bool            `json:"is_favorite"`
+	ID         int             `json:"id"`
+	Author     CommunityAuthor `json:"author"`
+	Rating     float64         `json:"rating"`
+	Company    string          `json:"company"`
+	MoodBefore string          `json:"mood_before"`
+	MoodAfter  string          `json:"mood_after"`
+	WatchNote  string          `json:"watch_note"`
+	CustomTags []string        `json:"custom_tags"`
+	UpdatedAt  time.Time       `json:"updated_at"`
+	IsFavorite bool            `json:"is_favorite"`
 }
 
 // CommunityCardsPage paginates public rated cards.
@@ -120,21 +120,21 @@ LIMIT $%d`, anchorSQL, cursorSQL, limitArg)
 	defer rows.Close()
 
 	type row struct {
-		cardID       int
-		rating       float64
-		company      string
-		moodBefore   string
-		moodAfter    string
-		watchNote    string
-		updatedAt    time.Time
-		isFavorite   bool
-		authorID     uuid.UUID
-		profileSlug  string
-		username     *string
-		firstName    *string
-		lastName     *string
-		photoURL     *string
-		displayName  *string
+		cardID      int
+		rating      float64
+		company     string
+		moodBefore  string
+		moodAfter   string
+		watchNote   string
+		updatedAt   time.Time
+		isFavorite  bool
+		authorID    uuid.UUID
+		profileSlug string
+		username    *string
+		firstName   *string
+		lastName    *string
+		photoURL    *string
+		displayName *string
 	}
 	var pageRows []row
 	for rows.Next() {

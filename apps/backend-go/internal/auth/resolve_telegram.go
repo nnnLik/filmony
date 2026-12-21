@@ -14,7 +14,7 @@ import (
 
 // ResolveAuthResult is member or gate-pending login outcome.
 type ResolveAuthResult struct {
-	AccountKind   string    // member | gate_pending
+	AccountKind   string // member | gate_pending
 	AccessToken   string
 	UserID        *uuid.UUID
 	GateRequestID *uuid.UUID

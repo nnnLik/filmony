@@ -100,13 +100,13 @@ func TestCatalogItemDetailOK(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var body struct {
-		CatalogItemID int     `json:"catalog_item_id"`
-		Kind          string  `json:"kind"`
-		Title         string  `json:"title"`
-		FilmID        *int    `json:"film_id"`
-		MyCardID      *int    `json:"my_card_id"`
-		Provider      string  `json:"provider"`
-		ExternalID    string  `json:"external_id"`
+		CatalogItemID int      `json:"catalog_item_id"`
+		Kind          string   `json:"kind"`
+		Title         string   `json:"title"`
+		FilmID        *int     `json:"film_id"`
+		MyCardID      *int     `json:"my_card_id"`
+		Provider      string   `json:"provider"`
+		ExternalID    string   `json:"external_id"`
 		Genres        []string `json:"genres"`
 	}
 	decodeJSON(t, resp.Body, &body)

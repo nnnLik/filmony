@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strings"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,10 +23,10 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
-	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
-	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
-	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
 	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
+	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
+	transporthttp "github.com/filmony/filmony/backend-go/internal/transport/http"
+	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 )
 
 // HarnessOption mutates api.Deps before the test server starts.
@@ -75,7 +75,7 @@ func WithTelegramBotUsername(username string) HarnessOption {
 	}
 }
 
-// Harness is an integration test HTTP client + DB against the pytest schema.
+// Harness is an integration test HTTP client + DB (INTEGRATION_DB_SCHEMA, default public).
 type Harness struct {
 	Server *httptest.Server
 	Pool   *pgxpool.Pool
@@ -146,12 +146,14 @@ func resetSchemaDocker(t *testing.T) {
 		t.Skip("DATABASE_TEST_URL not set")
 	}
 	schema := testSchema()
-	cmd := exec.Command("bash", "scripts/ci_bootstrap_test_db.sh")
-	cmd.Dir = repoRoot(t)
+	root := repoRoot(t)
+	script := filepath.Join(root, "apps/backend-go/scripts/ci_bootstrap_test_db.sh")
+	cmd := exec.Command("bash", script)
+	cmd.Dir = root
 	cmd.Env = append(os.Environ(),
 		"FILMONY_REPO_ROOT="+repoRoot(t),
 		"DATABASE_TEST_URL="+testDatabaseURL(),
-		"PYTEST_DB_SCHEMA="+schema,
+		"INTEGRATION_DB_SCHEMA="+schema,
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

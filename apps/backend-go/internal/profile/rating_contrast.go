@@ -3,12 +3,12 @@ package profile
 import "math"
 
 type contrastRow struct {
-	userRating       float64
-	ratingKinopoisk  *float64
-	ratingIMDB       *float64
-	filmID           int
-	filmTitle        string
-	cardID           int
+	userRating      float64
+	ratingKinopoisk *float64
+	ratingIMDB      *float64
+	filmID          int
+	filmTitle       string
+	cardID          int
 }
 
 const (

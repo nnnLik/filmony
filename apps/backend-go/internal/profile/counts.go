@@ -9,12 +9,12 @@ import (
 
 // ProfileCounts matches UserProfileCounts.
 type ProfileCounts struct {
-	MovieCards      int
-	WatchlistFilms  int
-	Favorites       int
-	Friends         int
-	FollowersCount  int
-	FollowingCount  int
+	MovieCards     int
+	WatchlistFilms int
+	Favorites      int
+	Friends        int
+	FollowersCount int
+	FollowingCount int
 }
 
 // LoadProfileCounts loads aggregate counts for profile headers.

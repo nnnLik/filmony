@@ -10,16 +10,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/profile"
-	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
 var cardTokenRE = regexp.MustCompile(`⟦c(\d+)⟧`)
 
 type postRef struct {
-	refCardID   *int
+	refCardID    *int
 	srcCommentID *int
 }
 

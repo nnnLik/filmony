@@ -8,10 +8,10 @@ import (
 
 func TestParseLegacyCatalogItemCardID(t *testing.T) {
 	tests := []struct {
-		name    string
-		cardID  string
-		wantID  int
-		wantOK  bool
+		name   string
+		cardID string
+		wantID int
+		wantOK bool
 	}{
 		{"legacy catalog id", "642", 642, true},
 		{"canonical kinopoisk", "kp:326", 0, false},

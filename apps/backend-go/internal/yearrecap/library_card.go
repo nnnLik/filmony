@@ -43,11 +43,11 @@ func DisplayTitle(year int) string {
 
 // LibrarySnapshot is minimal row data for virtual library cards.
 type LibrarySnapshot struct {
-	UserID          uuid.UUID
-	Year            int
-	IsHidden        bool
-	ListedAt        time.Time
-	ComputedAt      time.Time
+	UserID     uuid.UUID
+	Year       int
+	IsHidden   bool
+	ListedAt   time.Time
+	ComputedAt time.Time
 }
 
 // VisibleInLibrary matches Python snapshot_visible_in_library.

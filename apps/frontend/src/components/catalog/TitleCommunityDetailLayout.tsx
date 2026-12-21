@@ -9,6 +9,7 @@ export type TitleCommunityHeroVariant = 'film' | 'catalog'
 
 export type TitleCommunityDetailLayoutProps = {
   headerLabel: string
+  backHref?: string
   loading: boolean
   error: string | null
   sectionHeader?: string
@@ -213,6 +214,7 @@ function CatalogHero({
 
 export function TitleCommunityDetailLayout({
   headerLabel,
+  backHref,
   loading,
   error,
   sectionHeader,
@@ -234,7 +236,11 @@ export function TitleCommunityDetailLayout({
   const showContent = !loading && error == null && ready
 
   return (
-    <CatalogPageShell headerTitle={headerLabel} mainClassName="mx-auto max-w-md space-y-4 px-4 pt-4">
+    <CatalogPageShell
+      headerTitle={headerLabel}
+      backHref={backHref}
+      mainClassName="mx-auto max-w-md space-y-4 px-4 pt-4"
+    >
       {!loading && error != null ? (
         <PageErrorState message={error} backHref="/" backLabel="На главную" className="min-h-0 py-6" />
       ) : null}

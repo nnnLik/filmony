@@ -20,13 +20,13 @@ var ErrSelfPlay = errors.New("cannot play against yourself")
 
 // CanPlayResponse mirrors TasteQuizCanPlayResponse.
 type CanPlayResponse struct {
-	CanPlay              bool       `json:"can_play"`
-	Reason               *string    `json:"reason"`
-	OwnerRatedCount      int        `json:"owner_rated_count"`
-	RequiresFollow       bool       `json:"requires_follow"`
-	GuesserFollowsOwner  bool       `json:"guesser_follows_owner"`
-	ActiveSessionID      *uuid.UUID `json:"active_session_id"`
-	GateMinRatedCards    int        `json:"gate_min_rated_cards"`
+	CanPlay             bool       `json:"can_play"`
+	Reason              *string    `json:"reason"`
+	OwnerRatedCount     int        `json:"owner_rated_count"`
+	RequiresFollow      bool       `json:"requires_follow"`
+	GuesserFollowsOwner bool       `json:"guesser_follows_owner"`
+	ActiveSessionID     *uuid.UUID `json:"active_session_id"`
+	GateMinRatedCards   int        `json:"gate_min_rated_cards"`
 }
 
 func countMeaningfulRatedCards(ctx context.Context, pool *pgxpool.Pool, ownerID uuid.UUID) (int, error) {

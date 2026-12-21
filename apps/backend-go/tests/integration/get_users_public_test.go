@@ -71,7 +71,9 @@ func TestPublicUserProfileAndCards(t *testing.T) {
 		t.Fatalf("subscriptions status %d", resp.StatusCode)
 	}
 	var subs struct {
-		Items []struct{ ID string `json:"id"` } `json:"items"`
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
 	}
 	decodeJSON(t, resp.Body, &subs)
 	if len(subs.Items) < 1 {

@@ -19,13 +19,13 @@ const (
 
 // KnowledgeItem mirrors TasteQuizKnowledgeItemResponse.
 type KnowledgeItem struct {
-	UserID       uuid.UUID `json:"user_id"`
-	ProfileSlug  string    `json:"profile_slug"`
-	DisplayName  *string   `json:"display_name"`
-	AvatarURL    *string   `json:"avatar_url"`
-	PointsSum    float64   `json:"points_sum"`
-	Attempts     int       `json:"attempts"`
-	AccuracyPct  int       `json:"accuracy_pct"`
+	UserID      uuid.UUID `json:"user_id"`
+	ProfileSlug string    `json:"profile_slug"`
+	DisplayName *string   `json:"display_name"`
+	AvatarURL   *string   `json:"avatar_url"`
+	PointsSum   float64   `json:"points_sum"`
+	Attempts    int       `json:"attempts"`
+	AccuracyPct int       `json:"accuracy_pct"`
 }
 
 // KnowledgeListResponse mirrors TasteQuizKnowledgeListResponse.

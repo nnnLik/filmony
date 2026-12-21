@@ -119,9 +119,9 @@ func TestTasteQuizGetSession(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var body struct {
-		ID         string `json:"id"`
-		CardCount  int    `json:"card_count"`
-		Status     string `json:"status"`
+		ID        string `json:"id"`
+		CardCount int    `json:"card_count"`
+		Status    string `json:"status"`
 	}
 	decodeJSON(t, resp.Body, &body)
 	if body.ID != sessionID.String() || body.CardCount != 1 || body.Status != "active" {

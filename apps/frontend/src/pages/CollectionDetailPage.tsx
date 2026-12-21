@@ -10,6 +10,7 @@ import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useAuthReadyGate } from '../hooks/useAuthReadyGate'
 import { useCollectionDetail } from '../hooks/useCollectionDetail'
 import { useCollectionFilmsInfinite } from '../hooks/useCollectionFilmsInfinite'
+import { collectionsIndexBackHref } from '../lib/collectionsCatalogSource'
 import { formatQueryError } from '../lib/formatQueryError'
 
 export function CollectionDetailPage() {
@@ -37,8 +38,14 @@ export function CollectionDetailPage() {
   const summaryErr = formatQueryError(summaryQuery.error, 'Не удалось загрузить коллекцию')
   const filmsErr = formatQueryError(filmsQuery.error, 'Не удалось загрузить фильмы')
 
+  const backHref = collection != null ? collectionsIndexBackHref(collection) : '/collections'
+
   return (
-    <CatalogPageShell headerTitle="Коллекция" mainClassName="mx-auto max-w-md space-y-4 px-4 pt-4">
+    <CatalogPageShell
+      headerTitle="Коллекция"
+      backHref={backHref}
+      mainClassName="mx-auto max-w-md space-y-4 px-4 pt-4"
+    >
       {summaryQuery.isPending ? <DetailPageSkeleton /> : null}
 
       {summaryErr != null ? (
@@ -55,6 +62,7 @@ export function CollectionDetailPage() {
           <CollectionDetailHeader collection={collection} />
 
           <CollectionFilmsList
+            collectionSlug={collection.slug}
             films={filmsQuery.films}
             isPending={filmsQuery.isPending}
             errorMessage={filmsErr}

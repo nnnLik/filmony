@@ -11,9 +11,10 @@ ARG DEBIAN_IMAGE=debian:${DEBIAN_VERSION}-slim
 FROM ${GO_IMAGE} AS go-base
 WORKDIR /src
 ENV CGO_ENABLED=0 \
-    GOTOOLCHAIN=local
+    GOTOOLCHAIN=local \
+    PATH="/usr/local/go/bin:${PATH}"
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git \
+    && apt-get install -y --no-install-recommends ca-certificates git postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # -----------------------------------------------------------------------------

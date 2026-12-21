@@ -17,12 +17,12 @@ import (
 )
 
 const (
-	kinopoiskFilmPageSize     = 20
-	catalogProviderTimeout    = 5 * time.Second
-	kinopoiskMinQueryLen      = 3
-	rawgMinQueryLen           = 4
-	providerKinopoisk         = "kinopoisk"
-	providerRAWG              = "rawg"
+	kinopoiskFilmPageSize  = 20
+	catalogProviderTimeout = 5 * time.Second
+	kinopoiskMinQueryLen   = 3
+	rawgMinQueryLen        = 4
+	providerKinopoisk      = "kinopoisk"
+	providerRAWG           = "rawg"
 )
 
 func filmSubtitle(year *int, filmKind *string) *string {
@@ -46,12 +46,12 @@ func ilikePattern(keyword string) string {
 }
 
 type kinopoiskFilmRow struct {
-	ID           int
-	KinopoiskID  int
-	Title        string
-	Year         *int
-	PosterURL    *string
-	ShortDesc    *string
+	ID            int
+	KinopoiskID   int
+	Title         string
+	Year          *int
+	PosterURL     *string
+	ShortDesc     *string
 	CatalogItemID *int
 }
 
@@ -202,10 +202,10 @@ func hitFromLocalFilm(ctx context.Context, pool *pgxpool.Pool, f kinopoiskFilmRo
 }
 
 type upsertedFilm struct {
-	ID           int
-	KinopoiskID  int
-	Title        string
-	PosterURL    *string
+	ID          int
+	KinopoiskID int
+	Title       string
+	PosterURL   *string
 }
 
 func hitFromProviderFilm(film upsertedFilm, item kinopoisk.FilmSearchItem, catalogID int) SearchHit {

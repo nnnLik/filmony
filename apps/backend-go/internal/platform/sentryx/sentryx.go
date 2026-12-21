@@ -11,12 +11,12 @@ import (
 
 // Options configures the Sentry SDK for a filmony process.
 type Options struct {
-	DSN                string
-	Environment        string
-	Release            string
-	IsProduction       bool
-	TracesSampleRate   float64
-	TelegramBotToken   string
+	DSN              string
+	Environment      string
+	Release          string
+	IsProduction     bool
+	TracesSampleRate float64
+	TelegramBotToken string
 }
 
 var telegramTokenPath = regexp.MustCompile(`bot[^/]+/`)

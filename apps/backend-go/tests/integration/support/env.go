@@ -16,8 +16,8 @@ func jwtSecret() string {
 }
 
 func testSchema() string {
-	if s := os.Getenv("PYTEST_DB_SCHEMA"); s != "" {
+	if s := os.Getenv("INTEGRATION_DB_SCHEMA"); s != "" {
 		return s
 	}
-	return "pytest_go_int"
+	return "public"
 }

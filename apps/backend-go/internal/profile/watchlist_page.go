@@ -221,6 +221,6 @@ SELECT id, title, year, poster_url, genres FROM film WHERE kinopoisk_id = $1`, k
 		WatchTag: e.watchTag, WatchWithUserID: e.watchWith, WatchWithUserIDs: e.watchList, CreatedAt: e.created,
 		FilmID: filmID, FilmKinopoiskID: kpID, FilmGenres: genres, ExternalID: &ext,
 		PlannedUserCardID: plannedUserCardID,
-		FilmTitle: filmTitle, FilmYear: filmYear, FilmPosterURL: filmPoster,
+		FilmTitle:         filmTitle, FilmYear: filmYear, FilmPosterURL: filmPoster,
 	}
 }

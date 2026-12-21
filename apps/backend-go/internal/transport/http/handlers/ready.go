@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 )
 
 type dependencyCheck struct {

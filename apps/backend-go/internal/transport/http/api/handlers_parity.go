@@ -184,10 +184,10 @@ func (d *Deps) handleShareCard(w http.ResponseWriter, r *http.Request) {
 	if d.Jobs != nil {
 		for _, rid := range body.RecipientUserIDs {
 			d.enqueue(r.Context(), jobs.TypeTelegramDeliverSharedMovieCard, map[string]any{
-				"actor_user_id":       profile.ID.String(),
-				"card_id":             cardID,
-				"recipient_user_id":   rid.String(),
-				"share_comment":       comment,
+				"actor_user_id":     profile.ID.String(),
+				"card_id":           cardID,
+				"recipient_user_id": rid.String(),
+				"share_comment":     comment,
 			})
 		}
 	}
@@ -410,15 +410,15 @@ func (d *Deps) handleCreateWatchlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		FilmID           *int             `json:"film_id"`
-		CatalogItemID    *int             `json:"catalog_item_id"`
-		CardID           string           `json:"card_id"`
-		ProviderMeta     json.RawMessage  `json:"provider_meta"`
-		WatchTag         string           `json:"watch_tag"`
-		Company          string           `json:"company"`
-		CategoryID       *int             `json:"category_id"`
-		WatchNote        string           `json:"watch_note"`
-		WatchWithUserIDs []uuid.UUID      `json:"watch_with_user_ids"`
+		FilmID           *int            `json:"film_id"`
+		CatalogItemID    *int            `json:"catalog_item_id"`
+		CardID           string          `json:"card_id"`
+		ProviderMeta     json.RawMessage `json:"provider_meta"`
+		WatchTag         string          `json:"watch_tag"`
+		Company          string          `json:"company"`
+		CategoryID       *int            `json:"category_id"`
+		WatchNote        string          `json:"watch_note"`
+		WatchWithUserIDs []uuid.UUID     `json:"watch_with_user_ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
@@ -623,10 +623,10 @@ WHERE id = $1`, body.SessionCardID, guess, points, verdict)
 		if err := d.DB.QueryRow(r.Context(), `
 SELECT owner_user_id, round_points FROM taste_quiz_session WHERE id = $1`, sid).Scan(&owner, &roundPoints); err == nil {
 			d.enqueue(r.Context(), jobs.TypeTelegramDeliverTasteQuizComplete, map[string]any{
-				"session_id":       sid.String(),
-				"owner_user_id":    owner.String(),
-				"guesser_user_id":  profile.ID.String(),
-				"round_points":     fmt.Sprintf("%g", roundPoints),
+				"session_id":      sid.String(),
+				"owner_user_id":   owner.String(),
+				"guesser_user_id": profile.ID.String(),
+				"round_points":    fmt.Sprintf("%g", roundPoints),
 			})
 		}
 	}

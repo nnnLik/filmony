@@ -93,15 +93,15 @@ LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
 	defer rows.Close()
 
 	type row struct {
-		id       int
-		title    string
-		year     *int
-		poster   *string
-		genres   []string
-		role     *string
-		cardID   int
-		rating   *float64
-		ratedAt  time.Time
+		id      int
+		title   string
+		year    *int
+		poster  *string
+		genres  []string
+		role    *string
+		cardID  int
+		rating  *float64
+		ratedAt time.Time
 	}
 	var raw []row
 	for rows.Next() {

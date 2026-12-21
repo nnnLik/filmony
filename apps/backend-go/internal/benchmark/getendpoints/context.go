@@ -36,12 +36,12 @@ SELECT id, username FROM "user" WHERE profile_slug = $1`, profileSlug).Scan(&id,
 // LoadParamContext loads DB facts used to resolve path templates (Python parity).
 func LoadParamContext(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ParamContext, error) {
 	vals := map[string]string{
-		"user_id":     userID.String(),
-		"year":        "2025",
-		"month":       "12",
-		"period_key":  "2025-W50",
-		"media_key":   "benchmark-probe/unlikely",
-		"asset_key":   "reactions/benchmark-probe",
+		"user_id":    userID.String(),
+		"year":       "2025",
+		"month":      "12",
+		"period_key": "2025-W50",
+		"media_key":  "benchmark-probe/unlikely",
+		"asset_key":  "reactions/benchmark-probe",
 	}
 
 	var cardID int

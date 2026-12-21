@@ -121,9 +121,9 @@ func (c *Client) SearchFilmsByKeyword(keyword string, page int) (FilmSearchRespo
 	}
 
 	var doc struct {
-		Keyword                string `json:"keyword"`
-		PagesCount             int    `json:"pagesCount"`
-		SearchFilmsCountResult int    `json:"searchFilmsCountResult"`
+		Keyword                string           `json:"keyword"`
+		PagesCount             int              `json:"pagesCount"`
+		SearchFilmsCountResult int              `json:"searchFilmsCountResult"`
 		Films                  []map[string]any `json:"films"`
 	}
 	if err := json.Unmarshal(body, &doc); err != nil {

@@ -47,9 +47,9 @@ type GameListItem struct {
 
 // GamesSearchResponse is GET /games list body.
 type GamesSearchResponse struct {
-	Count    int
-	NextURL  *string
-	Results  []GameListItem
+	Count   int
+	NextURL *string
+	Results []GameListItem
 }
 
 // GamesSearchParams mirrors search query params used by catalog search.
@@ -143,9 +143,9 @@ func parseGameListItem(d map[string]any) (GameListItem, error) {
 
 // GameDetail is GET /games/{id} for persisted catalog enrichment.
 type GameDetail struct {
-	ID              int
-	Description     *string
-	DescriptionRaw  *string
+	ID             int
+	Description    *string
+	DescriptionRaw *string
 }
 
 // GetGame fetches a single game by RAWG id.

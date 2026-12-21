@@ -50,41 +50,41 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE`
 	defer rows.Close()
 
 	var (
-		movies         []movieItem
-		contrastRows   []contrastRow
-		ratingCounts   = map[int]int{}
-		ratingSum      float64
-		yearCounts     = map[int]int{}
+		movies          []movieItem
+		contrastRows    []contrastRow
+		ratingCounts    = map[int]int{}
+		ratingSum       float64
+		yearCounts      = map[int]int{}
 		ratedYearCounts = map[int]int{}
-		companyCounts  = map[string]int{}
-		moodCounts     = map[string]int{}
-		categoryCounts = map[int]int{}
-		categoryNames  = map[int]string{}
-		nullCategory   int
-		genreCounts    = map[string]int{}
-		directorCounts = map[int]directorCount{}
+		companyCounts   = map[string]int{}
+		moodCounts      = map[string]int{}
+		categoryCounts  = map[int]int{}
+		categoryNames   = map[int]string{}
+		nullCategory    int
+		genreCounts     = map[string]int{}
+		directorCounts  = map[int]directorCount{}
 		franchiseCounts = map[string]int{}
 	)
 
 	scanRows := func() error {
 		for rows.Next() {
 			var (
-				cardID          int
-				filmID          int
-				rating          float64
-				company, mood   string
+				cardID             int
+				filmID             int
+				rating             float64
+				company, mood      string
 				completed, created time.Time
-				title           string
-				year            *int
-				poster          *string
-				genres          []string
-				rk, ri          *float64
-				dirKp           *int
-				dirName         *string
-				dirPoster       *string
-				frKey           *string
-				shelfID         *int
-				shelfName       *string
+				title              string
+				year               *int
+				poster             *string
+				genres             []string
+				rk, ri             *float64
+				dirKp              *int
+				dirName            *string
+				dirPoster          *string
+				frKey              *string
+				shelfID            *int
+				shelfName          *string
 			)
 			if err := rows.Scan(
 				&cardID, &filmID, &rating, &company, &mood, &completed, &created,
@@ -359,10 +359,10 @@ func sortedGenreBuckets(counts map[string]int) []GenreBucket {
 
 func sortedDirectorBuckets(counts map[int]directorCount) []DirectorBucket {
 	type pair struct {
-		id    int
-		name  string
+		id     int
+		name   string
 		poster *string
-		count int
+		count  int
 	}
 	var items []pair
 	for id, v := range counts {

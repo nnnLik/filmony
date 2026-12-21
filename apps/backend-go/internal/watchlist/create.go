@@ -207,12 +207,12 @@ SELECT provider, external_id, film_id FROM catalog_item WHERE id = $1`, catalogI
 	}
 	ext := externalID
 	return resolvedTarget{
-		cardID:          cardID,
-		providerMeta:    meta,
-		provider:        provider,
-		externalID:      &ext,
-		filmID:          filmID,
-		catalogItemID:   &catalogID,
+		cardID:        cardID,
+		providerMeta:  meta,
+		provider:      provider,
+		externalID:    &ext,
+		filmID:        filmID,
+		catalogItemID: &catalogID,
 	}, nil
 }
 

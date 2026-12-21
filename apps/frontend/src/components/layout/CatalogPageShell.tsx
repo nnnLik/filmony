@@ -6,12 +6,18 @@ type CatalogPageShellProps = {
   headerTitle: string
   children: ReactNode
   mainClassName?: string
+  backHref?: string
 }
 
-export function CatalogPageShell({ headerTitle, children, mainClassName }: CatalogPageShellProps) {
+export function CatalogPageShell({
+  headerTitle,
+  children,
+  mainClassName,
+  backHref,
+}: CatalogPageShellProps) {
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) pb-8 text-(--tgui--text_color)">
-      <StickyBackHeader title={headerTitle} />
+      <StickyBackHeader title={headerTitle} backHref={backHref} />
       <main className={mainClassName ?? 'mx-auto max-w-md px-4 pt-4'}>{children}</main>
     </div>
   )

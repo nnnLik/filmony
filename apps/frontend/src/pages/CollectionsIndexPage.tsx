@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { CollectionListItem } from '../components/collections/CollectionListItem'
 import { CollectionsSourceTabs } from '../components/collections/CollectionsSourceTabs'
+import { DirectorCollectionListItem } from '../components/collections/DirectorCollectionListItem'
 import { PageHeader } from '../components/layout/PageHeader'
 import { InlineLoadingState } from '../components/ui/InlineLoadingState'
 import { ListErrorState } from '../components/ui/ListErrorState'
@@ -10,8 +12,10 @@ import { TabEmptyState } from '../components/ui/TabEmptyState'
 import { useAuthReadyGate } from '../hooks/useAuthReadyGate'
 import { useCollectionsList } from '../hooks/useCollectionsList'
 import {
+  applyCollectionsCatalogSourceToSearchParams,
   collectionKindForCatalogSource,
   collectionsCatalogEmptyMessage,
+  collectionsCatalogSourceFromSearchParams,
   collectionsCatalogSubtitle,
   type CollectionsCatalogSource,
 } from '../lib/collectionsCatalogSource'
@@ -20,9 +24,19 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 export function CollectionsIndexPage() {
   const { isAuthPending } = useAuthReadyGate()
-  const [source, setSource] = useState<CollectionsCatalogSource>('letterboxd')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const source = collectionsCatalogSourceFromSearchParams(searchParams)
   const kind = collectionKindForCatalogSource(source)
   const collectionsQuery = useCollectionsList(kind)
+
+  const handleSourceChange = useCallback(
+    (next: CollectionsCatalogSource) => {
+      setSearchParams((prev) => applyCollectionsCatalogSourceToSearchParams(prev, next), {
+        replace: true,
+      })
+    },
+    [setSearchParams],
+  )
 
   const listErr = formatQueryError(collectionsQuery.error, 'Не удалось загрузить коллекции')
   const items = collectionsQuery.data?.items ?? []
@@ -44,7 +58,7 @@ export function CollectionsIndexPage() {
     <div className="min-h-full bg-(--tgui--bg_color) text-(--tgui--text_color)">
       <PageHeader
         title="Коллекции"
-        tabs={<CollectionsSourceTabs value={source} onChange={setSource} />}
+        tabs={<CollectionsSourceTabs value={source} onChange={handleSourceChange} />}
         subtitle={
           <p className="mt-2 text-[12px] leading-snug text-(--tgui--hint_color)">
             {collectionsCatalogSubtitle(source)}
@@ -76,9 +90,13 @@ export function CollectionsIndexPage() {
 
         {items.length > 0 ? (
           <ul className="space-y-3">
-            {items.map((collection) => (
-              <CollectionListItem key={collection.slug} collection={collection} />
-            ))}
+            {items.map((collection) =>
+              source === 'directors' ? (
+                <DirectorCollectionListItem key={collection.slug} collection={collection} />
+              ) : (
+                <CollectionListItem key={collection.slug} collection={collection} />
+              ),
+            )}
           </ul>
         ) : null}
       </main>

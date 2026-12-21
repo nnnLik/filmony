@@ -20,6 +20,7 @@ func ListPinnedCollections(ctx context.Context, pool *pgxpool.Pool, userID uuid.
 	}
 	const q = `
 SELECT c.slug, c.kind, c.title, c.description, c.season_year, c.film_count, c.content_updated_at,
+       c.cover_url, c.director_kinopoisk_id,
        p.rated_count, p.total_count, p.completed_at
 FROM user_collection_pin pin
 JOIN collection c ON c.id = pin.collection_id
@@ -38,6 +39,7 @@ ORDER BY pin.sort_order ASC, pin.id ASC`
 		var completedAt *time.Time
 		if err := rows.Scan(
 			&s.Slug, &s.Kind, &s.Title, &s.Description, &s.SeasonYear, &s.FilmCount, &s.ContentUpdatedAt,
+			&s.CoverURL, &s.DirectorKinopoiskID,
 			&rc, &tc, &completedAt,
 		); err != nil {
 			return nil, err

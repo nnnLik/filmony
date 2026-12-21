@@ -25,12 +25,12 @@ JOIN "user" u ON u.id = fp.user_id
 LEFT JOIN achievement a ON a.id = fp.achievement_id
 WHERE fp.id = $1`
 	var (
-		item                                                         profile.FeedPostItem
-		refCard, srcComment, achID                                   *int
-		slug                                                         string
-		username, first, last, photo, display                        *string
-		achSlug, achTitle                                            *string
-		achRarity                                                    *float64
+		item                                  profile.FeedPostItem
+		refCard, srcComment, achID            *int
+		slug                                  string
+		username, first, last, photo, display *string
+		achSlug, achTitle                     *string
+		achRarity                             *float64
 	)
 	err := pool.QueryRow(ctx, q, postID).Scan(
 		&item.ID, &item.UserID, &item.Body, &item.ImageURL, &refCard, &srcComment, &item.CreatedAt,

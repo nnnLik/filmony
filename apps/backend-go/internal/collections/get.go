@@ -16,20 +16,24 @@ var ErrNotFound = errors.New("collection not found")
 // GetBySlug returns collection header metadata with optional viewer progress and pin state.
 func GetBySlug(ctx context.Context, pool *pgxpool.Pool, slug string, viewerID *uuid.UUID) (Summary, error) {
 	var c struct {
-		id               int
-		slug             string
-		kind             string
-		title            string
-		description      *string
-		seasonYear       *int
-		filmCount        int
-		contentUpdatedAt time.Time
+		id                  int
+		slug                string
+		kind                string
+		title               string
+		description         *string
+		seasonYear          *int
+		filmCount           int
+		contentUpdatedAt    time.Time
+		coverURL            *string
+		directorKinopoiskID *int
 	}
 	err := pool.QueryRow(ctx, `
-SELECT id, slug, kind, title, description, season_year, film_count, content_updated_at
+SELECT id, slug, kind, title, description, season_year, film_count, content_updated_at,
+       cover_url, director_kinopoisk_id
 FROM collection
 WHERE slug = $1 AND is_active IS TRUE`, slug).Scan(
 		&c.id, &c.slug, &c.kind, &c.title, &c.description, &c.seasonYear, &c.filmCount, &c.contentUpdatedAt,
+		&c.coverURL, &c.directorKinopoiskID,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -62,14 +66,16 @@ SELECT id FROM user_collection_pin WHERE user_id = $1 AND collection_id = $2`, *
 	}
 
 	return Summary{
-		Slug:             c.slug,
-		Kind:             c.kind,
-		Title:            c.title,
-		Description:      c.description,
-		SeasonYear:       c.seasonYear,
-		FilmCount:        c.filmCount,
-		ContentUpdatedAt: c.contentUpdatedAt,
-		ViewerProgress:   progress,
-		IsPinned:         isPinnedPtr,
+		Slug:                c.slug,
+		Kind:                c.kind,
+		Title:               c.title,
+		Description:         c.description,
+		SeasonYear:          c.seasonYear,
+		FilmCount:           c.filmCount,
+		ContentUpdatedAt:    c.contentUpdatedAt,
+		CoverURL:            c.coverURL,
+		DirectorKinopoiskID: c.directorKinopoiskID,
+		ViewerProgress:      progress,
+		IsPinned:            isPinnedPtr,
 	}, nil
 }

@@ -20,16 +20,16 @@ type OverlapPartner struct {
 
 // OverlapItem matches WatchlistOverlapItemResponse.
 type OverlapItem struct {
-	EntryID           int              `json:"entry_id"`
-	Title             string           `json:"title"`
-	PosterURL         *string          `json:"poster_url"`
-	CardID            string           `json:"card_id"`
-	FilmID            *int             `json:"film_id"`
-	CatalogItemID     *int             `json:"catalog_item_id"`
-	WatchWithUserIDs  []uuid.UUID      `json:"watch_with_user_ids"`
-	Company           string           `json:"company"`
-	WatchNote         string           `json:"watch_note"`
-	Partners          []OverlapPartner `json:"partners"`
+	EntryID          int              `json:"entry_id"`
+	Title            string           `json:"title"`
+	PosterURL        *string          `json:"poster_url"`
+	CardID           string           `json:"card_id"`
+	FilmID           *int             `json:"film_id"`
+	CatalogItemID    *int             `json:"catalog_item_id"`
+	WatchWithUserIDs []uuid.UUID      `json:"watch_with_user_ids"`
+	Company          string           `json:"company"`
+	WatchNote        string           `json:"watch_note"`
+	Partners         []OverlapPartner `json:"partners"`
 }
 
 // OverlapListResponse matches WatchlistOverlapListResponse.

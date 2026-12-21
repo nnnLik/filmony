@@ -13,11 +13,11 @@ import (
 var ErrGenreNotFound = errors.New("genre not found")
 
 type Summary struct {
-	Slug                 string   `json:"slug"`
-	Genre                string   `json:"genre"`
-	FilmsCount           int      `json:"films_count"`
-	AvgCommunityRating   *float64 `json:"avg_community_rating"`
-	TopGenres            []string `json:"top_genres"`
+	Slug               string   `json:"slug"`
+	Genre              string   `json:"genre"`
+	FilmsCount         int      `json:"films_count"`
+	AvgCommunityRating *float64 `json:"avg_community_rating"`
+	TopGenres          []string `json:"top_genres"`
 }
 
 // GetSummary matches GetGenreSummaryService.

@@ -25,8 +25,8 @@ func TestWeeklyControversyEmptyWithoutFollowing(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var body struct {
-		WeekStart   string  `json:"week_start"`
-		Controversy *any    `json:"controversy"`
+		WeekStart   string `json:"week_start"`
+		Controversy *any   `json:"controversy"`
 	}
 	decodeJSON(t, resp.Body, &body)
 	if body.Controversy != nil {

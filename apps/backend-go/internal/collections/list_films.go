@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -111,32 +112,67 @@ WHERE cf.collection_id = $1`
 
 	rated := map[int]bool{}
 	cardByFilm := map[int]int{}
+	viewerRatingByFilm := map[int]float64{}
+	filmIDsForBadges := make([]int32, len(visible))
+	for i, r := range visible {
+		filmIDsForBadges[i] = int32(r.filmID)
+	}
 	if viewerID != nil && len(visible) > 0 {
-		filmIDs := make([]int32, len(visible))
-		for i, r := range visible {
-			filmIDs[i] = int32(r.filmID)
-		}
 		rrows, err := pool.Query(ctx, `
-SELECT film_id, id FROM user_card
+SELECT film_id, id, rating FROM user_card
 WHERE user_id = $1 AND film_id = ANY($2::int[])
-  AND is_planned IS FALSE AND rating >= 1.0 AND film_id IS NOT NULL`, *viewerID, filmIDs)
+  AND is_planned IS FALSE AND rating >= 1.0 AND film_id IS NOT NULL`, *viewerID, filmIDsForBadges)
 		if err != nil {
 			return FilmsPage{}, err
 		}
 		defer rrows.Close()
 		for rrows.Next() {
 			var fid, cid int
-			if err := rrows.Scan(&fid, &cid); err != nil {
+			var rating float64
+			if err := rrows.Scan(&fid, &cid, &rating); err != nil {
 				return FilmsPage{}, err
 			}
 			rated[fid] = true
 			cardByFilm[fid] = cid
+			viewerRatingByFilm[fid] = rating
 		}
 	}
 
-	filmIDsForBadges := make([]int32, len(visible))
-	for i, r := range visible {
-		filmIDsForBadges[i] = int32(r.filmID)
+	communityByFilm := map[int]struct {
+		avg   *float64
+		count int
+	}{}
+	if len(visible) > 0 {
+		crows, err := pool.Query(ctx, `
+SELECT film_id, AVG(rating), COUNT(*)
+FROM user_card
+WHERE film_id = ANY($1::int[])
+  AND is_planned IS FALSE AND rating >= 1
+GROUP BY film_id`, filmIDsForBadges)
+		if err != nil {
+			return FilmsPage{}, err
+		}
+		defer crows.Close()
+		for crows.Next() {
+			var fid int
+			var avg *float64
+			var cnt int64
+			if err := crows.Scan(&fid, &avg, &cnt); err != nil {
+				return FilmsPage{}, err
+			}
+			var rounded *float64
+			if avg != nil && cnt > 0 {
+				r := math.Round(*avg*10) / 10
+				rounded = &r
+			}
+			communityByFilm[fid] = struct {
+				avg   *float64
+				count int
+			}{avg: rounded, count: int(cnt)}
+		}
+		if err := crows.Err(); err != nil {
+			return FilmsPage{}, err
+		}
 	}
 	badgesByFilm, err := loadAwardBadges(ctx, pool, filmIDsForBadges)
 	if err != nil {
@@ -147,25 +183,33 @@ WHERE user_id = $1 AND film_id = ANY($2::int[])
 	for _, r := range visible {
 		var viewerHasRated *bool
 		var viewerCardID *int
+		var viewerRating *float64
 		if viewerID != nil {
 			hr := rated[r.filmID]
 			viewerHasRated = &hr
 			if cid, ok := cardByFilm[r.filmID]; ok {
 				viewerCardID = &cid
 			}
+			if vr, ok := viewerRatingByFilm[r.filmID]; ok {
+				viewerRating = &vr
+			}
 		}
+		comm := communityByFilm[r.filmID]
 		badges := badgesByFilm[r.filmID]
 		if badges == nil {
 			badges = []FilmAwardBadge{}
 		}
 		items = append(items, FilmItem{
-			FilmID:         r.filmID,
-			Title:          r.title,
-			Year:           r.year,
-			PosterURL:      r.posterURL,
-			ViewerHasRated: viewerHasRated,
-			ViewerCardID:   viewerCardID,
-			AwardBadges:    badges,
+			FilmID:             r.filmID,
+			Title:              r.title,
+			Year:               r.year,
+			PosterURL:          r.posterURL,
+			ViewerHasRated:     viewerHasRated,
+			ViewerCardID:       viewerCardID,
+			ViewerRating:       viewerRating,
+			CommunityAvgRating: comm.avg,
+			RatingsCount:       comm.count,
+			AwardBadges:        badges,
 		})
 	}
 

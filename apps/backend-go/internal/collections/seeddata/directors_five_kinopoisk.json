@@ -1,0 +1,429 @@
+{
+  "directors": [
+    {
+      "slug": "director-akira-kurosawa",
+      "title": "Акира Куросава",
+      "description": "Фильмография режиссёра — оценивай и закрывай.",
+      "person_id": 85365,
+      "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/85365.jpg",
+      "films": [
+        {
+          "kinopoisk_id": 157070,
+          "title": "Ещё нет",
+          "year": 1993
+        },
+        {
+          "kinopoisk_id": 22362,
+          "title": "Августовская рапсодия",
+          "year": 1991
+        },
+        {
+          "kinopoisk_id": 7104,
+          "title": "Сны Акиры Куросавы",
+          "year": 1990
+        },
+        {
+          "kinopoisk_id": 400,
+          "title": "Ран",
+          "year": 1985
+        },
+        {
+          "kinopoisk_id": 7330,
+          "title": "Кагемуся: Тень воина",
+          "year": 1980
+        },
+        {
+          "kinopoisk_id": 8208,
+          "title": "Дерсу Узала",
+          "year": 1975
+        },
+        {
+          "kinopoisk_id": 81400,
+          "title": "Под стук трамвайных колес",
+          "year": 1970
+        },
+        {
+          "kinopoisk_id": 64017,
+          "title": "Красная Борода",
+          "year": 1965
+        },
+        {
+          "kinopoisk_id": 8412,
+          "title": "Рай и ад",
+          "year": 1963
+        },
+        {
+          "kinopoisk_id": 63734,
+          "title": "Телохранитель 2: Отважный Сандзюро",
+          "year": 1962
+        },
+        {
+          "kinopoisk_id": 445,
+          "title": "Телохранитель",
+          "year": 1961
+        },
+        {
+          "kinopoisk_id": 64018,
+          "title": "Злые остаются живыми",
+          "year": 1960
+        },
+        {
+          "kinopoisk_id": 8191,
+          "title": "Трое негодяев в скрытой крепости",
+          "year": 1958
+        },
+        {
+          "kinopoisk_id": 95633,
+          "title": "На дне",
+          "year": 1957
+        },
+        {
+          "kinopoisk_id": 8386,
+          "title": "Трон в крови",
+          "year": 1957
+        },
+        {
+          "kinopoisk_id": 70936,
+          "title": "Я живу в страхе",
+          "year": 1955
+        },
+        {
+          "kinopoisk_id": 332,
+          "title": "Семь самураев",
+          "year": 1954
+        },
+        {
+          "kinopoisk_id": 64131,
+          "title": "Жить",
+          "year": 1952
+        },
+        {
+          "kinopoisk_id": 161214,
+          "title": "Идиот",
+          "year": 1951
+        },
+        {
+          "kinopoisk_id": 388,
+          "title": "Расёмон",
+          "year": 1950
+        },
+        {
+          "kinopoisk_id": 99886,
+          "title": "Скандал",
+          "year": 1950
+        },
+        {
+          "kinopoisk_id": 76978,
+          "title": "Бездомный пёс",
+          "year": 1949
+        },
+        {
+          "kinopoisk_id": 161213,
+          "title": "Тихая дуэль",
+          "year": 1949
+        },
+        {
+          "kinopoisk_id": 64016,
+          "title": "Пьяный ангел",
+          "year": 1948
+        },
+        {
+          "kinopoisk_id": 161212,
+          "title": "Великолепное воскресенье",
+          "year": 1947
+        },
+        {
+          "kinopoisk_id": 161211,
+          "title": "Не сожалею о своей юности",
+          "year": 1946
+        },
+        {
+          "kinopoisk_id": 60258,
+          "title": "Идущие за хвостом тигра",
+          "year": 1945
+        },
+        {
+          "kinopoisk_id": 78064,
+          "title": "Самые красивые",
+          "year": 1944
+        }
+      ]
+    },
+    {
+      "slug": "director-quentin-tarantino",
+      "title": "Квентин Тарантино",
+      "description": "Фильмография режиссёра — оценивай и закрывай.",
+      "person_id": 7640,
+      "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/7640.jpg",
+      "films": [
+        {
+          "kinopoisk_id": 1047883,
+          "title": "Однажды в… Голливуде",
+          "year": 2019
+        },
+        {
+          "kinopoisk_id": 819101,
+          "title": "Омерзительная восьмерка",
+          "year": 2015
+        },
+        {
+          "kinopoisk_id": 586397,
+          "title": "Джанго освобожденный",
+          "year": 2012
+        },
+        {
+          "kinopoisk_id": 9691,
+          "title": "Бесславные ублюдки",
+          "year": 2009
+        },
+        {
+          "kinopoisk_id": 273064,
+          "title": "Доказательство смерти",
+          "year": 2007
+        },
+        {
+          "kinopoisk_id": 47015,
+          "title": "Убить Билла 2",
+          "year": 2004
+        },
+        {
+          "kinopoisk_id": 2717,
+          "title": "Убить Билла",
+          "year": 2003
+        },
+        {
+          "kinopoisk_id": 4628,
+          "title": "Джеки Браун",
+          "year": 1997
+        },
+        {
+          "kinopoisk_id": 342,
+          "title": "Криминальное чтиво",
+          "year": 1994
+        },
+        {
+          "kinopoisk_id": 394,
+          "title": "Бешеные псы",
+          "year": 1991
+        }
+      ]
+    },
+    {
+      "slug": "director-christopher-nolan",
+      "title": "Кристофер Нолан",
+      "description": "Фильмография режиссёра — оценивай и закрывай.",
+      "person_id": 41477,
+      "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/41477.jpg",
+      "films": [
+        {
+          "kinopoisk_id": 6385370,
+          "title": "Одиссея",
+          "year": 2026
+        },
+        {
+          "kinopoisk_id": 4664634,
+          "title": "Оппенгеймер",
+          "year": 2023
+        },
+        {
+          "kinopoisk_id": 1236063,
+          "title": "Довод",
+          "year": 2020
+        },
+        {
+          "kinopoisk_id": 931677,
+          "title": "Дюнкерк",
+          "year": 2017
+        },
+        {
+          "kinopoisk_id": 258687,
+          "title": "Интерстеллар",
+          "year": 2014
+        },
+        {
+          "kinopoisk_id": 437410,
+          "title": "Темный рыцарь: Возрождение легенды",
+          "year": 2012
+        },
+        {
+          "kinopoisk_id": 447301,
+          "title": "Начало",
+          "year": 2010
+        },
+        {
+          "kinopoisk_id": 111543,
+          "title": "Темный рыцарь",
+          "year": 2008
+        },
+        {
+          "kinopoisk_id": 195334,
+          "title": "Престиж",
+          "year": 2006
+        },
+        {
+          "kinopoisk_id": 47237,
+          "title": "Бэтмен: Начало",
+          "year": 2005
+        },
+        {
+          "kinopoisk_id": 712,
+          "title": "Бессонница",
+          "year": 2002
+        },
+        {
+          "kinopoisk_id": 335,
+          "title": "Мементо",
+          "year": 2000
+        },
+        {
+          "kinopoisk_id": 8350,
+          "title": "Преследование",
+          "year": 1999
+        },
+        {
+          "kinopoisk_id": 81803,
+          "title": "Жук-скакун",
+          "year": 1997
+        }
+      ]
+    },
+    {
+      "slug": "director-park-chan-wook",
+      "title": "Пак Чхан-ук",
+      "description": "Фильмография режиссёра — оценивай и закрывай.",
+      "person_id": 465133,
+      "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/465133.jpg",
+      "films": [
+        {
+          "kinopoisk_id": 484791,
+          "title": "Метод исключения",
+          "year": 2025
+        },
+        {
+          "kinopoisk_id": 4417005,
+          "title": "Сочувствующий",
+          "year": 2024
+        },
+        {
+          "kinopoisk_id": 1435399,
+          "title": "Решение уйти",
+          "year": 2022
+        },
+        {
+          "kinopoisk_id": 851960,
+          "title": "Служанка",
+          "year": 2016
+        },
+        {
+          "kinopoisk_id": 264350,
+          "title": "Жажда",
+          "year": 2009
+        },
+        {
+          "kinopoisk_id": 264351,
+          "title": "Я киборг, но это нормально",
+          "year": 2006
+        },
+        {
+          "kinopoisk_id": 102472,
+          "title": "Сочувствие госпоже Месть",
+          "year": 2005
+        },
+        {
+          "kinopoisk_id": 81770,
+          "title": "Три... экстрима",
+          "year": 2004
+        },
+        {
+          "kinopoisk_id": 75871,
+          "title": "Олдбой",
+          "year": 2003
+        },
+        {
+          "kinopoisk_id": 75872,
+          "title": "Сочувствие господину Месть",
+          "year": 2002
+        },
+        {
+          "kinopoisk_id": 47386,
+          "title": "Объединённая зона безопасности",
+          "year": 2000
+        }
+      ]
+    },
+    {
+      "slug": "director-david-fincher",
+      "title": "Дэвид Финчер",
+      "description": "Фильмография режиссёра — оценивай и закрывай.",
+      "person_id": 2944,
+      "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/2944.jpg",
+      "films": [
+        {
+          "kinopoisk_id": 462656,
+          "title": "Убийца",
+          "year": 2023
+        },
+        {
+          "kinopoisk_id": 1283862,
+          "title": "Манк",
+          "year": 2020
+        },
+        {
+          "kinopoisk_id": 958500,
+          "title": "Охотник за разумом",
+          "year": 2017
+        },
+        {
+          "kinopoisk_id": 692861,
+          "title": "Исчезнувшая",
+          "year": 2014
+        },
+        {
+          "kinopoisk_id": 491724,
+          "title": "Девушка с татуировкой дракона",
+          "year": 2011
+        },
+        {
+          "kinopoisk_id": 427198,
+          "title": "Социальная сеть",
+          "year": 2010
+        },
+        {
+          "kinopoisk_id": 81555,
+          "title": "Загадочная история Бенджамина Баттона",
+          "year": 2008
+        },
+        {
+          "kinopoisk_id": 102838,
+          "title": "Зодиак",
+          "year": 2007
+        },
+        {
+          "kinopoisk_id": 780,
+          "title": "Комната страха",
+          "year": 2002
+        },
+        {
+          "kinopoisk_id": 361,
+          "title": "Бойцовский клуб",
+          "year": 1999
+        },
+        {
+          "kinopoisk_id": 12198,
+          "title": "Игра",
+          "year": 1997
+        },
+        {
+          "kinopoisk_id": 377,
+          "title": "Семь",
+          "year": 1995
+        },
+        {
+          "kinopoisk_id": 2286,
+          "title": "Чужой 3",
+          "year": 1992
+        }
+      ]
+    }
+  ]
+}

@@ -2,9 +2,9 @@ package gamification
 
 // Passport decades and milestones mirror const.passport_stamps.
 var (
-	PassportDecades            = decades1960to2020()
-	CountriesTotalMilestones     = []int{5, 10, 20}
-	GenresTotalMilestones      = []int{5, 10, 15}
+	PassportDecades          = decades1960to2020()
+	CountriesTotalMilestones = []int{5, 10, 20}
+	GenresTotalMilestones    = []int{5, 10, 15}
 )
 
 func decades1960to2020() []int {

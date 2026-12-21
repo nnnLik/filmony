@@ -30,13 +30,13 @@ func TestFilmGetByID(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var body struct {
-		ID              int      `json:"id"`
-		Title           string   `json:"title"`
-		MyCardID        *int     `json:"my_card_id"`
-		Genres          []string `json:"genres"`
-		AwardBadges     []any    `json:"award_badges"`
-		TmdbRecommendations []any `json:"tmdb_recommendations"`
-		WatchProvidersRu []string `json:"watch_providers_ru"`
+		ID                  int      `json:"id"`
+		Title               string   `json:"title"`
+		MyCardID            *int     `json:"my_card_id"`
+		Genres              []string `json:"genres"`
+		AwardBadges         []any    `json:"award_badges"`
+		TmdbRecommendations []any    `json:"tmdb_recommendations"`
+		WatchProvidersRu    []string `json:"watch_providers_ru"`
 	}
 	decodeJSON(t, resp.Body, &body)
 	if body.ID != filmID || body.Title != "Film Get By ID" {

@@ -9,8 +9,8 @@ import (
 
 // CommunityStats for a film's rated cards.
 type CommunityStats struct {
-	AvgRating     *float64
-	RatingsCount  int
+	AvgRating    *float64
+	RatingsCount int
 }
 
 // StatsForFilmID matches GetCatalogCommunityStatsService.execute_for_film_id.

@@ -11,7 +11,8 @@ import (
 // ListActive returns active global collections with optional viewer progress and pin state.
 func ListActive(ctx context.Context, pool *pgxpool.Pool, kind *string, viewerID *uuid.UUID) (ListResponse, error) {
 	query := `
-SELECT id, slug, kind, title, description, season_year, film_count, content_updated_at
+SELECT id, slug, kind, title, description, season_year, film_count, content_updated_at,
+       cover_url, director_kinopoisk_id
 FROM collection
 WHERE is_active IS TRUE`
 	args := []any{}
@@ -28,19 +29,21 @@ WHERE is_active IS TRUE`
 	defer rows.Close()
 
 	type collRow struct {
-		id               int
-		slug             string
-		kind             string
-		title            string
-		description      *string
-		seasonYear       *int
-		filmCount        int
-		contentUpdatedAt time.Time
+		id                  int
+		slug                string
+		kind                string
+		title               string
+		description         *string
+		seasonYear          *int
+		filmCount           int
+		contentUpdatedAt    time.Time
+		coverURL            *string
+		directorKinopoiskID *int
 	}
 	var collections []collRow
 	for rows.Next() {
 		var c collRow
-		if err := rows.Scan(&c.id, &c.slug, &c.kind, &c.title, &c.description, &c.seasonYear, &c.filmCount, &c.contentUpdatedAt); err != nil {
+		if err := rows.Scan(&c.id, &c.slug, &c.kind, &c.title, &c.description, &c.seasonYear, &c.filmCount, &c.contentUpdatedAt, &c.coverURL, &c.directorKinopoiskID); err != nil {
 			return ListResponse{}, err
 		}
 		collections = append(collections, c)
@@ -106,15 +109,17 @@ WHERE user_id = $1 AND collection_id = ANY($2::int[])`, *viewerID, ids)
 			}
 		}
 		items = append(items, Summary{
-			Slug:             c.slug,
-			Kind:             c.kind,
-			Title:            c.title,
-			Description:      c.description,
-			SeasonYear:       c.seasonYear,
-			FilmCount:        c.filmCount,
-			ContentUpdatedAt: c.contentUpdatedAt,
-			ViewerProgress:   progress,
-			IsPinned:         isPinnedPtr,
+			Slug:                c.slug,
+			Kind:                c.kind,
+			Title:               c.title,
+			Description:         c.description,
+			SeasonYear:          c.seasonYear,
+			FilmCount:           c.filmCount,
+			ContentUpdatedAt:    c.contentUpdatedAt,
+			CoverURL:            c.coverURL,
+			DirectorKinopoiskID: c.directorKinopoiskID,
+			ViewerProgress:      progress,
+			IsPinned:            isPinnedPtr,
 		})
 	}
 	return ListResponse{Items: items}, nil

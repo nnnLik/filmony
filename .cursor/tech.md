@@ -49,7 +49,7 @@ make migrate
 make make-migration msg=short_slug
 ```
 
-**Pre-commit:** `make pre-commit-install` (git hooks `pre-commit` + `pre-push`). Хуки: `gofmt`, `golangci-lint`, Go-тесты (unit; integration при `DATABASE_TEST_URL`), `eslint` (+ `--fix` на staged TS), `vitest`, `govulncheck`, advisory `npm audit` — см. `.pre-commit-config.yaml`, скрипты `infra/scripts/pre-commit/`. Вручную: `make pre-commit-run` или `pre-commit run --all-files`.
+**Pre-commit:** `make pre-commit-install`. Go: **unit** + **integration** на commit, **all** на push (`make backend-test-unit` / `make backend-test-integration` / `make backend-test`). См. `.pre-commit-config.yaml`.
 
 **Без Makefile** (из корня, compose `up`):
 

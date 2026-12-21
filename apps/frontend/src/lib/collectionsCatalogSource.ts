@@ -1,27 +1,97 @@
-import type { CollectionKind } from '../api/collectionsTypes'
+import type { CollectionKind, CollectionSummary } from '../api/collectionsTypes'
 
-export type CollectionsCatalogSource = 'letterboxd' | 'oscars'
+export type CollectionsCatalogSource = 'letterboxd' | 'oscars' | 'directors'
 
-export const COLLECTIONS_CATALOG_SOURCES: CollectionsCatalogSource[] = ['letterboxd', 'oscars']
+export const COLLECTIONS_CATALOG_SOURCES: CollectionsCatalogSource[] = [
+  'letterboxd',
+  'oscars',
+  'directors',
+]
+
+export const COLLECTIONS_CATALOG_SOURCE_PARAM = 'source'
 
 export function collectionsCatalogSourceLabel(source: CollectionsCatalogSource): string {
-  return source === 'letterboxd' ? 'Letterboxd' : 'Оскары'
+  if (source === 'letterboxd') {
+    return 'Letterboxd'
+  }
+  if (source === 'oscars') {
+    return 'Оскары'
+  }
+  return 'Режиссёры'
 }
 
 export function collectionKindForCatalogSource(
   source: CollectionsCatalogSource,
 ): CollectionKind {
-  return source === 'letterboxd' ? 'evergreen' : 'seasonal'
+  if (source === 'letterboxd') {
+    return 'evergreen'
+  }
+  if (source === 'oscars') {
+    return 'seasonal'
+  }
+  return 'director'
 }
 
 export function collectionsCatalogEmptyMessage(source: CollectionsCatalogSource): string {
-  return source === 'letterboxd'
-    ? 'Пока нет коллекций Letterboxd.'
-    : 'Пока нет сезонных коллекций «Оскар».'
+  if (source === 'letterboxd') {
+    return 'Пока нет коллекций Letterboxd.'
+  }
+  if (source === 'oscars') {
+    return 'Пока нет сезонных коллекций «Оскар».'
+  }
+  return 'Пока нет коллекций режиссёров.'
 }
 
 export function collectionsCatalogSubtitle(source: CollectionsCatalogSource): string {
-  return source === 'letterboxd'
-    ? 'Списки с Letterboxd — оценивай и закрывай.'
-    : '«Оскар» за лучший фильм по годам — оценивай и закрывай.'
+  if (source === 'letterboxd') {
+    return 'Списки с Letterboxd — оценивай и закрывай.'
+  }
+  if (source === 'oscars') {
+    return '«Оскар» за лучший фильм по годам — оценивай и закрывай.'
+  }
+  return 'Фильмографии режиссёров — оценивай и закрывай.'
+}
+
+function isCollectionsCatalogSource(value: string): value is CollectionsCatalogSource {
+  return (
+    value === 'letterboxd' || value === 'oscars' || value === 'directors'
+  )
+}
+
+export function collectionsCatalogSourceFromSearchParams(
+  searchParams: URLSearchParams,
+): CollectionsCatalogSource {
+  const raw = searchParams.get(COLLECTIONS_CATALOG_SOURCE_PARAM)
+  if (raw != null && isCollectionsCatalogSource(raw)) {
+    return raw
+  }
+  return 'letterboxd'
+}
+
+export function applyCollectionsCatalogSourceToSearchParams(
+  searchParams: URLSearchParams,
+  source: CollectionsCatalogSource,
+): URLSearchParams {
+  const next = new URLSearchParams(searchParams)
+  if (source === 'letterboxd') {
+    next.delete(COLLECTIONS_CATALOG_SOURCE_PARAM)
+  } else {
+    next.set(COLLECTIONS_CATALOG_SOURCE_PARAM, source)
+  }
+  return next
+}
+
+export function collectionsIndexBackHref(collection: CollectionSummary): string {
+  const directorId = collection.director_kinopoisk_id
+  if (
+    collection.kind === 'director' ||
+    (directorId != null && directorId > 0) ||
+    collection.slug.startsWith('director-')
+  ) {
+    return '/collections?source=directors'
+  }
+  if (collection.kind === 'seasonal') {
+    return '/collections?source=oscars'
+  }
+  return '/collections?source=letterboxd'
 }

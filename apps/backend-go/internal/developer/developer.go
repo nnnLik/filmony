@@ -66,11 +66,11 @@ type FeatureFlagsResponse struct {
 
 func ResolveFeatureFlags(ctx context.Context, pool *pgxpool.Pool, profile user.Profile, cfg config.FeatureFlags) (FeatureFlagsResponse, error) {
 	flags := map[string]bool{
-		"year_recap_enabled":         cfg.YearRecapEnabled,
-		"year_recap_public_enabled":  cfg.YearRecapPublicEnabled,
-		"year_recap_music_enabled":   cfg.YearRecapMusicEnabled,
-		"year_recap_details_enabled": cfg.YearRecapDetailsEnabled,
-		"year_recap_share_enabled":   cfg.YearRecapShareEnabled,
+		"year_recap_enabled":          cfg.YearRecapEnabled,
+		"year_recap_public_enabled":   cfg.YearRecapPublicEnabled,
+		"year_recap_music_enabled":    cfg.YearRecapMusicEnabled,
+		"year_recap_details_enabled":  cfg.YearRecapDetailsEnabled,
+		"year_recap_share_enabled":    cfg.YearRecapShareEnabled,
 		"year_recap_telegram_enabled": cfg.YearRecapTelegramEnabled,
 	}
 	devMode := false

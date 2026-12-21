@@ -23,14 +23,14 @@ type InviteOwnerSnippet struct {
 
 // ResolveInviteResponse mirrors TasteQuizResolveInviteResponse.
 type ResolveInviteResponse struct {
-	Owner              InviteOwnerSnippet `json:"owner"`
-	InviteToken        string             `json:"invite_token"`
-	ShareURL           *string            `json:"share_url"`
-	CanPlay            bool               `json:"can_play"`
-	Reason             *string            `json:"reason"`
-	OwnerRatedCount    int                `json:"owner_rated_count"`
-	GateMinRatedCards  int                `json:"gate_min_rated_cards"`
-	Expired            bool               `json:"expired"`
+	Owner             InviteOwnerSnippet `json:"owner"`
+	InviteToken       string             `json:"invite_token"`
+	ShareURL          *string            `json:"share_url"`
+	CanPlay           bool               `json:"can_play"`
+	Reason            *string            `json:"reason"`
+	OwnerRatedCount   int                `json:"owner_rated_count"`
+	GateMinRatedCards int                `json:"gate_min_rated_cards"`
+	Expired           bool               `json:"expired"`
 }
 
 // ResolveInvite loads invite metadata for deep links.

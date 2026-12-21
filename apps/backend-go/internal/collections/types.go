@@ -11,15 +11,17 @@ type UserCollectionProgress struct {
 
 // Summary matches CollectionSummaryResponse.
 type Summary struct {
-	Slug             string                  `json:"slug"`
-	Kind             string                  `json:"kind"`
-	Title            string                  `json:"title"`
-	Description      *string                 `json:"description"`
-	SeasonYear       *int                    `json:"season_year"`
-	FilmCount        int                     `json:"film_count"`
-	ContentUpdatedAt time.Time               `json:"content_updated_at"`
-	ViewerProgress   *UserCollectionProgress `json:"viewer_progress"`
-	IsPinned         *bool                   `json:"is_pinned"`
+	Slug                string                  `json:"slug"`
+	Kind                string                  `json:"kind"`
+	Title               string                  `json:"title"`
+	Description         *string                 `json:"description"`
+	SeasonYear          *int                    `json:"season_year"`
+	FilmCount           int                     `json:"film_count"`
+	ContentUpdatedAt    time.Time               `json:"content_updated_at"`
+	CoverURL            *string                 `json:"cover_url"`
+	DirectorKinopoiskID *int                    `json:"director_kinopoisk_id"`
+	ViewerProgress      *UserCollectionProgress `json:"viewer_progress"`
+	IsPinned            *bool                   `json:"is_pinned"`
 }
 
 // ListResponse matches CollectionListResponse.
@@ -35,13 +37,16 @@ type FilmAwardBadge struct {
 
 // FilmItem matches CollectionFilmItemResponse.
 type FilmItem struct {
-	FilmID         int              `json:"film_id"`
-	Title          string           `json:"title"`
-	Year           *int             `json:"year"`
-	PosterURL      *string          `json:"poster_url"`
-	ViewerHasRated *bool            `json:"viewer_has_rated"`
-	ViewerCardID   *int             `json:"viewer_card_id"`
-	AwardBadges    []FilmAwardBadge `json:"award_badges"`
+	FilmID             int              `json:"film_id"`
+	Title              string           `json:"title"`
+	Year               *int             `json:"year"`
+	PosterURL          *string          `json:"poster_url"`
+	ViewerHasRated     *bool            `json:"viewer_has_rated"`
+	ViewerCardID       *int             `json:"viewer_card_id"`
+	ViewerRating       *float64         `json:"viewer_rating"`
+	CommunityAvgRating *float64         `json:"community_avg_rating"`
+	RatingsCount       int              `json:"ratings_count"`
+	AwardBadges        []FilmAwardBadge `json:"award_badges"`
 }
 
 // FilmsPage matches CollectionFilmsPageResponse.

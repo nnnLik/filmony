@@ -18,38 +18,38 @@ var ErrFilmNotFound = errors.New("film not found")
 
 // AwardBadge matches FilmAwardBadgeResponse.
 type AwardBadge struct {
-	Kind          string `json:"kind"`
-	CeremonyYear  int    `json:"ceremony_year"`
+	Kind         string `json:"kind"`
+	CeremonyYear int    `json:"ceremony_year"`
 }
 
 // Detail matches FilmResponse.
 type Detail struct {
-	ID                        int                  `json:"id"`
-	KinopoiskID               int                  `json:"kinopoisk_id"`
-	Genres                    []string             `json:"genres"`
-	PrimaryDirectorKinopoiskID *int                `json:"primary_director_kinopoisk_id"`
-	PrimaryDirectorName       *string              `json:"primary_director_name"`
-	PrimaryDirectorPosterURL  *string              `json:"primary_director_poster_url"`
-	PrimaryDirectorTmdbID     *int                 `json:"primary_director_tmdb_id"`
-	ImdbID                    *string              `json:"imdb_id"`
-	TmdbID                    *int                 `json:"tmdb_id"`
-	FranchiseKey              *string              `json:"franchise_key"`
-	FranchiseLabel            *string              `json:"franchise_label"`
-	Title                     string               `json:"title"`
-	Year                      *int                 `json:"year"`
-	PosterURL                 *string              `json:"poster_url"`
-	ShortDescription          *string              `json:"short_description"`
-	Description               *string              `json:"description"`
-	FilmLength                *int                 `json:"film_length"`
-	Slogan                    *string              `json:"slogan"`
-	RatingKinopoisk           *float64             `json:"rating_kinopoisk"`
-	RatingImdb                *float64             `json:"rating_imdb"`
-	RatingAgeLimits           *string              `json:"rating_age_limits"`
-	TmdbRecommendations       []RecommendationItem `json:"tmdb_recommendations"`
-	TrailerYoutubeURL         *string              `json:"trailer_youtube_url"`
-	WatchProvidersRu          []string             `json:"watch_providers_ru"`
-	MyCardID                  *int                 `json:"my_card_id"`
-	AwardBadges               []AwardBadge         `json:"award_badges"`
+	ID                         int                  `json:"id"`
+	KinopoiskID                int                  `json:"kinopoisk_id"`
+	Genres                     []string             `json:"genres"`
+	PrimaryDirectorKinopoiskID *int                 `json:"primary_director_kinopoisk_id"`
+	PrimaryDirectorName        *string              `json:"primary_director_name"`
+	PrimaryDirectorPosterURL   *string              `json:"primary_director_poster_url"`
+	PrimaryDirectorTmdbID      *int                 `json:"primary_director_tmdb_id"`
+	ImdbID                     *string              `json:"imdb_id"`
+	TmdbID                     *int                 `json:"tmdb_id"`
+	FranchiseKey               *string              `json:"franchise_key"`
+	FranchiseLabel             *string              `json:"franchise_label"`
+	Title                      string               `json:"title"`
+	Year                       *int                 `json:"year"`
+	PosterURL                  *string              `json:"poster_url"`
+	ShortDescription           *string              `json:"short_description"`
+	Description                *string              `json:"description"`
+	FilmLength                 *int                 `json:"film_length"`
+	Slogan                     *string              `json:"slogan"`
+	RatingKinopoisk            *float64             `json:"rating_kinopoisk"`
+	RatingImdb                 *float64             `json:"rating_imdb"`
+	RatingAgeLimits            *string              `json:"rating_age_limits"`
+	TmdbRecommendations        []RecommendationItem `json:"tmdb_recommendations"`
+	TrailerYoutubeURL          *string              `json:"trailer_youtube_url"`
+	WatchProvidersRu           []string             `json:"watch_providers_ru"`
+	MyCardID                   *int                 `json:"my_card_id"`
+	AwardBadges                []AwardBadge         `json:"award_badges"`
 }
 
 // GetDetail loads film by id and builds API response fields.

@@ -29,4 +29,18 @@ describe('filmRateCardPath', () => {
   it('creates new card when both ids are invalid', () => {
     expect(filmRateCardPath(42, { myCardId: 0, plannedCardId: 0 })).toBe('/cards/new?filmId=42')
   })
+
+  it('appends returnTo to new-card paths', () => {
+    const returnTo = '/collections/director-akira-kurosawa'
+    expect(filmRateCardPath(42, { returnTo })).toBe(
+      `/cards/new?filmId=42&returnTo=${encodeURIComponent(returnTo)}`,
+    )
+    expect(filmRateCardPath(42, { plannedCardId: 9, returnTo })).toBe(
+      `/cards/new?fromCard=9&intent=rate&returnTo=${encodeURIComponent(returnTo)}`,
+    )
+  })
+
+  it('does not append returnTo to edit path', () => {
+    expect(filmRateCardPath(42, { myCardId: 17, returnTo: '/collections/foo' })).toBe('/cards/17/edit')
+  })
 })

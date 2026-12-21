@@ -12,16 +12,16 @@ import (
 )
 
 type cardRow struct {
-	id, catID                              int
-	provider, company, moodB, moodA, watch string
-	externalID, displayTitle, audio        *string
-	filmID, kpID, dirKp, catItem           *int
-	genres                                 []string
+	id, catID                                                       int
+	provider, company, moodB, moodA, watch                          string
+	externalID, displayTitle, audio                                 *string
+	filmID, kpID, dirKp, catItem                                    *int
+	genres                                                          []string
 	dirName, filmTitle, poster, cover, gameReleased, gameBackground *string
-	filmYear                               *int
-	rating                                 float64
-	isFavorite                             bool
-	completed, favoriteMarked              *time.Time
+	filmYear                                                        *int
+	rating                                                          float64
+	isFavorite                                                      bool
+	completed, favoriteMarked                                       *time.Time
 }
 
 func applyCardsCursor(p ListCardsParams, args *[]any, argn *int, order *string) (string, error) {

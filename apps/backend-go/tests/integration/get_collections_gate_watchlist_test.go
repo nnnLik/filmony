@@ -35,8 +35,8 @@ func TestCollectionsListAndDetail(t *testing.T) {
 		t.Fatalf("detail status %d", resp.StatusCode)
 	}
 	var summary struct {
-		Slug             string `json:"slug"`
-		ViewerProgress   *struct {
+		Slug           string `json:"slug"`
+		ViewerProgress *struct {
 			TotalCount int `json:"total_count"`
 		} `json:"viewer_progress"`
 	}
@@ -80,6 +80,97 @@ func TestCollectionFilmsPage(t *testing.T) {
 	resp = h.GET(t, "/api/collections/go-films-coll/films?cursor=bad", tok)
 	if resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("want 422 got %d", resp.StatusCode)
+	}
+}
+
+func TestCollectionDirectorListAndFilmRatingFields(t *testing.T) {
+	h := support.New(t)
+	userID, tok := h.InsertUser(t, 97006)
+	otherID, _ := h.InsertUser(t, 97007)
+	ratedFilmID := support.SeedFilm(t, h.Pool, 770006, "Director Coll Rated", []string{"драма"}, 77006, "Nolan")
+	unratedFilmID := support.SeedFilm(t, h.Pool, 770007, "Director Coll Unrated", []string{"драма"}, 77007, "Nolan")
+	cover := "https://cdn.example/director-cover.jpg"
+	dirKp := 50001
+	support.SeedCollectionWithCover(t, h.Pool, "go-director-coll", "director", "Nolan Picks", []int{ratedFilmID, unratedFilmID}, &cover, &dirKp)
+	support.SeedUserCardRating(t, h.Pool, userID, ratedFilmID, 770006, 7.0)
+	support.SeedUserCardRating(t, h.Pool, otherID, ratedFilmID, 770006, 9.0)
+
+	resp := h.GET(t, "/api/collections?kind=director", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("list status %d", resp.StatusCode)
+	}
+	var list struct {
+		Items []struct {
+			Slug      string  `json:"slug"`
+			CoverURL  *string `json:"cover_url"`
+			DirectorK *int    `json:"director_kinopoisk_id"`
+		} `json:"items"`
+	}
+	decodeJSON(t, resp.Body, &list)
+	var found bool
+	for _, it := range list.Items {
+		if it.Slug != "go-director-coll" {
+			continue
+		}
+		found = true
+		if it.CoverURL == nil || *it.CoverURL != cover {
+			t.Fatalf("cover_url want %q got %#v", cover, it.CoverURL)
+		}
+		if it.DirectorK == nil || *it.DirectorK != dirKp {
+			t.Fatalf("director_kinopoisk_id want %d got %#v", dirKp, it.DirectorK)
+		}
+	}
+	if !found {
+		t.Fatal("director collection not in list")
+	}
+
+	resp = h.GET(t, "/api/collections/go-director-coll/films?limit=10", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("films status %d", resp.StatusCode)
+	}
+	var page struct {
+		Items []struct {
+			FilmID             int      `json:"film_id"`
+			ViewerRating       *float64 `json:"viewer_rating"`
+			CommunityAvgRating *float64 `json:"community_avg_rating"`
+			RatingsCount       int      `json:"ratings_count"`
+		} `json:"items"`
+	}
+	decodeJSON(t, resp.Body, &page)
+	if len(page.Items) != 2 {
+		t.Fatalf("want 2 films got %+v", page)
+	}
+	byFilm := map[int]struct {
+		ViewerRating       *float64
+		CommunityAvgRating *float64
+		RatingsCount       int
+	}{}
+	for _, it := range page.Items {
+		byFilm[it.FilmID] = struct {
+			ViewerRating       *float64
+			CommunityAvgRating *float64
+			RatingsCount       int
+		}{it.ViewerRating, it.CommunityAvgRating, it.RatingsCount}
+	}
+	rated := byFilm[ratedFilmID]
+	if rated.ViewerRating == nil || *rated.ViewerRating != 7.0 {
+		t.Fatalf("viewer_rating want 7.0 got %#v", rated.ViewerRating)
+	}
+	if rated.CommunityAvgRating == nil || *rated.CommunityAvgRating != 8.0 {
+		t.Fatalf("community_avg_rating want 8.0 got %#v", rated.CommunityAvgRating)
+	}
+	if rated.RatingsCount != 2 {
+		t.Fatalf("ratings_count want 2 got %d", rated.RatingsCount)
+	}
+	unrated := byFilm[unratedFilmID]
+	if unrated.ViewerRating != nil {
+		t.Fatalf("viewer_rating want nil got %#v", unrated.ViewerRating)
+	}
+	if unrated.CommunityAvgRating != nil {
+		t.Fatalf("community_avg_rating want nil got %#v", unrated.CommunityAvgRating)
+	}
+	if unrated.RatingsCount != 0 {
+		t.Fatalf("ratings_count want 0 got %d", unrated.RatingsCount)
 	}
 }
 

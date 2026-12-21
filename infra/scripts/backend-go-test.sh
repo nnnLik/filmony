@@ -5,10 +5,11 @@ source "$(dirname "$0")/backend-go-common.sh"
 mode="${1:-all}"
 shift || true
 
-normalize_pytest_target() {
+normalize_test_target() {
 	local raw="$1"
 	local pkg="" run=""
 
+	# Legacy pytest-style "path::test_name" still accepted for make backend-test-one.
 	if [[ "$raw" == *"::"* ]]; then
 		run="${raw#*::}"
 		run="${run#test_}"
@@ -26,6 +27,9 @@ normalize_pytest_target() {
 		rest="${rest#services/}"
 		pkg="./internal/${rest}"
 		;;
+	./tests/integration/* | tests/integration/*)
+		pkg="./tests/integration"
+		;;
 	./tests/* | tests/* | ./internal/* | internal/*)
 		pkg="${raw#./}"
 		[[ "$pkg" == tests/* || "$pkg" == internal/* ]] && pkg="./${pkg}" || pkg="./${pkg}"
@@ -35,13 +39,25 @@ normalize_pytest_target() {
 		;;
 	esac
 
+	local tags=""
+	if [[ "$pkg" == *tests/integration* ]]; then
+		pkg="./tests/integration"
+		tags="-tags=integration -v"
+	fi
 	if [[ -n "$run" ]]; then
 		local goName
 		goName="$(python3 -c "import sys; p=sys.argv[1]; print(''.join(w.capitalize() for w in p.split('_')))" "$run")"
-		echo "go test -count=1 -run ${goName} ${pkg}"
+		echo "go test ${tags} -count=1 -run ${goName} ${pkg}"
 	else
-		echo "go test -count=1 ${pkg}"
+		echo "go test ${tags} -count=1 ${pkg}"
 	fi
+}
+
+integration_env() {
+	load_backend_go_env
+	export INTEGRATION_DB_SCHEMA="${INTEGRATION_DB_SCHEMA:-public}"
+	export AUTH_JWT_SECRET="${AUTH_JWT_SECRET:-development-only-change-me-32chars!!}"
+	export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379/15}"
 }
 
 run_tests() {
@@ -49,22 +65,36 @@ run_tests() {
 	run_backend_go_tool "$1"
 }
 
+integration_go_test_cmd='if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then echo ">>> bootstrap db/schema.sql → ${DATABASE_TEST_URL} (schema ${INTEGRATION_DB_SCHEMA})" >&2; bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; export SKIP_SCHEMA_RESET=1; echo ">>> go test -tags=integration -v ./tests/integration/..." >&2; go test -tags=integration -v -count=1 -p 2 ./tests/integration/...'
+
 case "$mode" in
 all)
-	run_tests 'go test ./...'
+	bash "$(dirname "$0")/ensure-homelab-postgres.sh"
+	integration_env
+	run_tests 'pkgs=$(go list ./... | grep -v /tests/integration || true); if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi; '"$integration_go_test_cmd"
 	;;
 unit)
 	run_tests 'pkgs=$(go list ./... | grep -v /tests/integration || true); if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi'
 	;;
 integration)
-	run_tests 'if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; go test -count=1 ./tests/integration/...'
+	bash "$(dirname "$0")/ensure-homelab-postgres.sh"
+	integration_env
+	echo ">>> DATABASE_TEST_URL=${DATABASE_TEST_URL}" >&2
+	echo ">>> INTEGRATION_DB_SCHEMA=${INTEGRATION_DB_SCHEMA}" >&2
+	run_tests "$integration_go_test_cmd"
 	;;
 one)
 	if [[ $# -lt 1 || -z "${1:-}" ]]; then
-		echo 'usage: backend-go-test.sh one <package-or-legacy-pytest-target>' >&2
+		echo 'usage: backend-go-test.sh one <./tests/integration/... or -run TestName>' >&2
 		exit 1
 	fi
-	run_tests "$(normalize_pytest_target "$1")"
+	if [[ "$1" == *tests/integration* ]]; then
+		bash "$(dirname "$0")/ensure-homelab-postgres.sh"
+		integration_env
+		bash "$(dirname "$0")/ci_bootstrap_test_db.sh"
+		export SKIP_SCHEMA_RESET=1
+	fi
+	run_tests "$(normalize_test_target "$1")"
 	;;
 *)
 	echo "unknown mode: $mode" >&2

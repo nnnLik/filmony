@@ -152,6 +152,8 @@ CREATE TABLE public.collection (
     film_count integer DEFAULT 0 NOT NULL,
     content_updated_at timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    cover_url character varying(2048),
+    director_kinopoisk_id integer,
     id integer NOT NULL
 );
 

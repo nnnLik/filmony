@@ -13,7 +13,7 @@ var (
 		"/search",
 	}
 	superHeavyExact = map[string]struct{}{
-		"/api/cards/feed":     {},
+		"/api/cards/feed":   {},
 		"/api/me/bootstrap": {},
 	}
 )

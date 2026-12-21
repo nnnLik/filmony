@@ -22,11 +22,22 @@ load_backend_go_env() {
 		set +a
 	fi
 	export DATABASE_TEST_URL="${DATABASE_TEST_URL:-${DATABASE_URL:-}}"
+	if [[ -z "${BACKEND_GO_DOCKER:-}" ]]; then
+		if command -v go >/dev/null 2>&1; then
+			export BACKEND_GO_DOCKER=0
+		else
+			export BACKEND_GO_DOCKER=1
+		fi
+	fi
+	# shellcheck disable=SC1091
+	source "$root/infra/scripts/rewrite-homelab-db-urls.sh"
+	rewrite_homelab_db_urls_for_host
 }
 
 run_backend_go_tool() {
 	local root cmd
 	root="$(backend_go_repo_root)"
+	load_backend_go_env
 	cmd="$1"
 	if [[ "${BACKEND_GO_DOCKER:-1}" == "1" ]]; then
 		docker compose -f "$root/docker-compose.yml" --profile tools run --rm -T backend-go-tool bash -lc "$cmd"

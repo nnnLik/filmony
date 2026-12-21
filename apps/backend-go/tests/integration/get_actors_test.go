@@ -42,9 +42,9 @@ func TestActorSummaryAndFilms(t *testing.T) {
 	}
 	var films struct {
 		Items []struct {
-			FilmID   int     `json:"film_id"`
-			Role     *string `json:"role"`
-			MyCardID *int    `json:"my_card_id"`
+			FilmID   int      `json:"film_id"`
+			Role     *string  `json:"role"`
+			MyCardID *int     `json:"my_card_id"`
 			Rating   *float64 `json:"rating"`
 		} `json:"items"`
 	}

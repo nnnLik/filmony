@@ -13,7 +13,7 @@ async function assertActionOk(res: Response): Promise<void> {
 }
 
 export async function listCollections(
-  params: { kind?: 'evergreen' | 'seasonal' } = {},
+  params: { kind?: 'evergreen' | 'seasonal' | 'director' } = {},
 ): Promise<CollectionListResponse> {
   const q = new URLSearchParams()
   if (params.kind != null) {

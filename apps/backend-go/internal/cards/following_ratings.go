@@ -32,8 +32,8 @@ type FollowingRatingEntry struct {
 
 // FollowingRatingsList matches FollowingRatingsListResponse.
 type FollowingRatingsList struct {
-	ViewerRating *FollowingRatingEntry `json:"viewer_rating"`
-	Items        []FollowingRatingEntry  `json:"items"`
+	ViewerRating *FollowingRatingEntry  `json:"viewer_rating"`
+	Items        []FollowingRatingEntry `json:"items"`
 }
 
 // ListFollowingRatingsForTitle returns following users' ratings for a film or catalog item.

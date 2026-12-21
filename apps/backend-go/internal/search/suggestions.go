@@ -10,19 +10,19 @@ import (
 )
 
 type SuggestedUser struct {
-	ID               uuid.UUID `json:"id"`
-	ProfileSlug      string    `json:"profile_slug"`
-	Username         *string   `json:"username"`
-	DisplayName      *string   `json:"display_name"`
-	PhotoURL         *string   `json:"photo_url"`
-	MovieCardsCount  int       `json:"movie_cards_count"`
-	AverageRating    *float64  `json:"average_rating"`
+	ID              uuid.UUID `json:"id"`
+	ProfileSlug     string    `json:"profile_slug"`
+	Username        *string   `json:"username"`
+	DisplayName     *string   `json:"display_name"`
+	PhotoURL        *string   `json:"photo_url"`
+	MovieCardsCount int       `json:"movie_cards_count"`
+	AverageRating   *float64  `json:"average_rating"`
 }
 
 type SuggestionsResult struct {
-	MutualCircle     []SuggestedUser `json:"mutual_circle"`
-	PopularAuthors   []SuggestedUser `json:"popular_authors"`
-	RandomWithCards  []SuggestedUser `json:"random_with_cards"`
+	MutualCircle    []SuggestedUser `json:"mutual_circle"`
+	PopularAuthors  []SuggestedUser `json:"popular_authors"`
+	RandomWithCards []SuggestedUser `json:"random_with_cards"`
 }
 
 // UserSuggestions matches SearchUserSuggestionsService.
@@ -203,8 +203,14 @@ LIMIT $2`
 	return usersByIDsOrdered(ctx, pool, ids, stats)
 }
 
-func movieCardStats(ctx context.Context, pool *pgxpool.Pool, userIDs []uuid.UUID) (map[uuid.UUID]struct{ count int; avg *float64 }, error) {
-	out := map[uuid.UUID]struct{ count int; avg *float64 }{}
+func movieCardStats(ctx context.Context, pool *pgxpool.Pool, userIDs []uuid.UUID) (map[uuid.UUID]struct {
+	count int
+	avg   *float64
+}, error) {
+	out := map[uuid.UUID]struct {
+		count int
+		avg   *float64
+	}{}
 	if len(userIDs) == 0 {
 		return out, nil
 	}
@@ -231,12 +237,18 @@ GROUP BY user_id`
 			r := math.Round(*avg*100) / 100
 			rounded = &r
 		}
-		out[id] = struct{ count int; avg *float64 }{count: n, avg: rounded}
+		out[id] = struct {
+			count int
+			avg   *float64
+		}{count: n, avg: rounded}
 	}
 	return out, rows.Err()
 }
 
-func usersByIDsOrdered(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, stats map[uuid.UUID]struct{ count int; avg *float64 }) ([]SuggestedUser, error) {
+func usersByIDsOrdered(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, stats map[uuid.UUID]struct {
+	count int
+	avg   *float64
+}) ([]SuggestedUser, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}

@@ -12,14 +12,14 @@ import (
 )
 
 type FilmItem struct {
-	FilmID               int      `json:"film_id"`
-	Title                string   `json:"title"`
-	Year                 *int     `json:"year"`
-	PosterURL            *string  `json:"poster_url"`
-	Genres               []string `json:"genres"`
-	CommunityAvgRating   *float64 `json:"community_avg_rating"`
-	RatingsCount         int      `json:"ratings_count"`
-	MyCardID             *int     `json:"my_card_id"`
+	FilmID             int      `json:"film_id"`
+	Title              string   `json:"title"`
+	Year               *int     `json:"year"`
+	PosterURL          *string  `json:"poster_url"`
+	Genres             []string `json:"genres"`
+	CommunityAvgRating *float64 `json:"community_avg_rating"`
+	RatingsCount       int      `json:"ratings_count"`
+	MyCardID           *int     `json:"my_card_id"`
 }
 
 type FilmsPage struct {
@@ -77,12 +77,12 @@ LIMIT $%d`, cursorSQL, argn)
 	defer rows.Close()
 
 	type row struct {
-		id            int
-		title         string
-		year          *int
-		poster        *string
-		genres        []string
-		ratingsCount  int
+		id           int
+		title        string
+		year         *int
+		poster       *string
+		genres       []string
+		ratingsCount int
 	}
 	var raw []row
 	for rows.Next() {

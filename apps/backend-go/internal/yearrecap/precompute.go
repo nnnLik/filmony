@@ -14,13 +14,13 @@ import (
 
 // PrecomputeOptions mirrors manage_precompute_year_recaps.py flags.
 type PrecomputeOptions struct {
-	Year             int
-	DryRun           bool
-	Limit            *int
-	Force            bool
-	TelegramUserID   *int64
-	Sleep            time.Duration
-	Logger           *slog.Logger
+	Year           int
+	DryRun         bool
+	Limit          *int
+	Force          bool
+	TelegramUserID *int64
+	Sleep          time.Duration
+	Logger         *slog.Logger
 }
 
 // PrecomputeStats counters for a batch run.

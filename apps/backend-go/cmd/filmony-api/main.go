@@ -58,18 +58,18 @@ func main() {
 	}
 
 	deps := api.Deps{
-		Logger:           logger,
-		DB:               dbPool,
-		Redis:            redisClient,
-		FeedHead:         globalhead.New(redisClient),
-		IsProd:           cfg.IsProduction(),
-		Flags:            cfg.FeatureFlags,
-		Reaction:         cfg.ReactionMedia,
-		Kinopoisk:        kpClient,
-		RAWG:             rawgClient,
+		Logger:              logger,
+		DB:                  dbPool,
+		Redis:               redisClient,
+		FeedHead:            globalhead.New(redisClient),
+		IsProd:              cfg.IsProduction(),
+		Flags:               cfg.FeatureFlags,
+		Reaction:            cfg.ReactionMedia,
+		Kinopoisk:           kpClient,
+		RAWG:                rawgClient,
 		TelegramBotToken:    cfg.TelegramBotToken,
 		TelegramBotUsername: cfg.TelegramBotUsername,
-		Jobs:             jobs.New(cfg.RedisURL, logger),
+		Jobs:                jobs.New(cfg.RedisURL, logger),
 		Auth: auth.MiddlewareConfig{
 			JWTSecret:            cfg.AuthJWTSecret,
 			SessionCookieName:    cfg.SessionCookieName,

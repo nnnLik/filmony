@@ -11,8 +11,8 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/gamification"
-	"github.com/filmony/filmony/backend-go/internal/reactions"
 	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
+	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 

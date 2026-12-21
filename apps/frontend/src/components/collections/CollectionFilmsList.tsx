@@ -8,6 +8,7 @@ import { ListErrorState } from '../ui/ListErrorState'
 import { CollectionFilmRow } from './CollectionFilmRow'
 
 type CollectionFilmsListProps = {
+  collectionSlug: string
   films: CollectionFilmItem[]
   isPending: boolean
   errorMessage: string | null
@@ -18,6 +19,7 @@ type CollectionFilmsListProps = {
 }
 
 export function CollectionFilmsList({
+  collectionSlug,
   films,
   isPending,
   errorMessage,
@@ -65,7 +67,7 @@ export function CollectionFilmsList({
     <Section header="Фильмы">
       <ul className="divide-y divide-(--tgui--divider_color)">
         {films.map((film) => (
-          <CollectionFilmRow key={film.film_id} film={film} />
+          <CollectionFilmRow key={film.film_id} film={film} collectionSlug={collectionSlug} />
         ))}
       </ul>
       {hasNextPage || isFetchingNextPage ? (

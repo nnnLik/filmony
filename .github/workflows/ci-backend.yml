@@ -93,7 +93,7 @@ jobs:
       KINOPOISK_API_KEY: ci-placeholder-key
       KINOPOISK_API_BASE_URL: https://kinopoiskapiunofficial.tech/api
       RAWG_API_KEY: test
-      PYTEST_DB_SCHEMA: public
+      INTEGRATION_DB_SCHEMA: public
       PGPASSWORD: filmony
     steps:
       - uses: actions/checkout@v6
@@ -109,7 +109,14 @@ jobs:
       - name: Bootstrap test schema
         run: bash ../../infra/scripts/ci_bootstrap_test_db.sh
 
-      - name: Run tests
+      - name: Run unit tests
         env:
           SKIP_SCHEMA_RESET: "1"
-        run: go test ./...
+        run: |
+          pkgs=$(go list ./... | grep -v /tests/integration || true)
+          if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi
+
+      - name: Run integration tests
+        env:
+          SKIP_SCHEMA_RESET: "1"
+        run: go test -tags=integration -v -count=1 ./tests/integration/...

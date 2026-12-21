@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
-	"github.com/filmony/filmony/backend-go/internal/profile"
 	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
+	"github.com/filmony/filmony/backend-go/internal/profile"
 )
 
 func (d *Deps) handleUserAvatarMedia(w http.ResponseWriter, r *http.Request) {
@@ -199,7 +199,7 @@ func parseListCardsParams(r *http.Request, userID, viewerID uuid.UUID) (profile.
 		UserID: userID, ViewerID: viewerID,
 		Cursor: q.Get("cursor"), Limit: queryInt(r, "limit"),
 		FavoritesOnly: q.Get("favorites_only") == "true",
-		Sort: q.Get("sort"), TagsAll: normalizeFilterTags(q["tag"]),
+		Sort:          q.Get("sort"), TagsAll: normalizeFilterTags(q["tag"]),
 		YearRecapsOnly: q.Get("year_recaps_only") == "true",
 	}
 	if p.Limit == 0 {

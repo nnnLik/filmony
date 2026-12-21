@@ -1,7 +1,7 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { getFilmById, getFilmCommunityCardsPage } from '../api/cardApi'
 import { getMyWeeklyControversy } from '../api/controversyApi'
@@ -31,13 +31,22 @@ import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { formatRating } from '../components/feed/feedCardUtils'
 import { filmRateCardPath } from '../lib/filmRateCardPath'
+import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
 import { peekPrefetchedFilm, storePrefetchedFilm } from '../lib/detailResourcePrefetch'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { filmId: filmIdRaw } = useParams<{ filmId: string }>()
+  const sanitizedReturnTo = useMemo(
+    () => sanitizeReturnTo(searchParams.get('returnTo')),
+    [searchParams],
+  )
+  const collectionReturnTo = sanitizedReturnTo.startsWith('/collections/')
+    ? sanitizedReturnTo
+    : null
   const parsedId = Number(filmIdRaw)
   const filmId = Number.isInteger(parsedId) && parsedId >= 1 ? parsedId : 0
 
@@ -388,7 +397,11 @@ export function FilmDetailPage() {
         ) : (
           <>
             <Link
-              to={filmRateCardPath(film.id, { myCardId: film.my_card_id, plannedCardId: plannedUserCardId })}
+              to={filmRateCardPath(film.id, {
+                myCardId: film.my_card_id,
+                plannedCardId: plannedUserCardId,
+                returnTo: collectionReturnTo,
+              })}
               className="no-underline"
             >
               <Button stretched>Добавить карточку с оценкой</Button>
@@ -398,7 +411,7 @@ export function FilmDetailPage() {
                 {quickAdd.busy ? 'Добавляем…' : 'Посмотреть позже'}
               </Button>
             ) : null}
-            {inWatchlist === false ? (
+            {inWatchlist === false && collectionReturnTo == null ? (
               <Link to={`/watchlist/new?filmId=${encodeURIComponent(String(film.id))}`} className="no-underline">
                 <Button mode="plain" stretched>
                   Добавить с деталями
@@ -429,6 +442,7 @@ export function FilmDetailPage() {
     <>
       <TitleCommunityDetailLayout
       headerLabel="Тема в каталоге"
+      backHref={collectionReturnTo ?? undefined}
       loading={loading}
       error={error}
       sectionHeader={film?.title}

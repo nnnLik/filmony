@@ -14,16 +14,16 @@ import (
 
 // Stamp matches PassportStampResponse.
 type Stamp struct {
-	StampID           string     `json:"stamp_id"`
-	Title             string     `json:"title"`
-	Description       string     `json:"description"`
-	Unlocked          bool       `json:"unlocked"`
-	UnlockedAt        *time.Time `json:"unlocked_at"`
-	ProgressCurrent   *int       `json:"progress_current"`
-	ProgressTarget    *int       `json:"progress_target"`
-	UnlockCardID      *int64     `json:"unlock_card_id"`
-	UnlockFilmTitle   *string    `json:"unlock_film_title"`
-	UnlockFilmPoster  *string    `json:"unlock_film_poster_url"`
+	StampID          string     `json:"stamp_id"`
+	Title            string     `json:"title"`
+	Description      string     `json:"description"`
+	Unlocked         bool       `json:"unlocked"`
+	UnlockedAt       *time.Time `json:"unlocked_at"`
+	ProgressCurrent  *int       `json:"progress_current"`
+	ProgressTarget   *int       `json:"progress_target"`
+	UnlockCardID     *int64     `json:"unlock_card_id"`
+	UnlockFilmTitle  *string    `json:"unlock_film_title"`
+	UnlockFilmPoster *string    `json:"unlock_film_poster_url"`
 }
 
 // PassportResult is passport stamps for a user.

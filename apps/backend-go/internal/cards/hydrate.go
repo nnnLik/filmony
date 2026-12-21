@@ -14,20 +14,20 @@ import (
 )
 
 type loadedRow struct {
-	id, catID                              int
-	userID                                 uuid.UUID
-	provider, company, moodB, moodA, watch string
-	externalID, displayTitle, audio        *string
-	filmID, kpID, dirKp, catItem           *int
-	genres                                 []string
+	id, catID                                                                        int
+	userID                                                                           uuid.UUID
+	provider, company, moodB, moodA, watch                                           string
+	externalID, displayTitle, audio                                                  *string
+	filmID, kpID, dirKp, catItem                                                     *int
+	genres                                                                           []string
 	dirName, filmTitle, poster, cover, gameReleased, gameBackground, gameDescription *string
-	filmYear                               *int
-	rating                                 float64
-	isFavorite, isPlanned                  bool
-	displaySummary                         *string
-	filmShort, filmLong                    *string
-	slug                                   string
-	username, firstName, lastName, photoURL, displayName *string
+	filmYear                                                                         *int
+	rating                                                                           float64
+	isFavorite, isPlanned                                                            bool
+	displaySummary                                                                   *string
+	filmShort, filmLong                                                              *string
+	slug                                                                             string
+	username, firstName, lastName, photoURL, displayName                             *string
 }
 
 const defaultCategory = "Основная"
@@ -178,7 +178,7 @@ func rowToDetail(r loadedRow, catName string, tags []string, viewerID, ownerID u
 		DisplayTitle: display, DisplayCoverURL: catalog.EffectiveCardCoverURL(r.cover, r.poster, r.gameBackground), DisplaySummary: r.displaySummary,
 		Rating: r.rating, Company: r.company, MoodBefore: r.moodB, MoodAfter: r.moodA,
 		CustomTags: tags, WatchNote: r.watch,
-		Category: CategorySnippet{ID: r.catID, Name: catName},
+		Category:   CategorySnippet{ID: r.catID, Name: catName},
 		IsFavorite: r.isFavorite, IsPlanned: r.isPlanned, Reactions: emptyReactions(), AudioURL: r.audio,
 		CommunityAvgRating: community.AvgRating, IsContrarian: contrarian,
 		AwardBadges: []any{}, FilmShortDescription: filmShort, FilmDescription: filmLong,
@@ -189,40 +189,40 @@ func rowToDetail(r loadedRow, catName string, tags []string, viewerID, ownerID u
 func rowToFeedCard(r loadedRow, catName string, tags []string, feedSource string, commentsCount int) FeedPageItem {
 	d := rowToDetail(r, catName, tags, uuid.Nil, r.userID, catalog.CommunityStats{})
 	item := FeedPageItem{
-		"kind":               "movie_card",
-		"id":                 d.ID,
-		"user_id":            d.UserID,
-		"card_author":        d.CardAuthor,
-		"film_id":            d.FilmID,
-		"film_kinopoisk_id":  d.FilmKinopoiskID,
-		"film_genres":        d.FilmGenres,
+		"kind":                               "movie_card",
+		"id":                                 d.ID,
+		"user_id":                            d.UserID,
+		"card_author":                        d.CardAuthor,
+		"film_id":                            d.FilmID,
+		"film_kinopoisk_id":                  d.FilmKinopoiskID,
+		"film_genres":                        d.FilmGenres,
 		"film_primary_director_kinopoisk_id": d.FilmPrimaryDirectorKinopoiskID,
-		"film_primary_director_name":       d.FilmPrimaryDirectorName,
-		"film_title":         d.FilmTitle,
-		"film_year":          d.FilmYear,
-		"release_year":       d.ReleaseYear,
-		"release_date":       d.ReleaseDate,
-		"film_poster_url":    d.FilmPosterURL,
-		"catalog_item_id":    d.CatalogItemID,
-		"provider":           d.Provider,
-		"external_id":        d.ExternalID,
-		"display_title":      d.DisplayTitle,
-		"display_cover_url":  d.DisplayCoverURL,
-		"display_summary":    d.DisplaySummary,
-		"rating":             d.Rating,
-		"company":            d.Company,
-		"mood_before":        d.MoodBefore,
-		"mood_after":         d.MoodAfter,
-		"custom_tags":        d.CustomTags,
-		"watch_note":         d.WatchNote,
-		"category":           d.Category,
-		"is_favorite":        d.IsFavorite,
-		"is_planned":         d.IsPlanned,
-		"reactions":          emptyReactions(),
-		"audio_url":          d.AudioURL,
-		"feed_source":        feedSource,
-		"comments_count":     commentsCount,
-		"comments_preview":   []any{},
+		"film_primary_director_name":         d.FilmPrimaryDirectorName,
+		"film_title":                         d.FilmTitle,
+		"film_year":                          d.FilmYear,
+		"release_year":                       d.ReleaseYear,
+		"release_date":                       d.ReleaseDate,
+		"film_poster_url":                    d.FilmPosterURL,
+		"catalog_item_id":                    d.CatalogItemID,
+		"provider":                           d.Provider,
+		"external_id":                        d.ExternalID,
+		"display_title":                      d.DisplayTitle,
+		"display_cover_url":                  d.DisplayCoverURL,
+		"display_summary":                    d.DisplaySummary,
+		"rating":                             d.Rating,
+		"company":                            d.Company,
+		"mood_before":                        d.MoodBefore,
+		"mood_after":                         d.MoodAfter,
+		"custom_tags":                        d.CustomTags,
+		"watch_note":                         d.WatchNote,
+		"category":                           d.Category,
+		"is_favorite":                        d.IsFavorite,
+		"is_planned":                         d.IsPlanned,
+		"reactions":                          emptyReactions(),
+		"audio_url":                          d.AudioURL,
+		"feed_source":                        feedSource,
+		"comments_count":                     commentsCount,
+		"comments_preview":                   []any{},
 	}
 	return item
 }

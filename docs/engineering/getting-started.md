@@ -105,7 +105,15 @@ make backend-format
 
 ### Pre-commit
 
-`make pre-commit-install` — git hooks (в т.ч. при `core.hooksPath` от Cursor): gofmt, golangci-lint, Go-тесты, eslint/vitest, govulncheck, advisory npm audit. Конфиг: `.pre-commit-config.yaml`, скрипты `infra/scripts/pre-commit/`. Вручную: `make pre-commit-run`.
+`make pre-commit-install` — git hooks: gofmt, golangci-lint, **backend-go test unit** + **integration** (commit), **backend-go test all** (push), eslint/vitest, govulncheck, advisory npm audit. Те же три режима вручную:
+
+```bash
+make backend-test-unit
+make backend-test-integration
+make backend-test
+```
+
+Перед integration: `make dev-infra-up` (скрипт вызывается и сам из `make backend-test-integration`).
 
 ### Фикстуры
 

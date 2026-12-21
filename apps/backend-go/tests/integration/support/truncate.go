@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TruncateAll removes rows from all tables in the pytest schema (faster than full bootstrap).
+// TruncateAll removes rows from all tables in the integration schema (faster than full bootstrap).
 func TruncateAll(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	schema := testSchema()

@@ -29,17 +29,17 @@ type CommentAuthor struct {
 
 // CommentItem mirrors FeedPostCommentResponse.
 type CommentItem struct {
-	ID                     int             `json:"id"`
-	FeedPostID             int             `json:"feed_post_id"`
-	ParentCommentID        *int            `json:"parent_comment_id"`
-	Text                   string          `json:"text"`
-	CreatedAt              time.Time       `json:"created_at"`
-	RepliesCount           int             `json:"replies_count"`
-	TotalDescendantsCount  int             `json:"total_descendants_count"`
-	Author                 CommentAuthor   `json:"author"`
-	Reactions              profile.ReactionSummary `json:"reactions"`
-	ReferencedMovieCards   []any           `json:"referenced_movie_cards"`
-	ReferencedMentions     []any           `json:"referenced_mentions"`
+	ID                    int                     `json:"id"`
+	FeedPostID            int                     `json:"feed_post_id"`
+	ParentCommentID       *int                    `json:"parent_comment_id"`
+	Text                  string                  `json:"text"`
+	CreatedAt             time.Time               `json:"created_at"`
+	RepliesCount          int                     `json:"replies_count"`
+	TotalDescendantsCount int                     `json:"total_descendants_count"`
+	Author                CommentAuthor           `json:"author"`
+	Reactions             profile.ReactionSummary `json:"reactions"`
+	ReferencedMovieCards  []any                   `json:"referenced_movie_cards"`
+	ReferencedMentions    []any                   `json:"referenced_mentions"`
 }
 
 // CommentListResponse mirrors FeedPostCommentListResponse.

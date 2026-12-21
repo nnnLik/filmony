@@ -2,14 +2,14 @@ package catalog
 
 // SearchHit is one catalog search row for GET /catalog/search.
 type SearchHit struct {
-	Provider       string  `json:"provider"`
-	ExternalID     string  `json:"external_id"`
-	Kind           string  `json:"kind"`
-	Title          string  `json:"title"`
-	Subtitle       *string `json:"subtitle,omitempty"`
-	CoverURL       *string `json:"cover_url,omitempty"`
-	CatalogItemID  *int    `json:"catalog_item_id,omitempty"`
-	Source         string  `json:"source"`
+	Provider      string  `json:"provider"`
+	ExternalID    string  `json:"external_id"`
+	Kind          string  `json:"kind"`
+	Title         string  `json:"title"`
+	Subtitle      *string `json:"subtitle,omitempty"`
+	CoverURL      *string `json:"cover_url,omitempty"`
+	CatalogItemID *int    `json:"catalog_item_id,omitempty"`
+	Source        string  `json:"source"`
 }
 
 // SearchResponse wraps search hits.

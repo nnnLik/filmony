@@ -71,12 +71,12 @@ var benchmarkGetEndpointsCmd = &cobra.Command{
 }
 
 var (
-	benchmarkProfileSlug       string
-	benchmarkProfile           string
-	benchmarkIterations        int
-	benchmarkOut               string
-	benchmarkBaseURL           string
-	benchmarkLegacyASGISkips   bool
+	benchmarkProfileSlug     string
+	benchmarkProfile         string
+	benchmarkIterations      int
+	benchmarkOut             string
+	benchmarkBaseURL         string
+	benchmarkLegacyASGISkips bool
 )
 
 var benchmarkCmd = &cobra.Command{

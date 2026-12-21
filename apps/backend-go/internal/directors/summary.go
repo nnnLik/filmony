@@ -17,11 +17,11 @@ var ErrDirectorNotFound = errors.New("director not found")
 
 // Summary matches DirectorSummaryResponse.
 type Summary struct {
-	KinopoiskID          int      `json:"kinopoisk_id"`
-	Name                 string   `json:"name"`
-	PosterURL            *string  `json:"poster_url"`
-	FilmsCount           int      `json:"films_count"`
-	AvgCommunityRating   *float64 `json:"avg_community_rating"`
+	KinopoiskID        int      `json:"kinopoisk_id"`
+	Name               string   `json:"name"`
+	PosterURL          *string  `json:"poster_url"`
+	FilmsCount         int      `json:"films_count"`
+	AvgCommunityRating *float64 `json:"avg_community_rating"`
 }
 
 // GetSummary matches GetDirectorSummaryService.execute.

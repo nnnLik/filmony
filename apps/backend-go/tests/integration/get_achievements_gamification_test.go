@@ -62,7 +62,9 @@ func TestCompareAchievementsShared(t *testing.T) {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
 	var body struct {
-		Shared []struct{ Slug string `json:"slug"` } `json:"shared"`
+		Shared []struct {
+			Slug string `json:"slug"`
+		} `json:"shared"`
 	}
 	decodeJSON(t, resp.Body, &body)
 	if len(body.Shared) != 1 || body.Shared[0].Slug != "shared-ach" {

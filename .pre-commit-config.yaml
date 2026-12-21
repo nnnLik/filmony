@@ -42,11 +42,11 @@ repos:
         pass_filenames: false
         files: ^apps/frontend/
 
-      # --- Tests ---
-      - id: backend-go-test
-        name: backend-go test (unit; integration if DATABASE_TEST_URL)
+      # --- Tests (pre-commit: unit only; integration: make backend-test-integration / CI) ---
+      - id: backend-go-test-unit
+        name: backend-go test unit
         language: system
-        entry: bash infra/scripts/pre-commit/backend-go-test.sh
+        entry: bash infra/scripts/pre-commit/backend-go-test-unit.sh
         pass_filenames: false
         files: ^apps/backend-go/
       - id: frontend-test

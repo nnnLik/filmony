@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	kpFranchiseKeyRE     = regexp.MustCompile(`^kp_franchise:(\d+)$`)
+	kpFranchiseKeyRE    = regexp.MustCompile(`^kp_franchise:(\d+)$`)
 	tmdbCollectionKeyRE = regexp.MustCompile(`^tmdb_collection:(\d+)$`)
 )
 

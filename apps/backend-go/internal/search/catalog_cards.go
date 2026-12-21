@@ -9,16 +9,16 @@ import (
 )
 
 type CardHit struct {
-	CardID             int       `json:"card_id"`
-	Title              string    `json:"title"`
-	Year               *int      `json:"year"`
-	PosterURL          *string   `json:"poster_url"`
-	Summary            *string   `json:"summary"`
-	Rating             float64   `json:"rating"`
-	AuthorProfileSlug  string    `json:"author_profile_slug"`
-	AuthorDisplayName  *string   `json:"author_display_name"`
-	AuthorUsername     *string   `json:"author_username"`
-	AuthorID           uuid.UUID `json:"-"`
+	CardID            int       `json:"card_id"`
+	Title             string    `json:"title"`
+	Year              *int      `json:"year"`
+	PosterURL         *string   `json:"poster_url"`
+	Summary           *string   `json:"summary"`
+	Rating            float64   `json:"rating"`
+	AuthorProfileSlug string    `json:"author_profile_slug"`
+	AuthorDisplayName *string   `json:"author_display_name"`
+	AuthorUsername    *string   `json:"author_username"`
+	AuthorID          uuid.UUID `json:"-"`
 }
 
 func SearchCatalogCards(ctx context.Context, pool *pgxpool.Pool, query string, limit int) ([]CardHit, error) {
@@ -67,15 +67,15 @@ LIMIT $2`
 	var out []CardHit
 	for rows.Next() {
 		var (
-			cardID                                    int
+			cardID                                     int
 			displayTitle, displayCover, displaySummary *string
-			rating                                    float64
-			profileSlug                               string
-			displayName, username                     *string
-			authorID                                  uuid.UUID
-			filmTitle, filmPoster, shortDesc, desc    *string
-			filmYear                                  *int
-			gameReleased                              *string
+			rating                                     float64
+			profileSlug                                string
+			displayName, username                      *string
+			authorID                                   uuid.UUID
+			filmTitle, filmPoster, shortDesc, desc     *string
+			filmYear                                   *int
+			gameReleased                               *string
 		)
 		if err := rows.Scan(
 			&cardID, &displayTitle, &displayCover, &displaySummary, &rating,
