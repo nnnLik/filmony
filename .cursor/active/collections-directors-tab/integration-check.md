@@ -19,7 +19,7 @@ Checked: 2026-12-21. Scope: backend schema/API/seed, frontend catalog UX, and ra
 | 3 | Collection kind `director` in data migration | **PASS** | `apps/backend-go/db/migrations/20261221170000_seed_five_director_collections.sql` |
 | 4 | API summary includes `cover_url`, `director_kinopoisk_id` | **PASS** | `types.go` L21–22; mapped in `list.go` L14–15, L119–120; `get.go` L76–77 |
 | 5 | Film items include viewer/community ratings | **PASS** | `list_films.go` L141–212; `types.go` L46–48; integration `get_collections_gate_watchlist_test.go` L86–174 |
-| 6 | Seed JSON: 5 directors / 76 films | **PASS** | `apps/backend-go/scripts/gen_director_collections_migration/directors_five_kinopoisk.json` |
+| 6 | Seed JSON: 5 directors / 52 films | **PASS** | `apps/backend-go/scripts/gen_director_collections_migration/directors_five_kinopoisk.json` |
 | 7 | FE `collectionsTypes` aligned with API | **PASS** | `apps/frontend/src/api/collectionsTypes.ts` L3–4, L14, L20, L36–38 |
 | 8 | FE directors tab + `?source=` | **PASS** | `CollectionsSourceTabs.tsx` L22–25; `CollectionsIndexPage.tsx` L28–29, L94–95 |
 | 9 | `DirectorCollectionListItem` uses `cover_url` | **PASS** | `DirectorCollectionListItem.tsx` L32, L44–57 |

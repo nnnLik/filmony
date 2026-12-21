@@ -15,13 +15,13 @@ Add a **Режиссёры** tab on `/collections` with five curated director co
 
 ## Curated directors
 
-- Акира Куросава — `director-akira-kurosawa` — person 85365 — 28 films
+- Акира Куросава — `director-akira-kurosawa` — person 85365 — 14 films
 - Квентин Тарантино — `director-quentin-tarantino` — person 7640 — 10 films
-- Кристофер Нолан — `director-christopher-nolan` — person 41477 — 14 films
-- Пак Чхан-ук — `director-park-chan-wook` — person 465133 — 11 films
-- Дэвид Финчер — `director-david-fincher` — person 2944 — 13 films
+- Кристофер Нолан — `director-christopher-nolan` — person 41477 — 12 films
+- Пак Чхан-ук — `director-park-chan-wook` — person 465133 — 7 films
+- Дэвид Финчер — `director-david-fincher` — person 2944 — 9 films
 
-Source of truth: `.cursor/active/collections-directors-tab/manifests/directors_curated_filtered.json`
+Source of truth: `apps/backend-go/scripts/gen_director_collections_migration/directors_five_kinopoisk.json`
 
 ## Acceptance
 
@@ -30,4 +30,4 @@ Source of truth: `.cursor/active/collections-directors-tab/manifests/directors_c
 - Film rows show viewer rating when rated, Filmony average when anyone rated, otherwise muted empty copy.
 - Back from film (and from create-card) opened from a collection returns to that collection.
 - Collection-origin film page has two add actions, not **Добавить с деталями**.
-- Seed is idempotent Go CLI; progress backfill after seed.
+- Seed via goose data migration; trim migration for DBs that already applied the first seed.

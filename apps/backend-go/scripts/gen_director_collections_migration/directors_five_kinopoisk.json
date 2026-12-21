@@ -8,16 +8,6 @@
       "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/85365.jpg",
       "films": [
         {
-          "kinopoisk_id": 157070,
-          "title": "Ещё нет",
-          "year": 1993
-        },
-        {
-          "kinopoisk_id": 22362,
-          "title": "Августовская рапсодия",
-          "year": 1991
-        },
-        {
           "kinopoisk_id": 7104,
           "title": "Сны Акиры Куросавы",
           "year": 1990
@@ -36,11 +26,6 @@
           "kinopoisk_id": 8208,
           "title": "Дерсу Узала",
           "year": 1975
-        },
-        {
-          "kinopoisk_id": 81400,
-          "title": "Под стук трамвайных колес",
-          "year": 1970
         },
         {
           "kinopoisk_id": 64017,
@@ -63,29 +48,14 @@
           "year": 1961
         },
         {
-          "kinopoisk_id": 64018,
-          "title": "Злые остаются живыми",
-          "year": 1960
-        },
-        {
           "kinopoisk_id": 8191,
           "title": "Трое негодяев в скрытой крепости",
           "year": 1958
         },
         {
-          "kinopoisk_id": 95633,
-          "title": "На дне",
-          "year": 1957
-        },
-        {
           "kinopoisk_id": 8386,
           "title": "Трон в крови",
           "year": 1957
-        },
-        {
-          "kinopoisk_id": 70936,
-          "title": "Я живу в страхе",
-          "year": 1955
         },
         {
           "kinopoisk_id": 332,
@@ -98,54 +68,14 @@
           "year": 1952
         },
         {
-          "kinopoisk_id": 161214,
-          "title": "Идиот",
-          "year": 1951
-        },
-        {
           "kinopoisk_id": 388,
           "title": "Расёмон",
-          "year": 1950
-        },
-        {
-          "kinopoisk_id": 99886,
-          "title": "Скандал",
           "year": 1950
         },
         {
           "kinopoisk_id": 76978,
           "title": "Бездомный пёс",
           "year": 1949
-        },
-        {
-          "kinopoisk_id": 161213,
-          "title": "Тихая дуэль",
-          "year": 1949
-        },
-        {
-          "kinopoisk_id": 64016,
-          "title": "Пьяный ангел",
-          "year": 1948
-        },
-        {
-          "kinopoisk_id": 161212,
-          "title": "Великолепное воскресенье",
-          "year": 1947
-        },
-        {
-          "kinopoisk_id": 161211,
-          "title": "Не сожалею о своей юности",
-          "year": 1946
-        },
-        {
-          "kinopoisk_id": 60258,
-          "title": "Идущие за хвостом тигра",
-          "year": 1945
-        },
-        {
-          "kinopoisk_id": 78064,
-          "title": "Самые красивые",
-          "year": 1944
         }
       ]
     },
@@ -274,16 +204,6 @@
           "kinopoisk_id": 335,
           "title": "Мементо",
           "year": 2000
-        },
-        {
-          "kinopoisk_id": 8350,
-          "title": "Преследование",
-          "year": 1999
-        },
-        {
-          "kinopoisk_id": 81803,
-          "title": "Жук-скакун",
-          "year": 1997
         }
       ]
     },
@@ -298,16 +218,6 @@
           "kinopoisk_id": 484791,
           "title": "Метод исключения",
           "year": 2025
-        },
-        {
-          "kinopoisk_id": 4417005,
-          "title": "Сочувствующий",
-          "year": 2024
-        },
-        {
-          "kinopoisk_id": 1435399,
-          "title": "Решение уйти",
-          "year": 2022
         },
         {
           "kinopoisk_id": 851960,
@@ -330,19 +240,9 @@
           "year": 2005
         },
         {
-          "kinopoisk_id": 81770,
-          "title": "Три... экстрима",
-          "year": 2004
-        },
-        {
           "kinopoisk_id": 75871,
           "title": "Олдбой",
           "year": 2003
-        },
-        {
-          "kinopoisk_id": 75872,
-          "title": "Сочувствие господину Месть",
-          "year": 2002
         },
         {
           "kinopoisk_id": 47386,
@@ -359,19 +259,9 @@
       "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/2944.jpg",
       "films": [
         {
-          "kinopoisk_id": 462656,
-          "title": "Убийца",
-          "year": 2023
-        },
-        {
           "kinopoisk_id": 1283862,
           "title": "Манк",
           "year": 2020
-        },
-        {
-          "kinopoisk_id": 958500,
-          "title": "Охотник за разумом",
-          "year": 2017
         },
         {
           "kinopoisk_id": 692861,
@@ -399,19 +289,9 @@
           "year": 2007
         },
         {
-          "kinopoisk_id": 780,
-          "title": "Комната страха",
-          "year": 2002
-        },
-        {
           "kinopoisk_id": 361,
           "title": "Бойцовский клуб",
           "year": 1999
-        },
-        {
-          "kinopoisk_id": 12198,
-          "title": "Игра",
-          "year": 1997
         },
         {
           "kinopoisk_id": 377,
