@@ -5,60 +5,29 @@ on:
     branches: [master]
     paths:
       - 'apps/backend-go/**'
+      - 'infra/scripts/ci_bootstrap_test_db.sh'
+      - 'infra/scripts/backend-go-test-report.py'
       - '.github/workflows/ci-backend.yml'
   pull_request:
     branches: [master]
     paths:
       - 'apps/backend-go/**'
+      - 'infra/scripts/ci_bootstrap_test_db.sh'
+      - 'infra/scripts/backend-go-test-report.py'
       - '.github/workflows/ci-backend.yml'
 
 concurrency:
   group: ci-backend-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  REGISTRY: ghcr.io
+  GO_VERSION: '1.26.12'
+
 jobs:
-  backend-go-vuln-check:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/backend-go
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26.12'
-          cache-dependency-path: apps/backend-go/go.sum
-
-      - name: govulncheck
-        run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
-          govulncheck ./...
-
-  backend-go-lint:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/backend-go
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.26.12'
-          cache-dependency-path: apps/backend-go/go.sum
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v7
-        with:
-          version: v2.16.0
-          working-directory: apps/backend-go
-          args: ./...
-
-  backend-go-test:
+  backend:
     runs-on: ubuntu-latest
     services:
-      # AWS Public ECR mirror — avoids Docker Hub anonymous pull rate limits (429) on GHA runners.
       postgres:
         image: public.ecr.aws/docker/library/postgres:18-alpine
         env:
@@ -98,13 +67,26 @@ jobs:
       FILMONY_REPO_ROOT: ${{ github.workspace }}
       INTEGRATION_SKIP_SEED_MIGRATIONS: "1"
       INTEGRATION_BOOTSTRAP_SKIP_IF_READY: "0"
+      SKIP_ENSURE_FILMONY_TEST_DATABASE: "1"
     steps:
       - uses: actions/checkout@v6
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.12'
+          go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: apps/backend-go/go.sum
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.16.0
+          working-directory: apps/backend-go
+          args: ./...
+
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
 
       - name: Install psql
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
@@ -112,14 +94,59 @@ jobs:
       - name: Bootstrap test schema
         run: bash ../../infra/scripts/ci_bootstrap_test_db.sh
 
-      - name: Run unit tests
+      - name: Unit tests
         env:
           SKIP_SCHEMA_RESET: "1"
         run: |
           pkgs=$(go list ./... | grep -v /tests/integration || true)
           if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi
 
-      - name: Run integration tests
+      - name: Integration tests
         env:
           SKIP_SCHEMA_RESET: "1"
-        run: go test -tags=integration -v -count=1 ./tests/integration/...
+        run: go test -tags=integration -count=1 ./tests/integration/...
+
+  image:
+    name: Build and push backend image
+    needs: backend
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set lowercase repo name
+        id: repo
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo=$REPO_LOWER" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          driver: docker
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push backend (prod)
+        uses: docker/build-push-action@v7
+        with:
+          context: ./apps/backend-go
+          file: ./apps/backend-go/Dockerfile
+          target: prod
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.repo }}/backend:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.repo }}/backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            GO_IMAGE=public.ecr.aws/docker/library/golang:${{ env.GO_VERSION }}-bookworm
+            DEBIAN_IMAGE=public.ecr.aws/docker/library/debian:bookworm-slim

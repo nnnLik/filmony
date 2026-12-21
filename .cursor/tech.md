@@ -95,6 +95,9 @@ UI: [`docs/frontend/ui-conventions.md`](../docs/frontend/ui-conventions.md).
 
 Целевая модель Redis/SSE описана в фиче-доках; реализация — в пакетах Go (`internal/`). Тяжёлые и отложенные задачи — **worker** + cron/`filmony-cli` (см. `docs/engineering/prod-cron-filmony.md`).
 
-## 9. Деплой
+## 9. CI/CD и деплой
 
-Docker Compose на VPS; образы API/worker из GHCR. `make prod-up` — pull, up, `filmony-cli migrate up`. См. [`getting-started.md`](../docs/engineering/getting-started.md).
+- **CI Backend:** один job `backend` (lint + govulncheck + unit + integration на одном `setup-go`); на push в `master` — job `image` пушит `ghcr.io/<repo>/backend:$SHA` и `:latest` (BuildKit GHA cache).
+- **CI Frontend:** один job (`npm ci` → audit → lint → build).
+- **Deploy** (`workflow_dispatch`): только pull образа по `BACKEND_IMAGE_TAG` (по умолчанию SHA коммита) + сборка статики фронта на раннере; сборка бэкенда только при флаге **rebuild_backend_image**. На сервере: `BACKEND_IMAGE_TAG` в env для `compose.yml` (см. `infra/compose/docker-compose.prod.yml`).
+- Локально: `make prod-up` — pull, up, migrate. См. [`getting-started.md`](../docs/engineering/getting-started.md).

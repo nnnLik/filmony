@@ -2,7 +2,7 @@
 
 > **Status (2026):** cutover **done** — prod runs Go (`filmony-api` / `filmony-worker`). This doc is **historical** for rollback reference only.
 
-Big-bang switch from Python FastAPI + Celery to the Go image tagged `ghcr.io/<repo>/backend:latest`.
+Prod image: `ghcr.io/<repo>/backend:$GITHUB_SHA` (CI Backend **image** job after green tests) and `:latest`. Deploy workflow pulls by `BACKEND_IMAGE_TAG` (default commit SHA) — no rebuild unless **rebuild_backend_image** is checked.
 
 ## Before the window
 

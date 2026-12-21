@@ -8,7 +8,8 @@ networks:
 
 x-backend: &backend
   restart: unless-stopped
-  image: ghcr.io/${GITHUB_REPO}/backend:latest
+  # BACKEND_IMAGE_TAG: CI pushes :$GITHUB_SHA; deploy sets BACKEND_IMAGE_TAG (default latest).
+  image: ghcr.io/${GITHUB_REPO}/backend:${BACKEND_IMAGE_TAG:-latest}
   env_file:
     - ../../vars/.env.production
   # SENTRY_RELEASE: set in deploy CI (git SHA). SENTRY_DSN: vars/.env.production on the host.

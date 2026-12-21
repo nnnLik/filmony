@@ -17,27 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend-security-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/frontend
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: apps/frontend/package-lock.json
-
-      - name: npm audit (runtime, blocking)
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: npm audit (full, advisory)
-        continue-on-error: true
-        run: npm audit --audit-level=high
-
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -53,6 +32,13 @@ jobs:
           cache-dependency-path: apps/frontend/package-lock.json
 
       - run: npm ci
+
+      - name: npm audit (runtime, blocking)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: npm audit (full, advisory)
+        continue-on-error: true
+        run: npm audit --audit-level=high
 
       - run: npm run lint
 

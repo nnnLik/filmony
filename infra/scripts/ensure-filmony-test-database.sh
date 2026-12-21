@@ -14,6 +14,8 @@ log() {
 	echo "ensure-filmony-test-database: $*" >&2
 }
 
+PG_ADMIN_PASSWORD="${HOMELAB_PG_SUPERPASS}"
+
 host_admin_url() {
 	local db="${1:-postgres}"
 	echo "postgresql://${HOMELAB_PG_SUPERUSER}:${HOMELAB_PG_SUPERPASS}@127.0.0.1:${COMPOSE_PG_PORT}/${db}"
@@ -33,10 +35,43 @@ test_db_url() {
 	echo "${base/@homelab-postgres:5432/${repl}}"
 }
 
+is_homelab_compose_pg() {
+	local base="${DATABASE_TEST_URL:-}"
+	[[ "$base" == *"@homelab-postgres:5432"* ]] && return 0
+	[[ "$base" == *"@127.0.0.1:${COMPOSE_PG_PORT}/"* ]] && return 0
+	[[ "$base" == *"@127.0.0.1:${COMPOSE_PG_PORT}" ]] && return 0
+	[[ "$base" == *"@localhost:${COMPOSE_PG_PORT}/"* ]] && return 0
+	return 1
+}
+
+host_admin_url_from_database_test_url() {
+	local db="${1:-postgres}"
+	local url="${DATABASE_TEST_URL:-}"
+	local base="${url%%\?*}"
+	local suffix=""
+	if [[ "$url" == *"?"* ]]; then
+		suffix="${url#"$base"}"
+	fi
+	if [[ "$base" =~ ^postgresql://([^/]+)/ ]]; then
+		echo "postgresql://${BASH_REMATCH[1]}/${db}${suffix}"
+		return
+	fi
+	host_admin_url "$db"
+}
+
+pg_admin_password_from_database_test_url() {
+	local url="${DATABASE_TEST_URL%%\?*}"
+	if [[ "$url" =~ ^postgresql://([^:@]+):([^@]+)@ ]]; then
+		echo "${BASH_REMATCH[2]}"
+		return
+	fi
+	echo "${PGPASSWORD:-filmony}"
+}
+
 terminate_test_db_sessions() {
 	local i
 	for i in 1 2 3 4 5; do
-		PGPASSWORD="${HOMELAB_PG_SUPERPASS}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=0 -c "
+		PGPASSWORD="${PG_ADMIN_PASSWORD}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=0 -c "
 SELECT pg_cancel_backend(pid);
 SELECT pg_terminate_backend(pid)
 FROM pg_stat_activity
@@ -47,20 +82,20 @@ WHERE datname = '${TEST_DB}' AND pid <> pg_backend_pid();
 }
 
 database_exists() {
-	PGPASSWORD="${HOMELAB_PG_SUPERPASS}" psql "$(host_admin_url postgres)" -tA -c \
+	PGPASSWORD="${PG_ADMIN_PASSWORD}" psql "$(host_admin_url postgres)" -tA -c \
 		"SELECT 1 FROM pg_database WHERE datname = '${TEST_DB}'" 2>/dev/null | grep -q 1
 }
 
 create_test_database() {
 	log "creating database \"${TEST_DB}\" (owner ${PGUSER})"
-	PGPASSWORD="${HOMELAB_PG_SUPERPASS}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=1 -c \
+	PGPASSWORD="${PG_ADMIN_PASSWORD}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=1 -c \
 		"CREATE DATABASE \"${TEST_DB}\" OWNER \"${PGUSER}\";"
 }
 
 recreate_test_database() {
 	log "recreating database \"${TEST_DB}\" (stale DDL locks / interrupted bootstrap)"
 	terminate_test_db_sessions
-	PGPASSWORD="${HOMELAB_PG_SUPERPASS}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=1 <<-SQL
+	PGPASSWORD="${PG_ADMIN_PASSWORD}" psql "$(host_admin_url postgres)" -v ON_ERROR_STOP=1 <<-SQL
 SELECT pg_terminate_backend(pid)
 FROM pg_stat_activity
 WHERE datname = '${TEST_DB}' AND pid <> pg_backend_pid();
@@ -89,6 +124,14 @@ if [[ "${BACKEND_GO_DOCKER:-1}" == "1" ]]; then
 	test_db_url() {
 		echo "${DATABASE_TEST_URL:-postgresql://${PGUSER}:filmony@homelab-postgres:5432/${TEST_DB}}"
 	}
+	PG_ADMIN_PASSWORD="${HOMELAB_PG_SUPERPASS}"
+elif is_homelab_compose_pg; then
+	PG_ADMIN_PASSWORD="${HOMELAB_PG_SUPERPASS}"
+else
+	host_admin_url() {
+		host_admin_url_from_database_test_url "$@"
+	}
+	PG_ADMIN_PASSWORD="$(pg_admin_password_from_database_test_url)"
 fi
 
 URL="$(test_db_url)"

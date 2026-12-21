@@ -2,18 +2,29 @@ name: Deploy
 
 on:
   workflow_dispatch:
+    inputs:
+      backend_image_tag:
+        description: 'GHCR backend tag (default: commit SHA; must exist from CI Backend image job)'
+        required: false
+        type: string
+      rebuild_backend_image:
+        description: 'Emergency: build and push backend image before deploy (skips CI image reuse)'
+        required: false
+        type: boolean
+        default: false
 
 env:
   REGISTRY: ghcr.io
   STATIC_REMOTE_DIR: /opt/static/filmony
+  GO_VERSION: '1.26.12'
 
 jobs:
-  build-and-push:
+  rebuild-backend-image:
+    if: inputs.rebuild_backend_image == true
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-
     steps:
       - uses: actions/checkout@v6
 
@@ -23,7 +34,6 @@ jobs:
           REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           echo "repo=$REPO_LOWER" >> $GITHUB_OUTPUT
 
-      # driver: docker — no pull of moby/buildkit from Docker Hub (429 on busy runners).
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
         with:
@@ -43,15 +53,19 @@ jobs:
           file: ./apps/backend-go/Dockerfile
           target: prod
           push: true
-          tags: ghcr.io/${{ steps.repo.outputs.repo }}/backend:latest
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.repo }}/backend:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ steps.repo.outputs.repo }}/backend:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            GO_IMAGE=public.ecr.aws/docker/library/golang:1.26.12-bookworm
+            GO_IMAGE=public.ecr.aws/docker/library/golang:${{ env.GO_VERSION }}-bookworm
             DEBIAN_IMAGE=public.ecr.aws/docker/library/debian:bookworm-slim
 
   deploy:
-    needs: build-and-push
+    needs:
+      - rebuild-backend-image
+    if: always() && !cancelled() && (needs.rebuild-backend-image.result == 'success' || needs.rebuild-backend-image.result == 'skipped')
     runs-on: ubuntu-latest
 
     steps:
@@ -62,6 +76,15 @@ jobs:
         run: |
           REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           echo "repo=$REPO_LOWER" >> $GITHUB_OUTPUT
+
+      - name: Resolve backend image tag
+        id: backend_tag
+        run: |
+          TAG="${{ inputs.backend_image_tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${{ github.sha }}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v5
         with:
@@ -122,6 +145,7 @@ jobs:
             set -euo pipefail
             cd /opt/filmony
             export GITHUB_REPO="${{ steps.repo_deploy.outputs.repo }}"
+            export BACKEND_IMAGE_TAG="${{ steps.backend_tag.outputs.tag }}"
             export GITHUB_TOKEN="${{ secrets.GHCR_TOKEN || github.token }}"
             export GITHUB_ACTOR="${{ github.actor }}"
             echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -136,11 +160,11 @@ jobs:
             fi
             export SENTRY_TRACES_SAMPLE_RATE="${SENTRY_TRACES_SAMPLE_RATE:-0.1}"
             export CORS_ALLOW_ORIGINS='["https://filmony.admin-garbata.lol"]'
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
+            GITHUB_REPO="$GITHUB_REPO" BACKEND_IMAGE_TAG="$BACKEND_IMAGE_TAG" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
               FRONTEND_SENTRY_DSN="$FRONTEND_SENTRY_DSN" \
               SENTRY_TRACES_SAMPLE_RATE="$SENTRY_TRACES_SAMPLE_RATE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" \
               docker compose -f compose.yml pull
-            GITHUB_REPO="$GITHUB_REPO" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
+            GITHUB_REPO="$GITHUB_REPO" BACKEND_IMAGE_TAG="$BACKEND_IMAGE_TAG" SENTRY_RELEASE="$SENTRY_RELEASE" SENTRY_DSN="$SENTRY_DSN" \
               FRONTEND_SENTRY_DSN="$FRONTEND_SENTRY_DSN" \
               SENTRY_TRACES_SAMPLE_RATE="$SENTRY_TRACES_SAMPLE_RATE" CORS_ALLOW_ORIGINS="$CORS_ALLOW_ORIGINS" \
               docker compose -f compose.yml up -d
