@@ -79,7 +79,7 @@
 
 ### 3.3. sqlc, lint, security
 
-- Запросы: [`apps/backend-go/db/queries/`](/apps/backend-go/db/queries/), codegen — `make backend-sqlc`.
+- Запросы: [`apps/backend-go/db/queries/`](/apps/backend-go/db/queries/), codegen — `make backend-sqlc`. Политика **sqlc + inline hybrid**: [`backend-sql-queries.md`](./backend-sql-queries.md), [`.cursor/rules/backend-sql-queries.mdc`](/.cursor/rules/backend-sql-queries.mdc).
 - Lint/format: `make backend-lint`, `make backend-format`.
 - Pre-commit: **govulncheck** на `apps/backend-go`.
 

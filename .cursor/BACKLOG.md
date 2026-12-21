@@ -7,18 +7,29 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 ## Paused / epic (had `active/`, now under `archive/active/`)
 | Slug | Notes |
 |------|--------|
-| `collections-core` | curated collections, rated-only progress |
 | `film-award-badges` | Oscar badges on films |
-| `achievements-rarity-profile-pins` | collection achievements, pins |
-| `feed-created-sort` | sort by `completed_at` |
-| `achievements-v2-unified` | mega-achievement system; **feature.md only** — create `active/` on promote |
-| `friends-only-gatekeeping` | |
-| `backend-go-api-parity` | Go rewrite parity |
-| `backend-go-get-endpoints` | |
-| `year-recap-go-profile-cli` | |
+
+## Removal / deprecation
+| Slug | Notes |
+|------|--------|
+| `remove-achievements-gamification` | **Удалить всё achievement/gamification** (API, БД, UI, worker, docs). Spec: `.cursor/features/remove-achievements-gamification/feature.md` |
+
+## Performance & optimization (tech backlog)
+
+Подробные задачи с DoD: **[BACKLOG-optimization.md](BACKLOG-optimization.md)**.
+
+## Shipped / cancelled (not queued)
+
+| Slug | Note |
+|------|------|
+| `friends-only-gatekeeping` | Gate + mutual friends |
+| `feed-created-sort` | Sort by `completed_at` |
+| `collections-core` | Collections in prod (slices); epic retired — not tracked |
+
+**Python → Go:** cutover **завершён**, отдельные slug’и (`backend-go-rewrite`, `backend-go-get-endpoints`, parity и т.д.) **не ведём** — API = `apps/backend-go` only.
 
 ## Spec-only / future (feature.md in `.cursor/features/`)
-Use `.cursor/features/<slug>/feature.md`; no `active/` until promoted. Grep `features/` only when user names a slug — never bulk-list 124 folders.
+Grep `features/` only when the user names a slug.
 
 ## Archived completed work
-All other slugs: `.cursor/archive/active/<slug>/`. Product truth: `docs/features/<slug>.md` when it exists.
+`.cursor/archive/active/<slug>/`. Product truth: `docs/features/<slug>.md` when it exists.

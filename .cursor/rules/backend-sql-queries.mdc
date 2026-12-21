@@ -1,0 +1,56 @@
+---
+description: Postgres access — sqlc vs inline SQL (hybrid policy for backend-go)
+globs: apps/backend-go/**/*.go,apps/backend-go/db/queries/**/*
+alwaysApply: false
+---
+
+# Backend SQL queries (sqlc + inline hybrid)
+
+Target stack: **pgx** + **sqlc**. Raw string SQL belongs in **`apps/backend-go/db/queries/`**, not scattered as the default style in domain `.go` files.
+
+Reference: [`docs/engineering/backend-sql-queries.md`](../../docs/engineering/backend-sql-queries.md).
+
+## Default: sqlc
+
+- Add or change persistence SQL in **`db/queries/<domain>.sql`** (one file per domain or bounded subdomain, e.g. `taste_quiz.sql`, `profile_cards.sql`).
+- Regenerate: **`make backend-sqlc`** → `internal/platform/db/`.
+- Call generated methods on **`*db.Queries`** (from `postgres.Pool.Queries` or `db.New(tx)` inside transactions).
+- Naming: `-- name: VerbNoun :one|:many|:exec` — stable, action-oriented (`GetTasteQuizSession`, `ListTasteQuizSessionCards`).
+- After **any** DDL change: migration → refresh `schema.sql` if required by team process → **`make backend-sqlc`** → fix compile errors.
+
+## Allowed inline SQL in domain `.go`
+
+Keep SQL as a string **only** when sqlc is a poor fit:
+
+1. **Dynamic SQL** — optional filters, sort keys, or `strings.Builder` composition.
+2. **Heavy in-Go analytics** — one wide `SELECT` plus substantial aggregation/mapping in Go (e.g. profile stats dashboards); optional follow-up to split read model later.
+3. **One-off CLI / benchmark / parity** tools under `cmd/` or narrow internal tooling, not product API paths.
+
+Even then: parameterize (`$1`, `$2`), no string concatenation of user input.
+
+## Layering
+
+| Layer | Postgres access |
+|-------|-----------------|
+| `internal/transport/http/api` | **No** SQL; call domain use cases only |
+| `internal/<domain>/` | sqlc `Queries` preferred; inline only per exceptions above |
+| `internal/platform/db` | Generated sqlc only |
+| `tests/integration/support` | Seed/truncate SQL OK; prefer reuse of domain/sqlc where practical |
+
+## Signatures
+
+- Prefer **`queries *db.Queries`** for sqlc-only use cases, or **`*postgres.Pool`** when both raw pool (transactions, ad-hoc) and `Queries` are needed.
+- Avoid new public APIs that take **only** `*pgxpool.Pool` when all statements are sqlc-managed — use `Pool.Queries` instead.
+
+## Migrations (incremental, no big-bang)
+
+- **New** stable reads/writes → sqlc in the same PR.
+- **Touching** existing inline SQL for a feature → move that statement to sqlc if it is static.
+- Do **not** move dynamic/aggregating blocks solely for uniformity.
+- Do **not** add `go:embed` `.sql` files bypassing sqlc — not a project pattern.
+
+## Checklist (PR touches SQL)
+
+- [ ] Static SQL in `db/queries/` + `make backend-sqlc`
+- [ ] Integration/unit tests for changed behavior (`make backend-test-one` as needed)
+- [ ] No new SQL in transport handlers

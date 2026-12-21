@@ -1,10 +1,12 @@
 # Go backend cutover runbook
 
+> **Status (2026):** cutover **done** — prod runs Go (`filmony-api` / `filmony-worker`). This doc is **historical** for rollback reference only.
+
 Big-bang switch from Python FastAPI + Celery to the Go image tagged `ghcr.io/<repo>/backend:latest`.
 
 ## Before the window
 
-- `feat/backend-go-get-endpoints` (or its merge) is the source.
+- Go API image from `apps/backend-go` (merged to default branch).
 - Alembic is at head on production (including watch-party drop).
 - `backend-go/db/schema.sql` matches that head.
 - Crontab draft uses `filmony-cli` (see `docs/engineering/prod-cron-filmony.md`).
