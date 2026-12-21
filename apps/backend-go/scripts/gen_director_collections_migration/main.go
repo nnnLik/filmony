@@ -1,6 +1,7 @@
-// Generate goose SQL data migration from directors_five_kinopoisk.json.
+// Generate goose SQL data migration from directors JSON manifests.
 //
-//	go run ./scripts/gen_director_collections_migration -out db/migrations/20261221170000_seed_five_director_collections.sql
+//	go run ./scripts/gen_director_collections_migration -json directors_five_kinopoisk.json -out db/migrations/...
+//	go run ./scripts/gen_director_collections_migration -json directors_nine_enriched.json -mode restore -out db/migrations/...
 package main
 
 import (
@@ -27,20 +28,28 @@ type director struct {
 }
 
 type film struct {
-	KinopoiskID int    `json:"kinopoisk_id"`
-	Title       string `json:"title"`
-	Year        *int   `json:"year"`
-	PosterURL   string `json:"poster_url,omitempty"`
+	KinopoiskID     int      `json:"kinopoisk_id"`
+	Title           string   `json:"title"`
+	Year            *int     `json:"year"`
+	PosterURL       string   `json:"poster_url,omitempty"`
+	Genres          []string `json:"genres,omitempty"`
+	ShortDesc       *string  `json:"short_description"`
+	Description     *string  `json:"description"`
+	ImdbID          *string  `json:"imdb_id"`
+	FilmLength      *int     `json:"film_length"`
+	RatingKinopoisk *float64 `json:"rating_kinopoisk"`
 }
 
 func main() {
 	outPath := flag.String("out", "", "output migration .sql path")
 	jsonPath := flag.String("json", "scripts/gen_director_collections_migration/directors_five_kinopoisk.json", "seed JSON path")
+	mode := flag.String("mode", "seed", "seed (collection+films) or restore (films+links+counts+progress only)")
 	flag.Parse()
 	if *outPath == "" {
 		fmt.Fprintln(os.Stderr, "-out required")
 		os.Exit(1)
 	}
+	restore := strings.EqualFold(*mode, "restore")
 	root := "."
 	if wd, err := os.Getwd(); err == nil && filepath.Base(wd) != "backend-go" {
 		if _, err := os.Stat(filepath.Join(wd, "apps/backend-go")); err == nil {
@@ -48,7 +57,6 @@ func main() {
 		}
 	}
 	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-		// assume cwd is apps/backend-go
 		if _, e2 := os.Stat("go.mod"); e2 == nil {
 			root = "."
 		}
@@ -65,15 +73,17 @@ func main() {
 	}
 
 	var b strings.Builder
-	b.WriteString("-- Seed director collections from JSON. Regenerate: go run ./scripts/gen_director_collections_migration -json <manifest> -out db/migrations/...\n")
+	b.WriteString("-- Director collection data migration. Regenerate via gen_director_collections_migration.\n")
 	b.WriteString("-- +goose Up\n")
 	b.WriteString("-- +goose StatementBegin\n\n")
 
 	slugs := make([]string, 0, len(data.Directors))
 	for _, dir := range data.Directors {
 		slugs = append(slugs, dir.Slug)
-		fmt.Fprintf(&b, "-- %s\n", dir.Slug)
-		fmt.Fprintf(&b, `INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
+		rows := sortedFilmRows(dir.Films)
+		if !restore {
+			fmt.Fprintf(&b, "-- %s\n", dir.Slug)
+			fmt.Fprintf(&b, `INSERT INTO collection (slug, kind, title, description, cover_url, director_kinopoisk_id, is_active)
 VALUES (%s, 'director', %s, %s, %s, %d, TRUE)
 ON CONFLICT (slug) DO UPDATE SET
   kind = EXCLUDED.kind,
@@ -83,51 +93,14 @@ ON CONFLICT (slug) DO UPDATE SET
   director_kinopoisk_id = EXCLUDED.director_kinopoisk_id,
   is_active = TRUE;
 `, q(dir.Slug), q(dir.Title), q(dir.Description), qNull(dir.CoverURL), dir.PersonID)
-
-		type row struct {
-			f    film
-			year int
-			hasY bool
-			kp   int
+		} else {
+			fmt.Fprintf(&b, "-- %s (%d films)\n", dir.Slug, len(rows))
 		}
-		rows := make([]row, 0, len(dir.Films))
-		for _, f := range dir.Films {
-			r := row{f: f, kp: f.KinopoiskID}
-			if f.Year != nil {
-				r.year = *f.Year
-				r.hasY = true
-			}
-			rows = append(rows, r)
-		}
-		sort.SliceStable(rows, func(i, j int) bool {
-			if rows[i].hasY != rows[j].hasY {
-				return rows[i].hasY && !rows[j].hasY
-			}
-			if rows[i].hasY && rows[j].hasY && rows[i].year != rows[j].year {
-				return rows[i].year > rows[j].year
-			}
-			return rows[i].kp < rows[j].kp
-		})
 
+		kpIDs := make([]string, 0, len(rows))
 		for _, r := range rows {
-			f := r.f
-			yearSQL := "NULL"
-			if f.Year != nil {
-				yearSQL = fmt.Sprintf("%d", *f.Year)
-			}
-			fmt.Fprintf(&b, `
-INSERT INTO film (kinopoisk_id, title, year, genres, poster_url, primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url)
-VALUES (%d, %s, %s, '[]'::json, %s, %d, %s, %s)
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', %s, id FROM film WHERE kinopoisk_id = %d
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-`,
-				f.KinopoiskID, q(f.Title), yearSQL, qNull(f.PosterURL), dir.PersonID, q(dir.Title), qNull(dir.CoverURL),
-				q(fmt.Sprintf("%d", f.KinopoiskID)), f.KinopoiskID)
+			kpIDs = append(kpIDs, fmt.Sprintf("%d", r.kp))
+			writeFilmUpsert(&b, r.f, dir)
 		}
 
 		for sortOrder, r := range rows {
@@ -141,6 +114,17 @@ ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_or
 `, sortOrder, r.kp, q(dir.Slug))
 		}
 
+		if restore && len(kpIDs) > 0 {
+			fmt.Fprintf(&b, `
+DELETE FROM collection_film cf
+USING collection c, film f
+WHERE cf.collection_id = c.id
+  AND cf.film_id = f.id
+  AND c.slug = %s
+  AND f.kinopoisk_id NOT IN (%s);
+`, q(dir.Slug), strings.Join(kpIDs, ", "))
+		}
+
 		fmt.Fprintf(&b, `
 UPDATE collection SET
   film_count = (SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = collection.id),
@@ -150,7 +134,44 @@ WHERE slug = %s;
 `, q(dir.Slug))
 	}
 
-	b.WriteString(`
+	slugList := slugArr(slugs)
+	if restore {
+		fmt.Fprintf(&b, `
+UPDATE user_collection_progress ucp
+SET
+  total_count = (
+    SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = ucp.collection_id
+  ),
+  rated_count = (
+    SELECT COUNT(DISTINCT cf.film_id)::int
+    FROM collection_film cf
+    JOIN user_card uc ON uc.film_id = cf.film_id AND uc.user_id = ucp.user_id
+    WHERE cf.collection_id = ucp.collection_id
+      AND uc.is_planned IS FALSE
+      AND uc.rating >= 1
+  ),
+  completed_at = CASE
+    WHEN (
+      SELECT COUNT(DISTINCT cf.film_id)::int
+      FROM collection_film cf
+      JOIN user_card uc ON uc.film_id = cf.film_id AND uc.user_id = ucp.user_id
+      WHERE cf.collection_id = ucp.collection_id
+        AND uc.is_planned IS FALSE
+        AND uc.rating >= 1
+    ) >= (
+      SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = ucp.collection_id
+    )
+    AND (SELECT COUNT(*) FROM collection_film cf WHERE cf.collection_id = ucp.collection_id) > 0
+      THEN COALESCE(ucp.completed_at, NOW())
+    ELSE NULL
+  END
+WHERE ucp.collection_id IN (
+  SELECT id FROM collection WHERE kind = 'director' AND slug IN (%s)
+);
+
+`, strings.Join(slugList, ", "))
+	} else {
+		b.WriteString(`
 -- Backfill user_collection_progress for users with rated cards in these collections.
 INSERT INTO user_collection_progress (user_id, collection_id, rated_count, total_count, completed_at)
 SELECT
@@ -189,30 +210,143 @@ ON CONFLICT (user_id, collection_id) DO UPDATE SET
   completed_at = COALESCE(user_collection_progress.completed_at, EXCLUDED.completed_at);
 
 `)
-	b.WriteString("-- +goose StatementEnd\n\n")
+	}
+
+	b.WriteString("\n-- +goose StatementEnd\n\n")
 	b.WriteString("-- +goose Down\n")
 	b.WriteString("-- +goose StatementBegin\n")
-	slugList := make([]string, len(slugs))
-	for i, s := range slugs {
-		slugList[i] = q(s)
-	}
-	fmt.Fprintf(&b, `
+	if restore {
+		b.WriteString("SELECT 1;\n")
+	} else {
+		fmt.Fprintf(&b, `
 DELETE FROM user_collection_progress
 WHERE collection_id IN (SELECT id FROM collection WHERE slug IN (%s));
 DELETE FROM collection_film
 WHERE collection_id IN (SELECT id FROM collection WHERE slug IN (%s));
 DELETE FROM collection WHERE slug IN (%s);
 `, strings.Join(slugList, ", "), strings.Join(slugList, ", "), strings.Join(slugList, ", "))
-	b.WriteString("\n-- +goose StatementEnd\n")
+	}
+	b.WriteString("-- +goose StatementEnd\n")
 
-	// Replace slug array placeholder
 	out := strings.ReplaceAll(b.String(), "$slugs$", "ARRAY["+strings.Join(slugList, ", ")+"]")
+	finishWrite(outPath, out)
+}
 
+func finishWrite(outPath *string, out string) {
 	if err := os.WriteFile(*outPath, []byte(out), 0o644); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	fmt.Println("wrote", *outPath)
+}
+
+type filmRow struct {
+	f  film
+	kp int
+}
+
+func sortedFilmRows(films []film) []filmRow {
+	rows := make([]filmRow, 0, len(films))
+	for _, f := range films {
+		rows = append(rows, filmRow{f: f, kp: f.KinopoiskID})
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		yi, yj := 0, 0
+		hi, hj := false, false
+		if rows[i].f.Year != nil {
+			yi, hi = *rows[i].f.Year, true
+		}
+		if rows[j].f.Year != nil {
+			yj, hj = *rows[j].f.Year, true
+		}
+		if hi != hj {
+			return hi && !hj
+		}
+		if hi && hj && yi != yj {
+			return yi > yj
+		}
+		return rows[i].kp < rows[j].kp
+	})
+	return rows
+}
+
+func writeFilmUpsert(b *strings.Builder, f film, dir director) {
+	yearSQL := "NULL"
+	if f.Year != nil {
+		yearSQL = fmt.Sprintf("%d", *f.Year)
+	}
+	genresSQL := genresJSON(f.Genres)
+	shortSQL := qOptPtr(f.ShortDesc)
+	descSQL := qOptPtr(f.Description)
+	imdbSQL := qOptPtr(f.ImdbID)
+	lenSQL := intOpt(f.FilmLength)
+	ratingSQL := floatOpt(f.RatingKinopoisk)
+
+	fmt.Fprintf(b, `
+INSERT INTO film (
+  kinopoisk_id, title, year, genres, poster_url,
+  short_description, description, imdb_id, film_length, rating_kinopoisk,
+  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
+)
+VALUES (%d, %s, %s, %s::json, %s, %s, %s, %s, %s, %s, %d, %s, %s)
+ON CONFLICT (kinopoisk_id) DO UPDATE SET
+  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
+  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
+  year = COALESCE(EXCLUDED.year, film.year),
+  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
+  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
+  description = COALESCE(EXCLUDED.description, film.description),
+  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
+  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
+  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
+INSERT INTO catalog_item (provider, external_id, film_id)
+SELECT 'kinopoisk', %s, id FROM film WHERE kinopoisk_id = %d
+ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
+`,
+		f.KinopoiskID, q(f.Title), yearSQL, genresSQL, qNull(f.PosterURL),
+		shortSQL, descSQL, imdbSQL, lenSQL, ratingSQL,
+		dir.PersonID, q(dir.Title), qNull(dir.CoverURL),
+		q(fmt.Sprintf("%d", f.KinopoiskID)), f.KinopoiskID)
+}
+
+func genresJSON(genres []string) string {
+	if len(genres) == 0 {
+		return "'[]'"
+	}
+	raw, err := json.Marshal(genres)
+	if err != nil {
+		return "'[]'"
+	}
+	return q(string(raw))
+}
+
+func intOpt(v *int) string {
+	if v == nil {
+		return "NULL"
+	}
+	return fmt.Sprintf("%d", *v)
+}
+
+func floatOpt(v *float64) string {
+	if v == nil {
+		return "NULL"
+	}
+	return fmt.Sprintf("%g", *v)
+}
+
+func qOptPtr(s *string) string {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return "NULL"
+	}
+	return q(*s)
+}
+
+func slugArr(slugs []string) []string {
+	out := make([]string, len(slugs))
+	for i, s := range slugs {
+		out[i] = q(s)
+	}
+	return out
 }
 
 func q(s string) string {

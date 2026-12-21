@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "director-christopher-nolan",
+    "kinopoisk_id": 81803,
+    "title": "Жук-скакун",
+    "reason": "under_min_length"
+  },
+  {
+    "slug": "director-david-fincher",
+    "kinopoisk_id": 958500,
+    "title": "Охотник за разумом",
+    "reason": "tv_series"
+  }
+]
