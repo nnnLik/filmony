@@ -33,7 +33,7 @@ alwaysApply: false
 - **Type-aware ESLint + mixed modules:** helpers that only transform API DTOs (e.g. filter lists for @-mention pickers) should live in **small `apps/frontend/src/lib/*.ts` files** that depend only on `api/profileTypes` (or similar) — not in the same file as token parsers / `commentReactionTokens` / React-heavy graphs. If a helper is re-exported from a “kitchen sink” module for convenience, components that hit `no-unsafe-call` should **import the helper from the thin module** (example: `apps/frontend/src/lib/mentionFollowingFilter.ts` vs `apps/frontend/src/lib/feedMentionCompose.ts`).
 - **`react-hooks/set-state-in-effect`:** avoid synchronous `setState` directly in the `useEffect` body when the rule fires; defer with `queueMicrotask` / `requestAnimationFrame`, reset via a keyed child component, or lift state so the effect only subscribes to external systems.
 - **`@tanstack/react-query`:** when query data is consumed under strict typing, give `useQuery` explicit generics (e.g. `useQuery<SubscriptionListResponse, Error>({ ... })`) and normalize `data` in `useMemo` with explicit array types if needed.
-- **Tailwind v4 (IDE hints):** prefer suggested class forms (`z-200` instead of `z-[200]`, `absolute!` / `font-semibold!` suffix order per linter) to keep style checks clean.
+- **Tailwind v4 classes:** CSS variables — `text-(--filmony-muted)` (not `text-[var(--filmony-muted)]`). Canonical spelling enforced by `tailwindcss/enforces-canonical-classname` (`npm run lint -- --fix`). Avoid hoarding class strings in module-level constants; keep utilities on `className` when possible so ESLint can autofix.
 
 ## Delivery Artifacts (Mandatory)
 - Follow `.cursor/rules/feature-delivery-workflow.mdc` for every frontend feature task.

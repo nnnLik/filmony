@@ -219,7 +219,7 @@ export function YearRecapDeck({
         ) : null}
       </div>
 
-      <footer className="relative z-10 flex items-center justify-between px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-2">
+      <footer className="relative z-10 flex items-center justify-between px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
         <button
           type="button"
           className="rounded-xl px-3 py-2 text-sm text-(--filmony-muted) disabled:opacity-30"
@@ -228,7 +228,7 @@ export function YearRecapDeck({
         >
           Назад
         </button>
-        <span className="text-xs tabular-nums text-(--filmony-muted)">
+        <span className="text-xs text-(--filmony-muted) tabular-nums">
           {index + 1} / {slides.length}
         </span>
         <button

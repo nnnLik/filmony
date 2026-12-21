@@ -76,12 +76,12 @@ export function EngagementCommentsChrome({
         >
           <span
             title="Комментарии"
-            className="max-w-22 truncate text-[11px] font-medium leading-none text-(--tgui--hint_color) sm:max-w-none"
+            className="max-w-22 truncate text-[11px] leading-none font-medium text-(--tgui--hint_color) sm:max-w-none"
           >
             Комментарии
           </span>
           <span
-            className="text-xs font-semibold tabular-nums leading-none text-(--tgui--text_color)"
+            className="text-xs leading-none font-semibold text-(--tgui--text_color) tabular-nums"
             title="Всего комментариев"
           >
             {commentsCount}
@@ -213,7 +213,7 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
     >
       {commentsCount > 0 ? (
         <div
-          className="max-h-[min(42vh,15rem)] min-h-30 overflow-y-auto overscroll-y-contain touch-pan-y pr-0.5 [-webkit-overflow-scrolling:touch]"
+          className="max-h-[min(42vh,15rem)] min-h-30 touch-pan-y overflow-y-auto overscroll-y-contain pr-0.5 [-webkit-overflow-scrolling:touch]"
           role="region"
           aria-label="Комментарии"
         >

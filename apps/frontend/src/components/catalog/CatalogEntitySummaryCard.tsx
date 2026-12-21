@@ -27,7 +27,7 @@ export function CatalogEntitySummaryCard({
           <img
             src={posterUrl}
             alt=""
-            className="size-20 shrink-0 rounded-full object-cover bg-(--tgui--secondary_bg_color)"
+            className="size-20 shrink-0 rounded-full bg-(--tgui--secondary_bg_color) object-cover"
             loading="lazy"
             decoding="async"
           />
@@ -36,7 +36,7 @@ export function CatalogEntitySummaryCard({
           <Title level="2" weight="2">
             {title}
           </Title>
-          <div className="mt-3 flex flex-wrap gap-3 text-sm tabular-nums text-(--tgui--hint_color)">
+          <div className="mt-3 flex flex-wrap gap-3 text-sm text-(--tgui--hint_color) tabular-nums">
             <span>
               <span className="font-semibold text-(--tgui--text_color)">{filmsCount}</span> фильмов с
               оценками

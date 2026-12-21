@@ -38,11 +38,11 @@ export function TasteQuizKnowledgeBadge({ item, className = '' }: TasteQuizKnowl
       {open ? (
         <span
           role="tooltip"
-          className="absolute left-0 top-full z-30 mt-1 min-w-[9rem] rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3 py-2 text-left shadow-lg"
+          className="absolute top-full left-0 z-30 mt-1 min-w-36 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3 py-2 text-left shadow-lg"
           onClick={(e) => e.stopPropagation()}
         >
           <p className="text-xs text-(--tgui--hint_color)">Угадывание вкуса</p>
-          <p className="mt-0.5 text-sm tabular-nums text-(--tgui--text_color)">
+          <p className="mt-0.5 text-sm text-(--tgui--text_color) tabular-nums">
             {item.points_sum} очк. · {item.attempts} попыток
           </p>
         </span>

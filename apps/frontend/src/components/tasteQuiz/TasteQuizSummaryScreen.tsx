@@ -32,8 +32,8 @@ export function TasteQuizSummaryScreen({
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-6">
       <div className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-6 text-center">
-        <p className="text-xs uppercase tracking-wide text-(--tgui--hint_color)">Итог сессии</p>
-        <p className="mt-2 text-4xl font-bold tabular-nums text-(--filmony-mint,#5eead4)">
+        <p className="text-xs tracking-wide text-(--tgui--hint_color) uppercase">Итог сессии</p>
+        <p className="mt-2 text-4xl font-bold text-(--filmony-mint,#5eead4) tabular-nums">
           {formatRating(session.round_points)} / {maxPoints}
         </p>
         <p className="mt-1 text-sm text-(--tgui--hint_color)">Точность раунда: {sessionAccuracy}%</p>
@@ -56,7 +56,7 @@ export function TasteQuizSummaryScreen({
               className="flex items-center justify-between gap-2 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-2 text-sm"
             >
               <span className="min-w-0 truncate text-(--tgui--text_color)">{card.title}</span>
-              <span className="shrink-0 tabular-nums text-(--tgui--hint_color)">
+              <span className="shrink-0 text-(--tgui--hint_color) tabular-nums">
                 {formatRating(card.guess_rating ?? 0)} → {formatRating(card.owner_rating ?? 0)}{' '}
                 <span className="text-(--tgui--link_color)">+{formatRating(card.round_points ?? 0)}</span>
               </span>

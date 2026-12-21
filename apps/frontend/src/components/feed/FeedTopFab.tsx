@@ -92,8 +92,8 @@ export function FeedTopFab({ liveHeadVersion, ackHeadVersion, onRefetch }: FeedT
     <div
       className={`fixed right-3 z-39 flex flex-col items-end gap-2 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
         showFab || showAudioFab
-          ? 'pointer-events-auto opacity-100 translate-y-0'
-          : 'pointer-events-none opacity-0 translate-y-3'
+          ? 'pointer-events-auto translate-y-0 opacity-100'
+          : 'pointer-events-none translate-y-3 opacity-0'
       }`}
       style={{
         bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px) + 10px)',
@@ -126,7 +126,7 @@ export function FeedTopFab({ liveHeadVersion, ackHeadVersion, onRefetch }: FeedT
       >
         {hasNewDot ? (
           <span
-            className="absolute -right-0.5 -top-0.5 z-2 size-2.5 rounded-full bg-red-500 ring-2 ring-[color-mix(in_srgb,var(--filmony-surface,#111b27)_92%,transparent)]"
+            className="absolute -top-0.5 -right-0.5 z-2 size-2.5 rounded-full bg-red-500 ring-2 ring-[color-mix(in_srgb,var(--filmony-surface,#111b27)_92%,transparent)]"
             aria-hidden
           />
         ) : null}

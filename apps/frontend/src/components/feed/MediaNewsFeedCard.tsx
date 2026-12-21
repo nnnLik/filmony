@@ -498,7 +498,7 @@ function MediaNewsFeedCardComponent({
         data-media-news-id={id}
         onPointerEnter={warmDetail}
         className={`flex max-w-full flex-col gap-2 overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)] p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] ${
-          linkToDetail ? 'cursor-pointer transition-opacity hover:opacity-[0.97]' : ''
+          linkToDetail ? 'hover:opacity-0.97 cursor-pointer transition-opacity' : ''
         }`}
         {...surfaceProps}
       >

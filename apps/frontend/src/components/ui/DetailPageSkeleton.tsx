@@ -1,6 +1,6 @@
 export function DetailPageSkeleton() {
   return (
-    <div className="animate-pulse px-4 pb-10 pt-4" aria-hidden>
+    <div className="animate-pulse px-4 pt-4 pb-10" aria-hidden>
       <div className="aspect-2/3 max-h-[min(60vw,18rem)] w-full rounded-2xl bg-(--tgui--divider_color)" />
       <div className="mt-4 space-y-2">
         <div className="h-6 w-3/4 rounded bg-(--tgui--divider_color)" />

@@ -87,7 +87,7 @@ function FilmSimilarRecommendationsScroll({
   }
 
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex scrollbar-none gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {items.map((item) => {
         const key = item.in_catalog && item.film_id != null ? `film-${item.film_id}` : `search-${item.title}`
         if (item.in_catalog && item.film_id != null) {

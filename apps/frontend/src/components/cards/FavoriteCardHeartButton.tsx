@@ -52,7 +52,7 @@ export function FavoriteCardHeartButton({
       size="s"
       mode="gray"
       disabled={busy}
-      className={`border-0 !bg-black/40 shadow-md backdrop-blur-sm ${className}`}
+      className={`border-0 bg-black/40! shadow-md backdrop-blur-sm ${className}`}
       aria-label={isFavorite ? 'Убрать из любимых' : 'В любимые'}
       onClick={(e) => void onClick(e)}
     >

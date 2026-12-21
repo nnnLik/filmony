@@ -249,7 +249,7 @@ export function PublicProfilePage() {
           {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
         </p>
       ) : null}
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 backdrop-blur-md">
         <button
           type="button"
           onClick={handleNavigateBack}

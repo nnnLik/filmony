@@ -72,7 +72,7 @@ export function GenreDetailPage() {
             title={summary.genre}
             filmsCount={summary.films_count}
             avgCommunityRating={summary.avg_community_rating}
-            className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-4"
+            className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-4"
             footer={
               summary.top_genres.length > 0 ? (
                 <FilmGenreChips genres={summary.top_genres} maxVisible={4} className="mt-3" />

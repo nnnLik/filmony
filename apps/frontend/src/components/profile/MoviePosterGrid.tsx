@@ -116,7 +116,7 @@ function PosterCell({
       overlay={
         <>
           {showContrarianBadge ? (
-            <div className="absolute left-1 top-1 z-[3]">
+            <div className="absolute top-1 left-1 z-3">
               <ContrarianBadge
                 rating={card.rating}
                 communityAvgRating={card.community_avg_rating}
@@ -130,7 +130,7 @@ function PosterCell({
           />
           {showFavoriteToggle ? (
             <div
-              className="absolute right-1 top-1 z-1"
+              className="absolute top-1 right-1 z-1"
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()

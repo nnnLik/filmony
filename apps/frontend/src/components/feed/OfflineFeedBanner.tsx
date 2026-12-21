@@ -27,7 +27,7 @@ export function OfflineFeedBanner({
         aria-hidden
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold leading-snug text-(--tgui--text_color)">
+        <p className="text-[12px] leading-snug font-semibold text-(--tgui--text_color)">
           Показана сохранённая лента
         </p>
         <p className="mt-0.5 text-[11px] leading-snug text-(--tgui--hint_color)">

@@ -332,7 +332,7 @@ export function CommentBodyWithReactionTokens({
             <img
               src={resolveApiMediaUrl(src)}
               alt=""
-              className="mx-0.5 inline-block size-[1.4em] align-[-0.24em] object-contain"
+              className="mx-0.5 inline-block size-[1.4em] object-contain align-[-0.24em]"
               loading="lazy"
             />
           </span>

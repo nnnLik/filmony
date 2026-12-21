@@ -33,7 +33,7 @@ export function FeedCardSkeleton() {
       ))}
       <div className="flex gap-1.5">
         <div className="h-9 min-w-0 flex-1 rounded-xl bg-(--tgui--divider_color)" />
-        <div className="h-9 w-9 shrink-0 rounded-xl bg-(--tgui--divider_color)" />
+        <div className="size-9 shrink-0 rounded-xl bg-(--tgui--divider_color)" />
       </div>
     </div>
   )

@@ -159,7 +159,7 @@ export const CommentDraftSingleLineInput = forwardRef<HTMLInputElement, CommentD
         >
           <div
             ref={mirrorInnerRef}
-            className="inline-block min-h-5 whitespace-nowrap text-[13px] leading-normal text-(--tgui--text_color)"
+            className="inline-block min-h-5 text-[13px] leading-normal whitespace-nowrap text-(--tgui--text_color)"
             style={{ transform: `translateX(-${scrollLeft}px)` }}
           >
             {value.length === 0 ? (
@@ -302,7 +302,7 @@ export const CommentDraftMultiline = forwardRef<HTMLTextAreaElement, CommentDraf
         >
           <div
             ref={mirrorInnerRef}
-            className={`wrap-break-word whitespace-pre-wrap text-sm leading-normal ${mirrorOverlayTextClassName}`}
+            className={`text-sm leading-normal wrap-break-word whitespace-pre-wrap ${mirrorOverlayTextClassName}`}
             style={{ transform: `translateY(-${scrollTop}px)` }}
           >
             {value.length === 0 ? (
@@ -312,7 +312,7 @@ export const CommentDraftMultiline = forwardRef<HTMLTextAreaElement, CommentDraf
                 text={value}
                 annotateCharRanges
                 inlineMovieCardRefs={inlineMovieCardRefs}
-                className={`wrap-break-word whitespace-pre-wrap text-sm leading-normal ${mirrorOverlayTextClassName}`}
+                className={`text-sm leading-normal wrap-break-word whitespace-pre-wrap ${mirrorOverlayTextClassName}`}
               />
             )}
           </div>
@@ -342,7 +342,7 @@ export const CommentDraftMultiline = forwardRef<HTMLTextAreaElement, CommentDraf
           onSelect={handleSelect}
           onFocus={bumpMeasure}
           onBlur={bumpMeasure}
-          className={`relative z-10 min-h-24 w-full resize-y wrap-break-word bg-transparent px-3 py-2 text-sm leading-normal whitespace-pre-wrap text-transparent caret-transparent outline-none selection:bg-[color-mix(in_srgb,var(--tgui--link_color)_24%,transparent)] disabled:opacity-50 ${textareaClassName}`}
+          className={`relative z-10 min-h-24 w-full resize-y bg-transparent px-3 py-2 text-sm leading-normal wrap-break-word whitespace-pre-wrap text-transparent caret-transparent outline-none selection:bg-[color-mix(in_srgb,var(--tgui--link_color)_24%,transparent)] disabled:opacity-50 ${textareaClassName}`}
         />
         {fakeCaret != null ? (
           <span

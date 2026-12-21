@@ -65,7 +65,7 @@ export function CollectionsIndexPage() {
           </p>
         }
       />
-      <main ref={setPullTarget} className="mx-auto max-w-md space-y-4 px-4 pb-4 pt-4">
+      <main ref={setPullTarget} className="mx-auto max-w-md space-y-4 p-4">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}

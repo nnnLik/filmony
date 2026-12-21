@@ -87,7 +87,7 @@ export function ActorDetailPage() {
             title={summary.name}
             filmsCount={summary.films_count}
             posterUrl={actorPhotoSrc}
-            className={`rounded-2xl border px-4 py-4 ${accent.borderClass} ${accent.backgroundClass}`}
+            className={`rounded-2xl border p-4 ${accent.borderClass} ${accent.backgroundClass}`}
           />
 
           <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--bg_color)">
@@ -113,14 +113,14 @@ export function ActorDetailPage() {
                     <li key={film.film_id}>
                       <Link
                         to={href}
-                        className="flex gap-3 px-3 py-3 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
+                        className="flex gap-3 p-3 no-underline transition-[background-color] outline-none active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
                       >
                         <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
                           {poster != null ? (
                             <img
                               src={poster}
                               alt=""
-                              className="h-full w-full object-cover"
+                              className="size-full object-cover"
                               loading="lazy"
                               decoding="async"
                             />
@@ -135,7 +135,7 @@ export function ActorDetailPage() {
                           ) : null}
                           <FilmGenreChips genres={film.genres} maxVisible={2} className="mt-1.5" />
                           {film.rating != null ? (
-                            <p className="mt-1 text-xs tabular-nums text-(--tgui--hint_color)">
+                            <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
                               Ваша оценка{' '}
                               <span className="font-semibold text-(--tgui--text_color)">
                                 {formatRating(film.rating)}
@@ -150,7 +150,7 @@ export function ActorDetailPage() {
               </ul>
             )}
             {filmsQuery.hasNextPage ? (
-              <div className="px-3 py-3">
+              <div className="p-3">
                 <button
                   type="button"
                   className="w-full rounded-xl bg-(--tgui--secondary_bg_color) px-4 py-2.5 text-sm font-medium text-(--tgui--text_color)"

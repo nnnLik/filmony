@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import eslintPluginTailwindcss from 'eslint-plugin-tailwindcss'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
@@ -9,6 +10,14 @@ const rootDir = import.meta.dirname
 
 export default defineConfig([
   globalIgnores(['dist', 'node_modules']),
+  eslintPluginTailwindcss.configs.recommended,
+  {
+    settings: {
+      tailwindcss: {
+        cssConfigPath: './src/index.css',
+      },
+    },
+  },
   {
     files: ['src/**/*.{ts,tsx}'],
     extends: [
@@ -34,6 +43,10 @@ export default defineConfig([
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // TW v4: text-[var(--x)] → text-(--x); same as Tailwind IntelliSense canonical form.
+      'tailwindcss/enforces-canonical-classname': 'error',
+      'tailwindcss/classnames-order': 'warn',
+      'tailwindcss/no-custom-classname': 'off',
     },
   },
   {

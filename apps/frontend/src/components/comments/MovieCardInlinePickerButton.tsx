@@ -87,14 +87,14 @@ export function MovieCardInlinePickerButton({
         <div
           role="dialog"
           aria-label="Выбор своей карточки для вставки"
-          className={`max-h-[min(70vh,22rem)] overflow-hidden rounded-xl border shadow-[0_16px_48px_rgba(0,0,0,0.55)] border ${PICK_BORDER} ${PICK_BG}`}
+          className={`max-h-[min(70vh,22rem)] overflow-hidden rounded-xl border border shadow-[0_16px_48px_rgba(0,0,0,0.55)] ${PICK_BORDER} ${PICK_BG}`}
           style={{
             ...popoverStyle,
             color: 'var(--tgui--text_color, #eaeaea)',
           }}
           onMouseDown={(e) => e.preventDefault()}
         >
-          <div className={`border-b p-2 border-[#2c2c2e]`}>
+          <div className={`border-b border-[#2c2c2e] p-2`}>
             <input
               type="search"
               value={q}
@@ -152,7 +152,7 @@ export function MovieCardInlinePickerButton({
         }}
         aria-expanded={open}
         aria-label="Вставить ссылку на свою карточку"
-        className="relative z-0 box-border! flex! h-8! w-8! min-h-8! min-w-8! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color)"
+        className="relative z-0 box-border! flex! size-8 min-h-8! min-w-8! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color)"
       >
         <Clapperboard className="relative z-1 block size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
       </IconButton>

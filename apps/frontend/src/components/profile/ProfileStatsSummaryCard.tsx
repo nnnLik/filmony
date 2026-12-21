@@ -9,7 +9,7 @@ export function ProfileStatsSectionCard({
 }) {
   return (
     <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 sm:p-4">
-      <h3 className="text-sm font-medium leading-snug text-(--tgui--text_color)">{title}</h3>
+      <h3 className="text-sm leading-snug font-medium text-(--tgui--text_color)">{title}</h3>
       <div className="mt-3 w-full min-w-0">{children}</div>
     </section>
   )
@@ -25,7 +25,7 @@ export function ProfileStatsKpiCard({
   return (
     <div className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 sm:p-4">
       <p className="text-xs text-(--tgui--hint_color)">{label}</p>
-      <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-(--tgui--text_color) sm:text-4xl">{value}</p>
+      <p className="mt-1 text-3xl font-bold tracking-tight text-(--tgui--text_color) tabular-nums sm:text-4xl">{value}</p>
     </div>
   )
 }
@@ -43,8 +43,8 @@ export function ProfileStatsMetricStrip({
           key={m.label}
           className="min-w-0 rounded-xl border border-[color-mix(in_srgb,var(--tgui--divider_color)_72%,transparent)] bg-(--tgui--bg_color) px-2.5 py-2 sm:px-3 sm:py-2"
         >
-          <p className="truncate text-[10px] font-medium leading-tight text-(--tgui--hint_color)">{m.label}</p>
-          <p className="mt-0.5 text-base font-semibold tabular-nums tracking-tight text-(--tgui--text_color) sm:text-lg">
+          <p className="truncate text-[10px] leading-tight font-medium text-(--tgui--hint_color)">{m.label}</p>
+          <p className="mt-0.5 text-base font-semibold tracking-tight text-(--tgui--text_color) tabular-nums sm:text-lg">
             {m.value}
           </p>
         </div>
@@ -70,7 +70,7 @@ export function ProfileStatsSummaryCard({
 }) {
   return (
     <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 sm:p-4">
-      <h3 className="text-sm font-medium leading-snug text-(--tgui--text_color)">{title}</h3>
+      <h3 className="text-sm leading-snug font-medium text-(--tgui--text_color)">{title}</h3>
       <ul className="mt-3 grid gap-2">
         {rows.map((row) => {
           const inactiveRowClass =
@@ -82,7 +82,7 @@ export function ProfileStatsSummaryCard({
               {row.onActivate ? (
                 <button
                   type="button"
-                  className={`${inactiveRowClass} cursor-pointer text-left outline-none transition-[background-color,opacity] hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_35%,var(--tgui--bg_color))] active:opacity-90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)`}
+                  className={`${inactiveRowClass} cursor-pointer text-left transition-[background-color,opacity] outline-none hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_35%,var(--tgui--bg_color))] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:opacity-90`}
                   onClick={row.onActivate}
                 >
                   <span className={sharedLabelClass}>{row.label}</span>

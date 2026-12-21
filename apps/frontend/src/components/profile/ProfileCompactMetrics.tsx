@@ -15,7 +15,7 @@ const METRIC_TEXT_BUTTON_CLASS =
 function MetricTextItem({ item }: { item: MetricItem }) {
   const content = (
     <>
-      <span className="font-semibold tabular-nums text-(--tgui--text_color)">{shownCount(item.value)}</span>
+      <span className="font-semibold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
       <span className="text-(--tgui--hint_color)"> {item.label}</span>
     </>
   )
@@ -45,7 +45,7 @@ function MetricTextRow({ items }: { items: MetricItem[] }) {
     <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px] leading-snug">
       {items.map((item, index) => (
         <span key={item.key} className="inline-flex items-center gap-x-1">
-          {index > 0 ? <span className="select-none text-(--tgui--hint_color)">·</span> : null}
+          {index > 0 ? <span className="text-(--tgui--hint_color) select-none">·</span> : null}
           <MetricTextItem item={item} />
         </span>
       ))}

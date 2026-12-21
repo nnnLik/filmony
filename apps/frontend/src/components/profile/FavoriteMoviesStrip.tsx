@@ -15,7 +15,7 @@ export function FavoriteMoviesStrip({ items }: FavoriteMoviesStripProps) {
   return (
     <div className="mb-5">
       <p className="mb-2 px-1 text-sm font-semibold text-(--tgui--text_color)">Любимое</p>
-      <div className="flex gap-2.5 overflow-x-auto overflow-y-hidden pb-1 pl-1 pr-1 pt-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex scrollbar-none gap-2.5 overflow-x-auto overflow-y-hidden px-1 pt-0.5 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {items.map((card) => {
           const primaryTitle = movieCardPrimaryTitle(card)
           const primaryPoster = movieCardPrimaryPoster(card)
@@ -23,14 +23,14 @@ export function FavoriteMoviesStrip({ items }: FavoriteMoviesStripProps) {
           <Link
             key={card.id}
             to={`/cards/${card.id}`}
-            className="w-[5.25rem] shrink-0 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) no-underline ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_20%,transparent)]"
+            className="w-21 shrink-0 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) no-underline ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_20%,transparent)]"
             aria-label={`Открыть карточку «${primaryTitle}»`}
           >
             <div className="relative aspect-2/3 w-full">
               {primaryPoster ? (
-                <img src={primaryPoster} alt="" className="h-full w-full object-cover" />
+                <img src={primaryPoster} alt="" className="size-full object-cover" />
               ) : (
-                <div className="flex h-full min-h-[5.5rem] items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
+                <div className="flex h-full min-h-22 items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
                   Нет постера
                 </div>
               )}

@@ -44,7 +44,7 @@ export function FullscreenImageOverlay({ open, src, alt = '', onClose }: Fullscr
 
   return createPortal(
     <div className="filmony-theme fixed inset-0 z-200 flex flex-col bg-black/86 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Просмотр изображения">
-      <div className="flex shrink-0 items-center justify-end gap-2 px-2 py-2 sm:px-3">
+      <div className="flex shrink-0 items-center justify-end gap-2 p-2 sm:px-3">
         <IconButton type="button" mode="gray" size="s" aria-label="Закрыть" title="Закрыть" onClick={onClose}>
           <X className="relative z-1 block size-5" strokeWidth={2} aria-hidden />
         </IconButton>
@@ -55,7 +55,7 @@ export function FullscreenImageOverlay({ open, src, alt = '', onClose }: Fullscr
         className="relative mx-auto mb-6 min-h-0 w-full flex-1 touch-manipulation px-4 outline-none!"
         onClick={onClose}
       >
-        <span className="pointer-events-none flex h-full max-h-[min(100vh,720px)] w-full items-center justify-center px-2 sm:max-h-[85dvh]">
+        <span className="pointer-events-none flex size-full max-h-[min(100vh,720px)] items-center justify-center px-2 sm:max-h-[85dvh]">
           <img
             src={src}
             alt={alt}

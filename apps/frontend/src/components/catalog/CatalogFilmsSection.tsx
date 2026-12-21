@@ -32,7 +32,7 @@ export function CatalogFilmsSection({
       )}
 
       {hasNextPage ? (
-        <div className="px-3 py-3">
+        <div className="p-3">
           <Button
             stretched
             mode="bezeled"

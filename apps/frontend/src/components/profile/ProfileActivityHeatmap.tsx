@@ -141,7 +141,7 @@ export function ProfileActivityHeatmap({
                   disabled={!cell.inRange}
                   title={dayHint}
                   aria-label={dayHint}
-                  className={`size-2.5 rounded-[2px] border border-transparent outline-none transition-[transform,opacity] focus-visible:ring-1 focus-visible:ring-(--tgui--link_color) disabled:cursor-default ${
+                  className={`size-2.5 rounded-[2px] border border-transparent transition-[transform,opacity] outline-none focus-visible:ring-1 focus-visible:ring-(--tgui--link_color) disabled:cursor-default ${
                     LEVEL_CLASS[cell.level]
                   } ${hoveredDate === cell.date ? 'ring-1 ring-(--tgui--link_color)' : ''} ${
                     cell.inRange && cell.count > 0 ? 'cursor-pointer active:scale-95' : ''
@@ -163,7 +163,7 @@ export function ProfileActivityHeatmap({
       </div>
 
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <p className="min-h-[1rem] tabular-nums text-[11px] text-(--tgui--hint_color)">
+        <p className="min-h-4 text-[11px] text-(--tgui--hint_color) tabular-nums">
           {hoveredCell
             ? formatDayHint(hoveredCell.date, hoveredCell.count)
             : '\u00a0'}

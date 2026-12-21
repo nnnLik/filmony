@@ -31,7 +31,7 @@ export function CollectionDetailHeader({ collection, className }: CollectionDeta
 
   return (
     <div
-      className={`rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-4 ${className ?? ''}`}
+      className={`rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-4 ${className ?? ''}`}
     >
       <div className="flex items-start gap-3">
         {isDirector && cover != null ? (

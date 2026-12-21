@@ -95,14 +95,14 @@ export function OwnProfileAvatar({ photoUrl, acronym, size, onUpdated }: OwnProf
         onClick={() => inputRef.current?.click()}
       >
         <Avatar src={userPhotoSrc(photoUrl)} acronym={acronym} size={size} />
-        <span className="pointer-events-none absolute right-0 bottom-0 flex size-6 items-center justify-center rounded-full bg-(--tgui--button_color,#2481cc) text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+        <span className="pointer-events-none absolute right-0 bottom-0 flex size-6 items-center justify-center rounded-full bg-(--tgui--button_color,#2481cc) text-white opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
           <Pencil className="block size-3.5" strokeWidth={2} aria-hidden />
         </span>
       </button>
       {custom ? (
         <button
           type="button"
-          className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-(--tgui--destructive_text_color,#e53935) text-white opacity-0 shadow-sm transition-opacity pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 disabled:opacity-60 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
+          className="pointer-events-none absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-(--tgui--destructive_text_color,#e53935) text-white opacity-0 shadow-sm transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 disabled:opacity-60 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
           aria-label="Убрать свою аватарку"
           disabled={busy}
           onClick={() => void onRemove()}

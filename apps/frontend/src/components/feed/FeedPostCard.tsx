@@ -159,8 +159,8 @@ function FeedPostCardBody({
         ref={linkToDetail ? clampRef : undefined}
         className={
           linkToDetail && !expanded
-            ? 'line-clamp-6 min-w-0 wrap-break-word text-[13px] leading-relaxed text-(--tgui--text_color)'
-            : 'min-w-0 wrap-break-word text-[13px] leading-relaxed text-(--tgui--text_color)'
+            ? 'line-clamp-6 min-w-0 text-[13px] leading-relaxed wrap-break-word text-(--tgui--text_color)'
+            : 'min-w-0 text-[13px] leading-relaxed wrap-break-word text-(--tgui--text_color)'
         }
       >
         <CommentBodyWithReactionTokens
@@ -740,7 +740,7 @@ function FeedPostCardComponent({
         data-feed-post-id={id}
         onPointerEnter={warmPostDetail}
         className={`feed-post-card flex max-w-full flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] ${
-          linkToDetail ? 'cursor-pointer transition-opacity hover:opacity-[0.97]' : ''
+          linkToDetail ? 'hover:opacity-0.97 cursor-pointer transition-opacity' : ''
         } ${
           isOwn
             ? 'border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)] bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
@@ -926,14 +926,14 @@ function FeedPostCardComponent({
 
           {achievement_title != null ? (
             <div className="rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+              <p className="text-[10px] font-semibold tracking-[0.18em] text-(--tgui--hint_color) uppercase">
                 Ачивка
               </p>
               <p className="mt-0.5 text-sm font-medium text-(--tgui--text_color)">
                 🏆 {achievement_title}
               </p>
               {achievement_rarity_percent != null ? (
-                <p className="mt-0.5 text-xs tabular-nums text-(--tgui--hint_color)">
+                <p className="mt-0.5 text-xs text-(--tgui--hint_color) tabular-nums">
                   Получили {achievement_rarity_percent.toFixed(1)}% пользователей
                 </p>
               ) : null}
@@ -959,7 +959,7 @@ function FeedPostCardComponent({
                 captureFeedScrollForDetailReturn()
                 if (linkToDetail) e.stopPropagation()
               }}
-              className="flex min-w-0 gap-2.5 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 no-underline transition-[border-color,box-shadow] active:opacity-95 hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_28%,var(--tgui--divider_color))]"
+              className="flex min-w-0 gap-2.5 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 no-underline transition-[border-color,box-shadow] hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_28%,var(--tgui--divider_color))] active:opacity-95"
             >
               <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg bg-(--tgui--divider_color) ring-1 ring-(--tgui--divider_color)">
                 {referencedCardPoster ? (
@@ -976,7 +976,7 @@ function FeedPostCardComponent({
               </div>
               <div className="min-w-0 flex-1 py-0.5">
                 <div className="flex min-w-0 items-start justify-between gap-2">
-                  <p className="line-clamp-2 min-w-0 flex-1 text-[13px] font-semibold leading-snug text-(--tgui--text_color)">
+                  <p className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug font-semibold text-(--tgui--text_color)">
                     {referencedCardTitle}
                     {referencedReleaseSuffix != null ? (
                       <span className="font-normal text-(--tgui--hint_color)">
@@ -988,7 +988,7 @@ function FeedPostCardComponent({
                   {referenced_card.is_planned ? (
                     <PlannedCardBadge variant="inline" />
                   ) : (
-                    <span className="shrink-0 rounded-md bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-(--tgui--text_color)">
+                    <span className="shrink-0 rounded-md bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] px-1.5 py-0.5 text-[12px] font-bold text-(--tgui--text_color) tabular-nums">
                       {formatRating(referenced_card.rating)}
                     </span>
                   )}

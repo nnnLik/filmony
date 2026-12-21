@@ -71,7 +71,7 @@ export function CollectionFilmsList({
         ))}
       </ul>
       {hasNextPage || isFetchingNextPage ? (
-        <div ref={loadMoreRef} className="px-3 py-3">
+        <div ref={loadMoreRef} className="p-3">
           {isFetchingNextPage ? <InlineLoadingState message="Загрузка…" /> : null}
         </div>
       ) : null}

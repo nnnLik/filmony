@@ -315,7 +315,7 @@ export function FeedPage() {
       if (entry.kind === 'media_news') {
         const dimN = isGlobalFeedMediaNewsDetailOpened(entry.id)
         return (
-          <div className={dimN ? 'opacity-[0.88]' : undefined}>
+          <div className={dimN ? 'opacity-0.88' : undefined}>
             <MediaNewsFeedCard
               item={entry}
               viewerUserId={viewerUserIdString}
@@ -327,7 +327,7 @@ export function FeedPage() {
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
         return (
-          <div className={dim ? 'opacity-[0.88]' : undefined}>
+          <div className={dim ? 'opacity-0.88' : undefined}>
             <FeedPostCard
               post={entry}
               viewerUserId={viewerUserIdString}
@@ -339,7 +339,7 @@ export function FeedPage() {
       }
       const dimC = isGlobalFeedCardDetailOpened(entry.id)
       return (
-        <div className={dimC ? 'opacity-[0.88]' : undefined}>
+        <div className={dimC ? 'opacity-0.88' : undefined}>
           <FeedCard
             card={entry}
             viewerUserId={viewerUserIdString}
@@ -375,7 +375,7 @@ export function FeedPage() {
       <div
         ref={feedChromeRef}
         className={`feed-page__chrome sticky top-0 z-20 transition-transform duration-200 ease-out motion-reduce:transition-none motion-reduce:duration-0 ${
-          scrollChromeVisible ? 'translate-y-0' : '-translate-y-full pointer-events-none'
+          scrollChromeVisible ? 'translate-y-0' : 'pointer-events-none -translate-y-full'
         }`}
         aria-hidden={!scrollChromeVisible}
       >
@@ -422,7 +422,7 @@ export function FeedPage() {
       <main
         ref={scrollContainerRef}
         data-route-key={routeKey}
-        className="max-w-full overflow-x-hidden px-4 pb-10 pt-3"
+        className="max-w-full overflow-x-hidden px-4 pt-3 pb-10"
       >
         <div className="flex flex-col gap-5">
           {auth.kind === 'ready' ? <YearRecapFeedNotice /> : null}

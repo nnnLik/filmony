@@ -25,7 +25,7 @@ export function DeleteConfirmSheet({
 
   return createPortal(
     <div
-      className="filmony-theme fixed inset-0 z-50 flex flex-col justify-end text-(--tgui--text_color) pointer-events-auto"
+      className="filmony-theme pointer-events-auto fixed inset-0 z-50 flex flex-col justify-end text-(--tgui--text_color)"
       aria-hidden={false}
     >
       <button
@@ -36,7 +36,7 @@ export function DeleteConfirmSheet({
         onClick={onClose}
       />
       <div
-        className="relative z-10 isolate mx-auto flex w-full max-w-md flex-col rounded-t-[22px] border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) shadow-[0_-16px_48px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] motion-safe:animate-[filmony-detail-fade-in_0.2s_ease-out_both] ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)]"
+        className="relative isolate z-10 mx-auto flex w-full max-w-md flex-col rounded-t-[22px] border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) shadow-[0_-16px_48px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)] motion-safe:animate-[filmony-detail-fade-in_0.2s_ease-out_both]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-confirm-sheet-title"
@@ -58,7 +58,7 @@ export function DeleteConfirmSheet({
           <Button
             stretched
             disabled={busy}
-            className="!bg-[color-mix(in_srgb,var(--tgui--destructive_text_color,#ef4444)_22%,var(--tgui--button_color))] !text-(--tgui--button_text_color)"
+            className="bg-[color-mix(in_srgb,var(--tgui--destructive_text_color,#ef4444)_22%,var(--tgui--button_color))]! text-(--tgui--button_text_color)!"
             onClick={onConfirm}
           >
             {busy ? 'Удаляем…' : 'Удалить'}

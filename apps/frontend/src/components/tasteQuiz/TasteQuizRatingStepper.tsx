@@ -19,7 +19,7 @@ export function TasteQuizRatingStepper({
   return (
     <div className="flex flex-col items-center gap-3">
       <p
-        className="text-4xl font-bold tabular-nums text-(--tgui--text_color)"
+        className="text-4xl font-bold text-(--tgui--text_color) tabular-nums"
         aria-label={`Ваша оценка, ${formatRating(rating)} из 10`}
       >
         {formatRating(rating)}

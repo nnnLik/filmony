@@ -34,7 +34,7 @@ function RarityBadge({ item }: { item: AchievementItem }) {
     <p className={`text-xs font-medium tabular-nums ${className}`}>
       {formatAchievementRarity(item)}
       {tier != null ? (
-        <span className="ml-1 text-[10px] uppercase tracking-wide">
+        <span className="ml-1 text-[10px] tracking-wide uppercase">
           {RARITY_TIER_LABELS[tier]}
         </span>
       ) : null}
@@ -69,7 +69,7 @@ function AchievementRow({
                   style={{ width: `${Math.min(item.progress_percent ?? 0, 100)}%` }}
                 />
               </div>
-              <span className="text-[11px] tabular-nums text-(--tgui--hint_color)">{progress}</span>
+              <span className="text-[11px] text-(--tgui--hint_color) tabular-nums">{progress}</span>
             </div>
           ) : null}
           {item.collection_slug ? (
@@ -93,7 +93,7 @@ function AchievementRow({
         </div>
         <div className="shrink-0 text-right">
           <RarityBadge item={item} />
-          <p className="mt-0.5 text-[10px] uppercase tracking-wide text-(--tgui--hint_color)">
+          <p className="mt-0.5 text-[10px] tracking-wide text-(--tgui--hint_color) uppercase">
             {item.unlocked ? 'Получено' : soon ? 'Скоро откроется' : 'Заблокировано'}
           </p>
         </div>
@@ -220,7 +220,7 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
           <div className="divide-y divide-(--tgui--divider_color)">
             {[...families.entries()].map(([family, familyItems]) => (
               <div key={family}>
-                <p className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+                <p className="px-4 pt-3 pb-1 text-[10px] font-semibold tracking-[0.18em] text-(--tgui--hint_color) uppercase">
                   {familyItems[0]?.family_slug ?? family}
                 </p>
                 <ul className="divide-y divide-(--tgui--divider_color)">

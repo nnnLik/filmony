@@ -44,7 +44,7 @@ export function ProfileActivityHeatmapSection({
   if (loading && heatmap == null) {
     return (
       <div className={className}>
-        <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3 py-3 text-center">
+        <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 text-center">
           <p className="text-sm text-(--tgui--hint_color)">Загрузка активности…</p>
         </div>
       </div>

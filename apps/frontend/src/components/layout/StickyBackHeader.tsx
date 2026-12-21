@@ -46,7 +46,7 @@ export function StickyBackHeader({
 
   return (
     <header
-      className={`sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md ${className ?? ''}`}
+      className={`sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 backdrop-blur-md ${className ?? ''}`}
     >
       {backControl}
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>

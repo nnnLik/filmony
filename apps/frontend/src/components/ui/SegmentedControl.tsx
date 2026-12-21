@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={selected}
             disabled={entry.disabled}
-            className={`min-w-0 truncate rounded-full px-1.5 font-medium transition-all active:scale-[0.99] ${sizeClasses[size]} ${
+            className={`active:scale-0.99 min-w-0 truncate rounded-full px-1.5 font-medium transition-all ${sizeClasses[size]} ${
               layout === 'flex' ? 'flex-1' : 'flex items-center justify-center'
             } ${
               selected

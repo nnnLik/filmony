@@ -275,7 +275,7 @@ export function ProfileRatedCardsFilters({
           <span className="sr-only">Среди оценённых карточек этого профиля</span>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 block size-4 -translate-y-1/2 text-(--tgui--hint_color)"
+              className="pointer-events-none absolute top-1/2 left-3 block size-4 -translate-y-1/2 text-(--tgui--hint_color)"
               strokeWidth={1.75}
               aria-hidden
             />
@@ -296,7 +296,7 @@ export function ProfileRatedCardsFilters({
       <div className="flex items-stretch gap-2 p-2.5">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--tgui--hint_color)_8%,transparent)] active:opacity-90"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl p-1 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--tgui--hint_color)_8%,transparent)] active:opacity-90"
           onClick={() => setFiltersOpen((o) => !o)}
           aria-expanded={filtersOpen}
           aria-controls="profile-rated-cards-filters-panel"
@@ -334,7 +334,7 @@ export function ProfileRatedCardsFilters({
           id="profile-rated-cards-filters-panel"
           role="region"
           aria-labelledby="profile-rated-cards-filters-trigger"
-          className="space-y-3 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_70%,transparent)] px-3 pb-3 pt-3"
+          className="space-y-3 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_70%,transparent)] p-3"
         >
           <div className="flex flex-wrap gap-2 text-xs">
             <Link to="/directors" className="font-medium text-(--tgui--link_color) no-underline">
@@ -345,7 +345,7 @@ export function ProfileRatedCardsFilters({
             </Link>
           </div>
 
-          <label className="flex flex-wrap items-center gap-2 rounded-xl px-1 py-1 text-xs font-medium text-(--tgui--hint_color)">
+          <label className="flex flex-wrap items-center gap-2 rounded-xl p-1 text-xs font-medium text-(--tgui--hint_color)">
             <span className="grow basis-full">Только избранное</span>
             <input
               type="checkbox"
@@ -362,7 +362,7 @@ export function ProfileRatedCardsFilters({
             />
           </label>
 
-          <label className="flex flex-wrap items-center gap-2 rounded-xl px-1 py-1 text-xs font-medium text-(--tgui--hint_color)">
+          <label className="flex flex-wrap items-center gap-2 rounded-xl p-1 text-xs font-medium text-(--tgui--hint_color)">
             <span className="grow basis-full">Только итоги года</span>
             <input
               type="checkbox"

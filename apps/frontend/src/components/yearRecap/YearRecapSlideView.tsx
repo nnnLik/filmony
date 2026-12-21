@@ -80,7 +80,7 @@ function posterTile(
       )}
       {rank != null ? (
         <span
-          className="absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold"
+          className="absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold"
           style={{ backgroundColor: 'var(--yr-accent)', color: 'var(--filmony-ink)' }}
         >
           #{rank}
@@ -178,7 +178,7 @@ function DonutVisual({
       onAnimationEnd={onReveal}
     >
       <div className="absolute inset-[14%] flex items-center justify-center rounded-full bg-(--filmony-void)">
-        <span className="text-xl font-black tabular-nums tracking-tight">{total}</span>
+        <span className="text-xl font-black tracking-tight tabular-nums">{total}</span>
       </div>
     </div>
   )
@@ -216,7 +216,7 @@ function CoverMosaic({
   const posters = urls.slice(0, 16)
   if (posters.length === 0) return null
   return (
-    <div className="relative mx-auto h-[19.5rem] w-full max-w-[min(100%,23rem)] overflow-visible px-1 sm:h-[23.5rem]">
+    <div className="relative mx-auto h-78 w-full max-w-[min(100%,23rem)] overflow-visible px-1 sm:h-94">
       {posters.map((url, index) => {
         const slot = COVER_SLOTS[index] ?? COVER_SLOTS[0]
         return (
@@ -252,7 +252,7 @@ function PosterFan({ urls, reducedMotion }: { urls: string[]; reducedMotion: boo
     { left: '68%', rotate: '14deg', z: 4 },
   ]
   return (
-    <div className="relative mx-auto h-36 w-full max-w-[280px]">
+    <div className="relative mx-auto h-36 w-full max-w-70">
       {fan.map((url, index) => {
         const layout = offsets[index] ?? offsets[0]
         return (
@@ -268,7 +268,7 @@ function PosterFan({ urls, reducedMotion }: { urls: string[]; reducedMotion: boo
               borderColor: 'color-mix(in srgb, var(--yr-accent) 35%, transparent)',
             }}
           >
-            <img src={url} alt="" className="aspect-[2/3] w-full object-cover" loading="lazy" />
+            <img src={url} alt="" className="aspect-2/3 w-full object-cover" loading="lazy" />
           </div>
         )
       })}
@@ -301,12 +301,12 @@ function TimelineHero({
       </Link>
       <div className="min-w-0 flex-1 pb-8 text-center">
         <p
-          className="yr-display text-2xl font-black leading-none tracking-tight sm:text-3xl"
+          className="yr-display text-2xl leading-none font-black tracking-tight sm:text-3xl"
           style={{ color: 'var(--yr-accent)' }}
         >
           {rangeLabel}
         </p>
-        <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-(--filmony-muted)">
+        <p className="mt-2 text-[10px] tracking-[0.18em] text-(--filmony-muted) uppercase">
           диапазон архива
         </p>
       </div>
@@ -361,11 +361,11 @@ function PeopleHero({
       ) : (
         portraitNode
       )}
-      <p className="max-w-[16rem] text-center text-sm font-semibold tracking-tight text-(--filmony-text)">
+      <p className="max-w-3xs text-center text-sm font-semibold tracking-tight text-(--filmony-text)">
         {director.label}
       </p>
       {others.length > 0 ? (
-        <p className="max-w-[18rem] text-center text-[11px] leading-snug text-(--filmony-muted)">
+        <p className="max-w-2xs text-center text-[11px] leading-snug text-(--filmony-muted)">
           ещё {others.map((person) => person.label).join(', ')}
         </p>
       ) : null}
@@ -410,13 +410,13 @@ function RingStat({ value, caption }: { value: string; caption: string }) {
         }}
       >
         <span
-          className="yr-display max-w-[8rem] px-2 text-center text-3xl font-black leading-none tracking-tight"
+          className="yr-display max-w-32 px-2 text-center text-3xl leading-none font-black tracking-tight"
           style={{ color: 'var(--yr-accent)' }}
         >
           {value}
         </span>
       </div>
-      <p className="text-[11px] uppercase tracking-[0.16em] text-(--filmony-muted)">{caption}</p>
+      <p className="text-[11px] tracking-[0.16em] text-(--filmony-muted) uppercase">{caption}</p>
     </div>
   )
 }
@@ -439,12 +439,12 @@ function TensPosterStrip({
   if (items.length === 0) return null
 
   return (
-    <div className="flex w-full max-w-md snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex w-full max-w-md snap-x snap-mandatory scrollbar-none gap-2 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {items.map((film) => (
         <Link
           key={film.card_id}
           to={filmHref(film)}
-          className="w-[4.75rem] shrink-0 snap-center no-underline sm:w-[5.25rem]"
+          className="w-19 shrink-0 snap-center no-underline sm:w-21"
           onClick={(event) => event.stopPropagation()}
         >
           {posterTile(
@@ -488,7 +488,7 @@ function SlideHero({
               return best
             }, null)?.month
     return (
-      <div className="flex h-full w-full flex-col justify-center">
+      <div className="flex size-full flex-col justify-center">
         <MonthlyBars
           bars={bars}
           peakMonth={peakMonth}
@@ -505,7 +505,7 @@ function SlideHero({
       return (
         <div className="flex w-full max-w-md flex-col items-center justify-center gap-3">
           <p
-            className="yr-display text-4xl font-black leading-none tracking-tight"
+            className="yr-display text-4xl leading-none font-black tracking-tight"
             style={{ color: 'var(--yr-accent)' }}
           >
             {slide.big_value}
@@ -581,7 +581,7 @@ function SlideHero({
           </div>
         ) : null}
         <p
-          className="yr-display relative z-10 max-w-full truncate px-2 text-center text-3xl font-black uppercase tracking-tight sm:text-4xl"
+          className="yr-display relative z-10 max-w-full truncate px-2 text-center text-3xl font-black tracking-tight uppercase sm:text-4xl"
           style={{ color: 'var(--yr-accent)' }}
         >
           {topLabel}
@@ -626,7 +626,7 @@ function SlideHero({
           <Link
             key={film.card_id}
             to={filmHref(film)}
-            className="block w-[38%] max-w-[140px] no-underline"
+            className="block w-[38%] max-w-35 no-underline"
             style={{ transform: `translateY(${index === 0 ? '8px' : '0'}) rotate(${index === 0 ? '-4deg' : '4deg'})` }}
           >
             {posterTile(film.poster_url, 'aspect-[2/3] w-full rounded-xl shadow-lg')}
@@ -653,7 +653,7 @@ function SlideHero({
             style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 32%, transparent)' }}
           >
             <p className="yr-display text-2xl font-black tabular-nums">{value}</p>
-            <p className="mt-1 text-[10px] uppercase tracking-wider text-(--filmony-muted)">
+            <p className="mt-1 text-[10px] tracking-wider text-(--filmony-muted) uppercase">
               {label}
             </p>
           </div>
@@ -671,7 +671,7 @@ function SlideHero({
           style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)' }}
         >
           <p
-            className="yr-display text-center text-4xl font-black leading-[0.92] tracking-tight sm:text-5xl"
+            className="yr-display leading-0.92 text-center text-4xl font-black tracking-tight sm:text-5xl"
             style={{ color: 'var(--yr-accent)' }}
           >
             {slide.big_value}
@@ -687,7 +687,7 @@ function SlideHero({
                 return (
                   <li
                     key={label}
-                    className="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
+                    className="rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wider uppercase"
                     style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)' }}
                   >
                     {label}
@@ -899,7 +899,7 @@ export function YearRecapSlideView({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col ${isCover ? 'justify-start' : 'justify-center'} px-5 pb-2 pt-2 ${animation}`}
+      className={`flex min-h-0 flex-1 flex-col ${isCover ? 'justify-start' : 'justify-center'} px-5 py-2 ${animation}`}
       onClick={(event) => {
         const target = event.target
         if (target instanceof Element && target.closest('a, button') != null) {
@@ -911,7 +911,7 @@ export function YearRecapSlideView({
         className={`yr-parallax-hero flex shrink-0 flex-col items-center ${
           isCover
             ? 'max-h-[52vh] min-h-[38vh] justify-end overflow-visible py-0'
-            : 'min-h-[42%] max-h-[48%] justify-center overflow-hidden'
+            : 'max-h-[48%] min-h-[42%] justify-center overflow-hidden'
         }`}
       >
         <SlideHero slide={slide} reducedMotion={reducedMotion} onReveal={onChartReveal} />
@@ -920,13 +920,13 @@ export function YearRecapSlideView({
       <div
         className={`relative z-10 min-h-0 shrink-0 ${isCover ? 'mt-6 border-t border-(--filmony-surface) pt-5' : 'mt-5'}`}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-(--filmony-muted)">
+        <p className="text-[11px] font-semibold tracking-[0.22em] text-(--filmony-muted) uppercase">
           {slide.eyebrow}
         </p>
 
         {!hideBigValueInText ? (
           <p
-            className={`yr-display mt-2 break-words font-black leading-[0.92] tracking-tight ${
+            className={`yr-display leading-0.92 mt-2 font-black tracking-tight wrap-break-word ${
               isArchetype ? 'text-4xl sm:text-5xl' : 'text-4xl sm:text-5xl'
             }`}
             style={{ color: 'var(--yr-accent)' }}
@@ -935,7 +935,7 @@ export function YearRecapSlideView({
           </p>
         ) : null}
 
-        <p className="mt-3 text-lg font-semibold leading-snug tracking-tight">{headline}</p>
+        <p className="mt-3 text-lg leading-snug font-semibold tracking-tight">{headline}</p>
         {displayTwist(slide) !== '' ? (
           <p className="mt-2 text-sm leading-relaxed text-(--filmony-muted)">{displayTwist(slide)}</p>
         ) : null}

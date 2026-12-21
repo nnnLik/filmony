@@ -142,7 +142,7 @@ export function MovieCardAudioPlayer({
           mode="bezeled"
           className={
             isCompact
-              ? 'rounded-full! ring-1 ring-white/40 shadow-[0_3px_14px_rgba(0,0,0,0.45)]'
+              ? 'rounded-full! shadow-[0_3px_14px_rgba(0,0,0,0.45)] ring-1 ring-white/40'
               : 'rounded-full!'
           }
           aria-label={paused ? 'Воспроизвести' : 'Пауза'}
@@ -168,7 +168,7 @@ export function MovieCardAudioPlayer({
           mode="gray"
           className={
             isCompact
-              ? 'rounded-full! ring-1 ring-white/22 bg-[color-mix(in_srgb,#fff_10%,transparent)] opacity-95 motion-safe:hover:opacity-100'
+              ? 'rounded-full! bg-[color-mix(in_srgb,#fff_10%,transparent)] opacity-95 ring-1 ring-white/22 motion-safe:hover:opacity-100'
               : 'rounded-full! opacity-88 motion-safe:hover:opacity-100'
           }
           aria-label="Отправить аудио в Telegram"

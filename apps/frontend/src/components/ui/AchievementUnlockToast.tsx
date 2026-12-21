@@ -32,7 +32,7 @@ export function AchievementUnlockToast({ items, onDismiss }: AchievementUnlockTo
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3">
       <div className="pointer-events-auto w-full max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-4 py-3 shadow-lg">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+        <p className="text-[10px] font-semibold tracking-[0.18em] text-(--tgui--hint_color) uppercase">
           Новая ачивка
         </p>
         <ul className="mt-1 space-y-1">

@@ -32,19 +32,19 @@ export function TasteQuizRevealScreen({ card, onContinue }: TasteQuizRevealScree
   return (
     <div className="mx-auto flex max-w-md flex-col px-4 py-6">
       <div className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-6 text-center">
-        <p className="text-3xl font-bold tabular-nums text-(--filmony-mint,#5eead4)">{copy.points}</p>
+        <p className="text-3xl font-bold text-(--filmony-mint,#5eead4) tabular-nums">{copy.points}</p>
         <h2 className="mt-2 text-lg font-semibold text-(--tgui--text_color)">{copy.headline}</h2>
         <div className="mt-4 flex items-center justify-center gap-6 text-sm">
           <div>
             <p className="text-xs text-(--tgui--hint_color)">Вы</p>
-            <p className="text-xl font-semibold tabular-nums text-(--tgui--text_color)">
+            <p className="text-xl font-semibold text-(--tgui--text_color) tabular-nums">
               {formatRating(guessRating)}
             </p>
           </div>
           <div className="text-(--tgui--hint_color)">Δ {formatRating(delta)}</div>
           <div>
             <p className="text-xs text-(--tgui--hint_color)">Владелец</p>
-            <p className="text-xl font-semibold tabular-nums text-(--tgui--link_color)">
+            <p className="text-xl font-semibold text-(--tgui--link_color) tabular-nums">
               {formatRating(ownerRating)}
             </p>
           </div>

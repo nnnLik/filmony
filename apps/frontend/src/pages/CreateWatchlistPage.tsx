@@ -38,11 +38,11 @@ function CreateWatchlistShell({
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 pb-3 pt-3">
+        <div className="flex items-center justify-between px-4 py-3">
           <button
             type="button"
             onClick={onBack}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←

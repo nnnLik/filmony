@@ -78,7 +78,7 @@ function OverlapCard({
     <div className="w-34 shrink-0 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
       <div className="relative aspect-2/3 w-full">
         {item.poster_url ? (
-          <img src={item.poster_url} alt={item.title} className="h-full w-full object-cover" />
+          <img src={item.poster_url} alt={item.title} className="size-full object-cover" />
         ) : (
           <div className="flex h-full min-h-26 items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
             Нет постера
@@ -90,7 +90,7 @@ function OverlapCard({
         </span>
       </div>
       <div className="space-y-2 p-2">
-        <p className="line-clamp-2 min-h-10 text-[11px] font-medium leading-snug text-(--tgui--text_color)">
+        <p className="line-clamp-2 min-h-10 text-[11px] leading-snug font-medium text-(--tgui--text_color)">
           {item.title}
         </p>
         {partnerPreview.length > 0 ? (
@@ -174,7 +174,7 @@ export function WatchlistOverlapSection({ enabled = true, title = 'Ещё хот
         {actionError != null ? (
           <p className="mb-2 px-1 text-xs text-(--tgui--destructive_text_color)">{actionError}</p>
         ) : null}
-        <div className="mt-3 flex gap-2.5 overflow-x-auto overflow-y-hidden pb-1 pl-1 pr-1 pt-0.5 [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden">
+        <div className="mt-3 flex scrollbar-none gap-2.5 overflow-x-auto overflow-y-hidden px-1 pt-0.5 pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {items.map((item) => {
             const pending = overlapPartnersToInvite(item)
             return (

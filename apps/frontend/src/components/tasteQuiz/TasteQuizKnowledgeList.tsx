@@ -62,7 +62,7 @@ export function TasteQuizKnowledgeList({
             <li key={item.user_id}>
               <Link
                 to={`/u/${encodeURIComponent(item.user_id)}`}
-                className="flex items-center gap-3 px-3 py-3 no-underline transition hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
+                className="flex items-center gap-3 p-3 no-underline transition hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
               >
                 <Avatar
                   src={userPhotoSrc(item.avatar_url)}
@@ -77,7 +77,7 @@ export function TasteQuizKnowledgeList({
                   <p className="text-base font-semibold tabular-nums" style={{ color }}>
                     {item.accuracy_pct}%
                   </p>
-                  <p className="text-xs tabular-nums text-(--tgui--hint_color)">{item.points_sum} очк.</p>
+                  <p className="text-xs text-(--tgui--hint_color) tabular-nums">{item.points_sum} очк.</p>
                 </div>
               </Link>
             </li>

@@ -62,8 +62,8 @@ export function FollowingRatingsPanel({
           <p
             className={
               compact
-                ? 'text-[9px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)'
-                : 'text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)'
+                ? 'text-[9px] font-semibold tracking-[0.18em] text-(--tgui--hint_color) uppercase'
+                : 'text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase'
             }
           >
             Друзья оценили
@@ -95,7 +95,7 @@ export function FollowingRatingsPanel({
               <li key={row.movie_card_id}>
                 <Link
                   to={`/cards/${row.movie_card_id}`}
-                  className="flex items-center gap-3 rounded-xl px-1 py-1.5 no-underline outline-none transition-colors duration-200 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_06%,transparent)] ring-(--tgui--link_color) focus-visible:ring-2"
+                  className="flex items-center gap-3 rounded-xl px-1 py-1.5 no-underline ring-(--tgui--link_color) transition-colors duration-200 outline-none focus-visible:ring-2 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_06%,transparent)]"
                 >
                   <Avatar
                     src={userPhotoSrc(row.photo_url)}

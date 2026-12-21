@@ -77,7 +77,7 @@ export function TasteQuizStatsPage() {
 
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) text-(--tgui--text_color)">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 backdrop-blur-md">
         <button
           type="button"
           className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color)"
@@ -89,7 +89,7 @@ export function TasteQuizStatsPage() {
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight">Угадай вкус</h1>
       </header>
 
-      <main className="mx-auto max-w-md px-4 py-4">
+      <main className="mx-auto max-w-md p-4">
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-(--tgui--secondary_bg_color) p-1">
           {TABS.map((t) => (
             <button

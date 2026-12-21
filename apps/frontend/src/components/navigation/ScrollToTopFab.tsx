@@ -56,7 +56,7 @@ export function ScrollToTopFab() {
   return (
     <div
       className={`fixed right-3 z-38 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-        visible ? 'pointer-events-auto opacity-100 translate-y-0' : 'pointer-events-none opacity-0 translate-y-3'
+        visible ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
       }`}
       style={{
         bottom:

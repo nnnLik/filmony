@@ -21,9 +21,9 @@ export function CardChoiceChips<T extends string>({
             key={option.value}
             type="button"
             onClick={() => onSelect(option.value)}
-            className={`rounded-xl border px-3 py-2 text-xs font-medium transition active:scale-[0.99] ${
+            className={`active:scale-0.99 rounded-xl border px-3 py-2 text-xs font-medium transition ${
               isSelected
-                ? 'border-(--tgui--link_color) ring-1 ring-(--tgui--link_color) shadow-[0_0_0_1px_color-mix(in_srgb,var(--tgui--link_color)_20%,transparent)]'
+                ? 'border-(--tgui--link_color) shadow-[0_0_0_1px_color-mix(in_srgb,var(--tgui--link_color)_20%,transparent)] ring-1 ring-(--tgui--link_color)'
                 : 'border-(--tgui--divider_color) opacity-90'
             } ${color}`}
           >

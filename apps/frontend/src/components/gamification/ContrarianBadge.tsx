@@ -23,7 +23,7 @@ export function ContrarianBadge({
 
   return (
     <span
-      className={`inline-flex max-w-[7.5rem] items-center rounded-full border border-[color-mix(in_srgb,#f97316_45%,var(--tgui--divider_color))] bg-[color-mix(in_srgb,#f97316_18%,var(--tgui--secondary_bg_color))] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none tracking-wide text-[#fdba74] shadow-sm ${className}`}
+      className={`inline-flex max-w-30 items-center rounded-full border border-[color-mix(in_srgb,#f97316_45%,var(--tgui--divider_color))] bg-[color-mix(in_srgb,#f97316_18%,var(--tgui--secondary_bg_color))] px-1.5 py-0.5 text-[9px] leading-none font-semibold tracking-wide text-[#fdba74] uppercase shadow-sm ${className}`}
       title={tooltip}
       aria-label={tooltip}
     >

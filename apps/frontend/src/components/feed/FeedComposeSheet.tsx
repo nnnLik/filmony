@@ -391,7 +391,7 @@ export function FeedComposeSheet({
   return createPortal(
     /* Портал вне #root — без .filmony-theme TGUI не видит палитру (кнопка «Отправить», хинты). */
     <div
-      className="filmony-theme fixed inset-0 z-50 flex flex-col justify-end text-(--tgui--text_color) pointer-events-auto"
+      className="filmony-theme pointer-events-auto fixed inset-0 z-50 flex flex-col justify-end text-(--tgui--text_color)"
       aria-hidden={false}
     >
       <button
@@ -402,7 +402,7 @@ export function FeedComposeSheet({
         onClick={onClose}
       />
       <div
-        className="relative z-10 isolate mx-auto flex max-h-[min(72dvh,22rem)] w-full max-w-md flex-col rounded-t-[22px] border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) shadow-[0_-16px_48px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] motion-safe:animate-[filmony-detail-fade-in_0.2s_ease-out_both] ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)]"
+        className="relative isolate z-10 mx-auto flex max-h-[min(72dvh,22rem)] w-full max-w-md flex-col rounded-t-[22px] border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) shadow-[0_-16px_48px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)] motion-safe:animate-[filmony-detail-fade-in_0.2s_ease-out_both]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="feed-compose-title"
@@ -416,10 +416,10 @@ export function FeedComposeSheet({
           </IconButton>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-(--tgui--bg_color) px-3 py-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto bg-(--tgui--bg_color) p-3">
           {fromComment && sourceCommentPreview != null ? (
             <div className="rounded-xl border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,var(--tgui--divider_color))] bg-(--tgui--secondary_bg_color) px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-(--tgui--hint_color)">Из комментария</p>
+              <p className="text-[11px] font-semibold tracking-wide text-(--tgui--hint_color) uppercase">Из комментария</p>
               <p className="mt-0.5 text-[13px] font-medium text-(--tgui--text_color)">{sourceCommentPreview.authorLabel}</p>
               {sourceCommentPreview.text.trim() !== '' ? (
                 <p className="mt-2 text-sm leading-relaxed text-(--tgui--text_color)">
@@ -600,7 +600,7 @@ export function FeedComposeSheet({
               <IconButton
                 mode="gray"
                 size="s"
-                className="absolute! right-1 top-1"
+                className="absolute! top-1 right-1"
                 onClick={() => setImageUrl(null)}
                 disabled={submitBusy || uploadBusy || !allowImageUpload}
                 aria-label="Убрать картинку"
@@ -617,7 +617,7 @@ export function FeedComposeSheet({
           ) : null}
         </div>
 
-        <div className="shrink-0 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] bg-(--tgui--secondary_bg_color) px-3 py-3 pb-[max(12px,calc(10px+env(safe-area-inset-bottom)))] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="shrink-0 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] bg-(--tgui--secondary_bg_color) p-3 pb-[max(12px,calc(10px+env(safe-area-inset-bottom)))] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           <Button
             stretched
             mode="filled"

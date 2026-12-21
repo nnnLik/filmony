@@ -168,7 +168,7 @@ export function ProfileEditPage() {
 
   return (
     <div className="min-h-full">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 backdrop-blur-md">
         <Link
           className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) no-underline"
           to="/profile"
@@ -206,11 +206,11 @@ export function ProfileEditPage() {
               onChange={(e: ChangeEvent<HTMLInputElement>) => setDisplayName(e.target.value)}
             />
             <div className="flex flex-col gap-1">
-              <span className="px-3 text-xs font-medium uppercase tracking-wide text-(--tgui--hint_color)">
+              <span className="px-3 text-xs font-medium tracking-wide text-(--tgui--hint_color) uppercase">
                 О себе
               </span>
               <textarea
-                className="min-h-[88px] rounded-xl border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) px-3 py-2 text-(--tgui--text_color) outline-none"
+                className="min-h-22 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) px-3 py-2 text-(--tgui--text_color) outline-none"
                 maxLength={500}
                 placeholder="Коротко о вкусе"
                 value={bio}

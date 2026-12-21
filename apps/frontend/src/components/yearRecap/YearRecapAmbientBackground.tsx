@@ -117,7 +117,7 @@ export function YearRecapAmbientBackground({
         return (
           <div
             key={`ghost-${url}-${index}`}
-            className={`absolute overflow-hidden rounded-2xl opacity-[0.17] ${reducedMotion ? '' : 'yr-float-orb'}`}
+            className={`opacity-0.17 absolute overflow-hidden rounded-2xl ${reducedMotion ? '' : 'yr-float-orb'}`}
             style={{
               top: layout.top,
               left: layout.left,

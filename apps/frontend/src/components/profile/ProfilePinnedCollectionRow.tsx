@@ -14,7 +14,7 @@ export function ProfilePinnedCollectionRow({ collection }: ProfilePinnedCollecti
     <li>
       <Link
         to={`/collections/${encodeURIComponent(collection.slug)}`}
-        className="block px-4 py-3 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)"
+        className="block px-4 py-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
       >
         <p className="text-sm font-medium text-(--tgui--text_color)">{collection.title}</p>
         {description != null && description !== '' ? (

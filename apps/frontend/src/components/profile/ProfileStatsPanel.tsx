@@ -134,7 +134,7 @@ function PersonDistributionStrip({
 
   return (
     <div
-      className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-px-2 px-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="-mx-1 flex snap-x snap-mandatory scroll-px-2 scrollbar-none gap-2.5 overflow-x-auto px-1 pb-0.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       role="list"
     >
       {visible.map((item) => {
@@ -147,7 +147,7 @@ function PersonDistributionStrip({
             key={item.kinopoisk_id}
             to={href}
             role="listitem"
-            className="group flex w-[4.75rem] shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-1 py-1 no-underline text-(--tgui--text_color) transition-[background,transform] duration-200 ease-out active:scale-[0.98] hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_08%,transparent)]"
+            className="group active:scale-0.98 flex w-19 shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl p-1 text-(--tgui--text_color) no-underline transition-[background,transform] duration-200 ease-out hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_08%,transparent)]"
           >
             <div className="relative flex size-[52px] shrink-0 items-center justify-center rounded-full bg-(--tgui--bg_color) shadow-[0_0_0_1px_color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] transition-shadow duration-200 group-hover:shadow-[0_0_0_2px_color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)]">
               <Avatar
@@ -156,7 +156,7 @@ function PersonDistributionStrip({
                 acronym={personInitials(item.name)}
               />
             </div>
-            <span className="line-clamp-2 w-full text-center text-[11px] font-medium leading-tight">
+            <span className="line-clamp-2 w-full text-center text-[11px] leading-tight font-medium">
               {item.name}
             </span>
             <span className="line-clamp-2 w-full text-center text-[10px] leading-tight text-(--tgui--hint_color)">
@@ -322,7 +322,7 @@ function RatingContrastSection({ contrast }: { contrast: RatingContrastInsights 
           ) : (
             <p className="mt-0.5 truncate text-sm font-medium">{biggestGap.film_title}</p>
           )}
-          <p className="mt-0.5 text-xs tabular-nums text-(--tgui--hint_color)">Δ {formatSignedDelta(biggestGap.gap) ?? '—'}</p>
+          <p className="mt-0.5 text-xs text-(--tgui--hint_color) tabular-nums">Δ {formatSignedDelta(biggestGap.gap) ?? '—'}</p>
         </div>
       ) : null}
     </div>
@@ -353,13 +353,13 @@ function StatsRatedCardRows({ items }: { items: ProfileStatsMovieItem[] }) {
           <li key={entry.card_id}>
             <Link
               to={`/cards/${entry.card_id}`}
-              className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm no-underline outline-none transition-[background-color,transform] hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] active:scale-[0.998] focus-visible:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color) sm:py-3"
+              className="active:scale-0.998 flex items-center justify-between gap-3 px-3 py-2.5 text-sm no-underline transition-[background-color,transform] outline-none hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset sm:py-3"
             >
               <div className="min-w-0">
                 <p className="truncate text-(--tgui--text_color)">{profileStatsMoviePrimaryTitle(entry)}</p>
                 <p className="text-xs text-(--tgui--hint_color)">{entry.film_year ?? 'Год неизвестен'}</p>
               </div>
-              <span className="shrink-0 text-base font-semibold tabular-nums text-(--tgui--link_color) sm:text-lg">
+              <span className="shrink-0 text-base font-semibold text-(--tgui--link_color) tabular-nums sm:text-lg">
                 {formatRating(entry.rating)}
               </span>
             </Link>
@@ -535,7 +535,7 @@ function StatsSubTabBar({
 }) {
   return (
     <div
-      className="flex gap-1 overflow-x-auto rounded-full bg-(--tgui--secondary_bg_color) p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex scrollbar-none gap-1 overflow-x-auto rounded-full bg-(--tgui--secondary_bg_color) p-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       role="tablist"
       aria-label="Разделы статистики"
     >
@@ -929,7 +929,7 @@ export function ProfileStatsPanel({
             />
             {prioritizedPopularTags.length > 0 ? (
               <div className="mt-4 space-y-2">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">Популярные</p>
+                <p className="text-[10px] font-medium tracking-wide text-(--tgui--hint_color) uppercase">Популярные</p>
                 <div className="flex flex-wrap gap-1.5">
                   {prioritizedPopularTags.map((tag) => {
                     const hilite = cardsQuery.tags.length > 0 && cardsQuery.tags.includes(tag.tag)
@@ -940,7 +940,7 @@ export function ProfileStatsPanel({
                         type="button"
                         aria-pressed={hilite}
                         aria-label={`Фильтр по тегу «${tag.tag}»`}
-                        className={`max-w-[min(100%,12rem)] truncate rounded-lg border px-2 py-0.5 text-left text-[11px] leading-snug tabular-nums outline-none transition-[opacity,background-color] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-offset-1 focus-visible:ring-offset-(--tgui--secondary_bg_color) active:opacity-90 ${
+                        className={`max-w-[min(100%,12rem)] truncate rounded-lg border px-2 py-0.5 text-left text-[11px] leading-snug tabular-nums transition-[opacity,background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-offset-1 focus-visible:ring-offset-(--tgui--secondary_bg_color) active:opacity-90 ${
                           hilite
                             ? 'border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_45%,transparent)] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_16%,transparent)] text-(--tgui--text_color)'
                             : neutral
@@ -966,7 +966,7 @@ export function ProfileStatsPanel({
           <ProfileStatsSectionCard title="Как смотрю">
             <div className="space-y-5">
               <div>
-                <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">Компания</p>
+                <p className="mb-2 text-[10px] font-medium tracking-wide text-(--tgui--hint_color) uppercase">Компания</p>
                 <StatsDonutChart
                   segments={companyDonutSegments}
                   activeValue={cardsQuery.company === '' ? undefined : cardsQuery.company}
@@ -979,7 +979,7 @@ export function ProfileStatsPanel({
                 />
               </div>
               <div>
-                <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">После просмотра</p>
+                <p className="mb-2 text-[10px] font-medium tracking-wide text-(--tgui--hint_color) uppercase">После просмотра</p>
                 <StatsDonutChart
                   segments={moodDonutSegments}
                   activeValue={cardsQuery.moodAfter === '' ? undefined : cardsQuery.moodAfter}
@@ -1062,14 +1062,14 @@ export function ProfileStatsPanel({
                 />
                 {peakRatedYear != null ? (
                   <div className="rounded-xl border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,var(--tgui--divider_color))] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_10%,var(--tgui--bg_color))] px-3 py-2.5 shadow-[0_0_0_1px_color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)]">
-                    <p className="text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">
+                    <p className="text-[10px] font-medium tracking-wide text-(--tgui--hint_color) uppercase">
                       Пик активности
                     </p>
                     <p className="mt-1 text-sm text-(--tgui--text_color)">
                       Больше всего оценок в{' '}
                       <span className="font-semibold tabular-nums">{peakRatedYear.year}</span>
                     </p>
-                    <p className="mt-0.5 text-xs tabular-nums text-(--tgui--hint_color)">
+                    <p className="mt-0.5 text-xs text-(--tgui--hint_color) tabular-nums">
                       {peakRatedYear.count} {peakRatedYear.count === 1 ? 'оценка' : peakRatedYear.count < 5 ? 'оценки' : 'оценок'}
                     </p>
                   </div>
@@ -1124,7 +1124,7 @@ function StatsRatedCardSkeleton() {
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className="animate-pulse rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3 py-3 sm:py-3.5"
+          className="animate-pulse rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 sm:py-3.5"
         >
           <div className="h-4 w-2/3 rounded bg-[color-mix(in_srgb,var(--tgui--hint_color)_12%,transparent)]" />
           <div className="mt-2 h-3 w-24 rounded bg-[color-mix(in_srgb,var(--tgui--hint_color)_10%,transparent)]" />

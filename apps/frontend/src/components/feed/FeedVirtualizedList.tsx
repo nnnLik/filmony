@@ -41,7 +41,7 @@ export function FeedVirtualizedList({ scrollRef, items, renderItem }: FeedVirtua
             key={virtualRow.key}
             data-index={virtualRow.index}
             ref={virtualizer.measureElement}
-            className="absolute left-0 top-0 w-full pb-5"
+            className="absolute top-0 left-0 w-full pb-5"
             style={{ transform: `translateY(${virtualRow.start}px)` }}
           >
             {renderItem(entry, virtualRow.index)}

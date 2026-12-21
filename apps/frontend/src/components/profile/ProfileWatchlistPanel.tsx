@@ -72,7 +72,7 @@ export function ProfileWatchlistPanel({
           </div>
         ) : (
           <p
-            className={`filmony-text-panel text-center text-sm text-(--tgui--hint_color) ${emptyClassName ?? 'mx-4 my-4'}`}
+            className={`filmony-text-panel text-center text-sm text-(--tgui--hint_color) ${emptyClassName ?? 'm-4'}`}
           >
             В списке «Позже» пока пусто.
           </p>

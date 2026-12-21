@@ -76,11 +76,11 @@ export function CatalogCandidatesList({
                     if (!selectable) return
                     onPick(candidate)
                   }}
-                  className="flex w-full gap-3 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) p-3 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="active:scale-0.99 flex w-full gap-3 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <div className="aspect-2/3 h-16 w-[2.625rem] shrink-0 overflow-hidden rounded-md bg-(--tgui--secondary_bg_color)">
+                  <div className="aspect-2/3 h-16 w-10.5 shrink-0 overflow-hidden rounded-md bg-(--tgui--secondary_bg_color)">
                     {candidate.cover_url ? (
-                      <img src={candidate.cover_url} alt="" className="h-full w-full object-cover" />
+                      <img src={candidate.cover_url} alt="" className="size-full object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-[10px] text-(--tgui--hint_color)">
                         —
@@ -95,7 +95,7 @@ export function CatalogCandidatesList({
                       </p>
                     ) : null}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md bg-(--tgui--secondary_bg_color) px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-(--tgui--hint_color)">
+                      <span className="rounded-md bg-(--tgui--secondary_bg_color) px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-(--tgui--hint_color) uppercase">
                         {providerLabel(candidate.provider)}
                       </span>
                       <span className="rounded-md border border-(--tgui--divider_color) px-1.5 py-0.5 text-[10px] text-(--tgui--hint_color)">

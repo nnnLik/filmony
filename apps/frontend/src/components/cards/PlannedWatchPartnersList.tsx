@@ -28,7 +28,7 @@ export function PlannedWatchPartnersList({ partners, className = '' }: PlannedWa
 
   return (
     <div className={className}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">
+      <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
         Смотреть вместе
       </p>
       <ul className="mt-2.5 list-none space-y-1.5 p-0">
@@ -42,7 +42,7 @@ export function PlannedWatchPartnersList({ partners, className = '' }: PlannedWa
             <li key={partner.id}>
               <Link
                 to={partnerLinkHref(partner)}
-                className="flex items-center gap-3 rounded-xl px-1 py-1.5 no-underline outline-none transition-colors duration-200 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_06%,transparent)] ring-(--tgui--link_color) focus-visible:ring-2"
+                className="flex items-center gap-3 rounded-xl px-1 py-1.5 no-underline ring-(--tgui--link_color) transition-colors duration-200 outline-none focus-visible:ring-2 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_06%,transparent)]"
               >
                 <Avatar
                   src={userPhotoSrc(partner.photo_url)}

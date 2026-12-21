@@ -33,13 +33,13 @@ export function FilmCollectionsStrip({ items, className = '' }: FilmCollectionsS
     <section
       className={`rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4 ${className}`.trim()}
     >
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">
+      <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
         В коллекциях
       </p>
       {items == null ? (
         <FilmCollectionsSkeleton />
       ) : (
-        <ul className="mt-3 -mx-1 flex list-none gap-2 overflow-x-auto px-1 pb-0.5 scrollbar-none">
+        <ul className="-mx-1 mt-3 flex scrollbar-none list-none gap-2 overflow-x-auto px-1 pb-0.5">
           {items.map((collection) => {
             const percent =
               collection.viewer_progress != null
@@ -49,13 +49,13 @@ export function FilmCollectionsStrip({ items, className = '' }: FilmCollectionsS
               <li key={collection.slug} className="shrink-0">
                 <Link
                   to={`/collections/${encodeURIComponent(collection.slug)}`}
-                  className="inline-flex max-w-[16rem] items-center gap-2 rounded-full border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-2 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color)"
+                  className="inline-flex max-w-3xs items-center gap-2 rounded-full border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-2 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]"
                 >
                   <span className="truncate text-sm font-semibold text-(--tgui--text_color)">
                     {collection.title}
                   </span>
                   {percent != null ? (
-                    <span className="shrink-0 text-xs font-semibold tabular-nums text-(--filmony-mint,#5eead4)">
+                    <span className="shrink-0 text-xs font-semibold text-(--filmony-mint,#5eead4) tabular-nums">
                       {percent}%
                     </span>
                   ) : null}

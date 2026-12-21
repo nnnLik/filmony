@@ -183,7 +183,7 @@ function FeedCardComponent({
       onClick={() => {
         void navigate(cardHref, { state: fromFeedNavigationState() })
       }}
-      className={`flex max-w-full cursor-pointer flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-[0.97] ${
+      className={`hover:opacity-0.97 flex max-w-full cursor-pointer flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] transition-opacity ${
         isOwnCard
           ? 'border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)] bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
           : 'border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
@@ -217,7 +217,7 @@ function FeedCardComponent({
         <CardCategoryChip category={card.category} className="max-w-[min(100%,10rem)] shrink-0" />
       </div>
       {/* Главная зона: постер — кликом открываем карточку; аудио-кнопки вне ссылки */}
-      <div className="group relative isolate block w-full shrink-0 overflow-hidden rounded-xl bg-(--tgui--divider_color) ring-1 ring-(--tgui--divider_color) transition-shadow active:opacity-95 group-hover:ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)]">
+      <div className="group relative isolate block w-full shrink-0 overflow-hidden rounded-xl bg-(--tgui--divider_color) ring-1 ring-(--tgui--divider_color) transition-shadow group-hover:ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)] active:opacity-95">
         <div
           {...posterFullscreen.bindings}
           role="link"
@@ -234,14 +234,14 @@ function FeedCardComponent({
                 fetchPriority={posterFetchPriority}
                 draggable={false}
                 decoding="async"
-                className="pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top motion-safe:group-hover:scale-[1.02]"
+                className="motion-safe:group-hover:scale-1.02 pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top"
               />
             ) : (
               <div className="flex min-h-40 w-full items-center justify-center px-4 py-8 text-center text-sm text-(--tgui--hint_color)">
                 Нет постера
               </div>
             )}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-3 bg-linear-to-t from-black/82 via-black/35 to-transparent pt-14 pb-2.5 pl-3 pr-19">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-3 bg-linear-to-t from-black/82 via-black/35 to-transparent pt-14 pr-19 pb-2.5 pl-3">
               <Title
                 level="3"
                 weight="2"
@@ -262,7 +262,7 @@ function FeedCardComponent({
               </Title>
             </div>
             {hasMeaningfulCardRating(card) ? (
-              <div className="pointer-events-none absolute right-2.5 top-2.5 z-3">
+              <div className="pointer-events-none absolute top-2.5 right-2.5 z-3">
                 <div className="relative flex size-12 items-center justify-center">
                   {hasAttachedAudio && isThisCardActive ? (
                     <MovieCardRatingAudioVisualizer
@@ -280,7 +280,7 @@ function FeedCardComponent({
               </div>
             ) : null}
             {isOwnCard ? (
-              <div className="pointer-events-none absolute left-2.5 top-2.5 z-3">
+              <div className="pointer-events-none absolute top-2.5 left-2.5 z-3">
                 <ContrarianBadge
                   rating={card.rating}
                   communityAvgRating={card.community_avg_rating}
@@ -293,7 +293,7 @@ function FeedCardComponent({
         {posterFullscreen.overlay}
         {hasAttachedAudio ? (
           <div
-            className="pointer-events-auto absolute bottom-3 right-3 z-10"
+            className="pointer-events-auto absolute right-3 bottom-3 z-10"
             onClick={stopCardNavClick}
             onMouseDown={stopCardNav}
           >
@@ -341,12 +341,12 @@ function FeedCardComponent({
               <DirectorChip
                 kinopoiskId={card.film_primary_director_kinopoisk_id}
                 name={card.film_primary_director_name}
-                className="min-w-0 max-w-[min(100%,11rem)]"
+                className="max-w-[min(100%,11rem)] min-w-0"
               />
             ) : null}
           </div>
           <div className="flex min-w-0 shrink-0 flex-wrap justify-end gap-1">
-            <span className="rounded-full border border-transparent bg-[color-mix(in_srgb,var(--tgui--accent_text_color)_18%,transparent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-(--tgui--text_color)">
+            <span className="rounded-full border border-transparent bg-[color-mix(in_srgb,var(--tgui--accent_text_color)_18%,transparent)] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-(--tgui--text_color) uppercase">
               {COMPANY_SHORT[card.company]}
             </span>
             {!isPlannedCard ? (

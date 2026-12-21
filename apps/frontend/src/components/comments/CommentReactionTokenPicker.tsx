@@ -143,7 +143,7 @@ export function CommentReactionTokenPicker({
         }}
         aria-expanded={pickerOpen}
         aria-label="Вставить реакцию в комментарий"
-        className="relative z-0 box-border! flex! h-8! w-8! min-h-8! min-w-8! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color)"
+        className="relative z-0 box-border! flex! size-8 min-h-8! min-w-8! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color)"
       >
         <Smile className="relative z-1 block size-[18px] shrink-0" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden />
       </IconButton>

@@ -35,7 +35,7 @@ export function RarestAchievementCard({ item, className }: RarestAchievementCard
                 {formatAchievementRarity(item)}
               </p>
               {item.rarity_tier != null ? (
-                <p className="mt-0.5 text-[10px] uppercase tracking-wide text-(--tgui--hint_color)">
+                <p className="mt-0.5 text-[10px] tracking-wide text-(--tgui--hint_color) uppercase">
                   {RARITY_TIER_LABELS[item.rarity_tier]}
                 </p>
               ) : null}

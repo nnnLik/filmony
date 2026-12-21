@@ -108,7 +108,7 @@ export function ProfileStatsFilters({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
-      <div className="flex flex-wrap items-start gap-x-2 gap-y-2 p-2.5">
+      <div className="flex flex-wrap items-start gap-2 p-2.5">
         <span
           title="Единый период: API статистики не принимает даты фильтров"
           className="inline-flex shrink-0 items-center rounded-full border border-[color-mix(in_srgb,var(--tgui--divider_color)_62%,transparent)] bg-(--tgui--bg_color) px-2.5 py-1 text-[11px] font-medium text-(--tgui--hint_color)"
@@ -116,7 +116,7 @@ export function ProfileStatsFilters({
           За всё время
         </span>
 
-        <label className="flex min-w-36 max-w-full flex-[1_1_8rem] flex-col gap-0.5 text-[11px] font-medium text-(--tgui--hint_color)">
+        <label className="flex max-w-full min-w-36 flex-[1_1_8rem] flex-col gap-0.5 text-[11px] font-medium text-(--tgui--hint_color)">
           Упорядочить как в карточках
           <select
             className={SELECT_CLASS}
@@ -145,7 +145,7 @@ export function ProfileStatsFilters({
 
         <button
           type="button"
-          className="ml-auto flex min-w-0 max-w-full flex-[1_1_8rem] items-center gap-1.5 rounded-xl px-1 py-0.5 text-left text-[11px] font-medium text-(--tgui--link_color) transition-opacity active:opacity-80 sm:max-w-48"
+          className="ml-auto flex max-w-full min-w-0 flex-[1_1_8rem] items-center gap-1.5 rounded-xl px-1 py-0.5 text-left text-[11px] font-medium text-(--tgui--link_color) transition-opacity active:opacity-80 sm:max-w-48"
           onClick={() => setMoreOpen((o) => !o)}
           aria-expanded={moreOpen}
           aria-controls="profile-stats-filters-extra"
@@ -183,7 +183,7 @@ export function ProfileStatsFilters({
             Название темы / поиск
             <div className="relative mt-0.5">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 block size-3.5 -translate-y-1/2 text-(--tgui--hint_color)"
+                className="pointer-events-none absolute top-1/2 left-2.5 block size-3.5 -translate-y-1/2 text-(--tgui--hint_color)"
                 strokeWidth={1.75}
                 aria-hidden
               />
@@ -225,7 +225,7 @@ export function ProfileStatsFilters({
             </label>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+          <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px] font-medium text-(--tgui--hint_color)">
               Год от
               <input

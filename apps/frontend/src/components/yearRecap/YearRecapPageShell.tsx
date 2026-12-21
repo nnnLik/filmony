@@ -47,7 +47,7 @@ function YearRecapDesktopBackdrop({ posters }: { posters: string[] }) {
             return (
               <div
                 key={`${url}-${index}`}
-                className="absolute w-[min(14vw,9.5rem)] overflow-hidden rounded-2xl opacity-[0.22] shadow-2xl yr-float-orb"
+                className="yr-float-orb opacity-0.22 absolute w-[min(14vw,9.5rem)] overflow-hidden rounded-2xl shadow-2xl"
                 style={{
                   top: layout.top,
                   left: layout.left,

@@ -112,9 +112,9 @@ function renderChoiceChips<T extends string>(
             key={option.value}
             type="button"
             onClick={() => onSelect(option.value)}
-            className={`rounded-xl border px-3 py-2 text-xs font-medium transition active:scale-[0.99] ${
+            className={`active:scale-0.99 rounded-xl border px-3 py-2 text-xs font-medium transition ${
               isSelected
-                ? 'border-(--tgui--link_color) ring-1 ring-(--tgui--link_color) shadow-[0_0_0_1px_color-mix(in_srgb,var(--tgui--link_color)_20%,transparent)]'
+                ? 'border-(--tgui--link_color) shadow-[0_0_0_1px_color-mix(in_srgb,var(--tgui--link_color)_20%,transparent)] ring-1 ring-(--tgui--link_color)'
                 : 'border-(--tgui--divider_color) opacity-90'
             } ${color}`}
           >
@@ -460,10 +460,10 @@ export function WatchlistForm({
                               <img
                                 src={hit.cover_url}
                                 alt=""
-                                className="h-full w-full object-cover"
+                                className="size-full object-cover"
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[9px] text-(--tgui--hint_color)">
+                              <div className="flex size-full items-center justify-center text-[9px] text-(--tgui--hint_color)">
                                 —
                               </div>
                             )}
@@ -553,11 +553,11 @@ export function WatchlistForm({
           </div>
           <div className="p-4">
             <div className="filmony-text-panel flex gap-3 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) p-3">
-              <div className="h-28 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
+              <div className="h-28 w-18 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
                 {preview.posterUrl ? (
-                  <img src={preview.posterUrl} alt={preview.title} className="h-full w-full object-cover" />
+                  <img src={preview.posterUrl} alt={preview.title} className="size-full object-cover" />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
+                  <div className="flex size-full items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
                     Нет обложки
                   </div>
                 )}

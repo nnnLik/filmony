@@ -43,7 +43,7 @@ export function StatsDistributionBars({
 
         const rowInner = (
           <>
-            <span className="text-center text-[11px] font-medium tabular-nums text-(--tgui--hint_color) sm:text-xs">
+            <span className="text-center text-[11px] font-medium text-(--tgui--hint_color) tabular-nums sm:text-xs">
               {item.label}
             </span>
             <div className={`relative h-2.5 w-full min-w-0 overflow-hidden ${BAR_TRACK}`}>
@@ -54,7 +54,7 @@ export function StatsDistributionBars({
                 />
               ) : null}
             </div>
-            <span className="text-right text-[11px] tabular-nums text-(--tgui--text_color) sm:text-xs">{item.count}</span>
+            <span className="text-right text-[11px] text-(--tgui--text_color) tabular-nums sm:text-xs">{item.count}</span>
           </>
         )
 
@@ -62,7 +62,7 @@ export function StatsDistributionBars({
           <button
             key={item.label}
             type="button"
-            className={`${BAR_ROW_GRID} cursor-pointer rounded-lg text-left outline-none transition-opacity hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-offset-2 focus-visible:ring-offset-(--tgui--secondary_bg_color)`}
+            className={`${BAR_ROW_GRID} cursor-pointer rounded-lg text-left transition-opacity outline-none hover:opacity-95 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-offset-2 focus-visible:ring-offset-(--tgui--secondary_bg_color) active:opacity-90`}
             aria-label={actionLabel}
             onClick={() => onItemActivate?.(item.label)}
           >
@@ -137,7 +137,7 @@ export function StatsDonutChart({
             {segment.label}
           </span>
         </span>
-        <span className="shrink-0 font-semibold tabular-nums text-(--tgui--text_color)">{segment.count}</span>
+        <span className="shrink-0 font-semibold text-(--tgui--text_color) tabular-nums">{segment.count}</span>
       </>
     )
 
@@ -146,7 +146,7 @@ export function StatsDonutChart({
         {clickable ? (
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-xs outline-none transition-opacity active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) sm:text-sm"
+            className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-xs transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-90 sm:text-sm"
             aria-pressed={active}
             aria-label={`Применить фильтр: ${segment.label}`}
             onClick={() => onSegmentClick(segment.value ?? '')}
@@ -173,13 +173,13 @@ export function StatsDonutChart({
           </div>
         </div>
       </div>
-      <ul className="grid w-full min-w-0 max-w-[18rem] gap-1.5 sm:max-w-none">
+      <ul className="grid w-full max-w-2xs min-w-0 gap-1.5 sm:max-w-none">
         {legendSegments.map(renderLegendRow)}
         {canCollapse && !expanded ? (
           <li>
             <button
               type="button"
-              className="w-full rounded-lg px-1 py-1 text-xs text-(--tgui--link_color) outline-none transition-opacity active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) sm:text-sm"
+              className="w-full rounded-lg p-1 text-xs text-(--tgui--link_color) transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-90 sm:text-sm"
               onClick={() => setUserExpanded(true)}
             >
               Ещё {remaining}
@@ -190,7 +190,7 @@ export function StatsDonutChart({
           <li>
             <button
               type="button"
-              className="w-full rounded-lg px-1 py-1 text-xs text-(--tgui--link_color) outline-none transition-opacity active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) sm:text-sm"
+              className="w-full rounded-lg p-1 text-xs text-(--tgui--link_color) transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-90 sm:text-sm"
               onClick={() => setUserExpanded(false)}
             >
               Свернуть
@@ -222,7 +222,7 @@ export function TastePolarityChart({ sentiment }: { sentiment: SentimentParts })
           </div>
         </div>
       </div>
-      <div className="flex w-full min-w-0 max-w-[16rem] items-center justify-center gap-6 text-[11px] tabular-nums sm:max-w-none sm:gap-8">
+      <div className="flex w-full max-w-3xs min-w-0 items-center justify-center gap-6 text-[11px] tabular-nums sm:max-w-none sm:gap-8">
         <div className="flex flex-col items-center gap-1">
           <span className="h-2 w-6 rounded-full bg-[#ef7d9b]" aria-hidden />
           <span className="text-(--tgui--text_color)">{low}</span>
@@ -298,7 +298,7 @@ export function TagBubbleChart({
               type="button"
               aria-pressed={hilite}
               aria-label={`Фильтр по тегу «${item.tag}»`}
-              className={`rounded-full border outline-none transition-opacity active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) ${sizeClass} ${
+              className={`rounded-full border transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-90 ${sizeClass} ${
                 hilite
                   ? 'border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_55%,transparent)] text-(--tgui--text_color)'
                   : `border-(--tgui--divider_color) ${colorClass} text-(--tgui--text_color)`
@@ -367,7 +367,7 @@ export function TasteFlowStrip({
               <span className={`min-w-0 truncate ${active ? 'text-(--tgui--text_color)' : 'text-(--tgui--hint_color)'}`}>
                 {seg.label}
               </span>
-              <span className="shrink-0 font-semibold tabular-nums text-(--tgui--text_color)">{seg.count}</span>
+              <span className="shrink-0 font-semibold text-(--tgui--text_color) tabular-nums">{seg.count}</span>
             </>
           )
           return (
@@ -375,7 +375,7 @@ export function TasteFlowStrip({
               {clickable ? (
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-xs outline-none transition-opacity active:opacity-90 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) sm:text-sm"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-xs transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-90 sm:text-sm"
                   onClick={() => onSegmentClick(seg.value ?? '')}
                 >
                   {row}
@@ -403,7 +403,7 @@ export function ProfileInsightsGrid({ items }: { items: ProfileInsightItem[] }) 
         const content = (
           <>
             <p className="truncate text-[10px] font-medium text-(--tgui--hint_color)">{item.label}</p>
-            <p className="mt-0.5 text-base font-semibold tabular-nums text-(--tgui--text_color) sm:text-lg">{item.value}</p>
+            <p className="mt-0.5 text-base font-semibold text-(--tgui--text_color) tabular-nums sm:text-lg">{item.value}</p>
             {item.hint != null && item.hint !== '' ? (
               <p className="mt-0.5 truncate text-[10px] text-(--tgui--hint_color)">{item.hint}</p>
             ) : null}
@@ -415,7 +415,7 @@ export function ProfileInsightsGrid({ items }: { items: ProfileInsightItem[] }) 
             <Link
               key={item.key}
               to={item.to}
-              className={`${cardClassName} block no-underline outline-none transition-[background-color,transform] hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] active:scale-[0.998] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)`}
+              className={`${cardClassName} active:scale-0.998 block no-underline transition-[background-color,transform] outline-none hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset`}
             >
               {content}
             </Link>
@@ -476,25 +476,25 @@ function TastePeerBreakdown({ peer }: { peer: SocialTastePeerItem }) {
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 pb-1 text-[10px] text-(--tgui--hint_color)">
           <div>
             <dt>Общие тайтлы</dt>
-            <dd className="font-semibold tabular-nums text-(--tgui--text_color)">
+            <dd className="font-semibold text-(--tgui--text_color) tabular-nums">
               {formatBreakdownPercent(breakdown.shared_titles)}
             </dd>
           </div>
           <div>
             <dt>Теги</dt>
-            <dd className="font-semibold tabular-nums text-(--tgui--text_color)">
+            <dd className="font-semibold text-(--tgui--text_color) tabular-nums">
               {formatBreakdownPercent(breakdown.tag_overlap)}
             </dd>
           </div>
           <div>
             <dt>Близость оценок</dt>
-            <dd className="font-semibold tabular-nums text-(--tgui--text_color)">
+            <dd className="font-semibold text-(--tgui--text_color) tabular-nums">
               {formatBreakdownPercent(breakdown.rating_agreement)}
             </dd>
           </div>
           <div>
             <dt>Избранное</dt>
-            <dd className="font-semibold tabular-nums text-(--tgui--text_color)">
+            <dd className="font-semibold text-(--tgui--text_color) tabular-nums">
               {formatBreakdownPercent(breakdown.shared_favorites)}
             </dd>
           </div>
@@ -515,14 +515,14 @@ export function SocialTastePeers({ peers }: { peers: SocialTastePeerItem[] }) {
         <li key={peer.id}>
           <Link
             to={`/u/${encodeURIComponent(peer.id)}`}
-            className="flex items-center gap-3 px-3 py-2.5 no-underline outline-none transition-[background-color] hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)"
+            className="flex items-center gap-3 px-3 py-2.5 no-underline transition-[background-color] outline-none hover:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset"
           >
             <Avatar src={userPhotoSrc(peer.photo_url)} acronym={peerInitials(peer)} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-(--tgui--text_color)">{peerDisplayName(peer)}</p>
               <p className="font-mono text-[10px] text-(--tgui--hint_color)">@{peer.profile_slug}</p>
             </div>
-            <div className="shrink-0 text-right text-[10px] tabular-nums text-(--tgui--hint_color)">
+            <div className="shrink-0 text-right text-[10px] text-(--tgui--hint_color) tabular-nums">
               <span className="block font-semibold text-(--tgui--link_color)">
                 {Math.round(peer.score_v2 * 100)}%
               </span>

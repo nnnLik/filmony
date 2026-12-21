@@ -34,7 +34,7 @@ export function CollectionListItem({ collection }: CollectionListItemProps) {
     <li>
       <Link
         to={`/collections/${encodeURIComponent(collection.slug)}`}
-        className="block rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-4 py-3.5 no-underline outline-none transition-[background-color,border-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)] focus-visible:ring-2 focus-visible:ring-(--tgui--link_color)"
+        className="block rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-4 py-3.5 no-underline transition-[background-color,border-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function CollectionListItem({ collection }: CollectionListItemProps) {
             </p>
           </div>
           {percent != null ? (
-            <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_16%,transparent)] px-2 py-0.5 text-xs font-semibold tabular-nums text-(--filmony-mint,#5eead4)">
+            <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_16%,transparent)] px-2 py-0.5 text-xs font-semibold text-(--filmony-mint,#5eead4) tabular-nums">
               {percent}%
             </span>
           ) : null}

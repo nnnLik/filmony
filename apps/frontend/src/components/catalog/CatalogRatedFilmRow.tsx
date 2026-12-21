@@ -29,14 +29,14 @@ export function CatalogRatedFilmRow({ film }: CatalogRatedFilmRowProps) {
     <li>
       <Link
         to={`/films/${film.film_id}`}
-        className="flex gap-3 px-3 py-3 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)"
+        className="flex gap-3 p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
       >
         <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
           {film.poster_url ? (
             <img
               src={film.poster_url}
               alt=""
-              className="h-full w-full object-cover"
+              className="size-full object-cover"
               loading="lazy"
               decoding="async"
             />
@@ -53,7 +53,7 @@ export function CatalogRatedFilmRow({ film }: CatalogRatedFilmRowProps) {
             />
           </div>
           <FilmGenreChips genres={film.genres} maxVisible={2} className="mt-1.5" />
-          <p className="mt-1 text-xs tabular-nums text-(--tgui--hint_color)">
+          <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
             {film.community_avg_rating != null ? (
               <>
                 <span className="font-semibold text-(--tgui--text_color)">

@@ -73,28 +73,28 @@ export function WeeklyDigestPage() {
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold">{title}</h1>
         {digest?.period_key != null ? (
-          <p className="text-sm text-[var(--tg-theme-hint-color)]">{digest.period_key}</p>
+          <p className="text-sm text-(--tg-theme-hint-color)">{digest.period_key}</p>
         ) : null}
       </header>
 
       {digest != null ? (
         <>
-          <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+          <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+            <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
               Обзор
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-xs text-[var(--tg-theme-hint-color)]">Оценок</p>
+                <p className="text-xs text-(--tg-theme-hint-color)">Оценок</p>
                 <p className="text-2xl font-semibold tabular-nums">{digest.total_rated}</p>
               </div>
               <div>
-                <p className="text-xs text-[var(--tg-theme-hint-color)]">Средняя</p>
+                <p className="text-xs text-(--tg-theme-hint-color)">Средняя</p>
                 <p className="text-2xl font-semibold tabular-nums">{digest.average_rating.toFixed(1)}</p>
               </div>
             </div>
             {digest.vs_previous_total_rated != null ? (
-              <p className="mt-2 text-sm text-[var(--tg-theme-hint-color)]">
+              <p className="mt-2 text-sm text-(--tg-theme-hint-color)">
                 {digest.vs_previous_total_rated > 0 ? '+' : ''}
                 {digest.vs_previous_total_rated} к прошлой неделе
               </p>
@@ -102,8 +102,8 @@ export function WeeklyDigestPage() {
           </section>
 
           {digest.all_films != null && digest.all_films.length > 0 ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Фильмы
               </h2>
               <ul className="flex flex-col gap-2">
@@ -111,11 +111,11 @@ export function WeeklyDigestPage() {
                   <li key={film.card_id} className="flex items-center justify-between gap-2">
                     <Link
                       to={`/cards/${film.card_id}`}
-                      className="truncate font-medium text-[var(--tg-theme-link-color)]"
+                      className="truncate font-medium text-(--tg-theme-link-color)"
                     >
                       {film.title}
                     </Link>
-                    <span className="tabular-nums font-semibold">{film.rating.toFixed(1)}</span>
+                    <span className="font-semibold tabular-nums">{film.rating.toFixed(1)}</span>
                   </li>
                 ))}
               </ul>
@@ -123,8 +123,8 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {digest.top_director_name != null && (digest.top_director_count ?? 0) > 0 ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Люди
               </h2>
               <p className="text-sm">
@@ -132,7 +132,7 @@ export function WeeklyDigestPage() {
                 {digest.top_director_kinopoisk_id != null ? (
                   <Link
                     to={`/directors/${digest.top_director_kinopoisk_id}`}
-                    className="font-medium text-[var(--tg-theme-link-color)]"
+                    className="font-medium text-(--tg-theme-link-color)"
                   >
                     {digest.top_director_name}
                   </Link>
@@ -147,7 +147,7 @@ export function WeeklyDigestPage() {
                   {digest.top_actor_kinopoisk_id != null ? (
                     <Link
                       to={`/actors/${digest.top_actor_kinopoisk_id}`}
-                      className="font-medium text-[var(--tg-theme-link-color)]"
+                      className="font-medium text-(--tg-theme-link-color)"
                     >
                       {digest.top_actor_name}
                     </Link>
@@ -161,18 +161,18 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {digest.genre_of_month != null ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Вкус
               </h2>
               <p className="text-sm">Жанр: {digest.genre_of_month}</p>
               {digest.dominant_mood_after != null ? (
-                <p className="mt-1 text-sm text-[var(--tg-theme-hint-color)]">
+                <p className="mt-1 text-sm text-(--tg-theme-hint-color)">
                   Настроение: {digest.dominant_mood_after}
                 </p>
               ) : null}
               {digest.dominant_company != null ? (
-                <p className="mt-1 text-sm text-[var(--tg-theme-hint-color)]">
+                <p className="mt-1 text-sm text-(--tg-theme-hint-color)">
                   Компания: {digest.dominant_company}
                 </p>
               ) : null}
@@ -180,8 +180,8 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {(digest.collection_deltas?.length ?? 0) > 0 || (digest.achievements_unlocked?.length ?? 0) > 0 ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Коллекции и ачивки
               </h2>
               {digest.collection_deltas?.map((item) => (
@@ -196,8 +196,8 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {digest.friends != null && digest.friends.in_app_items.length > 0 ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Друзья
               </h2>
               <ul className="flex flex-col gap-2">
@@ -206,7 +206,7 @@ export function WeeklyDigestPage() {
                     {item.profile_slug != null ? (
                       <Link
                         to={`/u/${item.profile_slug}`}
-                        className="font-medium text-[var(--tg-theme-link-color)]"
+                        className="font-medium text-(--tg-theme-link-color)"
                       >
                         {item.author_display}
                       </Link>
@@ -218,15 +218,15 @@ export function WeeklyDigestPage() {
                   </li>
                 ))}
               </ul>
-              <Link to="/feed" className="mt-3 text-sm text-[var(--tg-theme-link-color)]">
+              <Link to="/feed" className="mt-3 text-sm text-(--tg-theme-link-color)">
                 Вся активность подписок
               </Link>
             </section>
           ) : null}
 
           {(digest.fun_facts?.length ?? 0) > 0 ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Приколы недели
               </h2>
               {digest.fun_facts?.map((fact) => (
@@ -236,8 +236,8 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {digest.controversy != null ? (
-            <section className="rounded-2xl border border-[var(--tg-theme-section-separator-color)] p-4">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--tg-theme-hint-color)]">
+            <section className="rounded-2xl border border-(--tg-theme-section-separator-color) p-4">
+              <h2 className="mb-3 text-sm font-semibold tracking-wide text-(--tg-theme-hint-color) uppercase">
                 Controversy
               </h2>
               <p className="text-sm">
@@ -245,7 +245,7 @@ export function WeeklyDigestPage() {
                 {digest.controversy.anchor_film_id != null ? (
                   <Link
                     to={`/films/${digest.controversy.anchor_film_id}`}
-                    className="text-[var(--tg-theme-link-color)]"
+                    className="text-(--tg-theme-link-color)"
                   >
                     {digest.controversy.film_title}
                   </Link>
@@ -258,7 +258,7 @@ export function WeeklyDigestPage() {
           ) : null}
 
           {digest.peak_activity_date != null && digest.peak_activity_count > 0 ? (
-            <p className="text-sm text-[var(--tg-theme-hint-color)]">
+            <p className="text-sm text-(--tg-theme-hint-color)">
               Пик: {formatPeakDate(digest.peak_activity_date)} — {digest.peak_activity_count} оценки
             </p>
           ) : null}

@@ -53,12 +53,12 @@ export function CatalogIndexList({
               <li key={row.key}>
                 <Link
                   to={row.href}
-                  className={`flex items-center justify-between gap-3 px-3 py-3 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color) ${row.linkClassName ?? ''}`}
+                  className={`flex items-center justify-between gap-3 p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] ${row.linkClassName ?? ''}`}
                 >
                   <span className="min-w-0 truncate text-sm font-medium text-(--tgui--text_color)">
                     {row.label}
                   </span>
-                  <span className="shrink-0 text-xs tabular-nums text-(--tgui--hint_color)">
+                  <span className="shrink-0 text-xs text-(--tgui--hint_color) tabular-nums">
                     {formatFilmsCount(row.filmsCount)}
                   </span>
                 </Link>

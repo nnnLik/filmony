@@ -664,13 +664,13 @@ export function MovieCardDetailPage() {
               <button
                 type="button"
                 onClick={() => setActionMenuOpen((prev) => !prev)}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-(--tgui--divider_color) text-xl text-(--tgui--text_color)"
+                className="flex size-10 items-center justify-center rounded-full border border-(--tgui--divider_color) text-xl text-(--tgui--text_color)"
                 aria-label="Действия с карточкой"
               >
                 ⋯
               </button>
               {actionMenuOpen ? (
-                <div className="filmony-detail-menu-pop absolute right-0 top-12 z-30 w-48 rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) p-2 shadow-xl ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)]">
+                <div className="filmony-detail-menu-pop absolute top-12 right-0 z-30 w-48 rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) p-2 shadow-xl ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)]">
                   <button
                     type="button"
                     onClick={() => {
@@ -700,7 +700,7 @@ export function MovieCardDetailPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-md px-3 pb-8 pt-3 sm:px-4">
+      <main className="mx-auto max-w-md px-3 pt-3 pb-8 sm:px-4">
         {null}
 
         {invalidCardId ? (
@@ -1220,7 +1220,7 @@ function MovieCardDetailLoadedBody({
                   <img
                     src={primaryPoster}
                     alt={primaryTitle}
-                    className="filmony-detail-poster-img pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out motion-safe:group-hover/poster:scale-[1.02] motion-safe:origin-top"
+                    className="filmony-detail-poster-img motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
                   />
                 ) : (
                   <div className="flex min-h-40 w-full items-center justify-center px-4 py-12 text-sm text-(--tgui--hint_color)">
@@ -1232,8 +1232,8 @@ function MovieCardDetailLoadedBody({
                   aria-hidden
                 />
                 {showCardRating ? (
-                  <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 sm:left-3.5 sm:top-3.5">
-                    <div className="relative flex h-21 w-21 items-center justify-center sm:h-21.5 sm:w-21.5">
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 sm:top-3.5 sm:left-3.5">
+                    <div className="relative flex size-21 items-center justify-center sm:size-21.5">
                       {hasCardAudio ? (
                         <MovieCardRatingAudioVisualizer
                           audio={cardAttachedAudio}
@@ -1243,16 +1243,16 @@ function MovieCardDetailLoadedBody({
                         />
                       ) : null}
                       <div
-                        className="filmony-detail-rating-ring relative z-10 flex h-14.5 w-14.5 shrink-0 flex-col items-center justify-center gap-px rounded-full border-2 bg-[color-mix(in_srgb,var(--filmony-void,#0a1018)_88%,transparent)] shadow-[0_8px_18px_rgba(0,0,0,0.3)] backdrop-blur-sm sm:h-15 sm:w-15"
+                        className="filmony-detail-rating-ring relative z-10 flex size-14.5 shrink-0 flex-col items-center justify-center gap-px rounded-full border-2 bg-[color-mix(in_srgb,var(--filmony-void,#0a1018)_88%,transparent)] shadow-[0_8px_18px_rgba(0,0,0,0.3)] backdrop-blur-sm sm:size-15"
                         style={{
                           borderColor: palette.ring,
                           color: palette.text,
                         }}
                       >
-                        <span className="text-[7px] font-semibold uppercase leading-none tracking-[0.12em] text-(--tgui--hint_color) sm:text-[7.5px]">
+                        <span className="text-[7px] leading-none font-semibold tracking-[0.12em] text-(--tgui--hint_color) uppercase sm:text-[7.5px]">
                           Оценка
                         </span>
-                        <span className="text-[1.05rem] font-extrabold leading-none tabular-nums tracking-tight sm:text-[1.1rem]">
+                        <span className="text-[1.05rem] leading-none font-extrabold tracking-tight tabular-nums sm:text-[1.1rem]">
                           {formatRating(card.rating)}
                         </span>
                       </div>
@@ -1260,7 +1260,7 @@ function MovieCardDetailLoadedBody({
                   </div>
                 ) : null}
                 {isOwner && showCardRating ? (
-                  <div className="pointer-events-none absolute left-19 top-3 z-10 sm:left-[5.25rem] sm:top-3.5">
+                  <div className="pointer-events-none absolute top-3 left-19 z-10 sm:top-3.5 sm:left-21">
                     <ContrarianBadge
                       rating={card.rating}
                       communityAvgRating={card.community_avg_rating}
@@ -1269,7 +1269,7 @@ function MovieCardDetailLoadedBody({
                   </div>
                 ) : null}
                 {hasCardAudio ? (
-                  <div className="absolute bottom-3 right-3 z-10 sm:bottom-4 sm:right-4">
+                  <div className="absolute right-3 bottom-3 z-10 sm:right-4 sm:bottom-4">
                     <div className="filmony-detail-poster-audio-pill pointer-events-auto flex flex-col items-stretch">
                       <MovieCardAudioPlayer
                         cardId={card.id}
@@ -1284,7 +1284,7 @@ function MovieCardDetailLoadedBody({
                 </div>
                 {posterFs.overlay}
               </div>
-              <div className="px-3.5 pb-3 pt-4 sm:px-4">
+              <div className="px-3.5 pt-4 pb-3 sm:px-4">
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1 pr-1">
                     <Title level="2" weight="2" className="text-[1.15rem]! leading-snug! sm:text-[1.2rem]!">
@@ -1331,7 +1331,7 @@ function MovieCardDetailLoadedBody({
                           kinopoiskId={card.film_primary_director_kinopoisk_id}
                           name={card.film_primary_director_name}
                           size="sm"
-                          className="min-w-0 max-w-[min(100%,12rem)]"
+                          className="max-w-[min(100%,12rem)] min-w-0"
                         />
                       ) : null}
                       {card.film_franchise_key != null &&
@@ -1341,7 +1341,7 @@ function MovieCardDetailLoadedBody({
                           franchiseKey={card.film_franchise_key}
                           label={card.film_franchise_label}
                           size="sm"
-                          className="min-w-0 max-w-[min(100%,12rem)]"
+                          className="max-w-[min(100%,12rem)] min-w-0"
                         />
                       ) : null}
                     </div>
@@ -1380,7 +1380,7 @@ function MovieCardDetailLoadedBody({
                           if (url != null) openExternalUrl(url)
                         }}
                       >
-                        <span className="relative z-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-[#ff6600] px-[3px] text-[8px] font-black leading-none tracking-tight text-white">
+                        <span className="relative z-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-[#ff6600] px-[3px] text-[8px] leading-none font-black tracking-tight text-white">
                           КП
                         </span>
                       </IconButton>
@@ -1477,17 +1477,17 @@ function MovieCardDetailLoadedBody({
             ) : null}
 
             <section className="filmony-card-detail-panel-enter filmony-card-detail-panel-enter--delay-1 rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">Теги</p>
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">Теги</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,var(--filmony-surface,#111b27))] px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition duration-200 motion-safe:active:scale-[0.97]">
+                <span className="motion-safe:active:scale-0.97 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,var(--filmony-surface,#111b27))] px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition duration-200">
                   {COMPANY_LABELS[card.company]}
                 </span>
                 {!isPlannedCard ? (
                   <>
-                    <span className="rounded-full border border-[color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] bg-transparent px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) transition duration-200 motion-safe:active:scale-[0.97]">
+                    <span className="motion-safe:active:scale-0.97 rounded-full border border-[color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] bg-transparent px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) transition duration-200">
                       {MOOD_BEFORE_LABELS[card.mood_before]}
                     </span>
-                    <span className="rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_32%,var(--filmony-elevated,#182433))] px-3 py-1.5 text-xs font-semibold text-(--filmony-ink,#06090d) shadow-[0_1px_0_rgba(255,255,255,0.12)] transition duration-200 motion-safe:active:scale-[0.97]">
+                    <span className="motion-safe:active:scale-0.97 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_32%,var(--filmony-elevated,#182433))] px-3 py-1.5 text-xs font-semibold text-(--filmony-ink,#06090d) shadow-[0_1px_0_rgba(255,255,255,0.12)] transition duration-200">
                       {MOOD_AFTER_LABELS[card.mood_after]}
                     </span>
                   </>
@@ -1495,13 +1495,13 @@ function MovieCardDetailLoadedBody({
               </div>
               {!isPlannedCard ? (
                 <>
-                  <p className="mt-3.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">Свои теги</p>
+                  <p className="mt-3.5 text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">Свои теги</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {card.custom_tags.length > 0 ? (
                       card.custom_tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-lg border border-[color-mix(in_srgb,var(--tgui--divider_color)_90%,transparent)] bg-(--tgui--bg_color) px-2.5 py-1 text-xs transition duration-200 motion-safe:hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)] motion-safe:hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] motion-safe:active:scale-[0.98]"
+                          className="motion-safe:active:scale-0.98 rounded-lg border border-[color-mix(in_srgb,var(--tgui--divider_color)_90%,transparent)] bg-(--tgui--bg_color) px-2.5 py-1 text-xs transition duration-200 motion-safe:hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)] motion-safe:hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)]"
                         >
                           {tag}
                         </span>
@@ -1514,8 +1514,8 @@ function MovieCardDetailLoadedBody({
               ) : null}
               {showWatchNote ? (
                 <>
-                  <p className="mt-3.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">Заметка к карточке</p>
-                  <p className="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-(--tgui--text_color)">
+                  <p className="mt-3.5 text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">Заметка к карточке</p>
+                  <p className="mt-2 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-(--tgui--text_color)">
                     <CommentBodyWithReactionTokens text={watchNoteText} />
                   </p>
                 </>

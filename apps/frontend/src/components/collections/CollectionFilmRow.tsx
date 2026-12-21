@@ -28,7 +28,7 @@ function CollectionFilmRatings({ film }: { film: CollectionFilmItem }) {
 
   if (rated && viewerRating != null) {
     return (
-      <p className="mt-1 text-xs tabular-nums text-(--tgui--hint_color)">
+      <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
         <span className="text-(--tgui--text_color)">Твоя: {formatRating(viewerRating)}</span>
         {ratingsCount > 0 && communityAvg != null ? (
           <>
@@ -44,7 +44,7 @@ function CollectionFilmRatings({ film }: { film: CollectionFilmItem }) {
 
   if (hasCommunity) {
     return (
-      <p className="mt-1 text-xs tabular-nums text-(--tgui--hint_color)">
+      <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
         Filmony: {formatRating(communityAvg)} ({formatRatingsCount(ratingsCount)})
       </p>
     )
@@ -72,7 +72,7 @@ export function CollectionFilmRow({ film, collectionSlug }: CollectionFilmRowPro
     <li>
       <Link
         to={filmHref}
-        className={`flex gap-3 px-3 py-3 no-underline outline-none transition-[background-color,opacity] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color) ${
+        className={`flex gap-3 p-3 no-underline transition-[background-color,opacity] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] ${
           hasRatedState && !rated ? 'opacity-60' : ''
         }`}
       >
@@ -81,7 +81,7 @@ export function CollectionFilmRow({ film, collectionSlug }: CollectionFilmRowPro
             <img
               src={poster}
               alt=""
-              className="h-full w-full object-cover"
+              className="size-full object-cover"
               loading="lazy"
               decoding="async"
             />

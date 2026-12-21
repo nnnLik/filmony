@@ -50,21 +50,21 @@ export function YearRecapProfileGridCard({
       }}
     >
       {pinned ? (
-        <span className="absolute left-1.5 top-1.5 z-10 rounded-md bg-(--filmony-amber,#e8b86d) px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-(--filmony-ink,#0a0e14)">
+        <span className="absolute top-1.5 left-1.5 z-10 rounded-md bg-(--filmony-amber,#e8b86d) px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-(--filmony-ink,#0a0e14) uppercase">
           Закреплено
         </span>
       ) : null}
       <div className="yr-profile-recap-card__shine pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative aspect-2/3 w-full bg-[linear-gradient(145deg,color-mix(in_srgb,var(--filmony-teal,#3d9b8f)_22%,#0c1218)_0%,#070a0f_48%,color-mix(in_srgb,var(--filmony-amber,#e8b86d)_18%,#0a0e14)_100%)]">
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-          <span className="yr-profile-recap-card__year-top text-[2.35rem] font-black leading-none tracking-tight text-white">
+          <span className="yr-profile-recap-card__year-top text-[2.35rem] leading-none font-black tracking-tight text-white">
             {digits.top}
           </span>
-          <span className="yr-profile-recap-card__year-bottom text-[2.35rem] font-black leading-none tracking-tight text-(--filmony-teal,#3d9b8f)">
+          <span className="yr-profile-recap-card__year-bottom text-[2.35rem] leading-none font-black tracking-tight text-(--filmony-teal,#3d9b8f)">
             {digits.bottom}
           </span>
         </div>
-        <p className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90">
+        <p className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-2 pt-6 pb-2 text-center text-[10px] font-semibold tracking-[0.18em] text-white/90 uppercase">
           Итоги
         </p>
       </div>

@@ -89,11 +89,11 @@ function CommunityMemberRow({ user }: { user: SearchUserItem }) {
   return (
     <Link
       to={`/u/${encodeURIComponent(user.id)}`}
-      className="flex min-h-[56px] items-center gap-3 border-b border-(--tgui--divider_color) px-1 py-2.5 no-underline text-(--tgui--text_color) last:border-b-0 active:opacity-80"
+      className="flex min-h-14 items-center gap-3 border-b border-(--tgui--divider_color) px-1 py-2.5 text-(--tgui--text_color) no-underline last:border-b-0 active:opacity-80"
     >
       <Avatar size={44} src={userPhotoSrc(user.photo_url)} acronym={initials} />
       <div className="min-w-0 flex-1 truncate font-medium">{label}</div>
-      <div className="shrink-0 text-right text-sm tabular-nums text-(--tgui--hint_color)">
+      <div className="shrink-0 text-right text-sm text-(--tgui--hint_color) tabular-nums">
         <span className="font-semibold text-(--tgui--text_color)">{cardsCount}</span>
         <span className="ml-1">карт.</span>
       </div>
@@ -323,7 +323,7 @@ function SearchPeoplePanel({ communityHub }: { communityHub?: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       {communityHub ? (
-        <section className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-3 py-3">
+        <section className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] p-3">
           <h2 className="text-sm font-semibold text-(--tgui--text_color)">Участники</h2>
           <p className="mt-1 text-[13px] leading-snug text-(--tgui--hint_color)">
             Все, кто пользуется Filmony — открытое сообщество без подписок: профили и лента общие для
@@ -454,7 +454,7 @@ export function SearchPage() {
         </div>
       </header>
 
-      <main ref={setPullTarget} className="max-w-full overflow-x-hidden px-4 pb-10 pt-4">
+      <main ref={setPullTarget} className="max-w-full overflow-x-hidden px-4 pt-4 pb-10">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}

@@ -301,7 +301,7 @@ export function EditMovieCardPage() {
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md">
-        <div className="flex items-center justify-between px-4 pb-2 pt-3">
+        <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <button
             type="button"
             onClick={() => {
@@ -311,7 +311,7 @@ export function EditMovieCardPage() {
               }
               void navigate(-1)
             }}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←
@@ -321,7 +321,7 @@ export function EditMovieCardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-md px-4 py-4">
+      <main className="mx-auto max-w-md p-4">
         {!loading && card != null && isOwner ? (
           <div className="space-y-4">
             <CardFormFields
@@ -360,7 +360,7 @@ export function EditMovieCardPage() {
             />
 
             <Section header="Атмосфера (звук)">
-              <div className="space-y-3 px-3 py-3">
+              <div className="space-y-3 p-3">
                 <p className="text-xs text-(--tgui--hint_color)">
                   MP3, M4A, OGG, WAV или WebM, до ~50 МБ. Файл сохраняется сразу после выбора.
                 </p>

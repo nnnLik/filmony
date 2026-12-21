@@ -152,7 +152,7 @@ export function CommentThreadSection<T extends ThreadComment>({
   return (
     <section className={sectionClassName}>
       {showSectionTitle ? (
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-(--tgui--hint_color)">Комментарии</p>
+        <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">Комментарии</p>
       ) : null}
 
       {replyTo != null ? (

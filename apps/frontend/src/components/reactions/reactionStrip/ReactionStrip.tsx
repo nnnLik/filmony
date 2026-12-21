@@ -186,7 +186,7 @@ export function ReactionStrip({
       <div
         className={
           compact
-            ? `${pillTight ? 'flex min-h-9 pb-0' : 'flex min-h-10 pb-px'} w-full max-w-full min-w-0 flex-nowrap items-center gap-x-1 gap-y-0 overflow-x-auto [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden`
+            ? `${pillTight ? 'flex min-h-9 pb-0' : 'flex min-h-10 pb-px'} w-full max-w-full min-w-0 scrollbar-none flex-nowrap items-center gap-x-1 gap-y-0 overflow-x-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`
             : 'flex flex-wrap items-center gap-1'
         }
       >
@@ -231,10 +231,10 @@ export function ReactionStrip({
           aria-label="Выбрать реакцию"
           className={
             compact && pillTight
-              ? 'relative z-0 box-border! flex! h-10! w-10! min-h-10! min-w-10! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) active:scale-[0.97] aria-expanded:text-(--tgui--link_color)!'
+              ? 'active:scale-0.97 relative z-0 box-border! flex! size-10 min-h-10! min-w-10! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) aria-expanded:text-(--tgui--link_color)!'
               : compact
-                ? 'relative z-0 box-border! flex! h-11! w-11! min-h-11! min-w-11! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) active:scale-[0.97] aria-expanded:text-(--tgui--link_color)!'
-                : 'relative z-0 box-border! flex! h-9! w-9! min-h-9! min-w-9! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) active:scale-[0.98] aria-expanded:text-(--tgui--link_color)!'
+                ? 'active:scale-0.97 relative z-0 box-border! flex! size-11 min-h-11! min-w-11! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) aria-expanded:text-(--tgui--link_color)!'
+                : 'active:scale-0.98 relative z-0 box-border! flex! size-9 min-h-9! min-w-9! shrink-0 items-center! justify-center! rounded-full p-0! leading-none! text-(--tgui--hint_color) transition-[transform,colors] hover:text-(--tgui--text_color) aria-expanded:text-(--tgui--link_color)!'
           }
         >
           <Smile

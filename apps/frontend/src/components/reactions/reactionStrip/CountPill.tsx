@@ -150,7 +150,7 @@ export function CountPill({
       <div
         role="tooltip"
         style={tipStyle}
-        className="pointer-events-auto min-w-[168px] max-w-[240px] rounded-2xl border border-(--tgui--divider_color) p-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
+        className="pointer-events-auto max-w-60 min-w-42 rounded-2xl border border-(--tgui--divider_color) p-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
         onMouseEnter={cancelScheduledClose}
         onMouseLeave={scheduleClose}
         onMouseDown={(e) => e.stopPropagation()}
@@ -175,7 +175,7 @@ export function CountPill({
                     to={`/u/${encodeURIComponent(a.id)}`}
                     title={label}
                     aria-label={`Профиль: ${label}`}
-                    className="flex flex-col items-center gap-0.5 no-underline outline-none ring-(--tgui--link_color) focus-visible:rounded-lg focus-visible:ring-2"
+                    className="flex flex-col items-center gap-0.5 no-underline ring-(--tgui--link_color) outline-none focus-visible:rounded-lg focus-visible:ring-2"
                     onMouseDown={stopBubbling}
                     onClick={stopBubbling}
                   >
@@ -184,7 +184,7 @@ export function CountPill({
                     ) : (
                       <Avatar acronym={label.slice(0, 2)} size={28} />
                     )}
-                    <span className="line-clamp-1 max-w-[56px] text-center text-[9px] text-(--tgui--hint_color)">
+                    <span className="line-clamp-1 max-w-14 text-center text-[9px] text-(--tgui--hint_color)">
                       {label}
                     </span>
                   </Link>
@@ -219,18 +219,18 @@ export function CountPill({
           }}
           className={
             compact && pillTight
-              ? `inline-flex h-9 min-h-9 cursor-pointer touch-manipulation items-center gap-1 rounded-full px-1.5 py-px text-[13px] leading-none tabular-nums ring-[0.5px] transition-[transform,opacity] active:scale-[0.97] disabled:opacity-50 ${
+              ? `active:scale-0.97 inline-flex h-9 min-h-9 cursor-pointer touch-manipulation items-center gap-1 rounded-full px-1.5 py-px text-[13px] leading-none tabular-nums ring-[0.5px] transition-[transform,opacity] disabled:opacity-50 ${
                   mine
                     ? 'bg-[color-mix(in_srgb,var(--tgui--link_color)_14%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--link_color)_32%,transparent)]'
                     : 'bg-[color-mix(in_srgb,var(--tgui--hint_color)_06%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--divider_color)_38%,transparent)]'
                 }`
               : compact
-                ? `inline-flex h-10 min-h-10 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full px-1.5 py-px text-[14px] leading-none tabular-nums ring-[0.5px] transition-[transform,opacity] active:scale-[0.97] disabled:opacity-50 ${
+                ? `active:scale-0.97 inline-flex h-10 min-h-10 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full px-1.5 py-px text-[14px] leading-none tabular-nums ring-[0.5px] transition-[transform,opacity] disabled:opacity-50 ${
                     mine
                       ? 'bg-[color-mix(in_srgb,var(--tgui--link_color)_14%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--link_color)_32%,transparent)]'
                       : 'bg-[color-mix(in_srgb,var(--tgui--hint_color)_06%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--divider_color)_38%,transparent)]'
                   }`
-                : `inline-flex h-[22px] min-h-[22px] cursor-pointer touch-manipulation items-center gap-0.5 rounded-full px-1 py-px text-[10px] leading-none tabular-nums ring-1 transition-[transform,opacity] active:scale-[0.98] disabled:opacity-50 ${
+                : `active:scale-0.98 inline-flex h-[22px] min-h-[22px] cursor-pointer touch-manipulation items-center gap-0.5 rounded-full px-1 py-px text-[10px] leading-none tabular-nums ring-1 transition-[transform,opacity] disabled:opacity-50 ${
                     mine
                       ? 'bg-[color-mix(in_srgb,var(--tgui--link_color)_18%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--link_color)_38%,transparent)]'
                       : 'bg-[color-mix(in_srgb,var(--tgui--hint_color)_06%,var(--tgui--secondary_bg_color))] ring-[color-mix(in_srgb,var(--tgui--divider_color)_42%,transparent)]'

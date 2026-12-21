@@ -16,14 +16,14 @@ function CompareSection({ title, items }: { title: string; items: ComparedAchiev
   }
   return (
     <div className="mt-3">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-(--tgui--hint_color)">
+      <p className="mb-1 text-[10px] font-semibold tracking-[0.18em] text-(--tgui--hint_color) uppercase">
         {title} · {items.length}
       </p>
       <ul className="divide-y divide-(--tgui--divider_color) rounded-xl border border-(--tgui--divider_color)">
         {items.map((item) => (
           <li key={item.slug} className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="min-w-0 truncate text-sm text-(--tgui--text_color)">{item.title}</span>
-            <span className="shrink-0 text-xs tabular-nums text-(--tgui--hint_color)">
+            <span className="shrink-0 text-xs text-(--tgui--hint_color) tabular-nums">
               {formatAchievementRarity(item)}
             </span>
           </li>

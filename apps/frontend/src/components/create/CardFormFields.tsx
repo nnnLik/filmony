@@ -119,7 +119,7 @@ function CardRatingContent({
   const pepeJudge = usePepeExtremeRatingJudge(rating, viewerUserId ?? null)
 
   const body = (
-    <div className={variant === 'edit' ? 'px-3 py-3 text-center' : 'text-center'}>
+    <div className={variant === 'edit' ? 'p-3 text-center' : 'text-center'}>
       {variant === 'edit' ? (
         <p className="text-sm text-(--tgui--hint_color)">Текущая оценка</p>
       ) : (
@@ -129,7 +129,7 @@ function CardRatingContent({
         </>
       )}
       <p
-        className={`${variant === 'edit' ? 'mt-1' : 'mt-2'} text-4xl font-bold tabular-nums text-(--tgui--text_color)`}
+        className={`${variant === 'edit' ? 'mt-1' : 'mt-2'} text-4xl font-bold text-(--tgui--text_color) tabular-nums`}
       >
         {formatRating(rating)}
       </p>
@@ -173,7 +173,7 @@ function CardMoodContent({
   if (variant === 'edit') {
     return (
       <Section header="Контекст карточки">
-        <div className="px-3 py-3">
+        <div className="p-3">
           <p className="text-sm font-medium text-(--tgui--text_color)">С кем смотрели:</p>
           <CardChoiceChips options={COMPANY_OPTIONS} selected={company} onSelect={onCompanyChange} />
           <p className="mt-4 text-sm font-medium text-(--tgui--text_color)">Настроение до:</p>
@@ -203,7 +203,7 @@ function CardMoodContent({
 function CardShelfEditContent({ shelf }: { shelf: CardFormShelfEditConfig }) {
   return (
     <Section header="Полка">
-      <div className="px-3 py-3">
+      <div className="p-3">
         {shelf.shelvesError ? (
           <p className="text-xs text-(--tgui--hint_color)">
             Не удалось загрузить список полок — положение можно поменять позже. Текущая:{' '}
@@ -321,7 +321,7 @@ function CardShelfCreateContent({ shelf }: { shelf: CardFormShelfCreateConfig })
 function CardTagsEditContent({ tags }: { tags: CardFormTagsEditConfig }) {
   return (
     <Section header="Свои теги (до 5)">
-      <div className="px-3 py-3">
+      <div className="p-3">
         <div className="flex flex-wrap items-stretch gap-2">
           <input
             type="text"
@@ -405,7 +405,7 @@ function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
                 className="shrink-0 rounded-full border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-1.5 text-xs text-(--tgui--text_color) active:opacity-90"
               >
                 {row.tag}
-                <span className="ml-1 tabular-nums text-(--tgui--hint_color)">{row.use_count}</span>
+                <span className="ml-1 text-(--tgui--hint_color) tabular-nums">{row.use_count}</span>
               </button>
             ))}
           </div>
@@ -448,7 +448,7 @@ function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
               onClick={() => tags.onAddTagFromSuggestion(row.tag)}
             >
               <span className="min-w-0 truncate">{row.tag}</span>
-              <span className="shrink-0 tabular-nums text-xs text-(--tgui--hint_color)">{row.use_count}</span>
+              <span className="shrink-0 text-xs text-(--tgui--hint_color) tabular-nums">{row.use_count}</span>
             </button>
           ))}
         </div>
@@ -629,7 +629,7 @@ function CardWatchNoteContent({
   if (variant === 'edit') {
     return (
       <Section header="Заметка к карточке">
-        <div className="px-3 py-3">{noteBody}</div>
+        <div className="p-3">{noteBody}</div>
       </Section>
     )
   }

@@ -23,12 +23,12 @@ export function YearRecapMonthlyPaceHero({
   return (
     <div className="flex w-full max-w-md flex-col gap-3 px-1">
       <p
-        className="yr-display text-center text-5xl font-black leading-none tracking-tight"
+        className="yr-display text-center text-5xl leading-none font-black tracking-tight"
         style={{ color: 'var(--yr-accent)' }}
       >
         {slide.big_value}
       </p>
-      <p className="text-center text-[11px] uppercase tracking-wider text-(--filmony-muted)">
+      <p className="text-center text-[11px] tracking-wider text-(--filmony-muted) uppercase">
         в среднем за активный месяц · {activeMonths} мес.
       </p>
       <MonthlyPaceBars
@@ -76,7 +76,7 @@ function MonthlyPaceBars({
 function MonthlyPaceAvgLine({ avgHeightPct }: { avgHeightPct: number }) {
   return (
     <div
-      className="pointer-events-none absolute left-0 right-0 z-10 border-t border-dashed"
+      className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed"
       style={{
         bottom: `${avgHeightPct}%`,
         borderColor: 'color-mix(in srgb, var(--yr-accent) 70%, transparent)',

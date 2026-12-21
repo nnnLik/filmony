@@ -46,7 +46,7 @@ export function FilmSynopsisBlock({
       <p
         className={
           expanded
-            ? 'whitespace-pre-wrap text-sm leading-relaxed text-(--tgui--hint_color)'
+            ? 'text-sm leading-relaxed whitespace-pre-wrap text-(--tgui--hint_color)'
             : `${clampClass} text-sm leading-relaxed text-(--tgui--hint_color)`
         }
       >
@@ -57,7 +57,7 @@ export function FilmSynopsisBlock({
           type="button"
           size="s"
           mode="plain"
-          className="!-ms-1 !min-h-8 !justify-start !px-1 !text-xs font-semibold"
+          className="-ms-1! min-h-8! justify-start! px-1! text-xs! font-semibold"
           onClick={() => setExpanded(true)}
         >
           Ещё
@@ -68,7 +68,7 @@ export function FilmSynopsisBlock({
           type="button"
           size="s"
           mode="plain"
-          className="!-ms-1 !min-h-8 !justify-start !px-1 !text-xs font-semibold"
+          className="-ms-1! min-h-8! justify-start! px-1! text-xs! font-semibold"
           onClick={() => setExpanded(false)}
         >
           Свернуть

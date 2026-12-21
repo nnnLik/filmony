@@ -386,7 +386,7 @@ export function FeedPostDetailPage() {
         <span className="truncate text-sm font-medium text-(--tgui--hint_color)">Пост</span>
       </header>
 
-      <main className="mx-auto max-w-md px-3 pb-10 pt-3 sm:px-4">
+      <main className="mx-auto max-w-md px-3 pt-3 pb-10 sm:px-4">
         {invalidPostId ? (
           <p className="filmony-text-panel py-8 text-center text-sm text-(--tgui--destructive_text_color)">
             Некорректный адрес поста

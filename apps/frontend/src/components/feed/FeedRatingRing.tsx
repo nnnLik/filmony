@@ -18,7 +18,7 @@ export function FeedRatingRing({ rating, positionClassName, compact = false }: F
 
   return (
     <div
-      className={`pointer-events-none flex ${frame} shrink-0 select-none items-center justify-center rounded-full backdrop-blur-md ${positionClassName}`}
+      className={`pointer-events-none flex ${frame} shrink-0 items-center justify-center rounded-full backdrop-blur-md select-none ${positionClassName}`}
       style={{
         backgroundColor: palette.track,
         boxShadow: `0 6px 20px rgba(0,0,0,0.35), inset 0 0 20px ${palette.glow}`,
@@ -40,7 +40,7 @@ export function FeedRatingRing({ rating, positionClassName, compact = false }: F
           style={{ filter: `drop-shadow(0 0 6px ${palette.glow})` }}
         />
       </svg>
-      <span className={`relative font-extrabold tabular-nums text-white drop-shadow-sm ${labelClass}`}>
+      <span className={`relative font-extrabold text-white tabular-nums drop-shadow-sm ${labelClass}`}>
         {formatRating(rating)}
       </span>
     </div>

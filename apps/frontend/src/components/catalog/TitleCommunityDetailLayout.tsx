@@ -113,11 +113,11 @@ function FilmHero({
   const src = posterSrc(posterUrl, false)
 
   return (
-    <div className="px-3 py-3">
+    <div className="p-3">
       <div className="filmony-text-panel flex gap-3">
         <div className="h-40 w-28 shrink-0 overflow-hidden rounded-xl bg-(--tgui--secondary_bg_color)">
           {src != null ? (
-            <img src={src} alt={posterAlt ?? title} className="h-full w-full object-cover" />
+            <img src={src} alt={posterAlt ?? title} className="size-full object-cover" />
           ) : null}
         </div>
         <div className="min-w-0">
@@ -170,7 +170,7 @@ function CatalogHero({
   const longText = longDescription?.trim() ?? ''
 
   return (
-    <div className="flex flex-col gap-4 px-3 py-3">
+    <div className="flex flex-col gap-4 p-3">
       {src != null ? (
         <img src={src} alt="" className="mx-auto max-h-72 w-auto max-w-full rounded-xl object-cover" />
       ) : null}

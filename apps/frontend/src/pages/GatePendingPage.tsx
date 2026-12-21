@@ -37,7 +37,7 @@ export function GatePendingPage() {
       <Button
         size="m"
         disabled={busy}
-        className="min-w-[11rem] max-w-[13.5rem]"
+        className="max-w-54 min-w-44"
         onClick={() => void handleRequestCool()}
       >
         Я крутой

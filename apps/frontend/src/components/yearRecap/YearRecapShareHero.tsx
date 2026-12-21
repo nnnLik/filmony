@@ -44,7 +44,7 @@ export function YearRecapShareHero({ slide, reducedMotion, onReveal }: YearRecap
     <div className="relative flex size-full max-w-md flex-col items-center justify-center gap-5 px-2">
       {posters.length > 0 ? (
         <div
-          className={`pointer-events-none absolute left-1/2 top-[6%] size-[min(72vw,16.5rem)] -translate-x-1/2 ${reducedMotion ? '' : 'yr-share-orbit'}`}
+          className={`pointer-events-none absolute top-[6%] left-1/2 size-[min(72vw,16.5rem)] -translate-x-1/2 ${reducedMotion ? '' : 'yr-share-orbit'}`}
           aria-hidden
         >
           {posters.map((url, index) => {
@@ -52,13 +52,13 @@ export function YearRecapShareHero({ slide, reducedMotion, onReveal }: YearRecap
             return (
               <div
                 key={`${url}-${index}`}
-                className="absolute left-1/2 top-1/2 w-[23%] max-w-[4.25rem] -translate-x-1/2 -translate-y-1/2"
+                className="absolute top-1/2 left-1/2 w-[23%] max-w-17 -translate-1/2"
                 style={{
                   transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-118%) rotate(-${angle}deg)`,
                 }}
               >
                 <div className="overflow-hidden rounded-lg shadow-lg ring-1 ring-white/10">
-                  <img src={url} alt="" className="aspect-[2/3] w-full object-cover" loading="lazy" />
+                  <img src={url} alt="" className="aspect-2/3 w-full object-cover" loading="lazy" />
                 </div>
               </div>
             )
@@ -66,7 +66,7 @@ export function YearRecapShareHero({ slide, reducedMotion, onReveal }: YearRecap
         </div>
       ) : null}
 
-      <div className="relative z-10 grid w-full max-w-[20rem] grid-cols-3 gap-2">
+      <div className="relative z-10 grid w-full max-w-xs grid-cols-3 gap-2">
         {values.map((value, index) => (
           <div
             key={LABELS[index]}
@@ -76,12 +76,12 @@ export function YearRecapShareHero({ slide, reducedMotion, onReveal }: YearRecap
             }}
           >
             <span
-              className="yr-display text-2xl font-black tabular-nums leading-none tracking-tight sm:text-3xl"
+              className="yr-display text-2xl leading-none font-black tracking-tight tabular-nums sm:text-3xl"
               style={{ color: 'var(--yr-accent)' }}
             >
               {value}
             </span>
-            <span className="text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-(--filmony-muted)">
+            <span className="text-center text-[10px] leading-tight font-semibold tracking-wide text-(--filmony-muted) uppercase">
               {LABELS[index]}
             </span>
           </div>

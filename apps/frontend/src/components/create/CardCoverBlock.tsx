@@ -99,11 +99,11 @@ export function CardCoverBlock({ coverUrl, onCoverUrlChange, disabled = false }:
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="mx-auto aspect-2/3 w-[8.5rem] overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
+      <div className="mx-auto aspect-2/3 w-34 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
         {coverUrl ? (
-          <img src={coverUrl} alt="Превью обложки" className="h-full w-full object-cover" />
+          <img src={coverUrl} alt="Превью обложки" className="size-full object-cover" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-(--tgui--hint_color)">
+          <div className="flex size-full items-center justify-center px-2 text-center text-xs text-(--tgui--hint_color)">
             Нет обложки
           </div>
         )}

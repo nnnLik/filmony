@@ -31,7 +31,7 @@ export function YearRecapStreakHero({ slide }: { slide: YearRecapSlide }) {
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-4 px-1">
       <p
-        className="yr-display text-5xl font-black leading-none tracking-tight"
+        className="yr-display text-5xl leading-none font-black tracking-tight"
         style={{ color: 'var(--yr-accent)' }}
       >
         {streakDays}
@@ -40,7 +40,7 @@ export function YearRecapStreakHero({ slide }: { slide: YearRecapSlide }) {
       <div className="relative flex w-full items-end justify-center gap-0">
         {overflow > 0 ? (
           <div
-            className="mb-6 mr-1 flex h-14 w-8 shrink-0 flex-col items-center justify-end rounded-lg border border-dashed text-[10px] font-bold text-(--filmony-muted)"
+            className="mr-1 mb-6 flex h-14 w-8 shrink-0 flex-col items-center justify-end rounded-lg border border-dashed text-[10px] font-bold text-(--filmony-muted)"
             style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 40%, transparent)' }}
           >
             +{overflow}
@@ -79,17 +79,17 @@ function StreakLinkedPoster({
   const rotate = index % 2 === 0 ? -5 : 5
   const zIndex = index + 1
   return (
-    <div className="relative flex flex-1 min-w-0 max-w-[72px] flex-col items-center" style={{ zIndex }}>
+    <div className="relative flex max-w-18 min-w-0 flex-1 flex-col items-center" style={{ zIndex }}>
       {index > 0 ? (
         <div
-          className="pointer-events-none absolute left-[-18%] top-[42%] h-0.5 w-[36%] rounded-full"
+          className="pointer-events-none absolute top-[42%] left-[-18%] h-0.5 w-[36%] rounded-full"
           style={{ backgroundColor: 'color-mix(in srgb, var(--yr-accent) 55%, transparent)' }}
           aria-hidden
         />
       ) : null}
       <Link
         to={filmHref(film)}
-        className="yr-streak-poster block aspect-[2/3] w-full overflow-hidden rounded-lg border shadow-md no-underline"
+        className="yr-streak-poster block aspect-2/3 w-full overflow-hidden rounded-lg border no-underline shadow-md"
         style={{
           borderColor: 'color-mix(in srgb, var(--yr-accent) 45%, transparent)',
           transform: `rotate(${rotate}deg) translateY(${index === total - 1 ? '-4px' : '0'})`,
@@ -108,7 +108,7 @@ function StreakLinkedPoster({
         )}
       </Link>
       {film.day != null ? (
-        <span className="mt-1 text-[9px] tabular-nums text-(--filmony-muted)">
+        <span className="mt-1 text-[9px] text-(--filmony-muted) tabular-nums">
           {film.day.slice(5).replace('-', '.')}
         </span>
       ) : null}
@@ -130,8 +130,8 @@ function StreakComparedBar({
   percentile: number
 }) {
   return (
-    <div className="w-full rounded-2xl border px-3 py-3" style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 28%, transparent)' }}>
-      <p className="text-center text-[10px] font-semibold uppercase tracking-wider text-(--filmony-muted)">
+    <div className="w-full rounded-2xl border p-3" style={{ borderColor: 'color-mix(in srgb, var(--yr-accent) 28%, transparent)' }}>
+      <p className="text-center text-[10px] font-semibold tracking-wider text-(--filmony-muted) uppercase">
         Ты среди зрителей Filmony
       </p>
       <StreakCompareTrack userMarker={userMarker} medianMarker={medianMarker} />
@@ -174,7 +174,7 @@ function StreakCompareTrack({
         }}
       />
       <div
-        className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-(--filmony-void)"
+        className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 bg-(--filmony-void)"
         style={{
           left: `${userMarker}%`,
           borderColor: 'var(--yr-accent)',

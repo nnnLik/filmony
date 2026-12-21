@@ -184,7 +184,7 @@ export function EveningForTwoSection({ enabled = true }: EveningForTwoSectionPro
                 <img
                   src={pickQuery.data.poster_url}
                   alt={pickQuery.data.title}
-                  className="h-full w-full object-cover"
+                  className="size-full object-cover"
                 />
               ) : (
                 <div className="flex h-full items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">

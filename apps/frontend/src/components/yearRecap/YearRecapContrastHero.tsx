@@ -44,7 +44,7 @@ export function YearRecapContrastHero({ slide, reducedMotion, onReveal }: YearRe
           {posters.map((url, index) => (
             <div
               key={`${url}-${index}`}
-              className={`absolute w-[22%] max-w-[4.5rem] overflow-hidden rounded-lg opacity-35 shadow-lg ${reducedMotion ? '' : 'yr-float-orb'}`}
+              className={`absolute w-[22%] max-w-18 overflow-hidden rounded-lg opacity-35 shadow-lg ${reducedMotion ? '' : 'yr-float-orb'}`}
               style={{
                 left: `${8 + index * 18}%`,
                 top: `${6 + (index % 2) * 10}%`,
@@ -63,7 +63,7 @@ export function YearRecapContrastHero({ slide, reducedMotion, onReveal }: YearRe
 
       <ContrastDeltaBadge delta={delta} stricter={stricter} reducedMotion={reducedMotion} />
 
-      <div className="relative z-10 flex w-full max-w-[17rem] items-end justify-center gap-5">
+      <div className="relative z-10 flex w-full max-w-68 items-end justify-center gap-5">
         <RatingBar
           label="Ты"
           value={avgUser}
@@ -82,7 +82,7 @@ export function YearRecapContrastHero({ slide, reducedMotion, onReveal }: YearRe
         />
       </div>
 
-      <p className="relative z-10 text-center text-[11px] uppercase tracking-[0.18em] text-(--filmony-muted)">
+      <p className="relative z-10 text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">
         {stricter ? 'средняя оценка · строже агрегата' : 'средняя оценка · щедрее агрегата'}
       </p>
     </div>
@@ -108,7 +108,7 @@ function ContrastDeltaBadge({
       }}
     >
       <span
-        className="yr-display text-3xl font-black tabular-nums tracking-tight sm:text-4xl"
+        className="yr-display text-3xl font-black tracking-tight tabular-nums sm:text-4xl"
         style={{ color: 'var(--yr-accent)' }}
       >
         {label}
@@ -133,7 +133,7 @@ function RatingBar({
   delayMs: number
 }) {
   return (
-    <div className="flex w-[4.25rem] flex-col items-center gap-2">
+    <div className="flex w-17 flex-col items-center gap-2">
       <div className="relative flex h-28 w-full items-end justify-center overflow-hidden rounded-2xl bg-(--filmony-surface)/60 sm:h-32">
         <div
           className={reducedMotion ? 'w-full' : 'yr-contrast-bar-grow w-full'}
@@ -146,8 +146,8 @@ function RatingBar({
           }}
         />
       </div>
-      <span className="text-xs font-semibold uppercase tracking-wide text-(--filmony-muted)">{label}</span>
-      <span className="yr-display text-lg font-black tabular-nums text-(--filmony-text)">
+      <span className="text-xs font-semibold tracking-wide text-(--filmony-muted) uppercase">{label}</span>
+      <span className="yr-display text-lg font-black text-(--filmony-text) tabular-nums">
         {value != null ? value.toFixed(1) : '—'}
       </span>
     </div>

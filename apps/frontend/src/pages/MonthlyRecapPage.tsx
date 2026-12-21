@@ -178,7 +178,7 @@ export function MonthlyRecapPage() {
 
   return (
     <div className="min-h-dvh bg-(--tgui--bg_color) text-(--tgui--text_color)">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] px-2 py-2 backdrop-blur-md">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] p-2 backdrop-blur-md">
         <button
           type="button"
           className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color)"
@@ -190,7 +190,7 @@ export function MonthlyRecapPage() {
         <h1 className="truncate text-base font-semibold">{title}</h1>
       </header>
 
-      <main className="space-y-4 px-4 py-4">
+      <main className="space-y-4 p-4">
         {error != null ? (
           <PageErrorState message={error} backLabel="Назад" backHref="/profile" />
         ) : null}
@@ -301,7 +301,7 @@ export function MonthlyRecapPage() {
                         >
                           {actor.label}
                         </Link>
-                        <span className="shrink-0 text-xs tabular-nums text-(--tgui--hint_color)">
+                        <span className="shrink-0 text-xs text-(--tgui--hint_color) tabular-nums">
                           {actor.count}
                         </span>
                       </li>
@@ -323,7 +323,7 @@ export function MonthlyRecapPage() {
                       >
                         {item.title}
                       </Link>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-(--tgui--link_color)">
+                      <span className="shrink-0 text-sm font-semibold text-(--tgui--link_color) tabular-nums">
                         +{item.films_rated_in_period}
                       </span>
                     </li>
@@ -339,7 +339,7 @@ export function MonthlyRecapPage() {
                   {recap.achievements_unlocked?.map((achievement) => (
                     <li key={achievement.slug} className="flex items-start justify-between gap-3 px-3 py-2.5">
                       <p className="min-w-0 text-sm font-medium">{achievement.title}</p>
-                      <span className="shrink-0 text-xs font-medium tabular-nums text-(--tgui--link_color)">
+                      <span className="shrink-0 text-xs font-medium text-(--tgui--link_color) tabular-nums">
                         {formatRecapAchievementRarity(achievement.rarity_percent)}
                       </span>
                     </li>
@@ -435,7 +435,7 @@ export function MonthlyRecapPage() {
                           </Link>
                         )}
                       </div>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-(--tgui--link_color)">
+                      <span className="shrink-0 text-sm font-semibold text-(--tgui--link_color) tabular-nums">
                         {film.rating.toFixed(1)}
                       </span>
                     </li>

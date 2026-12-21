@@ -66,7 +66,7 @@ export function ReactionStripPopover({
       >
         <div
           className={`pointer-events-none absolute left-1/2 size-3 -translate-x-1/2 rotate-45 ${PICK_BORDER} ${PICK_BG} border shadow-sm ${
-            placeAbove ? 'bottom-[-5px] border-r border-b border-t-0 border-l-0' : '-top-[5px] border-l border-t border-r-0 border-b-0'
+            placeAbove ? 'bottom-[-5px] border-t-0 border-r border-b border-l-0' : 'top-[-5px] border-t border-r-0 border-b-0 border-l'
           }`}
           aria-hidden
         />
@@ -83,11 +83,11 @@ export function ReactionStripPopover({
               <>
                 <nav
                   className={`flex shrink-0 flex-col overflow-y-auto overscroll-contain border-r pb-1 pl-1 [-webkit-overflow-scrolling:touch] ${PICK_BORDER} ${
-                    dense ? 'w-[62px] gap-0.5 pr-1.5' : 'w-[76px] gap-1 pr-2'
+                    dense ? 'w-[62px] gap-0.5 pr-1.5' : 'w-19 gap-1 pr-2'
                   }`}
                 >
                   <span
-                    className={`pb-0.5 font-semibold uppercase tracking-wide text-zinc-500 ${dense ? 'px-1 text-[7px]' : 'px-1.5 text-[9px]'}`}
+                    className={`pb-0.5 font-semibold tracking-wide text-zinc-500 uppercase ${dense ? 'px-1 text-[7px]' : 'px-1.5 text-[9px]'}`}
                   >
                     Коллекции
                   </span>
@@ -100,7 +100,7 @@ export function ReactionStripPopover({
                         disabled={busy}
                         onClick={() => onTabSelect(tab.category_slug)}
                         className={`rounded-lg text-left font-medium transition-colors disabled:opacity-50 ${
-                          dense ? 'px-1.5 py-1 text-[11px]' : 'px-2 py-2 text-[12px]'
+                          dense ? 'px-1.5 py-1 text-[11px]' : 'p-2 text-[12px]'
                         } ${
                           sel ? `${PICK_SURFACE} font-semibold text-white` : 'text-zinc-400 hover:bg-[#252528] hover:text-zinc-200'
                         }`}
@@ -130,7 +130,7 @@ export function ReactionStripPopover({
                               disabled={busy}
                               onClick={() => void apply(item.id, item.shortcode)}
                               className={`relative shrink-0 rounded-lg transition-[transform,opacity] active:scale-95 disabled:opacity-50 ${
-                                dense ? 'p-[1px]' : 'p-[2px]'
+                                dense ? 'p-px' : 'p-[2px]'
                               } ${
                                 mine
                                   ? dense
@@ -148,7 +148,7 @@ export function ReactionStripPopover({
                               />
                               {badge != null ? (
                                 <span
-                                  className={`absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-emerald-500 px-0.5 font-bold leading-none text-white shadow-sm tabular-nums ${
+                                  className={`absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-emerald-500 px-0.5 leading-none font-bold text-white tabular-nums shadow-sm ${
                                     dense ? 'min-h-[11px] min-w-[11px] text-[7px]' : 'min-h-[14px] min-w-[14px] text-[8px]'
                                   }`}
                                 >
@@ -165,7 +165,7 @@ export function ReactionStripPopover({
                   )}
 
                   {activeTab != null ? (
-                    <div className="flex min-h-[72px] min-w-0 flex-1 flex-col">
+                    <div className="flex min-h-18 min-w-0 flex-1 flex-col">
                       <p
                         className={`shrink-0 font-medium tracking-tight text-zinc-200 ${
                           dense ? 'mb-1 text-[10px]' : 'mb-1.5 text-[11px]'

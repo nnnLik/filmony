@@ -54,7 +54,7 @@ export function CommunityRatingsList({
   onLoadMore,
 }: CommunityRatingsListProps) {
   return (
-    <div className="px-3 py-3">
+    <div className="p-3">
       {loading ? (
         <p className="text-center text-sm text-(--tgui--hint_color)">Загружаем оценки…</p>
       ) : null}

@@ -33,9 +33,9 @@ export function PosterTile({
   const posterInner = (
     <div className={`relative aspect-2/3 w-full ${footer == null ? '' : ''}`}>
       {posterUrl ? (
-        <img src={posterUrl} alt={title} className="h-full w-full object-cover" />
+        <img src={posterUrl} alt={title} className="size-full object-cover" />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-[11px] text-(--tgui--hint_color)">
+        <div className="flex size-full items-center justify-center text-[11px] text-(--tgui--hint_color)">
           Нет постера
         </div>
       )}

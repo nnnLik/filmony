@@ -55,7 +55,7 @@ export function ShareFollowersPicker({
       <div className="overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
         <div className="aspect-video w-full">
           {preview.posterUrl ? (
-            <img src={preview.posterUrl} alt="" className="h-full w-full object-cover" />
+            <img src={preview.posterUrl} alt="" className="size-full object-cover" />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-(--tgui--hint_color)">Нет постера</div>
           )}

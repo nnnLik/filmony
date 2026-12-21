@@ -73,7 +73,7 @@ export function FranchiseDetailPage() {
             title={summary.label}
             filmsCount={summary.films_count}
             avgCommunityRating={summary.avg_community_rating}
-            className={`rounded-2xl border px-4 py-4 ${accent.borderClass} ${accent.backgroundClass}`}
+            className={`rounded-2xl border p-4 ${accent.borderClass} ${accent.backgroundClass}`}
           />
 
           <CatalogFilmsSection

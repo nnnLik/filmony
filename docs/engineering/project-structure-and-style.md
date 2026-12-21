@@ -107,7 +107,7 @@
 
 Крупные виджеты разбиты на подпапки рядом с публичным входом (импорты в коде не меняются): например `components/reactions/ReactionStrip.tsx` реэкспортирует из `reactionStrip/`; карточка ленты использует `feedCardUtils.ts` и `FeedCardIcons.tsx`.
 
-- ESLint: `consistent-type-imports`, `no-unused-vars` с префиксом `_` — [`apps/frontend/eslint.config.js`](/apps/frontend/eslint.config.js); включён **type-aware** режим (`typescript-eslint` + `tsconfig.app.json`).
+- ESLint: `consistent-type-imports`, `no-unused-vars` с префиксом `_` — [`apps/frontend/eslint.config.js`](/apps/frontend/eslint.config.js); включён **type-aware** режим (`typescript-eslint` + `tsconfig.app.json`). Tailwind v4: `eslint-plugin-tailwindcss` с `enforces-canonical-classname` (ошибка, `--fix`: `text-[var(--x)]` → `text-(--x)`); `cssConfigPath`: `src/index.css`. Классы только в модульных константах / сложных шаблонах `className` правило может не увидеть — держать утилиты в самом атрибуте или прогонять `npm run lint -- --fix`.
 
 **Линт и типы (обязательно к прочтению агентам):** см. раздел *TypeScript, ESLint, and `src/lib` boundaries* в [`.cursor/rules/frontend-react-telegram-ui-standards.mdc`](/.cursor/rules/frontend-react-telegram-ui-standards.mdc). Кратко:
 
