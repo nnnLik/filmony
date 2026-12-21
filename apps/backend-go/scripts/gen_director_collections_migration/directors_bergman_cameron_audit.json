@@ -1,0 +1,170 @@
+{
+  "director-ingmar-bergman": {
+    "stats": {
+      "director_credits": 71,
+      "kept": 57,
+      "skipped": 14
+    },
+    "skipped": [
+      {
+        "kinopoisk_id": 104826,
+        "title": "Лицо Карин",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 196191,
+        "title": "На съемках фильма «Земляничная поляна»",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 326015,
+        "title": "Вакханки",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 327327,
+        "title": "Бешенство",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 327328,
+        "title": "Господин Слеман придет",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 328015,
+        "title": "Школа жен",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 368078,
+        "title": "Мизантроп",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 368079,
+        "title": "Дон Жуан",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 409377,
+        "title": "Дон Жуан",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 468010,
+        "title": "Танец проклятых женщин",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 468755,
+        "title": "Харальд и Харальд",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 1135718,
+        "title": "Ingmar Bergman: Making Commercials",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 4311102,
+        "title": "On Set Home Movies",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 4538197,
+        "title": "The Making of Autumn Sonata",
+        "reason": "no_real_poster"
+      }
+    ]
+  },
+  "director-james-cameron": {
+    "stats": {
+      "director_credits": 29,
+      "kept": 13,
+      "skipped": 16
+    },
+    "skipped": [
+      {
+        "kinopoisk_id": 6299,
+        "title": "Терминатор 2 – 3D",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 6353,
+        "title": "Ксеногенезис",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 50821,
+        "title": "Погружение",
+        "reason": "no_year"
+      },
+      {
+        "kinopoisk_id": 94225,
+        "title": "Темный ангел",
+        "reason": "tv_series"
+      },
+      {
+        "kinopoisk_id": 326390,
+        "title": "Earthship.TV",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 496889,
+        "title": "Последний поезд из Хиросимы: Выжившие оглядываются назад",
+        "reason": "no_year"
+      },
+      {
+        "kinopoisk_id": 505899,
+        "title": "Martini Ranch: Reach",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 714189,
+        "title": "The Informationist",
+        "reason": "no_year"
+      },
+      {
+        "kinopoisk_id": 783486,
+        "title": "Аватар 4",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 890291,
+        "title": "T2 3-D Pre-Show",
+        "reason": "under_min_length"
+      },
+      {
+        "kinopoisk_id": 973064,
+        "title": "Аватар 5",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 1024859,
+        "title": "Торук: Первый полёт",
+        "reason": "no_real_poster"
+      },
+      {
+        "kinopoisk_id": 4695926,
+        "title": "Terminator 2: Judgment Day - Deleted Scenes",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 4695970,
+        "title": "The Terminator: «Terminated» Scenes",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 4704156,
+        "title": "Titanic: Deleted Scenes",
+        "reason": "type_video"
+      },
+      {
+        "kinopoisk_id": 10453261,
+        "title": "Билли Айлиш: Турне Hit Me Hard and Soft",
+        "reason": "type_video"
+      }
+    ]
+  }
+}
