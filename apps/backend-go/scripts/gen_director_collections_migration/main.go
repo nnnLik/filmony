@@ -30,6 +30,7 @@ type film struct {
 	KinopoiskID int    `json:"kinopoisk_id"`
 	Title       string `json:"title"`
 	Year        *int   `json:"year"`
+	PosterURL   string `json:"poster_url,omitempty"`
 }
 
 func main() {
@@ -115,14 +116,17 @@ ON CONFLICT (slug) DO UPDATE SET
 				yearSQL = fmt.Sprintf("%d", *f.Year)
 			}
 			fmt.Fprintf(&b, `
-INSERT INTO film (kinopoisk_id, title, year, genres, primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url)
-VALUES (%d, %s, %s, '[]'::json, %d, %s, %s)
-ON CONFLICT (kinopoisk_id) DO NOTHING;
+INSERT INTO film (kinopoisk_id, title, year, genres, poster_url, primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url)
+VALUES (%d, %s, %s, '[]'::json, %s, %d, %s, %s)
+ON CONFLICT (kinopoisk_id) DO UPDATE SET
+  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
+  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
+  year = COALESCE(EXCLUDED.year, film.year);
 INSERT INTO catalog_item (provider, external_id, film_id)
 SELECT 'kinopoisk', %s, id FROM film WHERE kinopoisk_id = %d
 ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
 `,
-				f.KinopoiskID, q(f.Title), yearSQL, dir.PersonID, q(dir.Title), qNull(dir.CoverURL),
+				f.KinopoiskID, q(f.Title), yearSQL, qNull(f.PosterURL), dir.PersonID, q(dir.Title), qNull(dir.CoverURL),
 				q(fmt.Sprintf("%d", f.KinopoiskID)), f.KinopoiskID)
 		}
 

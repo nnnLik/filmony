@@ -8,204 +8,82 @@
       "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg",
       "films": [
         {
-          "kinopoisk_id": 6548088,
-          "title": "Собачьи звёзды",
-          "year": 2026
-        },
-        {
           "kinopoisk_id": 1207839,
           "title": "Гладиатор II",
-          "year": 2024
-        },
-        {
-          "kinopoisk_id": 1437923,
-          "title": "Наполеон",
-          "year": 2023
-        },
-        {
-          "kinopoisk_id": 1449368,
-          "title": "Дом Gucci",
-          "year": 2021
-        },
-        {
-          "kinopoisk_id": 1289738,
-          "title": "Последняя дуэль",
-          "year": 2021
-        },
-        {
-          "kinopoisk_id": 1041617,
-          "title": "Все деньги мира",
-          "year": 2017
-        },
-        {
-          "kinopoisk_id": 695548,
-          "title": "Чужой: Завет",
-          "year": 2017
+          "year": 2024,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/1207839.jpg"
         },
         {
           "kinopoisk_id": 841700,
           "title": "Марсианин",
-          "year": 2015
+          "year": 2015,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/841700.jpg"
         },
         {
           "kinopoisk_id": 484611,
           "title": "Исход: Цари и боги",
-          "year": 2014
-        },
-        {
-          "kinopoisk_id": 727736,
-          "title": "Ватикан",
-          "year": 2013
-        },
-        {
-          "kinopoisk_id": 662834,
-          "title": "Советник",
-          "year": 2013
+          "year": 2014,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/484611.jpg"
         },
         {
           "kinopoisk_id": 467099,
           "title": "Прометей",
-          "year": 2012
-        },
-        {
-          "kinopoisk_id": 278177,
-          "title": "Робин Гуд",
-          "year": 2010
+          "year": 2012,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/467099.jpg"
         },
         {
           "kinopoisk_id": 281449,
           "title": "Совокупность лжи",
-          "year": 2008
-        },
-        {
-          "kinopoisk_id": 252156,
-          "title": "Гангстер",
-          "year": 2007
-        },
-        {
-          "kinopoisk_id": 77596,
-          "title": "Хороший год",
-          "year": 2006
-        },
-        {
-          "kinopoisk_id": 81542,
-          "title": "Невидимые дети",
-          "year": 2005
+          "year": 2008,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/281449.jpg"
         },
         {
           "kinopoisk_id": 2602,
           "title": "Царство небесное",
-          "year": 2005
+          "year": 2005,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/2602.jpg"
         },
         {
           "kinopoisk_id": 1952,
           "title": "Великолепная афера",
-          "year": 2003
-        },
-        {
-          "kinopoisk_id": 686,
-          "title": "Ганнибал",
-          "year": 2001
+          "year": 2003,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/1952.jpg"
         },
         {
           "kinopoisk_id": 612,
           "title": "Чёрный ястреб",
-          "year": 2001
+          "year": 2001,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/612.jpg"
         },
         {
           "kinopoisk_id": 474,
           "title": "Гладиатор",
-          "year": 2000
-        },
-        {
-          "kinopoisk_id": 2609,
-          "title": "Солдат Джейн",
-          "year": 1997
-        },
-        {
-          "kinopoisk_id": 2610,
-          "title": "Белый шквал",
-          "year": 1995
+          "year": 2000,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/474.jpg"
         },
         {
           "kinopoisk_id": 2613,
           "title": "1492: Завоевание рая",
-          "year": 1992
+          "year": 1992,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/2613.jpg"
         },
         {
           "kinopoisk_id": 2614,
           "title": "Тельма и Луиза",
-          "year": 1991
-        },
-        {
-          "kinopoisk_id": 2616,
-          "title": "Чёрный дождь",
-          "year": 1989
-        },
-        {
-          "kinopoisk_id": 2615,
-          "title": "Тот, кто меня бережет",
-          "year": 1987
-        },
-        {
-          "kinopoisk_id": 2617,
-          "title": "Легенда",
-          "year": 1985
+          "year": 1991,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/2614.jpg"
         },
         {
           "kinopoisk_id": 403,
           "title": "Бегущий по лезвию",
-          "year": 1982
+          "year": 1982,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/403.jpg"
         },
         {
           "kinopoisk_id": 386,
           "title": "Чужой",
-          "year": 1979
-        },
-        {
-          "kinopoisk_id": 2618,
-          "title": "Дуэлянты",
-          "year": 1977
-        },
-        {
-          "kinopoisk_id": 1043874,
-          "title": "Battle of Britain",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 471665,
-          "title": "Queen & Country",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 5453107,
-          "title": "Wraiths of the Broken Land",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 4858987,
-          "title": "You Should Be Dancing",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 432729,
-          "title": "Добряк",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 4816564,
-          "title": "Дороги к свободе",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 577224,
-          "title": "Цвет освещения",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 893109,
-          "title": "Это то, что я делаю: Любовь и война в жизни фотографа",
-          "year": null
+          "year": 1979,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/386.jpg"
         }
       ]
     },
@@ -219,267 +97,92 @@
         {
           "kinopoisk_id": 1077781,
           "title": "Убийцы цветочной луны",
-          "year": 2023
-        },
-        {
-          "kinopoisk_id": 1381246,
-          "title": "Theodore Roosevelt",
-          "year": 2022
-        },
-        {
-          "kinopoisk_id": 1395023,
-          "title": "Кризис личности: Только одна ночь",
-          "year": 2022
-        },
-        {
-          "kinopoisk_id": 4294789,
-          "title": "Представьте, что вы в городе",
-          "year": 2021
-        },
-        {
-          "kinopoisk_id": 1269607,
-          "title": "Rolling Thunder Revue: История Боба Дилана глазами Мартина Скорсезе",
-          "year": 2019
+          "year": 2023,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/1077781.jpg"
         },
         {
           "kinopoisk_id": 462305,
           "title": "Ирландец",
-          "year": 2019
+          "year": 2019,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/462305.jpg"
         },
         {
           "kinopoisk_id": 260898,
           "title": "Молчание",
-          "year": 2016
-        },
-        {
-          "kinopoisk_id": 842195,
-          "title": "The New York Review of Books: Спор длиною в полвека",
-          "year": 2014
+          "year": 2016,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/260898.jpg"
         },
         {
           "kinopoisk_id": 462682,
           "title": "Волк с Уолл-стрит",
-          "year": 2013
-        },
-        {
-          "kinopoisk_id": 409389,
-          "title": "Джордж Харрисон: Жизнь в материальном мире",
-          "year": 2011
+          "year": 2013,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/462682.jpg"
         },
         {
           "kinopoisk_id": 462247,
           "title": "Хранитель времени",
-          "year": 2011
-        },
-        {
-          "kinopoisk_id": 462709,
-          "title": "Письмо к Элиа",
-          "year": 2010
-        },
-        {
-          "kinopoisk_id": 581029,
-          "title": "Фран Лебовитц. Ораторское искусство",
-          "year": 2010
+          "year": 2011,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/462247.jpg"
         },
         {
           "kinopoisk_id": 397667,
           "title": "Остров проклятых",
-          "year": 2009
-        },
-        {
-          "kinopoisk_id": 272028,
-          "title": "The Rolling Stones: Да будет свет",
-          "year": 2008
+          "year": 2009,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/397667.jpg"
         },
         {
           "kinopoisk_id": 81314,
           "title": "Отступники",
-          "year": 2006
-        },
-        {
-          "kinopoisk_id": 153033,
-          "title": "Нет пути назад: Боб Дилан",
-          "year": 2005
+          "year": 2006,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/81314.jpg"
         },
         {
           "kinopoisk_id": 6374,
           "title": "Авиатор",
-          "year": 2004
-        },
-        {
-          "kinopoisk_id": 392923,
-          "title": "Блюз",
-          "year": 2003
+          "year": 2004,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/6374.jpg"
         },
         {
           "kinopoisk_id": 678,
           "title": "Банды Нью-Йорка",
-          "year": 2002
-        },
-        {
-          "kinopoisk_id": 4044,
-          "title": "Воскрешая мертвецов",
-          "year": 1999
-        },
-        {
-          "kinopoisk_id": 11076,
-          "title": "Мое путешествие по Италии",
-          "year": 1999
-        },
-        {
-          "kinopoisk_id": 11077,
-          "title": "Кундун",
-          "year": 1997
-        },
-        {
-          "kinopoisk_id": 251584,
-          "title": "История американского кино от Мартина Скорсезе",
-          "year": 1995
+          "year": 2002,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/678.jpg"
         },
         {
           "kinopoisk_id": 2494,
           "title": "Казино",
-          "year": 1995
-        },
-        {
-          "kinopoisk_id": 11078,
-          "title": "Эпоха невинности",
-          "year": 1993
-        },
-        {
-          "kinopoisk_id": 7101,
-          "title": "Мыс страха",
-          "year": 1991
+          "year": 1995,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/2494.jpg"
         },
         {
           "kinopoisk_id": 350,
           "title": "Славные парни",
-          "year": 1990
-        },
-        {
-          "kinopoisk_id": 7268,
-          "title": "Нью-йоркские истории",
-          "year": 1989
-        },
-        {
-          "kinopoisk_id": 4396,
-          "title": "Последнее искушение Христа",
-          "year": 1988
-        },
-        {
-          "kinopoisk_id": 4331,
-          "title": "Цвет денег",
-          "year": 1986
-        },
-        {
-          "kinopoisk_id": 9580,
-          "title": "После работы",
-          "year": 1985
+          "year": 1990,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/350.jpg"
         },
         {
           "kinopoisk_id": 6412,
           "title": "Король комедии",
-          "year": 1982
+          "year": 1982,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/6412.jpg"
         },
         {
           "kinopoisk_id": 374,
           "title": "Бешеный бык",
-          "year": 1980
-        },
-        {
-          "kinopoisk_id": 11080,
-          "title": "Американский парень",
-          "year": 1978
-        },
-        {
-          "kinopoisk_id": 9296,
-          "title": "Последний вальс",
-          "year": 1978
-        },
-        {
-          "kinopoisk_id": 7473,
-          "title": "Нью-Йорк, Нью-Йорк",
-          "year": 1977
+          "year": 1980,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/374.jpg"
         },
         {
           "kinopoisk_id": 358,
           "title": "Таксист",
-          "year": 1976
+          "year": 1976,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/358.jpg"
         },
         {
           "kinopoisk_id": 7742,
           "title": "Алиса здесь больше не живет",
-          "year": 1974
-        },
-        {
-          "kinopoisk_id": 3880,
-          "title": "Злые улицы",
-          "year": 1973
-        },
-        {
-          "kinopoisk_id": 11082,
-          "title": "Берта по прозвищу «Товарный вагон»",
-          "year": 1972
-        },
-        {
-          "kinopoisk_id": 31411,
-          "title": "Убийцы медового месяца",
-          "year": 1970
-        },
-        {
-          "kinopoisk_id": 11083,
-          "title": "Уличная сцена",
-          "year": 1970
-        },
-        {
-          "kinopoisk_id": 9734,
-          "title": "Кто стучится в дверь ко мне?",
-          "year": 1967
-        },
-        {
-          "kinopoisk_id": 817919,
-          "title": "Нью-Йорк... Точка плавления",
-          "year": 1966
-        },
-        {
-          "kinopoisk_id": 5454653,
-          "title": "A Life of Jesus",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 7054416,
-          "title": "Home",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 7572808,
-          "title": "Midnight Vendetta",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 7728074,
-          "title": "The Grateful Dead",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 5515514,
-          "title": "The Old Blue Eyes",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 5070755,
-          "title": "The Wager: A Tale of Shipwreck, Mutiny, and Murder",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 9147466,
-          "title": "What Happens at Night",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 1057245,
-          "title": "Рузвельт",
-          "year": null
+          "year": 1974,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/7742.jpg"
         }
       ]
     },
@@ -491,59 +194,40 @@
       "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/493688.jpg",
       "films": [
         {
-          "kinopoisk_id": 4458854,
-          "title": "Элли",
-          "year": 2027
-        },
-        {
           "kinopoisk_id": 1320476,
           "title": "Микки 17",
-          "year": 2025
+          "year": 2025,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/1320476.jpg"
         },
         {
           "kinopoisk_id": 1043758,
           "title": "Паразиты",
-          "year": 2019
-        },
-        {
-          "kinopoisk_id": 909848,
-          "title": "Окча",
-          "year": 2017
+          "year": 2019,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/1043758.jpg"
         },
         {
           "kinopoisk_id": 566283,
           "title": "Сквозь снег",
-          "year": 2013
-        },
-        {
-          "kinopoisk_id": 410597,
-          "title": "Мать",
-          "year": 2009
+          "year": 2013,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/566283.jpg"
         },
         {
           "kinopoisk_id": 279707,
           "title": "Токио!",
-          "year": 2008
+          "year": 2008,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/279707.jpg"
         },
         {
           "kinopoisk_id": 250278,
           "title": "Вторжение динозавра",
-          "year": 2006
+          "year": 2006,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/250278.jpg"
         },
         {
           "kinopoisk_id": 65770,
           "title": "Воспоминания об убийстве",
-          "year": 2003
-        },
-        {
-          "kinopoisk_id": 4363472,
-          "title": "Идентичность 20",
-          "year": 2003
-        },
-        {
-          "kinopoisk_id": 65859,
-          "title": "Лающие собаки никогда не кусают",
-          "year": 2000
+          "year": 2003,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/65770.jpg"
         }
       ]
     },
@@ -555,99 +239,64 @@
       "cover_url": "https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg",
       "films": [
         {
-          "kinopoisk_id": 6789595,
-          "title": "Бонд 26",
-          "year": 2028
-        },
-        {
           "kinopoisk_id": 5458743,
           "title": "Дюна: Часть третья",
-          "year": 2026
+          "year": 2026,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/5458743.jpg"
         },
         {
           "kinopoisk_id": 4540126,
           "title": "Дюна: Часть вторая",
-          "year": 2024
+          "year": 2024,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/4540126.jpg"
         },
         {
           "kinopoisk_id": 409424,
           "title": "Дюна",
-          "year": 2021
+          "year": 2021,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/409424.jpg"
         },
         {
           "kinopoisk_id": 589290,
           "title": "Бегущий по лезвию 2049",
-          "year": 2017
+          "year": 2017,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/589290.jpg"
         },
         {
           "kinopoisk_id": 718811,
           "title": "Прибытие",
-          "year": 2016
+          "year": 2016,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/718811.jpg"
         },
         {
           "kinopoisk_id": 817324,
           "title": "Убийца",
-          "year": 2015
+          "year": 2015,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/817324.jpg"
         },
         {
           "kinopoisk_id": 673910,
           "title": "Враг",
-          "year": 2013
+          "year": 2013,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/673910.jpg"
         },
         {
           "kinopoisk_id": 455194,
           "title": "Пленницы",
-          "year": 2013
+          "year": 2013,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/455194.jpg"
         },
         {
           "kinopoisk_id": 425400,
           "title": "Пожары",
-          "year": 2010
-        },
-        {
-          "kinopoisk_id": 406687,
-          "title": "Политех",
-          "year": 2008
-        },
-        {
-          "kinopoisk_id": 941701,
-          "title": "Un cri au bonheur",
-          "year": 2007
-        },
-        {
-          "kinopoisk_id": 56353,
-          "title": "Водоворот",
-          "year": 2000
-        },
-        {
-          "kinopoisk_id": 56230,
-          "title": "32 августа на Земле",
-          "year": 1998
+          "year": 2010,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/425400.jpg"
         },
         {
           "kinopoisk_id": 54574,
           "title": "Космос",
-          "year": 1996
-        },
-        {
-          "kinopoisk_id": 5501631,
-          "title": "Nuclear War: A Scenario",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 718229,
-          "title": "The Son",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 462565,
-          "title": "Клеопатра",
-          "year": null
-        },
-        {
-          "kinopoisk_id": 573924,
-          "title": "Свидание с Рамой",
-          "year": null
+          "year": 1996,
+          "poster_url": "https://kinopoiskapiunofficial.tech/images/posters/kp/54574.jpg"
         }
       ]
     }
