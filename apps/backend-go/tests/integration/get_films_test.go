@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/filmony/filmony/backend-go/internal/collections"
 	"github.com/filmony/filmony/backend-go/tests/integration/support"
 )
 
@@ -109,6 +110,9 @@ func TestFilmCollections(t *testing.T) {
 	filmA := support.SeedFilm(t, h.Pool, 760005, "Film Coll A", []string{"драма"}, 76005, "Coll Dir")
 	filmB := support.SeedFilm(t, h.Pool, 760006, "Film Coll B", []string{"драма"}, 76006, "Coll Dir")
 	support.SeedUserCardRating(t, h.Pool, userID, filmA, 760005, 7.0)
+	if err := collections.RefreshProgressForFilm(context.Background(), h.Pool, userID, filmA, false); err != nil {
+		t.Fatalf("refresh collection progress: %v", err)
+	}
 
 	var collID int
 	err := h.Pool.QueryRow(context.Background(), `

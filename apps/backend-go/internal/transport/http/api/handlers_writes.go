@@ -935,8 +935,30 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 	case body.FilmID != nil:
 		filmID = body.FilmID
 		err := d.DB.QueryRow(ctx, `SELECT id, external_id FROM catalog_item WHERE film_id = $1 LIMIT 1`, *body.FilmID).Scan(&catalogID, &externalID)
-		if err != nil {
-			apijson.DetailError(w, http.StatusNotFound, "film not found")
+		if errors.Is(err, pgx.ErrNoRows) {
+			var kp int
+			err = d.DB.QueryRow(ctx, `SELECT kinopoisk_id FROM film WHERE id = $1`, *body.FilmID).Scan(&kp)
+			if errors.Is(err, pgx.ErrNoRows) {
+				apijson.DetailError(w, http.StatusNotFound, "film not found")
+				return
+			}
+			if err != nil {
+				apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			ext := strconv.Itoa(kp)
+			err = d.DB.QueryRow(ctx, `
+INSERT INTO catalog_item (provider, external_id, film_id)
+VALUES ('kinopoisk', $1, $2)
+ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id
+RETURNING id`, ext, *body.FilmID).Scan(&catalogID)
+			if err != nil {
+				apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+				return
+			}
+			externalID = ext
+		} else if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 			return
 		}
 	case body.CatalogItemID != nil:

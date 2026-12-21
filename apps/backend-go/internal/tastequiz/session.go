@@ -2,6 +2,7 @@ package tastequiz
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 
@@ -85,7 +86,7 @@ ORDER BY order_index ASC`, sessionID)
 	var cards []SessionCard
 	for rows.Next() {
 		var c SessionCard
-		var ownerRating, guessRating, points float64
+		var ownerRating, guessRating, points sql.NullFloat64
 		var moodAfter, watchNote, verdict *string
 		var answeredAt *time.Time
 		if err := rows.Scan(
@@ -94,17 +95,21 @@ ORDER BY order_index ASC`, sessionID)
 		); err != nil {
 			return SessionResponse{}, err
 		}
-		answered := answeredAt != nil
-		if answered {
-			c.OwnerRating = &ownerRating
+		if ownerRating.Valid {
+			v := ownerRating.Float64
+			c.OwnerRating = &v
+		}
+		if answeredAt != nil {
 			c.MoodAfter = moodAfter
 			c.WatchNote = watchNote
-			c.RoundPoints = &points
+			if points.Valid {
+				v := points.Float64
+				c.RoundPoints = &v
+			}
 		}
-		if c.GuessRating == nil && guessRating != 0 {
-			c.GuessRating = &guessRating
-		} else if answered && c.GuessRating == nil {
-			c.GuessRating = &guessRating
+		if guessRating.Valid {
+			v := guessRating.Float64
+			c.GuessRating = &v
 		}
 		c.VerdictKey = verdict
 		c.AnsweredAt = answeredAt
