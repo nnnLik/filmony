@@ -27,36 +27,49 @@ WHERE co.kind = 'director'
     'director-denis-villeneuve'
   );
 
+WITH director_collections AS (
+  SELECT id
+  FROM collection
+  WHERE kind = 'director'
+    AND slug IN (
+      'director-ridley-scott',
+      'director-martin-scorsese',
+      'director-bong-joon-ho',
+      'director-denis-villeneuve'
+    )
+),
+collection_totals AS (
+  SELECT cf.collection_id, COUNT(*)::int AS total_count
+  FROM collection_film cf
+  JOIN director_collections dc ON dc.id = cf.collection_id
+  GROUP BY cf.collection_id
+),
+progress_counts AS (
+  SELECT
+    ucp.id AS progress_id,
+    ct.total_count,
+    COALESCE((
+      SELECT COUNT(DISTINCT cf.film_id)::int
+      FROM collection_film cf
+      JOIN user_card uc ON uc.film_id = cf.film_id AND uc.user_id = ucp.user_id
+      WHERE cf.collection_id = ucp.collection_id
+        AND uc.is_planned IS FALSE AND uc.rating >= 1
+    ), 0) AS rated_count
+  FROM user_collection_progress ucp
+  JOIN director_collections dc ON dc.id = ucp.collection_id
+  JOIN collection_totals ct ON ct.collection_id = ucp.collection_id
+)
 UPDATE user_collection_progress ucp
 SET
-  total_count = tc.total_count,
-  rated_count = COALESCE(rc.rated_count, 0),
+  total_count = pc.total_count,
+  rated_count = pc.rated_count,
   completed_at = CASE
-    WHEN COALESCE(rc.rated_count, 0) >= tc.total_count AND tc.total_count > 0
+    WHEN pc.rated_count >= pc.total_count AND pc.total_count > 0
       THEN COALESCE(ucp.completed_at, NOW())
     ELSE NULL
   END
-FROM collection c
-JOIN (
-  SELECT cf.collection_id, COUNT(*)::int AS total_count
-  FROM collection_film cf
-  GROUP BY cf.collection_id
-) tc ON tc.collection_id = c.id
-LEFT JOIN (
-  SELECT cf.collection_id, uc.user_id, COUNT(DISTINCT cf.film_id)::int AS rated_count
-  FROM collection_film cf
-  JOIN user_card uc ON uc.film_id = cf.film_id
-  WHERE uc.is_planned IS FALSE AND uc.rating >= 1
-  GROUP BY cf.collection_id, uc.user_id
-) rc ON rc.collection_id = c.id AND rc.user_id = ucp.user_id
-WHERE ucp.collection_id = c.id
-  AND c.kind = 'director'
-  AND c.slug IN (
-    'director-ridley-scott',
-    'director-martin-scorsese',
-    'director-bong-joon-ho',
-    'director-denis-villeneuve'
-  );
+FROM progress_counts pc
+WHERE ucp.id = pc.progress_id;
 
 -- +goose StatementEnd
 
