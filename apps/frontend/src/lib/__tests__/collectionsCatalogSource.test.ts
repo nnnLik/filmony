@@ -34,7 +34,7 @@ describe('collectionsCatalogSource', () => {
     expect(collectionsCatalogEmptyMessage('directors')).toContain('режиссёров')
     expect(collectionsCatalogSubtitle('letterboxd')).toContain('Letterboxd')
     expect(collectionsCatalogSubtitle('oscars')).toContain('Оскар')
-    expect(collectionsCatalogSubtitle('directors')).toContain('Фильмографии')
+    expect(collectionsCatalogSubtitle('directors')).toContain('биография')
     expect(collectionsCatalogSubtitle('letterboxd')).toContain('закрывай')
   })
 

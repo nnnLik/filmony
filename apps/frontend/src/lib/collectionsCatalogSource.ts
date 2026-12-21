@@ -49,7 +49,7 @@ export function collectionsCatalogSubtitle(source: CollectionsCatalogSource): st
   if (source === 'oscars') {
     return '«Оскар» за лучший фильм по годам — оценивай и закрывай.'
   }
-  return 'Фильмографии режиссёров — оценивай и закрывай.'
+  return 'Краткая биография и фильмы режиссёра — отмечай, что уже посмотрел и оценил.'
 }
 
 function isCollectionsCatalogSource(value: string): value is CollectionsCatalogSource {
