@@ -1,0 +1,72 @@
+name: Auto Deploy
+
+# After CI Backend (+ image) and any CI Frontend run for the same commit succeed.
+on:
+  workflow_run:
+    workflows:
+      - CI Backend
+      - CI Frontend
+    types: [completed]
+    branches: [master]
+
+concurrency:
+  group: auto-deploy-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-gate:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Verify CI gates for commit
+        id: gate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sha = context.payload.workflow_run.head_sha;
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner,
+              repo,
+              head_sha: sha,
+              per_page: 100,
+            });
+            const runs = data.workflow_runs;
+            const backend = runs.find((r) => r.name === 'CI Backend');
+            if (!backend || backend.status !== 'completed' || backend.conclusion !== 'success') {
+              core.info('CI Backend not yet successful for ' + sha);
+              return;
+            }
+            const frontend = runs.find((r) => r.name === 'CI Frontend');
+            if (frontend) {
+              if (frontend.status !== 'completed') {
+                core.info('CI Frontend still running for ' + sha);
+                return;
+              }
+              if (frontend.conclusion !== 'success') {
+                core.info('CI Frontend did not succeed for ' + sha);
+                return;
+              }
+            }
+            core.setOutput('deploy', 'yes');
+            core.setOutput('sha', sha);
+
+      - name: Trigger Deploy workflow
+        if: steps.gate.outputs.deploy == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.gate.outputs.sha }}"
+          if gh run list --workflow=Deploy --branch=master --limit=20 --json headSha,status,conclusion \
+            | jq -e --arg sha "$SHA" '.[] | select(.headSha == $sha and .status != "completed")' >/dev/null; then
+            echo "Deploy already in progress for $SHA"
+            exit 0
+          fi
+          gh workflow run Deploy --ref master -f "backend_image_tag=$SHA"
+          echo "Triggered Deploy for $SHA"

@@ -97,6 +97,9 @@ def should_skip(kid: int, title: str, meta: dict) -> str | None:
     poster = (meta.get("posterUrl") or "").strip()
     if not poster:
         return "no_poster"
+    year = meta.get("year")
+    if year is None or year == "":
+        return "no_year"
     combined = f"{title} {meta.get('nameRu') or ''} {meta.get('nameEn') or ''}".lower()
     if kid in AD_IDS or AD_RE.search(combined):
         return "ad"

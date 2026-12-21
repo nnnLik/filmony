@@ -2100,7 +2100,7 @@ UPDATE collection SET
   content_updated_at = NOW()
 WHERE slug = 'director-david-fincher';
 
--- director-ridley-scott (40 films)
+-- director-ridley-scott (32 films)
 
 INSERT INTO film (
   kinopoisk_id, title, year, genres, poster_url,
@@ -2754,166 +2754,6 @@ INSERT INTO catalog_item (provider, external_id, film_id)
 SELECT 'kinopoisk', '2618', id FROM film WHERE kinopoisk_id = 2618
 ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
 
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (432729, 'Добряк', NULL, '["триллер","драма","криминал"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '432729', id FROM film WHERE kinopoisk_id = 432729
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (471665, 'Queen & Country', NULL, '["триллер","боевик"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '471665', id FROM film WHERE kinopoisk_id = 471665
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (577224, 'Цвет освещения', NULL, '["драма","вестерн"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '577224', id FROM film WHERE kinopoisk_id = 577224
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (893109, 'Это то, что я делаю: Любовь и война в жизни фотографа', NULL, '["драма","биография","военный"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, 'История военного фотографа Линси Аддарио, которая была одной из четверых журналистов, захваченных в плен ливийской армией в 2011 году.', NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '893109', id FROM film WHERE kinopoisk_id = 893109
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (1043874, 'Battle of Britain', NULL, '["драма","боевик","военный","история"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '1043874', id FROM film WHERE kinopoisk_id = 1043874
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (4816564, 'Дороги к свободе', NULL, '["военный"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '4816564', id FROM film WHERE kinopoisk_id = 4816564
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (4858987, 'You Should Be Dancing', NULL, '["драма","биография","музыка"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '4858987', id FROM film WHERE kinopoisk_id = 4858987
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (5453107, 'Wraiths of the Broken Land', NULL, '["драма","вестерн"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10015, 'Ридли Скотт', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10015.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '5453107', id FROM film WHERE kinopoisk_id = 5453107
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
 INSERT INTO collection_film (collection_id, film_id, sort_order)
 SELECT c.id, f.id, 0
 FROM collection c
@@ -3138,75 +2978,19 @@ JOIN film f ON f.kinopoisk_id = 2618
 WHERE c.slug = 'director-ridley-scott'
 ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
 
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 32
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 432729
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 33
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 471665
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 34
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 577224
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 35
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 893109
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 36
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 1043874
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 37
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 4816564
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 38
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 4858987
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 39
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 5453107
-WHERE c.slug = 'director-ridley-scott'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
 DELETE FROM collection_film cf
 USING collection c, film f
 WHERE cf.collection_id = c.id
   AND cf.film_id = f.id
   AND c.slug = 'director-ridley-scott'
-  AND f.kinopoisk_id NOT IN (6548088, 1207839, 1437923, 1289738, 1449368, 695548, 1041617, 841700, 484611, 662834, 727736, 467099, 278177, 281449, 252156, 77596, 2602, 81542, 1952, 612, 686, 474, 2609, 2610, 2613, 2614, 2616, 2615, 2617, 403, 386, 2618, 432729, 471665, 577224, 893109, 1043874, 4816564, 4858987, 5453107);
+  AND f.kinopoisk_id NOT IN (6548088, 1207839, 1437923, 1289738, 1449368, 695548, 1041617, 841700, 484611, 662834, 727736, 467099, 278177, 281449, 252156, 77596, 2602, 81542, 1952, 612, 686, 474, 2609, 2610, 2613, 2614, 2616, 2615, 2617, 403, 386, 2618);
 
 UPDATE collection SET
   film_count = (SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = collection.id),
   content_updated_at = NOW()
 WHERE slug = 'director-ridley-scott';
 
--- director-martin-scorsese (53 films)
+-- director-martin-scorsese (44 films)
 
 INSERT INTO film (
   kinopoisk_id, title, year, genres, poster_url,
@@ -4107,186 +3891,6 @@ INSERT INTO catalog_item (provider, external_id, film_id)
 SELECT 'kinopoisk', '9734', id FROM film WHERE kinopoisk_id = 9734
 ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
 
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (817919, 'Нью-Йорк... Точка плавления', 1966, '["документальный"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, 'tt3413658', NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '817919', id FROM film WHERE kinopoisk_id = 817919
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (1057245, 'Рузвельт', NULL, '["драма","биография","история"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '1057245', id FROM film WHERE kinopoisk_id = 1057245
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (5070755, 'The Wager: A Tale of Shipwreck, Mutiny, and Murder', NULL, '[]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '5070755', id FROM film WHERE kinopoisk_id = 5070755
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (5454653, 'A Life of Jesus', NULL, '["драма"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '5454653', id FROM film WHERE kinopoisk_id = 5454653
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (5515514, 'The Old Blue Eyes', NULL, '["драма","мелодрама","биография"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '5515514', id FROM film WHERE kinopoisk_id = 5515514
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (7054416, 'Home', NULL, '["триллер","драма","детектив"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '7054416', id FROM film WHERE kinopoisk_id = 7054416
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (7572808, 'Midnight Vendetta', NULL, '["триллер","криминал","мелодрама","история"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '7572808', id FROM film WHERE kinopoisk_id = 7572808
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (7728074, 'The Grateful Dead', NULL, '["драма","биография"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '7728074', id FROM film WHERE kinopoisk_id = 7728074
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (9147466, 'What Happens at Night', NULL, '["триллер","драма","детектив","ужасы"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 10988, 'Мартин Скорсезе', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/10988.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '9147466', id FROM film WHERE kinopoisk_id = 9147466
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
 INSERT INTO collection_film (collection_id, film_id, sort_order)
 SELECT c.id, f.id, 0
 FROM collection c
@@ -4595,75 +4199,12 @@ JOIN film f ON f.kinopoisk_id = 9734
 WHERE c.slug = 'director-martin-scorsese'
 ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
 
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 44
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 817919
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 45
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 1057245
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 46
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 5070755
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 47
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 5454653
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 48
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 5515514
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 49
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 7054416
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 50
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 7572808
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 51
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 7728074
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 52
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 9147466
-WHERE c.slug = 'director-martin-scorsese'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
 DELETE FROM collection_film cf
 USING collection c, film f
 WHERE cf.collection_id = c.id
   AND cf.film_id = f.id
   AND c.slug = 'director-martin-scorsese'
-  AND f.kinopoisk_id NOT IN (1077781, 1381246, 1395023, 4294789, 462305, 1269607, 260898, 842195, 462682, 409389, 462247, 462709, 581029, 397667, 272028, 81314, 153033, 6374, 392923, 678, 4044, 11076, 11077, 2494, 251584, 11078, 7101, 350, 7268, 4396, 4331, 9580, 6412, 374, 9296, 11080, 7473, 358, 7742, 3880, 11082, 11083, 31411, 9734, 817919, 1057245, 5070755, 5454653, 5515514, 7054416, 7572808, 7728074, 9147466);
+  AND f.kinopoisk_id NOT IN (1077781, 1381246, 1395023, 4294789, 462305, 1269607, 260898, 842195, 462682, 409389, 462247, 462709, 581029, 397667, 272028, 81314, 153033, 6374, 392923, 678, 4044, 11076, 11077, 2494, 251584, 11078, 7101, 350, 7268, 4396, 4331, 9580, 6412, 374, 9296, 11080, 7473, 358, 7742, 3880, 11082, 11083, 31411, 9734);
 
 UPDATE collection SET
   film_count = (SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = collection.id),
@@ -4986,7 +4527,7 @@ UPDATE collection SET
   content_updated_at = NOW()
 WHERE slug = 'director-bong-joon-ho';
 
--- director-denis-villeneuve (19 films)
+-- director-denis-villeneuve (15 films)
 
 INSERT INTO film (
   kinopoisk_id, title, year, genres, poster_url,
@@ -5291,86 +4832,6 @@ INSERT INTO catalog_item (provider, external_id, film_id)
 SELECT 'kinopoisk', '54574', id FROM film WHERE kinopoisk_id = 54574
 ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
 
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (462565, 'Клеопатра', NULL, '["биография","история"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 415350, 'Дени Вильнёв', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '462565', id FROM film WHERE kinopoisk_id = 462565
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (573924, 'Свидание с Рамой', NULL, '["детектив","фантастика","приключения"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, 'Экспедиция отправляется исследовать неопознанный космический корабль, который влетает в солнечную систему. По прибытии на космолет астронавты обнаруживают на нем массы чудных и поражающих воображение вещей.', NULL, NULL, NULL, 415350, 'Дени Вильнёв', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '573924', id FROM film WHERE kinopoisk_id = 573924
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (718229, 'The Son', NULL, '["драма","криминал"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 415350, 'Дени Вильнёв', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '718229', id FROM film WHERE kinopoisk_id = 718229
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
-INSERT INTO film (
-  kinopoisk_id, title, year, genres, poster_url,
-  short_description, description, imdb_id, film_length, rating_kinopoisk,
-  primary_director_kinopoisk_id, primary_director_name, primary_director_poster_url
-)
-VALUES (5501631, 'Nuclear War: A Scenario', NULL, '["драма"]'::json, 'https://kinopoiskapiunofficial.tech/images/posters/kp/no-poster.png', NULL, NULL, NULL, NULL, NULL, 415350, 'Дени Вильнёв', 'https://kinopoiskapiunofficial.tech/images/actor_posters/kp/415350.jpg')
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  poster_url = COALESCE(NULLIF(EXCLUDED.poster_url, ''), film.poster_url),
-  title = COALESCE(NULLIF(EXCLUDED.title, ''), film.title),
-  year = COALESCE(EXCLUDED.year, film.year),
-  genres = CASE WHEN EXCLUDED.genres::text != '[]' THEN EXCLUDED.genres ELSE film.genres END,
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description),
-  description = COALESCE(EXCLUDED.description, film.description),
-  imdb_id = COALESCE(EXCLUDED.imdb_id, film.imdb_id),
-  film_length = COALESCE(EXCLUDED.film_length, film.film_length),
-  rating_kinopoisk = COALESCE(EXCLUDED.rating_kinopoisk, film.rating_kinopoisk);
-INSERT INTO catalog_item (provider, external_id, film_id)
-SELECT 'kinopoisk', '5501631', id FROM film WHERE kinopoisk_id = 5501631
-ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id;
-
 INSERT INTO collection_film (collection_id, film_id, sort_order)
 SELECT c.id, f.id, 0
 FROM collection c
@@ -5476,40 +4937,12 @@ JOIN film f ON f.kinopoisk_id = 54574
 WHERE c.slug = 'director-denis-villeneuve'
 ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
 
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 15
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 462565
-WHERE c.slug = 'director-denis-villeneuve'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 16
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 573924
-WHERE c.slug = 'director-denis-villeneuve'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 17
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 718229
-WHERE c.slug = 'director-denis-villeneuve'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
-INSERT INTO collection_film (collection_id, film_id, sort_order)
-SELECT c.id, f.id, 18
-FROM collection c
-JOIN film f ON f.kinopoisk_id = 5501631
-WHERE c.slug = 'director-denis-villeneuve'
-ON CONFLICT (collection_id, film_id) DO UPDATE SET sort_order = EXCLUDED.sort_order;
-
 DELETE FROM collection_film cf
 USING collection c, film f
 WHERE cf.collection_id = c.id
   AND cf.film_id = f.id
   AND c.slug = 'director-denis-villeneuve'
-  AND f.kinopoisk_id NOT IN (6789595, 5458743, 4540126, 409424, 589290, 718811, 817324, 455194, 673910, 425400, 406687, 941701, 56353, 56230, 54574, 462565, 573924, 718229, 5501631);
+  AND f.kinopoisk_id NOT IN (6789595, 5458743, 4540126, 409424, 589290, 718811, 817324, 455194, 673910, 425400, 406687, 941701, 56353, 56230, 54574);
 
 UPDATE collection SET
   film_count = (SELECT COUNT(*)::int FROM collection_film cf WHERE cf.collection_id = collection.id),
