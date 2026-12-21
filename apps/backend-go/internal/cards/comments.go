@@ -3,13 +3,14 @@ package cards
 import (
 	"context"
 	"errors"
-	"fmt"
-	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -19,6 +20,7 @@ var ErrCommentNotFound = errors.New("comment not found")
 func ListComments(
 	ctx context.Context,
 	pool *pgxpool.Pool,
+	queries *db.Queries,
 	viewerID uuid.UUID,
 	cardID int,
 	parentID *int,
@@ -32,8 +34,7 @@ func ListComments(
 	if limit > 50 {
 		limit = 50
 	}
-	var exists int
-	err := pool.QueryRow(ctx, `SELECT 1 FROM user_card WHERE id = $1`, cardID).Scan(&exists)
+	_, err := queries.UserCardExistsByID(ctx, int32(cardID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentPage{}, ErrNotFound
 	}
@@ -41,59 +42,28 @@ func ListComments(
 		return CommentPage{}, err
 	}
 	if parentID != nil {
-		var parentCard int
-		err := pool.QueryRow(ctx, `SELECT card_id FROM card_comment WHERE id = $1`, *parentID).Scan(&parentCard)
+		parentCard, err := queries.GetCardCommentCardIDByCommentID(ctx, int32(*parentID))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return CommentPage{}, ErrCommentNotFound
 		}
 		if err != nil {
 			return CommentPage{}, err
 		}
-		if parentCard != cardID {
+		if int(parentCard) != cardID {
 			return CommentPage{}, ErrCommentNotFound
 		}
 	}
 
-	q := `
-SELECT cc.id, cc.card_id, cc.parent_comment_id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
-       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM card_comment cc
-JOIN "user" u ON u.id = cc.user_id
-WHERE cc.card_id = $1`
-	args := []any{cardID}
-	argn := 2
-	if !flat && parentID == nil {
-		q += ` AND cc.parent_comment_id IS NULL`
-	}
-	if parentID != nil {
-		q += fmt.Sprintf(` AND cc.parent_comment_id = $%d`, argn)
-		args = append(args, *parentID)
-		argn++
-	}
-	if cursor != nil {
-		q += fmt.Sprintf(` AND cc.id > $%d`, argn)
-		args = append(args, *cursor)
-	}
-	q += ` ORDER BY cc.id ASC LIMIT ` + strconv.Itoa(limit+1)
-
-	rows, err := pool.Query(ctx, q, args...)
+	fetchLimit := int32(limit + 1)
+	rows, err := listCommentRows(ctx, queries, cardID, parentID, cursor, fetchLimit, flat)
 	if err != nil {
 		return CommentPage{}, err
 	}
-	defer rows.Close()
 
-	items := make([]Comment, 0)
-	for rows.Next() {
-		var c Comment
-		var author CommentAuthor
-		if err := rows.Scan(
-			&c.ID, &c.MovieCardID, &c.ParentCommentID, &c.Text, &c.ImageURL, &c.CreatedAt,
-			&author.ID, &author.ProfileSlug, &author.Username, &author.FirstName, &author.LastName,
-			&author.PhotoURL, &author.DisplayName,
-		); err != nil {
-			return CommentPage{}, err
-		}
-		c.Author = author
+	items := make([]Comment, 0, len(rows))
+	for _, r := range rows {
+		c := commentFromListRow(r.ID, r.CardID, r.ParentCommentID, r.Text, r.ImageUrl, r.CreatedAt,
+			pgconv.FromUUID(r.ID_2), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName)
 		c.Reactions = emptyReactions()
 		c.ReferencedMovieCards = []any{}
 		c.ReferencedMentions = []any{}
@@ -114,7 +84,127 @@ WHERE cc.card_id = $1`
 	if err := attachCommentReactions(ctx, pool, viewerID, items); err != nil {
 		return CommentPage{}, err
 	}
-	return CommentPage{Items: items, NextCursor: next}, rows.Err()
+	return CommentPage{Items: items, NextCursor: next}, nil
+}
+
+type commentListRow struct {
+	ID              int32
+	CardID          int32
+	ParentCommentID pgtype.Int4
+	Text            string
+	ImageUrl        pgtype.Text
+	CreatedAt       pgtype.Timestamp
+	ID_2            pgtype.UUID
+	ProfileSlug     string
+	Username        pgtype.Text
+	FirstName       pgtype.Text
+	LastName        pgtype.Text
+	PhotoUrl        pgtype.Text
+	DisplayName     pgtype.Text
+}
+
+func listCommentRows(ctx context.Context, queries *db.Queries, cardID int, parentID, cursor *int, limit int32, flat bool) ([]commentListRow, error) {
+	cid := int32(cardID)
+	switch {
+	case flat && cursor != nil:
+		rows, err := queries.ListCardCommentsFlatAfterID(ctx, db.ListCardCommentsFlatAfterIDParams{
+			CardID: cid, ID: int32(*cursor), Limit: limit,
+		})
+		return mapFlatAfterCommentRows(rows), err
+	case flat:
+		rows, err := queries.ListCardCommentsFlat(ctx, db.ListCardCommentsFlatParams{CardID: cid, Limit: limit})
+		return mapFlatCommentRows(rows), err
+	case parentID != nil && cursor != nil:
+		rows, err := queries.ListCardCommentsRepliesAfterID(ctx, db.ListCardCommentsRepliesAfterIDParams{
+			CardID: cid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, ID: int32(*cursor), Limit: limit,
+		})
+		return mapReplyAfterCommentRows(rows), err
+	case parentID != nil:
+		rows, err := queries.ListCardCommentsReplies(ctx, db.ListCardCommentsRepliesParams{
+			CardID: cid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, Limit: limit,
+		})
+		return mapReplyCommentRows(rows), err
+	case cursor != nil:
+		rows, err := queries.ListCardCommentsRootsAfterID(ctx, db.ListCardCommentsRootsAfterIDParams{
+			CardID: cid, ID: int32(*cursor), Limit: limit,
+		})
+		return mapRootAfterCommentRows(rows), err
+	default:
+		rows, err := queries.ListCardCommentsRoots(ctx, db.ListCardCommentsRootsParams{CardID: cid, Limit: limit})
+		return mapRootCommentRows(rows), err
+	}
+}
+
+func mapRootCommentRows(rows []db.ListCardCommentsRootsRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapRootAfterCommentRows(rows []db.ListCardCommentsRootsAfterIDRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapReplyCommentRows(rows []db.ListCardCommentsRepliesRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapReplyAfterCommentRows(rows []db.ListCardCommentsRepliesAfterIDRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapFlatCommentRows(rows []db.ListCardCommentsFlatRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapFlatAfterCommentRows(rows []db.ListCardCommentsFlatAfterIDRow) []commentListRow {
+	out := make([]commentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = commentListRow{
+			ID: r.ID, CardID: r.CardID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			ImageUrl: r.ImageUrl, CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
 }
 
 func attachCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, items []Comment) error {
@@ -138,29 +228,16 @@ func attachCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uu
 }
 
 // GetCommentByID loads one comment with the same JSON shape as list items.
-func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (Comment, error) {
-	const q = `
-SELECT cc.id, cc.card_id, cc.parent_comment_id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
-       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM card_comment cc
-JOIN "user" u ON u.id = cc.user_id
-WHERE cc.id = $1`
-	var (
-		c      Comment
-		author CommentAuthor
-	)
-	err := pool.QueryRow(ctx, q, commentID).Scan(
-		&c.ID, &c.MovieCardID, &c.ParentCommentID, &c.Text, &c.ImageURL, &c.CreatedAt,
-		&author.ID, &author.ProfileSlug, &author.Username, &author.FirstName, &author.LastName,
-		&author.PhotoURL, &author.DisplayName,
-	)
+func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries, viewerID uuid.UUID, commentID int) (Comment, error) {
+	row, err := queries.GetCardCommentByID(ctx, int32(commentID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Comment{}, ErrCommentNotFound
 	}
 	if err != nil {
 		return Comment{}, err
 	}
-	c.Author = author
+	c := commentFromListRow(row.ID, row.CardID, row.ParentCommentID, row.Text, row.ImageUrl, row.CreatedAt,
+		pgconv.FromUUID(row.ID_2), row.ProfileSlug, row.Username, row.FirstName, row.LastName, row.PhotoUrl, row.DisplayName)
 	c.ReferencedMovieCards = []any{}
 	c.ReferencedMentions = []any{}
 	if sums, err := reactions.Load(ctx, pool, viewerID, "movie_card_comment", []int{commentID}); err != nil {
@@ -170,12 +247,11 @@ WHERE cc.id = $1`
 	} else {
 		c.Reactions = emptyReactions()
 	}
-	var replies int
-	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM card_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
+	replies, err := queries.CountCardCommentReplies(ctx, pgtype.Int4{Int32: int32(commentID), Valid: true})
 	if err != nil {
 		return Comment{}, err
 	}
-	c.RepliesCount = replies
-	c.TotalDescendantsCount = replies
+	c.RepliesCount = int(replies)
+	c.TotalDescendantsCount = int(replies)
 	return c, nil
 }

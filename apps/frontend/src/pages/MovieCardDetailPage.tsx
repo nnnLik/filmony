@@ -1260,7 +1260,7 @@ function MovieCardDetailLoadedBody({
                   </div>
                 ) : null}
                 {isOwner && showCardRating ? (
-                  <div className="pointer-events-none absolute left-[4.75rem] top-3 z-10 sm:left-[5.25rem] sm:top-3.5">
+                  <div className="pointer-events-none absolute left-19 top-3 z-10 sm:left-[5.25rem] sm:top-3.5">
                     <ContrarianBadge
                       rating={card.rating}
                       communityAvgRating={card.community_avg_rating}
@@ -1424,7 +1424,7 @@ function MovieCardDetailLoadedBody({
                           })
                         }
                       >
-                        <Share2 className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
+                        <Share2 className="relative z-1 block size-4.5" strokeWidth={1.75} aria-hidden />
                       </IconButton>
                     ) : viewerId != null ? (
                       <IconButton
@@ -1434,7 +1434,7 @@ function MovieCardDetailLoadedBody({
                         aria-label="Оценить или сохранить в «Позже»"
                         onClick={() => setSaveSheetOpen(true)}
                       >
-                        <BookmarkPlus className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
+                        <BookmarkPlus className="relative z-1 block size-4.5" strokeWidth={1.75} aria-hidden />
                       </IconButton>
                     ) : null}
                   </div>

@@ -8,7 +8,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 const (
@@ -37,14 +40,6 @@ type newsItem struct {
 	Title       string
 	Link        string
 	ImageURL    string
-	PublishedAt time.Time
-}
-
-type canonicalMember struct {
-	Title       string
-	Link        string
-	ImageURL    *string
-	SourceID    int
 	PublishedAt time.Time
 }
 
@@ -158,10 +153,10 @@ func clusterNewItem(ctx context.Context, pool *pgxpool.Pool, item newsItem) erro
 			return err
 		}
 	}
-	if _, err := pool.Exec(ctx, `
-INSERT INTO media_news_cluster_member (cluster_id, item_id)
-VALUES ($1, $2)
-ON CONFLICT (item_id) DO NOTHING`, clusterID, item.ID); err != nil {
+	if err := db.New(pool).InsertMediaNewsClusterMember(ctx, db.InsertMediaNewsClusterMemberParams{
+		ClusterID: int32(clusterID),
+		ItemID:    int32(item.ID),
+	}); err != nil {
 		return err
 	}
 	return refreshClusterCanonical(ctx, pool, clusterID)
@@ -170,24 +165,16 @@ ON CONFLICT (item_id) DO NOTHING`, clusterID, item.ID); err != nil {
 func findMatchingCluster(ctx context.Context, pool *pgxpool.Pool, item newsItem) (int, error) {
 	from := item.PublishedAt.Add(-clusterWindow)
 	to := item.PublishedAt.Add(clusterWindow)
-	rows, err := pool.Query(ctx, `
-SELECT id FROM media_news_cluster
-WHERE sort_at >= $1 AND sort_at <= $2
-ORDER BY id`, from, to)
+	idRows, err := db.New(pool).ListMediaNewsClusterIDsInSortAtWindow(ctx, db.ListMediaNewsClusterIDsInSortAtWindowParams{
+		SortAt:   pgtype.Timestamptz{Time: from, Valid: true},
+		SortAt_2: pgtype.Timestamptz{Time: to, Valid: true},
+	})
 	if err != nil {
 		return 0, err
 	}
-	defer rows.Close()
-	ids := make([]int, 0)
-	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
-			return 0, err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return 0, err
+	ids := make([]int, len(idRows))
+	for i, id := range idRows {
+		ids[i] = int(id)
 	}
 	for _, clusterID := range ids {
 		titles, err := clusterMemberTitles(ctx, pool, clusterID)
@@ -204,60 +191,35 @@ ORDER BY id`, from, to)
 }
 
 func clusterMemberTitles(ctx context.Context, pool *pgxpool.Pool, clusterID int) ([]string, error) {
-	rows, err := pool.Query(ctx, `
-SELECT i.title
-FROM media_news_cluster_member m
-JOIN media_news_item i ON i.id = m.item_id
-WHERE m.cluster_id = $1`, clusterID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make([]string, 0)
-	for rows.Next() {
-		var title string
-		if err := rows.Scan(&title); err != nil {
-			return nil, err
-		}
-		out = append(out, title)
-	}
-	return out, rows.Err()
+	return db.New(pool).ListMediaNewsClusterMemberTitles(ctx, int32(clusterID))
 }
 
 func insertCluster(ctx context.Context, pool *pgxpool.Pool, item newsItem) (int, error) {
-	var image any
-	if strings.TrimSpace(item.ImageURL) != "" {
-		image = item.ImageURL
-	}
-	var id int
-	err := pool.QueryRow(ctx, `
-INSERT INTO media_news_cluster (sort_at, canonical_title, canonical_link, primary_image_url, primary_source_id)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id`, item.PublishedAt, item.Title, item.Link, image, item.SourceID).Scan(&id)
-	return id, err
+	id32, err := db.New(pool).InsertMediaNewsCluster(ctx, db.InsertMediaNewsClusterParams{
+		SortAt:          pgtype.Timestamptz{Time: item.PublishedAt, Valid: true},
+		CanonicalTitle:  item.Title,
+		CanonicalLink:   item.Link,
+		PrimaryImageUrl: optionalText(item.ImageURL),
+		PrimarySourceID: int32(item.SourceID),
+	})
+	return int(id32), err
 }
 
 func refreshClusterCanonical(ctx context.Context, pool *pgxpool.Pool, clusterID int) error {
-	var chosen canonicalMember
-	err := pool.QueryRow(ctx, `
-SELECT i.title, i.link, i.image_url, i.source_id, i.published_at
-FROM media_news_cluster_member m
-JOIN media_news_item i ON i.id = m.item_id
-WHERE m.cluster_id = $1
-ORDER BY CASE WHEN i.image_url IS NOT NULL AND btrim(i.image_url) <> '' THEN 0 ELSE 1 END,
-         i.published_at ASC,
-         i.id ASC
-LIMIT 1`, clusterID).Scan(&chosen.Title, &chosen.Link, &chosen.ImageURL, &chosen.SourceID, &chosen.PublishedAt)
+	row, err := db.New(pool).GetMediaNewsCanonicalClusterMember(ctx, int32(clusterID))
 	if err != nil {
 		return err
 	}
-	_, err = pool.Exec(ctx, `
-UPDATE media_news_cluster
-SET sort_at = $2,
-    canonical_title = $3,
-    canonical_link = $4,
-    primary_image_url = $5,
-    primary_source_id = $6
-WHERE id = $1`, clusterID, chosen.PublishedAt, chosen.Title, chosen.Link, chosen.ImageURL, chosen.SourceID)
-	return err
+	var image pgtype.Text
+	if row.ImageUrl.Valid {
+		image = row.ImageUrl
+	}
+	return db.New(pool).UpdateMediaNewsClusterCanonical(ctx, db.UpdateMediaNewsClusterCanonicalParams{
+		ID:              int32(clusterID),
+		SortAt:          pgtype.Timestamptz{Time: row.PublishedAt.Time, Valid: row.PublishedAt.Valid},
+		CanonicalTitle:  row.Title,
+		CanonicalLink:   row.Link,
+		PrimaryImageUrl: image,
+		PrimarySourceID: row.SourceID,
+	})
 }

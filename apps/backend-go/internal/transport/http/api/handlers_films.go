@@ -61,7 +61,7 @@ func (d *Deps) handleFilmFollowingRatings(w http.ResponseWriter, r *http.Request
 		return
 	}
 	fid := filmID
-	result, err := cards.ListFollowingRatingsForTitle(r.Context(), d.DB.Pool, profile.ID, &fid, nil)
+	result, err := cards.ListFollowingRatingsForTitle(r.Context(), d.DB.Queries, profile.ID, &fid, nil)
 	if err != nil {
 		if errors.Is(err, cards.ErrInvalidTitleRef) {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid title ref")
@@ -89,7 +89,7 @@ func (d *Deps) handleFilmCollections(w http.ResponseWriter, r *http.Request) {
 	if !d.ensureFilmExists(w, r, filmID) {
 		return
 	}
-	list, err := films.ListCollectionsForFilm(r.Context(), d.DB.Pool, filmID, profile.ID)
+	list, err := films.ListCollectionsForFilm(r.Context(), d.DB.Queries, filmID, profile.ID)
 	if err != nil {
 		d.Logger.Error("film collections", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

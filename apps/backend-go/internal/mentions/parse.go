@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var (
@@ -39,23 +41,13 @@ func RecipientUserIDs(ctx context.Context, pool *pgxpool.Pool, authorID uuid.UUI
 	if len(slugs) == 0 {
 		return nil, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, lower(profile_slug) FROM "user" WHERE lower(profile_slug) = ANY($1)`, slugs)
+	sqlRows, err := db.New(pool).ListUserIDsByProfileSlugsLower(ctx, slugs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	bySlug := make(map[string]uuid.UUID, len(slugs))
-	for rows.Next() {
-		var id uuid.UUID
-		var lower string
-		if err := rows.Scan(&id, &lower); err != nil {
-			return nil, err
-		}
-		bySlug[lower] = id
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, row := range sqlRows {
+		bySlug[row.ProfileSlugLower] = uuid.UUID(row.ID.Bytes)
 	}
 	var out []uuid.UUID
 	seenID := make(map[uuid.UUID]struct{})

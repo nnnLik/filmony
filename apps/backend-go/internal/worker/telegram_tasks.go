@@ -9,6 +9,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/telegram/engagement"
 )
 
@@ -30,7 +31,7 @@ func registerTelegramTasks(mux *asynq.ServeMux, logger *slog.Logger, env engagem
 		if err := json.Unmarshal(t.Payload(), &p); err != nil {
 			return err
 		}
-		if err := achievements.NotifyUnlocked(ctx, env.Pool, env.BotToken, env.BotUsername, p.UserID, p.AchievementSlugsJSON); err != nil {
+		if err := achievements.NotifyUnlocked(ctx, db.New(env.Pool), env.Pool, env.BotToken, env.BotUsername, p.UserID, p.AchievementSlugsJSON); err != nil {
 			logger.Error("notify_achievement_unlocked", "err", err)
 		}
 		return nil

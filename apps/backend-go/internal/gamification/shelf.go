@@ -5,6 +5,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ShelfPhysics matches ShelfPhysicsResponse.
@@ -15,26 +18,8 @@ type ShelfPhysics struct {
 
 // ComputeShelfPhysics mirrors ComputeShelfPhysicsService.
 func ComputeShelfPhysics(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ShelfPhysics, error) {
-	rows, err := pool.Query(ctx, `
-SELECT uc.rating
-FROM user_card uc
-WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1
-ORDER BY COALESCE(uc.completed_at, uc.created_at) DESC, uc.id DESC
-LIMIT 5`, userID)
+	ratings, err := db.New(pool).ListRecentRatingsForShelfPhysics(ctx, pgconv.UUID(userID))
 	if err != nil {
-		return ShelfPhysics{}, err
-	}
-	defer rows.Close()
-
-	var ratings []float64
-	for rows.Next() {
-		var r float64
-		if err := rows.Scan(&r); err != nil {
-			return ShelfPhysics{}, err
-		}
-		ratings = append(ratings, r)
-	}
-	if err := rows.Err(); err != nil {
 		return ShelfPhysics{}, err
 	}
 

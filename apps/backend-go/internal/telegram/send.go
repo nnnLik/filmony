@@ -11,6 +11,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // NotifyUser sends a Telegram message to the user's telegram_user_id.
@@ -18,8 +21,8 @@ func NotifyUser(ctx context.Context, pool *pgxpool.Pool, botToken string, userID
 	if strings.TrimSpace(botToken) == "" || pool == nil || text == "" {
 		return nil
 	}
-	var tg int64
-	if err := pool.QueryRow(ctx, `SELECT telegram_user_id FROM "user" WHERE id = $1`, userID).Scan(&tg); err != nil {
+	tg, err := db.New(pool).GetUserTelegramUserIDByID(ctx, pgconv.UUID(userID))
+	if err != nil {
 		return err
 	}
 	form := url.Values{}

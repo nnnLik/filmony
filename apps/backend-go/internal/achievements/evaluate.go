@@ -6,7 +6,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // UnlockedAchievement is returned when a new user_achievement row is inserted.
@@ -15,71 +18,45 @@ type UnlockedAchievement struct {
 }
 
 // Evaluate unlocks every catalog achievement the user has reached (idempotent).
-func Evaluate(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]UnlockedAchievement, error) {
-	achRows, err := pool.Query(ctx, `
-SELECT id, slug, kind, progress_metric, target_value, collection_slug
-FROM achievement`)
+func Evaluate(ctx context.Context, queries *db.Queries, userID uuid.UUID) ([]UnlockedAchievement, error) {
+	catalogRows, err := queries.ListAchievementsForEvaluate(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer achRows.Close()
-
-	type ach struct {
-		id             int
-		slug           string
-		kind           string
-		progressMetric *string
-		targetValue    *int
-		collectionSlug *string
-	}
-	var catalog []ach
-	for achRows.Next() {
-		var a ach
-		if err := achRows.Scan(&a.id, &a.slug, &a.kind, &a.progressMetric, &a.targetValue, &a.collectionSlug); err != nil {
-			return nil, err
-		}
-		catalog = append(catalog, a)
-	}
-	if err := achRows.Err(); err != nil {
-		return nil, err
-	}
-	if len(catalog) == 0 {
+	if len(catalogRows) == 0 {
 		return nil, nil
 	}
 
 	unlockedIDs := map[int]struct{}{}
-	idRows, err := pool.Query(ctx, `SELECT achievement_id FROM user_achievement WHERE user_id = $1`, userID)
+	idRows, err := queries.ListUnlockedAchievementIDsForUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer idRows.Close()
-	for idRows.Next() {
-		var id int
-		if err := idRows.Scan(&id); err != nil {
-			return nil, err
-		}
-		unlockedIDs[id] = struct{}{}
-	}
-	if err := idRows.Err(); err != nil {
-		return nil, err
+	for _, id := range idRows {
+		unlockedIDs[int(id)] = struct{}{}
 	}
 
-	metrics, err := ComputeMetrics(ctx, pool, userID)
+	metrics, err := ComputeMetrics(ctx, queries, userID)
 	if err != nil {
 		return nil, err
 	}
-	collectionProgress, err := loadCollectionProgress(ctx, pool, userID)
+	collectionProgress, err := loadCollectionProgress(ctx, queries, userID)
 	if err != nil {
 		return nil, err
 	}
 
 	now := time.Now().UTC()
 	var newly []UnlockedAchievement
-	for _, a := range catalog {
-		if _, ok := unlockedIDs[a.id]; ok {
+	uid := pgconv.UUID(userID)
+	for _, a := range catalogRows {
+		achID := int(a.ID)
+		if _, ok := unlockedIDs[achID]; ok {
 			continue
 		}
-		reached, ctxPayload := isReached(a.kind, a.progressMetric, a.targetValue, a.collectionSlug, metrics, collectionProgress)
+		progressMetric := pgconv.TextPtr(a.ProgressMetric)
+		targetValue := pgconv.Int4Ptr(a.TargetValue)
+		collectionSlug := pgconv.TextPtr(a.CollectionSlug)
+		reached, ctxPayload := isReached(a.Kind, progressMetric, targetValue, collectionSlug, metrics, collectionProgress)
 		if !reached {
 			continue
 		}
@@ -90,18 +67,19 @@ FROM achievement`)
 				return nil, err
 			}
 		}
-		tag, err := pool.Exec(ctx, `
-INSERT INTO user_achievement (user_id, achievement_id, unlocked_at, unlock_context)
-VALUES ($1, $2, $3, $4)
-ON CONFLICT (user_id, achievement_id) DO NOTHING`,
-			userID, a.id, now, ctxJSON)
+		tag, err := queries.InsertUserAchievementIfAbsent(ctx, db.InsertUserAchievementIfAbsentParams{
+			UserID:        uid,
+			AchievementID: a.ID,
+			UnlockedAt:    pgtype.Timestamptz{Time: now, Valid: true},
+			UnlockContext: ctxJSON,
+		})
 		if err != nil {
 			return nil, err
 		}
-		if tag.RowsAffected() == 0 {
+		if tag == 0 {
 			continue
 		}
-		newly = append(newly, UnlockedAchievement{Slug: a.slug})
+		newly = append(newly, UnlockedAchievement{Slug: a.Slug})
 	}
 	return newly, nil
 }

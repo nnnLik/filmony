@@ -6,6 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // DigestPrimary is the subset of WeeklyControversyResult used in personal digest.
@@ -83,10 +86,7 @@ func ComputeWeeklyBundle(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 	}
 
 	best := candidates[0]
-	title, err := resolveAnchorTitle(ctx, pool, best.anchor, cards)
-	if err != nil {
-		return nil, err
-	}
+	title := resolveAnchorTitle(ctx, pool, best.anchor, cards)
 	anchorCards := filterAnchorCards(cards, best.anchor)
 	low, high := pickPolarDisplays(anchorCards, best.stats.minRating, best.stats.maxRating, displays)
 
@@ -105,43 +105,41 @@ func ComputeWeeklyBundle(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 }
 
 func listFollowing(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := pool.Query(ctx, `SELECT following_user_id FROM user_subscription WHERE follower_user_id = $1`, viewerID)
+	rows, err := db.New(pool).ListFolloweeUserIDs(ctx, pgconv.UUID(viewerID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
+	out := make([]uuid.UUID, len(rows))
+	for i, id := range rows {
+		out[i] = pgconv.FromUUID(id)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadCircleRatedCards(ctx context.Context, pool *pgxpool.Pool, following []uuid.UUID) ([]ratedCardRow, error) {
-	rows, err := pool.Query(ctx, `
-SELECT id, user_id, film_id, catalog_item_id, display_title, rating, completed_at
-FROM user_card
-WHERE user_id = ANY($1)
-  AND is_planned IS FALSE
-  AND rating >= 1
-  AND (film_id IS NOT NULL OR catalog_item_id IS NOT NULL)`, following)
+	rows, err := db.New(pool).ListCircleRatedUserCardsByUserIDs(ctx, pgconv.UUIDs(following))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []ratedCardRow
-	for rows.Next() {
+	out := make([]ratedCardRow, 0, len(rows))
+	for _, row := range rows {
 		var r ratedCardRow
-		if err := rows.Scan(&r.cardID, &r.userID, &r.filmID, &r.catalogItemID, &r.displayTitle, &r.rating, &r.completedAt); err != nil {
-			return nil, err
+		r.cardID = int(row.ID)
+		r.userID = pgconv.FromUUID(row.UserID)
+		r.filmID = pgconv.Int4Ptr(row.FilmID)
+		r.catalogItemID = pgconv.Int4Ptr(row.CatalogItemID)
+		if row.DisplayTitle.Valid {
+			s := row.DisplayTitle.String
+			r.displayTitle = &s
+		}
+		r.rating = row.Rating
+		if row.CompletedAt.Valid {
+			t := row.CompletedAt.Time
+			r.completedAt = &t
 		}
 		out = append(out, r)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func anchorFromParts(filmID, catalogID *int) *anchorKey {
@@ -282,23 +280,26 @@ func loadUserDisplays(ctx context.Context, pool *pgxpool.Pool, ids map[uuid.UUID
 	for id := range ids {
 		list = append(list, id)
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, display_name, first_name, last_name, profile_slug FROM "user" WHERE id = ANY($1)`, list)
+	rows, err := db.New(pool).ListControversyUserDisplayFieldsByIDs(ctx, pgconv.UUIDs(list))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[uuid.UUID]string{}
-	for rows.Next() {
-		var id uuid.UUID
+	for _, row := range rows {
+		id := pgconv.FromUUID(row.ID)
 		var displayName, firstName, lastName *string
-		var slug string
-		if err := rows.Scan(&id, &displayName, &firstName, &lastName, &slug); err != nil {
-			return nil, err
+		if row.DisplayName.Valid {
+			displayName = &row.DisplayName.String
 		}
-		out[id] = formatUserDisplay(displayName, firstName, lastName, slug)
+		if row.FirstName.Valid {
+			firstName = &row.FirstName.String
+		}
+		if row.LastName.Valid {
+			lastName = &row.LastName.String
+		}
+		out[id] = formatUserDisplay(displayName, firstName, lastName, row.ProfileSlug)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func formatUserDisplay(displayName, firstName, lastName *string, slug string) string {
@@ -332,20 +333,23 @@ func joinTrim(parts []string) string {
 	return s
 }
 
-func resolveAnchorTitle(ctx context.Context, pool *pgxpool.Pool, anchor anchorKey, cards []ratedCardRow) (string, error) {
+func resolveAnchorTitle(ctx context.Context, pool *pgxpool.Pool, anchor anchorKey, cards []ratedCardRow) string {
 	if anchor.kind == "film" {
 		var title *string
-		err := pool.QueryRow(ctx, `SELECT title FROM film WHERE id = $1`, anchor.id).Scan(&title)
+		t, err := db.New(pool).GetFilmTitleByID(ctx, int32(anchor.id))
+		if err == nil && t != "" {
+			title = &t
+		}
 		if err == nil && title != nil && *title != "" {
-			return *title, nil
+			return *title
 		}
 	}
 	for _, card := range cards {
 		if cardMatchesAnchor(card, anchor) && card.displayTitle != nil && *card.displayTitle != "" {
-			return *card.displayTitle, nil
+			return *card.displayTitle
 		}
 	}
-	return "Без названия", nil
+	return "Без названия"
 }
 
 func pickPolarDisplays(cards []ratedCardRow, minRating, maxRating float64, displays map[uuid.UUID]string) (low, high string) {

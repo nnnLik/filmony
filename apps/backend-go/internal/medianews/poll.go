@@ -9,7 +9,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const sourceGap = 2 * time.Second
@@ -47,24 +51,23 @@ func PollAllSources(ctx context.Context, pool *pgxpool.Pool) error {
 }
 
 func loadEnabledSources(ctx context.Context, pool *pgxpool.Pool) ([]rssSource, error) {
-	rows, err := pool.Query(ctx, `
-SELECT id, slug, feed_url, enabled, etag, last_modified, backoff_until
-FROM media_rss_source
-WHERE enabled = true
-ORDER BY id`)
+	rows, err := db.New(pool).ListEnabledMediaRSSSources(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := make([]rssSource, 0)
-	for rows.Next() {
-		var src rssSource
-		if err := rows.Scan(&src.ID, &src.Slug, &src.FeedURL, &src.Enabled, &src.ETag, &src.LastModified, &src.BackoffUntil); err != nil {
-			return nil, err
+	out := make([]rssSource, 0, len(rows))
+	for _, row := range rows {
+		var backoff *time.Time
+		if row.BackoffUntil.Valid {
+			t := row.BackoffUntil.Time
+			backoff = &t
 		}
-		out = append(out, src)
+		out = append(out, rssSource{
+			ID: int(row.ID), Slug: row.Slug, FeedURL: row.FeedUrl, Enabled: row.Enabled,
+			ETag: pgconv.TextPtr(row.Etag), LastModified: pgconv.TextPtr(row.LastModified), BackoffUntil: backoff,
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func pollSource(ctx context.Context, pool *pgxpool.Pool, src rssSource) error {
@@ -85,9 +88,7 @@ func pollSource(ctx context.Context, pool *pgxpool.Pool, src rssSource) error {
 
 	switch res.Status {
 	case http.StatusNotModified:
-		_, err := pool.Exec(ctx, `
-UPDATE media_rss_source SET last_polled_at = now() WHERE id = $1`, src.ID)
-		return err
+		return db.New(pool).TouchMediaRSSSourceLastPolled(ctx, int32(src.ID))
 	case http.StatusOK:
 		return ingestOK(ctx, pool, src.ID, res)
 	case http.StatusForbidden, http.StatusTooManyRequests:
@@ -121,16 +122,11 @@ func ingestOK(ctx context.Context, pool *pgxpool.Pool, sourceID int, res fetchRe
 			return markSourceError(ctx, pool, sourceID, err.Error(), false)
 		}
 	}
-	_, err = pool.Exec(ctx, `
-UPDATE media_rss_source
-SET etag = $2,
-    last_modified = $3,
-    last_polled_at = now(),
-    last_success_at = now(),
-    last_error = NULL,
-    backoff_until = NULL
-WHERE id = $1`, sourceID, nullIfEmpty(res.ETag), nullIfEmpty(res.LastModified))
-	return err
+	return db.New(pool).UpdateMediaRSSSourceAfterSuccessfulPoll(ctx, db.UpdateMediaRSSSourceAfterSuccessfulPollParams{
+		ID:           int32(sourceID),
+		Etag:         optionalText(res.ETag),
+		LastModified: optionalText(res.LastModified),
+	})
 }
 
 func upsertItem(ctx context.Context, pool *pgxpool.Pool, sourceID int, item ParsedItem) (int, bool, error) {
@@ -138,37 +134,35 @@ func upsertItem(ctx context.Context, pool *pgxpool.Pool, sourceID int, item Pars
 	if strings.TrimSpace(item.ImageURL) != "" {
 		image = item.ImageURL
 	}
-	var id int
-	err := pool.QueryRow(ctx, `
-INSERT INTO media_news_item (source_id, guid, title, summary, link, image_url, published_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (source_id, guid) DO NOTHING
-RETURNING id`, sourceID, item.GUID, item.Title, item.Summary, item.Link, image, item.PublishedAt).Scan(&id)
+	id32, err := db.New(pool).InsertMediaNewsItem(ctx, db.InsertMediaNewsItemParams{
+		SourceID:    int32(sourceID),
+		Guid:        item.GUID,
+		Title:       item.Title,
+		Summary:     item.Summary,
+		Link:        item.Link,
+		ImageUrl:    optionalTextFromAny(image),
+		PublishedAt: pgtype.Timestamptz{Time: item.PublishedAt, Valid: true},
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, false, nil
 	}
 	if err != nil {
 		return 0, false, err
 	}
-	return id, true, nil
+	return int(id32), true, nil
 }
 
 func markSourceError(ctx context.Context, pool *pgxpool.Pool, sourceID int, lastError string, backoff bool) error {
+	q := db.New(pool)
+	errText := pgtype.Text{String: lastError, Valid: true}
 	if backoff {
-		_, err := pool.Exec(ctx, `
-UPDATE media_rss_source
-SET last_error = $2,
-    last_polled_at = now(),
-    backoff_until = now() + interval '45 minutes'
-WHERE id = $1`, sourceID, lastError)
-		return err
+		return q.UpdateMediaRSSSourceErrorWithBackoff(ctx, db.UpdateMediaRSSSourceErrorWithBackoffParams{
+			ID: int32(sourceID), LastError: errText,
+		})
 	}
-	_, err := pool.Exec(ctx, `
-UPDATE media_rss_source
-SET last_error = $2,
-    last_polled_at = now()
-WHERE id = $1`, sourceID, lastError)
-	return err
+	return q.UpdateMediaRSSSourceError(ctx, db.UpdateMediaRSSSourceErrorParams{
+		ID: int32(sourceID), LastError: errText,
+	})
 }
 
 func sleepBetweenSources(ctx context.Context) error {
@@ -189,9 +183,20 @@ func deref(s *string) string {
 	return *s
 }
 
-func nullIfEmpty(s string) any {
-	if strings.TrimSpace(s) == "" {
-		return nil
+func optionalText(s string) pgtype.Text {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return pgtype.Text{}
 	}
-	return s
+	return pgtype.Text{String: s, Valid: true}
+}
+
+func optionalTextFromAny(v any) pgtype.Text {
+	if v == nil {
+		return pgtype.Text{}
+	}
+	if s, ok := v.(string); ok {
+		return optionalText(s)
+	}
+	return pgtype.Text{}
 }

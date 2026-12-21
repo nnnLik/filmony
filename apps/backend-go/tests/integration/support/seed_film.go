@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/collections"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // SeedRatedFilm creates film + catalog_item + user_card like test_catalog_browse _seed_rated_film.
@@ -115,7 +116,7 @@ RETURNING id`,
 	if err != nil {
 		t.Fatalf("insert card: %v", err)
 	}
-	if err := collections.RefreshProgressForFilm(ctx, pool, userID, filmID, false); err != nil {
+	if err := collections.RefreshProgressForFilm(ctx, db.New(pool), userID, filmID, false); err != nil {
 		t.Fatalf("collection progress: %v", err)
 	}
 	return cardID

@@ -12,6 +12,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // DeliverHTMLEngagement sends one HTML message; swallows typical recipient errors.
@@ -54,15 +57,14 @@ func DeliverHTMLEngagement(ctx context.Context, botToken string, chatID int64, h
 
 // TelegramChatID resolves telegram_user_id for a profile user id.
 func TelegramChatID(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (int64, bool, error) {
-	var tg *int64
-	err := pool.QueryRow(ctx, `SELECT telegram_user_id FROM "user" WHERE id = $1`, userID).Scan(&tg)
+	tg, err := db.New(pool).GetUserTelegramUserIDByID(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return 0, false, err
 	}
-	if tg == nil || *tg == 0 {
+	if tg == 0 {
 		return 0, false, nil
 	}
-	return *tg, true, nil
+	return tg, true, nil
 }
 
 // ActorDisplayName mirrors Python _format_actor_display.

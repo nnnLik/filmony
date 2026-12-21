@@ -104,7 +104,7 @@ func (d *Deps) handleGateAccessRequests(w http.ResponseWriter, r *http.Request) 
 		apijson.DetailError(w, http.StatusForbidden, "developer access required")
 		return
 	}
-	resp, err := gate.ListAccessRequests(r.Context(), d.DB.Pool)
+	resp, err := gate.ListAccessRequests(r.Context(), d.DB.Queries)
 	if err != nil {
 		d.Logger.Error("gate access requests", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

@@ -5,18 +5,20 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // ListCommunityCards resolves catalog_item_id then delegates to catalog package.
 func ListCommunityCards(ctx context.Context, pool *pgxpool.Pool, filmID int, cursor string, limit int) (catalog.CommunityCardsPage, error) {
 	var catalogItemID *int
-	var cid int
-	err := pool.QueryRow(ctx, `SELECT id FROM catalog_item WHERE film_id = $1 LIMIT 1`, filmID).Scan(&cid)
+	cid, err := db.New(pool).GetCatalogItemIDByFilmID(ctx, pgtype.Int4{Int32: int32(filmID), Valid: true})
 	if err == nil {
-		catalogItemID = &cid
+		v := int(cid)
+		catalogItemID = &v
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return catalog.CommunityCardsPage{}, err
 	}

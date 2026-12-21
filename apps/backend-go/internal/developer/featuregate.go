@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -56,7 +57,7 @@ func OptionalProfileFromRequest(ctx context.Context, pool *pgxpool.Pool, userID 
 	if userID == nil {
 		return nil, nil
 	}
-	p, err := user.GetByID(ctx, pool, *userID)
+	p, err := user.GetByID(ctx, db.New(pool), *userID)
 	if err != nil {
 		return nil, err
 	}

@@ -257,7 +257,7 @@ func (d *Deps) handleTasteQuizCanPlay(w http.ResponseWriter, r *http.Request) {
 	if t := strings.TrimSpace(r.URL.Query().Get("invite_token")); t != "" {
 		inviteTok = &t
 	}
-	resp, err := tastequiz.CheckCanPlay(r.Context(), d.DB.Pool, guesserID, ownerID, inviteTok)
+	resp, err := tastequiz.CheckCanPlay(r.Context(), d.DB.Queries, guesserID, ownerID, inviteTok)
 	if err != nil {
 		if errors.Is(err, tastequiz.ErrSelfPlay) {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "cannot play against yourself")
@@ -288,7 +288,7 @@ func (d *Deps) handleTasteQuizSession(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusNotFound, "session not found")
 		return
 	}
-	resp, err := tastequiz.GetSession(r.Context(), d.DB.Pool, guesserID, sessionID)
+	resp, err := tastequiz.GetSession(r.Context(), d.DB.Queries, guesserID, sessionID)
 	if err != nil {
 		if errors.Is(err, tastequiz.ErrSessionNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "session not found")
@@ -323,7 +323,7 @@ func (d *Deps) handleTasteQuizKnowledge(w http.ResponseWriter, r *http.Request) 
 	if c := strings.TrimSpace(r.URL.Query().Get("cursor")); c != "" {
 		cursor = &c
 	}
-	resp, err := tastequiz.ListKnowledge(r.Context(), d.DB.Pool, viewerID, direction, cursor, limit)
+	resp, err := tastequiz.ListKnowledge(r.Context(), d.DB.Queries, viewerID, direction, cursor, limit)
 	if err != nil {
 		d.Logger.Error("taste quiz knowledge", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -342,7 +342,7 @@ func (d *Deps) handleTasteQuizInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token := chi.URLParam(r, "token")
-	resp, err := tastequiz.ResolveInvite(r.Context(), d.DB.Pool, token, &guesserID)
+	resp, err := tastequiz.ResolveInvite(r.Context(), d.DB.Queries, token, &guesserID)
 	if err != nil {
 		if errors.Is(err, tastequiz.ErrInviteNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "invite not found")

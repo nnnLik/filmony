@@ -6,7 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/genreslug"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // ResolveBySlug matches ResolveGenreBySlugService (scans film.genres arrays).
@@ -15,18 +17,12 @@ func ResolveBySlug(ctx context.Context, pool *pgxpool.Pool, slug string) (string
 	if normalized == "" {
 		return "", nil
 	}
-	const q = `SELECT genres FROM film WHERE genres IS NOT NULL`
-	rows, err := pool.Query(ctx, q)
+	rows, err := db.New(pool).ListFilmGenresForSlugResolve(ctx)
 	if err != nil {
 		return "", err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var genres []string
-		if err := rows.Scan(&genres); err != nil {
-			return "", err
-		}
-		for _, g := range genres {
+	for _, raw := range rows {
+		for _, g := range filmjson.SliceFromJSON(raw) {
 			name := strings.TrimSpace(g)
 			if name == "" {
 				continue
@@ -36,5 +32,5 @@ func ResolveBySlug(ctx context.Context, pool *pgxpool.Pool, slug string) (string
 			}
 		}
 	}
-	return "", rows.Err()
+	return "", nil
 }

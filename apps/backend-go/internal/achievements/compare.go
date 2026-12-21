@@ -6,16 +6,18 @@ import (
 	"sort"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // Compare returns unlocked achievement diff for viewer vs target.
-func Compare(ctx context.Context, pool *pgxpool.Pool, viewerID, targetID uuid.UUID) (ComparisonResponse, error) {
-	viewer, err := loadCompared(ctx, pool, viewerID)
+func Compare(ctx context.Context, queries *db.Queries, viewerID, targetID uuid.UUID) (ComparisonResponse, error) {
+	viewer, err := loadCompared(ctx, queries, viewerID)
 	if err != nil {
 		return ComparisonResponse{}, err
 	}
-	target, err := loadCompared(ctx, pool, targetID)
+	target, err := loadCompared(ctx, queries, targetID)
 	if err != nil {
 		return ComparisonResponse{}, err
 	}
@@ -63,36 +65,29 @@ func Compare(ctx context.Context, pool *pgxpool.Pool, viewerID, targetID uuid.UU
 	}, nil
 }
 
-func loadCompared(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (map[string]ComparedItem, error) {
-	rows, err := pool.Query(ctx, `
-SELECT a.slug, a.kind, a.title, a.description, a.icon_key, ua.unlocked_at, ua.unlock_context,
-       a.holders_count, a.eligible_users_count, a.rarity_percent
-FROM user_achievement ua
-JOIN achievement a ON a.id = ua.achievement_id
-WHERE ua.user_id = $1`, userID)
+func loadCompared(ctx context.Context, queries *db.Queries, userID uuid.UUID) (map[string]ComparedItem, error) {
+	rows, err := queries.ListComparedAchievementsForUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string]ComparedItem{}
-	for rows.Next() {
-		var item ComparedItem
-		var desc, icon *string
-		var rawCtx []byte
-		var rarity *float64
-		if err := rows.Scan(&item.Slug, &item.Kind, &item.Title, &desc, &icon,
-			&item.UnlockedAt, &rawCtx, &item.HoldersCount, &item.EligibleUsersCount, &rarity); err != nil {
-			return nil, err
+	for _, row := range rows {
+		item := ComparedItem{
+			Slug:               row.Slug,
+			Kind:               row.Kind,
+			Title:              row.Title,
+			Description:        pgconv.TextPtr(row.Description),
+			IconKey:            pgconv.TextPtr(row.IconKey),
+			UnlockedAt:         row.UnlockedAt.Time.UTC(),
+			HoldersCount:       int(row.HoldersCount),
+			EligibleUsersCount: int(row.EligibleUsersCount),
+			RarityPercent:      pgconv.NumericPtr(row.RarityPercent),
 		}
-		item.Description = desc
-		item.IconKey = icon
-		if len(rawCtx) > 0 {
-			item.UnlockContext = json.RawMessage(rawCtx)
+		if len(row.UnlockContext) > 0 {
+			item.UnlockContext = json.RawMessage(row.UnlockContext)
 		}
-		item.RarityPercent = rarity
-		item.RarityTier = RarityTierForPercent(rarity)
-		item.UnlockedAt = item.UnlockedAt.UTC()
+		item.RarityTier = RarityTierForPercent(item.RarityPercent)
 		out[item.Slug] = item
 	}
-	return out, rows.Err()
+	return out, nil
 }

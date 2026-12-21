@@ -10,8 +10,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	tg "github.com/filmony/filmony/backend-go/internal/telegram"
 )
 
@@ -22,7 +25,7 @@ var kindLabels = map[string]string{
 }
 
 // NotifyUnlocked sends Telegram DMs for newly unlocked achievements (idempotent via notified_at).
-func NotifyUnlocked(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername, userID string, slugsJSON string) error {
+func NotifyUnlocked(ctx context.Context, queries *db.Queries, pool *pgxpool.Pool, botToken, botUsername, userID string, slugsJSON string) error {
 	uid, err := uuid.Parse(userID)
 	if err != nil {
 		return nil
@@ -36,36 +39,33 @@ func NotifyUnlocked(ctx context.Context, pool *pgxpool.Pool, botToken, botUserna
 		if slug == "" {
 			continue
 		}
-		if err := notifyOneUnlocked(ctx, pool, botToken, botUsername, uid, slug); err != nil {
+		if err := notifyOneUnlocked(ctx, queries, pool, botToken, botUsername, uid, slug); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func notifyOneUnlocked(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, slug string) error {
-	var uaID int
-	var notifiedAt *time.Time
-	var unlockContext []byte
-	var kind, title string
-	var description *string
-	var rarity *float64
-	var holders int
-	err := pool.QueryRow(ctx, `
-SELECT ua.id, ua.notified_at, ua.unlock_context, a.kind, a.title, a.description, a.rarity_percent, a.holders_count
-FROM user_achievement ua
-JOIN achievement a ON a.id = ua.achievement_id
-	WHERE ua.user_id = $1 AND a.slug = $2`, userID, slug).Scan(
-		&uaID, &notifiedAt, &unlockContext, &kind, &title, &description, &rarity, &holders)
+func notifyOneUnlocked(ctx context.Context, queries *db.Queries, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, slug string) error {
+	row, err := queries.GetUserAchievementNotifyRowBySlug(ctx, db.GetUserAchievementNotifyRowBySlugParams{
+		UserID: pgconv.UUID(userID),
+		Slug:   slug,
+	})
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil
 		}
 		return err
 	}
-	if notifiedAt != nil {
+	if row.NotifiedAt.Valid {
 		return nil
 	}
+	unlockContext := row.UnlockContext
+	kind := row.Kind
+	title := row.Title
+	description := pgconv.TextPtr(row.Description)
+	rarity := pgconv.NumericPtr(row.RarityPercent)
+	holders := int(row.HoldersCount)
 	chat, ok, err := tg.TelegramChatID(ctx, pool, userID)
 	if err != nil || !ok {
 		return err
@@ -74,8 +74,11 @@ JOIN achievement a ON a.id = ua.achievement_id
 	if err := tg.DeliverHTMLEngagement(ctx, botToken, chat, body, nil); err != nil {
 		return err
 	}
-	_, err = pool.Exec(ctx, `UPDATE user_achievement SET notified_at = $2 WHERE id = $1`, uaID, time.Now().UTC())
-	return err
+	now := time.Now().UTC()
+	return queries.MarkUserAchievementNotified(ctx, db.MarkUserAchievementNotifiedParams{
+		ID:         row.ID,
+		NotifiedAt: pgtype.Timestamptz{Time: now, Valid: true},
+	})
 }
 
 func buildAchievementMessage(botUser, kind, title string, description *string, unlockContext []byte, rarity *float64, holders int, slug string) string {

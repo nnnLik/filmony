@@ -13,6 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // FilmItem matches ActorFilmItemResponse.
@@ -51,46 +54,14 @@ func ListRatedFilms(
 		limit = 50
 	}
 
-	var personID int
-	err := pool.QueryRow(ctx, `SELECT id FROM person WHERE kinopoisk_id = $1`, kinopoiskID).Scan(&personID)
+	queries := db.New(pool)
+	personID, err := queries.GetPersonIDByKinopoiskID(ctx, int32(kinopoiskID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return FilmsPage{}, ErrActorNotFound
 	}
 	if err != nil {
 		return FilmsPage{}, err
 	}
-
-	args := []any{ownerUserID, personID}
-	argn := 3
-	cursorSQL := ""
-	if cursor != "" {
-		ratedAt, fid, ok := decodeActorFilmsCursor(cursor)
-		if !ok {
-			return FilmsPage{}, ErrInvalidCursor
-		}
-		cursorSQL = fmt.Sprintf(`
-AND ((COALESCE(uc.completed_at, uc.created_at) < $%d)
-  OR (COALESCE(uc.completed_at, uc.created_at) = $%d AND f.id < $%d))`, argn, argn, argn+1)
-		args = append(args, ratedAt, fid)
-		argn += 2
-	}
-	args = append(args, limit+1)
-
-	q := fmt.Sprintf(`
-SELECT f.id, f.title, f.year, f.poster_url, f.genres, fa.role, uc.id, uc.rating,
-       COALESCE(uc.completed_at, uc.created_at)
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-JOIN film_actor fa ON fa.film_id = f.id AND fa.person_id = $2
-WHERE uc.user_id = $1 AND %s%s
-ORDER BY COALESCE(uc.completed_at, uc.created_at) DESC, f.id DESC
-LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return FilmsPage{}, err
-	}
-	defer rows.Close()
 
 	type row struct {
 		id      int
@@ -103,16 +74,68 @@ LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
 		rating  *float64
 		ratedAt time.Time
 	}
+
 	var raw []row
-	for rows.Next() {
-		var r row
-		if err := rows.Scan(&r.id, &r.title, &r.year, &r.poster, &r.genres, &r.role, &r.cardID, &r.rating, &r.ratedAt); err != nil {
+	ownerPg := pgconv.UUID(ownerUserID)
+	if cursor == "" {
+		sqlRows, qerr := queries.ListActorRatedFilmsForUser(ctx, db.ListActorRatedFilmsForUserParams{
+			UserID:   ownerPg,
+			PersonID: personID,
+			Limit:    int32(limit + 1),
+		})
+		if qerr != nil {
+			return FilmsPage{}, qerr
+		}
+		raw = make([]row, 0, len(sqlRows))
+		for _, r := range sqlRows {
+			rv := r.Rating
+			raw = append(raw, row{
+				id:      int(r.ID),
+				title:   r.Title,
+				year:    pgconv.Int4Ptr(r.Year),
+				poster:  pgconv.TextPtr(r.PosterUrl),
+				genres:  filmjson.SliceFromJSON(r.Genres),
+				role:    pgconv.TextPtr(r.Role),
+				cardID:  int(r.CardID),
+				rating:  &rv,
+				ratedAt: r.RatedAt.Time,
+			})
+		}
+	} else {
+		ratedAt, fid, ok := decodeActorFilmsCursor(cursor)
+		if !ok {
+			return FilmsPage{}, ErrInvalidCursor
+		}
+		args := []any{ownerUserID, personID, limit + 1, ratedAt, fid}
+		q := fmt.Sprintf(`
+SELECT f.id, f.title, f.year, f.poster_url, f.genres, fa.role, uc.id, uc.rating,
+       COALESCE(uc.completed_at, uc.created_at)
+FROM user_card uc
+JOIN film f ON f.id = uc.film_id
+JOIN film_actor fa ON fa.film_id = f.id AND fa.person_id = $2
+WHERE uc.user_id = $1 AND %s
+AND ((COALESCE(uc.completed_at, uc.created_at) < $4)
+  OR (COALESCE(uc.completed_at, uc.created_at) = $4 AND f.id < $5))
+ORDER BY COALESCE(uc.completed_at, uc.created_at) DESC, f.id DESC
+LIMIT $3`, card.RatedCardSQLSuffix)
+		rows, qerr := pool.Query(ctx, q, args...)
+		if qerr != nil {
+			return FilmsPage{}, qerr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r row
+			if err := rows.Scan(&r.id, &r.title, &r.year, &r.poster, &r.genres, &r.role, &r.cardID, &r.rating, &r.ratedAt); err != nil {
+				return FilmsPage{}, err
+			}
+			if r.genres == nil {
+				r.genres = []string{}
+			}
+			raw = append(raw, r)
+		}
+		if err := rows.Err(); err != nil {
 			return FilmsPage{}, err
 		}
-		raw = append(raw, r)
-	}
-	if err := rows.Err(); err != nil {
-		return FilmsPage{}, err
 	}
 
 	if len(raw) == 0 && cursor == "" {
@@ -132,20 +155,15 @@ LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
 		for i, r := range raw {
 			ids[i] = int32(r.id)
 		}
-		mrows, err := pool.Query(ctx, `
-SELECT film_id, id FROM user_card
-WHERE user_id = $1 AND film_id = ANY($2::int[]) AND is_planned IS FALSE AND rating >= 1`,
-			viewerUserID, ids)
+		mrows, err := queries.ListUserRatedCardsByFilmIDs(ctx, db.ListUserRatedCardsByFilmIDsParams{
+			UserID:  pgconv.UUID(viewerUserID),
+			Column2: ids,
+		})
 		if err != nil {
 			return FilmsPage{}, err
 		}
-		defer mrows.Close()
-		for mrows.Next() {
-			var fid, cid int
-			if err := mrows.Scan(&fid, &cid); err != nil {
-				return FilmsPage{}, err
-			}
-			myCards[fid] = cid
+		for _, mr := range mrows {
+			myCards[int(mr.FilmID.Int32)] = int(mr.ID)
 		}
 	}
 
@@ -213,7 +231,6 @@ func decodeActorFilmsCursor(cursor string) (time.Time, int, bool) {
 		t, err = time.Parse(time.RFC3339, cursor[:i])
 	}
 	if err != nil {
-		// Python isoformat without timezone
 		t, err = time.Parse("2006-01-02T15:04:05.999999", cursor[:i])
 	}
 	if err != nil {
@@ -226,6 +243,5 @@ func decodeActorFilmsCursor(cursor string) (time.Time, int, bool) {
 }
 
 func formatRatedAt(t time.Time) string {
-	// Match Python datetime.isoformat() for timestamptz from PG (UTC).
 	return t.UTC().Format("2006-01-02T15:04:05.999999")
 }

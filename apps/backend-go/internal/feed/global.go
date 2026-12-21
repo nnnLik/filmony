@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/filmony/filmony/backend-go/internal/cards"
@@ -130,99 +129,6 @@ type globalEntry struct {
 	id     int
 	sortAt time.Time
 	rank   int
-}
-
-func fetchGlobalEntries(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, kind GlobalKind, excludeOwn bool, limit int, cursor *string) ([]globalEntry, error) {
-	cur := decodeGlobalCursor(cursor)
-	cardBranch := `
-SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
-       date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') AS sort_at
-FROM user_card uc
-WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL`
-	postBranch := `
-SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
-       date_trunc('second', fp.created_at AT TIME ZONE 'UTC') AS sort_at
-FROM feed_post fp
-WHERE 1=1`
-	newsBranch := `
-SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
-       date_trunc('second', c.sort_at AT TIME ZONE 'UTC') AS sort_at
-FROM media_news_cluster c
-WHERE 1=1`
-	args := []any{}
-	argn := 1
-	if excludeOwn && kind != KindNews {
-		cardBranch += fmt.Sprintf(` AND uc.user_id != $%d`, argn)
-		postBranch += fmt.Sprintf(` AND fp.user_id != $%d`, argn)
-		args = append(args, viewerID)
-		argn++
-	}
-	var union string
-	switch kind {
-	case KindCards:
-		union = cardBranch
-	case KindPosts:
-		union = postBranch
-	case KindNews:
-		union = newsBranch
-	case KindNotSeen:
-		union = cardBranch + fmt.Sprintf(`
-  AND (uc.film_id IS NOT NULL OR uc.catalog_item_id IS NOT NULL)
-  AND NOT EXISTS (
-    SELECT 1 FROM user_card v
-    WHERE v.user_id = $%d AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
-      AND (
-        (uc.film_id IS NOT NULL AND v.film_id = uc.film_id)
-        OR (uc.film_id IS NULL AND uc.catalog_item_id IS NOT NULL AND v.catalog_item_id = uc.catalog_item_id)
-      )
-  )`, argn)
-		args = append(args, viewerID)
-		argn++
-		union += ` UNION ALL ` + postBranch + fmt.Sprintf(`
- AND fp.referenced_card_id IS NOT NULL
- AND EXISTS (SELECT 1 FROM user_card ref WHERE ref.id = fp.referenced_card_id
-   AND (ref.film_id IS NOT NULL OR ref.catalog_item_id IS NOT NULL)
-   AND NOT EXISTS (
-     SELECT 1 FROM user_card v
-     WHERE v.user_id = $%d AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
-       AND (
-         (ref.film_id IS NOT NULL AND v.film_id = ref.film_id)
-         OR (ref.film_id IS NULL AND ref.catalog_item_id IS NOT NULL AND v.catalog_item_id = ref.catalog_item_id)
-       )
-   )
- )`, argn)
-		args = append(args, viewerID)
-		argn++
-		union += ` UNION ALL ` + newsBranch
-	default:
-		union = cardBranch + ` UNION ALL ` + postBranch + ` UNION ALL ` + newsBranch
-	}
-	q := `WITH u AS (` + union + `) SELECT kind, kind_rank, eid, sort_at FROM u WHERE 1=1`
-	if cur != nil {
-		q += fmt.Sprintf(`
-  AND (
-    sort_at < $%d
-    OR (sort_at = $%d AND kind_rank < $%d)
-    OR (sort_at = $%d AND kind_rank = $%d AND eid < $%d)
-  )`, argn, argn, argn+1, argn, argn+1, argn+2)
-		args = append(args, cur.sortAt, cur.rank, cur.id)
-	}
-	q += fmt.Sprintf(` ORDER BY sort_at DESC, kind_rank DESC, eid DESC LIMIT %d`, limit)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []globalEntry
-	for rows.Next() {
-		var e globalEntry
-		if err := rows.Scan(&e.kind, &e.rank, &e.id, &e.sortAt); err != nil {
-			return nil, err
-		}
-		out = append(out, e)
-	}
-	return out, rows.Err()
 }
 
 func encodeGlobalCursor(sortAt time.Time, rank, id int) string {

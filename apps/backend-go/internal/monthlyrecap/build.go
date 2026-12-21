@@ -10,11 +10,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/franchises"
 	"github.com/filmony/filmony/backend-go/internal/gamification"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/streaks"
 )
 
@@ -204,21 +207,10 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 		limits.Actors = 5
 	}
 
-	rows, err := pool.Query(ctx, `
-SELECT uc.id, uc.film_id, uc.catalog_item_id, uc.rating, uc.display_title, uc.display_cover_url,
-       uc.company, uc.mood_after,
-       COALESCE(uc.completed_at, uc.created_at) AS completed_at,
-       f.title, f.poster_url, f.genres, f.countries, f.year,
-       f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
-FROM user_card uc
-LEFT JOIN film f ON f.id = uc.film_id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3`, userID, start, end)
+	sqlRows, err := db.New(pool).ListMonthlyRecapPeriodUserCards(ctx, monthlyRecapWindow(userID, start, end))
 	if err != nil {
 		return PeriodAggregate{}, err
 	}
-	defer rows.Close()
 
 	genreCount := map[string]int{}
 	directorCount := map[int64]directorAcc{}
@@ -234,25 +226,45 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 	var ratingSum float64
 	dayActivity := map[string]int{}
 
-	for rows.Next() {
-		var cardID int64
+	for _, row := range sqlRows {
+		cardID := int64(row.ID)
 		var filmID, catalogID *int64
-		var rating float64
-		var displayTitle, displayCover *string
-		var company, moodAfter *string
-		var completed time.Time
-		var filmTitle, poster *string
-		var genres, countries filmjson.StringArray
-		var year *int
-		var dirKpID *int64
-		var dirName *string
-		var franchiseKey *string
-
-		if err := rows.Scan(&cardID, &filmID, &catalogID, &rating, &displayTitle, &displayCover,
-			&company, &moodAfter, &completed, &filmTitle, &poster, &genres, &countries, &year,
-			&dirKpID, &dirName, &franchiseKey); err != nil {
-			return PeriodAggregate{}, err
+		if row.FilmID.Valid {
+			v := int64(row.FilmID.Int32)
+			filmID = &v
 		}
+		if row.CatalogItemID.Valid {
+			v := int64(row.CatalogItemID.Int32)
+			catalogID = &v
+		}
+		rating := row.Rating
+		displayTitle := pgconv.TextPtr(row.DisplayTitle)
+		displayCover := pgconv.TextPtr(row.DisplayCoverUrl)
+		var company, moodAfter *string
+		if row.Company != "" {
+			c := row.Company
+			company = &c
+		}
+		if row.MoodAfter != "" {
+			m := row.MoodAfter
+			moodAfter = &m
+		}
+		completed := row.CompletedAt.Time
+		if !row.CompletedAt.Valid {
+			completed = time.Time{}
+		}
+		filmTitle := pgconv.TextPtr(row.Title)
+		poster := pgconv.TextPtr(row.PosterUrl)
+		genres := filmjson.SliceFromJSON(row.Genres)
+		countries := filmjson.SliceFromJSON(row.Countries)
+		year := pgconv.Int4Ptr(row.Year)
+		var dirKpID *int64
+		if row.PrimaryDirectorKinopoiskID.Valid {
+			v := int64(row.PrimaryDirectorKinopoiskID.Int32)
+			dirKpID = &v
+		}
+		dirName := pgconv.TextPtr(row.PrimaryDirectorName)
+		franchiseKey := pgconv.TextPtr(row.FranchiseKey)
 		rating = jsonSafeFloat(rating)
 		ratingSum += rating
 		agg.Ratings = append(agg.Ratings, rating)
@@ -332,9 +344,6 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 				companyCount[c]++
 			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return PeriodAggregate{}, err
 	}
 
 	agg.TotalRated = len(agg.Films)
@@ -428,7 +437,7 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 
 	endDate := time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
 	anchor := endDate.AddDate(0, 0, -1)
-	streakCur, err := streaks.CurrentAt(ctx, pool, userID, anchor)
+	streakCur, err := streaks.CurrentAt(ctx, db.New(pool), userID, anchor)
 	if err != nil {
 		return PeriodAggregate{}, err
 	}
@@ -579,34 +588,33 @@ func topKeysByCount(m map[string]int, limit int) []string {
 	return out
 }
 
+func monthlyRecapWindow(userID uuid.UUID, start, end time.Time) db.ListMonthlyRecapPeriodUserCardsParams {
+	return db.ListMonthlyRecapPeriodUserCardsParams{
+		UserID:        pgconv.UUID(userID),
+		CompletedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+	}
+}
+
 func countNewCountriesBefore(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, windowStart time.Time, monthCountries map[string]struct{}) (int, error) {
 	if len(monthCountries) == 0 {
 		return 0, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT f.countries FROM film f
-JOIN user_card uc ON uc.film_id = f.id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) < $2`, userID, windowStart)
+	countryRows, err := db.New(pool).ListMonthlyRecapPriorFilmCountries(ctx, db.ListMonthlyRecapPriorFilmCountriesParams{
+		UserID:      pgconv.UUID(userID),
+		CompletedAt: pgtype.Timestamptz{Time: windowStart, Valid: true},
+	})
 	if err != nil {
 		return 0, err
 	}
-	defer rows.Close()
 	prior := map[string]struct{}{}
-	for rows.Next() {
-		var countries filmjson.StringArray
-		if err := rows.Scan(&countries); err != nil {
-			return 0, err
-		}
-		for _, c := range countries {
+	for _, raw := range countryRows {
+		for _, c := range filmjson.SliceFromJSON(raw) {
 			c = strings.TrimSpace(c)
 			if c != "" {
 				prior[c] = struct{}{}
 			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return 0, err
 	}
 	newN := 0
 	for c := range monthCountries {
@@ -644,24 +652,21 @@ func stampsInWindow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, s
 }
 
 func marathonsInWindow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, start, end time.Time) ([]Marathon, error) {
-	rows, err := pool.Query(ctx, `
-SELECT a.slug, a.title, ua.unlock_context, ua.unlocked_at
-FROM user_achievement ua
-JOIN achievement a ON a.id = ua.achievement_id
-WHERE ua.user_id = $1 AND a.kind = 'marathon'
-  AND ua.unlocked_at >= $2 AND ua.unlocked_at < $3
-ORDER BY ua.unlocked_at ASC`, userID, start, end)
+	sqlRows, err := db.New(pool).ListMonthlyRecapMarathonAchievements(ctx, db.ListMonthlyRecapMarathonAchievementsParams{
+		UserID:       pgconv.UUID(userID),
+		UnlockedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		UnlockedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var items []Marathon
-	for rows.Next() {
-		var slug, title string
-		var ctxJSON []byte
-		var unlocked time.Time
-		if err := rows.Scan(&slug, &title, &ctxJSON, &unlocked); err != nil {
-			return nil, err
+	for _, row := range sqlRows {
+		slug, title := row.Slug, row.Title
+		ctxJSON := row.UnlockContext
+		unlocked := row.UnlockedAt.Time
+		if !row.UnlockedAt.Valid {
+			unlocked = time.Time{}
 		}
 		label := title
 		if len(ctxJSON) > 0 {
@@ -679,137 +684,93 @@ ORDER BY ua.unlocked_at ASC`, userID, start, end)
 			UnlockedAt: unlocked.UTC().Format(time.RFC3339),
 		})
 	}
-	return items, rows.Err()
+	return items, nil
 }
 
 func actorBreakdownInWindow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, start, end time.Time, limit int) ([]ActorItem, error) {
-	rows, err := pool.Query(ctx, `
-SELECT p.kinopoisk_id, p.name, COUNT(uc.id)::int
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-JOIN film_actor fa ON fa.film_id = f.id
-JOIN person p ON p.id = fa.person_id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3
-GROUP BY p.kinopoisk_id, p.name
-ORDER BY COUNT(uc.id) DESC, p.name ASC, p.kinopoisk_id ASC
-LIMIT $4`, userID, start, end, limit)
+	sqlRows, err := db.New(pool).ListMonthlyRecapTopActors(ctx, db.ListMonthlyRecapTopActorsParams{
+		UserID:        pgconv.UUID(userID),
+		CompletedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+		Limit:         int32(limit),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var items []ActorItem
-	for rows.Next() {
-		var kpID int64
-		var name string
-		var count int
-		if err := rows.Scan(&kpID, &name, &count); err != nil {
-			return nil, err
-		}
-		items = append(items, ActorItem{KinopoiskID: kpID, Label: name, Count: count})
+	for _, row := range sqlRows {
+		items = append(items, ActorItem{KinopoiskID: int64(row.KinopoiskID), Label: row.Name, Count: int(row.RatedCount)})
 	}
-	return items, rows.Err()
+	return items, nil
 }
 
 func collectionDeltasInWindow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, start, end time.Time) ([]CollectionDeltaItem, error) {
-	rows, err := pool.Query(ctx, `
-SELECT c.slug, c.title, COUNT(uc.id)::int
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-JOIN collection_film cf ON cf.film_id = f.id
-JOIN collection c ON c.id = cf.collection_id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3
-GROUP BY c.id, c.slug, c.title
-ORDER BY COUNT(uc.id) DESC, c.title ASC, c.slug ASC`, userID, start, end)
+	win := monthlyRecapWindow(userID, start, end)
+	sqlRows, err := db.New(pool).ListMonthlyRecapCollectionDeltas(ctx, db.ListMonthlyRecapCollectionDeltasParams(win))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var items []CollectionDeltaItem
-	for rows.Next() {
-		var slug, title string
-		var count int
-		if err := rows.Scan(&slug, &title, &count); err != nil {
-			return nil, err
-		}
+	for _, row := range sqlRows {
 		items = append(items, CollectionDeltaItem{
-			CollectionSlug:     slug,
-			Title:              title,
-			FilmsRatedInPeriod: count,
+			CollectionSlug:     row.Slug,
+			Title:              row.Title,
+			FilmsRatedInPeriod: int(row.RatedCount),
 		})
 	}
-	return items, rows.Err()
+	return items, nil
 }
 
 func achievementsInWindow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, start, end time.Time) ([]AchievementItem, error) {
-	rows, err := pool.Query(ctx, `
-SELECT a.slug, a.title, a.rarity_percent
-FROM user_achievement ua
-JOIN achievement a ON a.id = ua.achievement_id
-WHERE ua.user_id = $1
-  AND ua.unlocked_at >= $2 AND ua.unlocked_at < $3
-ORDER BY ua.unlocked_at ASC`, userID, start, end)
+	sqlRows, err := db.New(pool).ListMonthlyRecapAchievementsUnlocked(ctx, db.ListMonthlyRecapAchievementsUnlockedParams{
+		UserID:       pgconv.UUID(userID),
+		UnlockedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		UnlockedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var items []AchievementItem
-	for rows.Next() {
-		var slug, title string
-		var rarity *float64
-		if err := rows.Scan(&slug, &title, &rarity); err != nil {
-			return nil, err
-		}
+	for _, row := range sqlRows {
+		rarity := pgconv.NumericPtr(row.RarityPercent)
 		if rarity != nil {
 			safe := jsonSafeFloat(*rarity)
 			rarity = &safe
 		}
-		items = append(items, AchievementItem{Slug: slug, Title: title, RarityPercent: rarity})
+		items = append(items, AchievementItem{Slug: row.Slug, Title: row.Title, RarityPercent: rarity})
 	}
-	return items, rows.Err()
+	return items, nil
 }
 
 func collectionFilmTotalsBySlug(ctx context.Context, pool *pgxpool.Pool, slugs []string) (map[string]int, error) {
 	if len(slugs) == 0 {
 		return map[string]int{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT c.slug, COUNT(cf.id)::int
-FROM collection c
-JOIN collection_film cf ON cf.collection_id = c.id
-WHERE c.slug = ANY($1)
-GROUP BY c.slug`, slugs)
+	sqlRows, err := db.New(pool).ListCollectionFilmCountsBySlugs(ctx, slugs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string]int{}
-	for rows.Next() {
-		var slug string
-		var count int
-		if err := rows.Scan(&slug, &count); err != nil {
-			return nil, err
-		}
-		out[slug] = count
+	for _, row := range sqlRows {
+		out[row.Slug] = int(row.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
-func vsPreviousMonth(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, totalRated int, avg float64, prevYear, prevMonth int) (*int, *float64, error) {
-	prevStart, prevEnd := MonthBounds(prevYear, prevMonth)
-	var prevTotal int
-	var prevAvg *float64
-	err := pool.QueryRow(ctx, `
-SELECT COUNT(*)::int, AVG(uc.rating)
-FROM user_card uc
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3`, userID, prevStart, prevEnd).Scan(&prevTotal, &prevAvg)
+func previousPeriodDeltas(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, prevStart, prevEnd time.Time, totalRated int, avg float64) (*int, *float64, error) {
+	row, err := db.New(pool).GetMonthlyRecapPreviousPeriodStats(ctx, db.GetMonthlyRecapPreviousPeriodStatsParams{
+		UserID:        pgconv.UUID(userID),
+		CompletedAt:   pgtype.Timestamptz{Time: prevStart, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: prevEnd, Valid: true},
+	})
 	if err != nil {
 		return nil, nil, err
+	}
+	prevTotal := int(row.RatedCount)
+	var prevAvg *float64
+	if row.AvgRating != 0 || prevTotal > 0 {
+		avgVal := row.AvgRating
+		prevAvg = &avgVal
 	}
 	if prevTotal == 0 {
 		return nil, nil, nil
@@ -821,31 +782,16 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
 	deltaTotal := totalRated - prevTotal
 	deltaAvg := round1(avg - prevAvgVal)
 	return &deltaTotal, &deltaAvg, nil
+}
+
+func vsPreviousMonth(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, totalRated int, avg float64, prevYear, prevMonth int) (*int, *float64, error) {
+	prevStart, prevEnd := MonthBounds(prevYear, prevMonth)
+	return previousPeriodDeltas(ctx, pool, userID, prevStart, prevEnd, totalRated, avg)
 }
 
 // VsPreviousWeek compares totals to the prior ISO week window.
 func VsPreviousWeek(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, windowStart time.Time, totalRated int, avg float64) (*int, *float64, error) {
 	prevEnd := windowStart
 	prevStart := windowStart.AddDate(0, 0, -7)
-	var prevTotal int
-	var prevAvg *float64
-	err := pool.QueryRow(ctx, `
-SELECT COUNT(*)::int, AVG(uc.rating)
-FROM user_card uc
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3`, userID, prevStart, prevEnd).Scan(&prevTotal, &prevAvg)
-	if err != nil {
-		return nil, nil, err
-	}
-	if prevTotal == 0 {
-		return nil, nil, nil
-	}
-	prevAvgVal := 0.0
-	if prevAvg != nil {
-		prevAvgVal = round1(*prevAvg)
-	}
-	deltaTotal := totalRated - prevTotal
-	deltaAvg := round1(avg - prevAvgVal)
-	return &deltaTotal, &deltaAvg, nil
+	return previousPeriodDeltas(ctx, pool, userID, prevStart, prevEnd, totalRated, avg)
 }

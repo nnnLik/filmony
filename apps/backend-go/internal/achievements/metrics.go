@@ -2,13 +2,15 @@ package achievements
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/cardstats"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const bingeDayMinRatings = 3
@@ -56,17 +58,11 @@ func (m Metrics) valueFor(metric string) int {
 }
 
 // ComputeMetrics aggregates achievement metrics for one user.
-func ComputeMetrics(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (Metrics, error) {
-	rows, err := pool.Query(ctx, `
-SELECT uc.id, uc.rating, uc.completed_at, uc.created_at,
-       f.year, f.genres, f.countries, f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_id IS NOT NULL`, userID)
+func ComputeMetrics(ctx context.Context, queries *db.Queries, userID uuid.UUID) (Metrics, error) {
+	sqlRows, err := queries.ListRatedUserCardsWithFilmForMetrics(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return Metrics{}, err
 	}
-	defer rows.Close()
 
 	type ratedRow struct {
 		id           int64
@@ -82,15 +78,22 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 	}
 
 	var cards []ratedRow
-	for rows.Next() {
-		var r ratedRow
-		if err := rows.Scan(&r.id, &r.rating, &r.completed, &r.created, &r.year, &r.genres, &r.countries, &r.director, &r.directorName, &r.franchise); err != nil {
-			return Metrics{}, err
+	for _, row := range sqlRows {
+		completed := pgconv.TimestamptzPtr(row.CompletedAt)
+		created := row.CreatedAt.Time
+		r := ratedRow{
+			id:           int64(row.ID),
+			rating:       row.Rating,
+			completed:    completed,
+			created:      created,
+			year:         pgconv.Int4Ptr(row.Year),
+			genres:       jsonStringSlice(row.Genres),
+			countries:    jsonStringSlice(row.Countries),
+			director:     pgconv.Int4Ptr(row.PrimaryDirectorKinopoiskID),
+			directorName: pgconv.TextPtr(row.PrimaryDirectorName),
+			franchise:    pgconv.TextPtr(row.FranchiseKey),
 		}
 		cards = append(cards, r)
-	}
-	if err := rows.Err(); err != nil {
-		return Metrics{}, err
 	}
 
 	countries := map[string]struct{}{}
@@ -151,7 +154,7 @@ WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1 AND uc.film_i
 		}
 	}
 
-	contrarian, err := countContrarian(ctx, pool, userID)
+	contrarian, err := countContrarian(ctx, queries, userID)
 	if err != nil {
 		return Metrics{}, err
 	}
@@ -223,65 +226,61 @@ func isHorror(genres []string) bool {
 	return false
 }
 
-func countContrarian(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (int, error) {
-	rows, err := pool.Query(ctx, `
-SELECT film_id, rating FROM user_card
-WHERE user_id = $1 AND is_planned = false AND rating >= 1 AND film_id IS NOT NULL`, userID)
+func jsonStringSlice(raw []byte) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var out []string
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil
+	}
+	return out
+}
+
+func countContrarian(ctx context.Context, queries *db.Queries, userID uuid.UUID) (int, error) {
+	rows, err := queries.ListUserFilmRatingsForContrarian(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return 0, err
 	}
-	defer rows.Close()
 	type pair struct {
 		filmID int
 		rating float64
 	}
 	var userRatings []pair
 	filmSet := map[int]struct{}{}
-	for rows.Next() {
-		var p pair
-		if err := rows.Scan(&p.filmID, &p.rating); err != nil {
-			return 0, err
+	for _, row := range rows {
+		if !row.FilmID.Valid {
+			continue
 		}
+		p := pair{filmID: int(row.FilmID.Int32), rating: row.Rating}
 		userRatings = append(userRatings, p)
 		filmSet[p.filmID] = struct{}{}
-	}
-	if err := rows.Err(); err != nil {
-		return 0, err
 	}
 	if len(userRatings) == 0 {
 		return 0, nil
 	}
-	filmIDs := make([]int, 0, len(filmSet))
+	filmIDs := make([]int32, 0, len(filmSet))
 	for id := range filmSet {
-		filmIDs = append(filmIDs, id)
+		filmIDs = append(filmIDs, int32(id))
 	}
-	statRows, err := pool.Query(ctx, `
-SELECT film_id, AVG(rating), COUNT(id)
-FROM user_card
-WHERE film_id = ANY($1) AND is_planned = false AND rating >= 1
-GROUP BY film_id`, filmIDs)
+	statRows, err := queries.ListCommunityRatingStatsByFilmIDs(ctx, filmIDs)
 	if err != nil {
 		return 0, err
 	}
-	defer statRows.Close()
 	stats := map[int]struct {
 		avg   *float64
 		count int
 	}{}
-	for statRows.Next() {
-		var filmID int
-		var avg *float64
-		var count int
-		if err := statRows.Scan(&filmID, &avg, &count); err != nil {
-			return 0, err
+	for _, row := range statRows {
+		if !row.FilmID.Valid {
+			continue
 		}
+		filmID := int(row.FilmID.Int32)
+		avg := row.Avg
 		stats[filmID] = struct {
 			avg   *float64
 			count int
-		}{avg: avg, count: count}
-	}
-	if err := statRows.Err(); err != nil {
-		return 0, err
+		}{avg: &avg, count: int(row.Count)}
 	}
 	contrarian := 0
 	for _, ur := range userRatings {

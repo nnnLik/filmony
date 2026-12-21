@@ -88,6 +88,7 @@ func (b *Broker) Subscribe(ctx context.Context) (<-chan int, int, func()) {
 }
 
 func (b *Broker) redisSubscribe(ctx context.Context, ch chan int, stop func()) {
+	defer stop()
 	pubsub := b.redis.Subscribe(ctx, RedisKey)
 	defer func() {
 		_ = pubsub.Close()

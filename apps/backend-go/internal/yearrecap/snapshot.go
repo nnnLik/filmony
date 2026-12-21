@@ -8,7 +8,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // PayloadVersion matches Python PAYLOAD_VERSION.
@@ -44,47 +48,68 @@ func toResponse(s Snapshot) Response {
 	}
 }
 
+func snapshotFromRow(row db.GetYearRecapSnapshotByUserAndYearRow) Snapshot {
+	return Snapshot{
+		UserID:         pgconv.FromUUID(row.UserID),
+		Year:           int(row.Year),
+		Payload:        json.RawMessage(row.Payload),
+		PayloadVersion: int(row.PayloadVersion),
+		IsFinal:        row.IsFinal,
+		IsHidden:       row.IsHidden,
+	}
+}
+
 func getByYear(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year int) (*Snapshot, error) {
-	const q = `
-SELECT user_id, year, payload, payload_version, is_final, is_hidden
-FROM year_recap_snapshot
-WHERE user_id = $1 AND year = $2`
-	var s Snapshot
-	var payload []byte
-	err := pool.QueryRow(ctx, q, userID, year).Scan(
-		&s.UserID, &s.Year, &payload, &s.PayloadVersion, &s.IsFinal, &s.IsHidden,
-	)
+	row, err := db.New(pool).GetYearRecapSnapshotByUserAndYear(ctx, db.GetYearRecapSnapshotByUserAndYearParams{
+		UserID: pgconv.UUID(userID),
+		Year:   int32(year),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	s.Payload = json.RawMessage(payload)
+	s := snapshotFromRow(row)
 	return &s, nil
 }
 
 func latest(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, visibleOnly bool) (*Snapshot, error) {
-	q := `
-SELECT user_id, year, payload, payload_version, is_final, is_hidden
-FROM year_recap_snapshot
-WHERE user_id = $1`
+	q := db.New(pool)
+	uid := pgconv.UUID(userID)
 	if visibleOnly {
-		q += ` AND is_hidden = false`
+		row, err := q.GetLatestVisibleYearRecapSnapshotByUser(ctx, uid)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		s := Snapshot{
+			UserID:         pgconv.FromUUID(row.UserID),
+			Year:           int(row.Year),
+			Payload:        json.RawMessage(row.Payload),
+			PayloadVersion: int(row.PayloadVersion),
+			IsFinal:        row.IsFinal,
+			IsHidden:       row.IsHidden,
+		}
+		return &s, nil
 	}
-	q += ` ORDER BY year DESC LIMIT 1`
-	var s Snapshot
-	var payload []byte
-	err := pool.QueryRow(ctx, q, userID).Scan(
-		&s.UserID, &s.Year, &payload, &s.PayloadVersion, &s.IsFinal, &s.IsHidden,
-	)
+	row, err := q.GetLatestYearRecapSnapshotByUser(ctx, uid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	s.Payload = json.RawMessage(payload)
+	s := Snapshot{
+		UserID:         pgconv.FromUUID(row.UserID),
+		Year:           int(row.Year),
+		Payload:        json.RawMessage(row.Payload),
+		PayloadVersion: int(row.PayloadVersion),
+		IsFinal:        row.IsFinal,
+		IsHidden:       row.IsHidden,
+	}
 	return &s, nil
 }
 
@@ -135,10 +160,12 @@ func bannerFromSnapshot(s Snapshot) BannerItem {
 
 // SeedSnapshot inserts a snapshot (integration tests).
 func SeedSnapshot(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year int, payload json.RawMessage, hidden bool) error {
-	const q = `
-INSERT INTO year_recap_snapshot (user_id, year, payload, payload_version, computed_at, is_final, is_hidden, library_listed_at)
-VALUES ($1, $2, $3, $4, $5, false, $6, $5)
-ON CONFLICT (user_id, year) DO UPDATE SET payload = EXCLUDED.payload, is_hidden = EXCLUDED.is_hidden`
-	_, err := pool.Exec(ctx, q, userID, year, payload, PayloadVersion, time.Now().UTC(), hidden)
-	return err
+	return db.New(pool).UpsertYearRecapSnapshotSeed(ctx, db.UpsertYearRecapSnapshotSeedParams{
+		UserID:         pgconv.UUID(userID),
+		Year:           int32(year),
+		Payload:        []byte(payload),
+		PayloadVersion: int32(PayloadVersion),
+		ComputedAt:     pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true},
+		IsHidden:       hidden,
+	})
 }

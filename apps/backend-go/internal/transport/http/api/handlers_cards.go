@@ -49,7 +49,7 @@ func (d *Deps) handleWatchedInlinePicker(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	page, err := cards.ListWatchedInlinePicker(r.Context(), d.DB.Pool, id, r.URL.Query().Get("q"), limit)
+	page, err := cards.ListWatchedInlinePicker(r.Context(), d.DB.Queries, id, r.URL.Query().Get("q"), limit)
 	if err != nil {
 		d.Logger.Error("watched inline picker", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -75,7 +75,7 @@ func (d *Deps) handleCardByID(w http.ResponseWriter, r *http.Request) {
 	if err := catalog.EnsureGameDescriptionForUserCard(r.Context(), d.DB.Pool, d.RAWG, cardID); err != nil {
 		d.Logger.Error("enrich game description", "card_id", cardID, "err", err)
 	}
-	detail, err := cards.GetDetail(r.Context(), d.DB.Pool, cardID, id)
+	detail, err := cards.GetDetail(r.Context(), d.DB.Pool, d.DB.Queries, cardID, id)
 	if err != nil {
 		if errors.Is(err, cards.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "movie card not found")
@@ -102,7 +102,7 @@ func (d *Deps) handleCardFollowingRatings(w http.ResponseWriter, r *http.Request
 		apijson.DetailError(w, http.StatusNotFound, "movie card not found")
 		return
 	}
-	list, err := cards.ListFollowingRatingsForCard(r.Context(), d.DB.Pool, id, cardID)
+	list, err := cards.ListFollowingRatingsForCard(r.Context(), d.DB.Pool, d.DB.Queries, id, cardID)
 	if err != nil {
 		if errors.Is(err, cards.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "movie card not found")
@@ -141,7 +141,7 @@ func (d *Deps) handleCardComments(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	page, err := cards.ListComments(r.Context(), d.DB.Pool, id, cardID, nil, cursor, limit, true)
+	page, err := cards.ListComments(r.Context(), d.DB.Pool, d.DB.Queries, id, cardID, nil, cursor, limit, true)
 	if err != nil {
 		if errors.Is(err, cards.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "movie card not found")
@@ -182,7 +182,7 @@ func (d *Deps) handleCardCommentReplies(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	page, err := cards.ListComments(r.Context(), d.DB.Pool, id, cardID, &parent, cursor, limit, false)
+	page, err := cards.ListComments(r.Context(), d.DB.Pool, d.DB.Queries, id, cardID, &parent, cursor, limit, false)
 	if err != nil {
 		if errors.Is(err, cards.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "movie card not found")

@@ -5,6 +5,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const membersDefaultLimit = 200
@@ -28,27 +31,16 @@ func ListCommunityMembers(ctx context.Context, pool *pgxpool.Pool, viewerID uuid
 		}
 	}
 
-	const q = `
-SELECT id FROM "user"
-WHERE id != $1
-ORDER BY display_name ASC NULLS LAST, profile_slug ASC
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, viewerID, cap)
+	rows, err := db.New(pool).ListCommunityMemberUserIDs(ctx, db.ListCommunityMemberUserIDsParams{
+		ID:    pgconv.UUID(viewerID),
+		Limit: int32(cap),
+	})
 	if err != nil {
 		return MembersPage{}, err
 	}
-	defer rows.Close()
-
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return MembersPage{}, err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return MembersPage{}, err
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, pgconv.FromUUID(id))
 	}
 	stats, err := movieCardStats(ctx, pool, ids)
 	if err != nil {

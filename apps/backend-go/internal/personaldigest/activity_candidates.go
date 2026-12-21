@@ -10,7 +10,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const (
@@ -71,6 +76,9 @@ func formatActorDisplay(username, displayName, firstName, lastName, profileSlug 
 	}
 	if joined := strings.TrimSpace(strings.Join(parts, " ")); joined != "" {
 		return joined
+	}
+	if username != nil && strings.TrimSpace(*username) != "" {
+		return strings.TrimSpace(*username)
 	}
 	if profileSlug != nil && *profileSlug != "" {
 		return *profileSlug
@@ -142,9 +150,7 @@ func collectSubscribedActivityDigestCandidates(
 
 	appendCardCandidates(&candidates, authorCardCounts, cardRows, tagsByCard, windowEnd)
 	appendPostCandidates(&candidates, authorPostCounts, postRows, windowEnd)
-	if err := appendAuthorSummaryCandidates(ctx, pool, &candidates, authorCardCounts, authorPostCounts, windowEnd); err != nil {
-		return nil, err
-	}
+	appendAuthorSummaryCandidates(ctx, pool, &candidates, authorCardCounts, authorPostCounts, windowEnd)
 
 	filtered := make([]digestCandidate, 0, len(candidates))
 	for _, c := range candidates {
@@ -192,86 +198,76 @@ type postDigestRow struct {
 }
 
 func loadCardRows(ctx context.Context, pool *pgxpool.Pool, following []uuid.UUID, windowStart, windowEnd time.Time) ([]cardDigestRow, error) {
-	rows, err := pool.Query(ctx, `
-SELECT uc.id, uc.user_id, u.username, u.display_name, u.first_name, u.last_name, u.profile_slug,
-       uc.rating, uc.is_favorite, uc.mood_after, uc.created_at, uc.display_title,
-       f.title, f.year, f.genres, f.countries, f.primary_director_name
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-LEFT JOIN film f ON f.id = uc.film_id
-WHERE uc.user_id = ANY($1)
-  AND uc.created_at >= $2
-  AND uc.created_at < $3
-  AND uc.is_planned IS FALSE
-  AND uc.rating >= 1
-ORDER BY uc.created_at DESC, uc.id DESC`, following, windowStart, windowEnd)
+	sqlRows, err := db.New(pool).ListPersonalDigestCardRows(ctx, db.ListPersonalDigestCardRowsParams{
+		Column1:     pgconv.UUIDs(following),
+		CreatedAt:   pgtype.Timestamp{Time: windowStart, Valid: true},
+		CreatedAt_2: pgtype.Timestamp{Time: windowEnd, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []cardDigestRow
-	for rows.Next() {
-		var r cardDigestRow
-		if err := rows.Scan(
-			&r.cardID, &r.userID, &r.username, &r.displayName, &r.firstName, &r.lastName, &r.profileSlug,
-			&r.rating, &r.isFavorite, &r.moodAfter, &r.createdAt, &r.displayTitle,
-			&r.filmTitle, &r.filmYear, &r.genres, &r.countries, &r.primaryDirectorName,
-		); err != nil {
-			return nil, err
+	out := make([]cardDigestRow, 0, len(sqlRows))
+	for _, row := range sqlRows {
+		created := row.CreatedAt.Time
+		if !row.CreatedAt.Valid {
+			created = time.Time{}
 		}
-		out = append(out, r)
+		genres := filmjson.SliceFromJSON(row.Genres)
+		countries := filmjson.SliceFromJSON(row.Countries)
+		out = append(out, cardDigestRow{
+			cardID: int(row.ID), userID: pgconv.FromUUID(row.UserID),
+			username: pgconv.TextPtr(row.Username), displayName: pgconv.TextPtr(row.DisplayName),
+			firstName: pgconv.TextPtr(row.FirstName), lastName: pgconv.TextPtr(row.LastName),
+			profileSlug: row.ProfileSlug, rating: row.Rating, isFavorite: row.IsFavorite, moodAfter: row.MoodAfter,
+			createdAt: created, displayTitle: pgconv.TextPtr(row.DisplayTitle), filmTitle: pgconv.TextPtr(row.Title),
+			filmYear: pgconv.Int4Ptr(row.Year), genres: genres, countries: countries,
+			primaryDirectorName: pgconv.TextPtr(row.PrimaryDirectorName),
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadPostRows(ctx context.Context, pool *pgxpool.Pool, following []uuid.UUID, windowStart, windowEnd time.Time) ([]postDigestRow, error) {
-	rows, err := pool.Query(ctx, `
-SELECT fp.id, fp.user_id, fp.body, fp.created_at,
-       u.username, u.display_name, u.first_name, u.last_name, u.profile_slug
-FROM feed_post fp
-JOIN "user" u ON u.id = fp.user_id
-WHERE fp.user_id = ANY($1)
-  AND fp.created_at >= $2
-  AND fp.created_at < $3
-ORDER BY fp.created_at DESC, fp.id DESC`, following, windowStart, windowEnd)
+	sqlRows, err := db.New(pool).ListPersonalDigestFeedPostRows(ctx, db.ListPersonalDigestFeedPostRowsParams{
+		Column1:     pgconv.UUIDs(following),
+		CreatedAt:   pgtype.Timestamp{Time: windowStart, Valid: true},
+		CreatedAt_2: pgtype.Timestamp{Time: windowEnd, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []postDigestRow
-	for rows.Next() {
-		var r postDigestRow
-		if err := rows.Scan(
-			&r.postID, &r.userID, &r.body, &r.createdAt,
-			&r.username, &r.displayName, &r.firstName, &r.lastName, &r.profileSlug,
-		); err != nil {
-			return nil, err
+	out := make([]postDigestRow, 0, len(sqlRows))
+	for _, row := range sqlRows {
+		created := row.CreatedAt.Time
+		if !row.CreatedAt.Valid {
+			created = time.Time{}
 		}
-		out = append(out, r)
+		out = append(out, postDigestRow{
+			postID: int(row.ID), userID: pgconv.FromUUID(row.UserID), body: row.Body, createdAt: created,
+			username: pgconv.TextPtr(row.Username), displayName: pgconv.TextPtr(row.DisplayName),
+			firstName: pgconv.TextPtr(row.FirstName), lastName: pgconv.TextPtr(row.LastName), profileSlug: row.ProfileSlug,
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadTagsByCardID(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (map[int][]string, error) {
 	if len(cardIDs) == 0 {
 		return map[int][]string{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT card_id, tag FROM card_tag WHERE card_id = ANY($1) ORDER BY card_id, tag`, cardIDs)
+	id32 := make([]int32, len(cardIDs))
+	for i, id := range cardIDs {
+		id32[i] = int32(id)
+	}
+	rows, err := db.New(pool).ListCardTagsByCardIDsOrdered(ctx, id32)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int][]string{}
-	for rows.Next() {
-		var cardID int
-		var tag string
-		if err := rows.Scan(&cardID, &tag); err != nil {
-			return nil, err
-		}
-		out[cardID] = append(out[cardID], strings.TrimSpace(tag))
+	for _, row := range rows {
+		out[int(row.CardID)] = append(out[int(row.CardID)], strings.TrimSpace(row.Tag))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func appendCardCandidates(
@@ -409,7 +405,7 @@ func appendAuthorSummaryCandidates(
 	candidates *[]digestCandidate,
 	authorCardCounts, authorPostCounts map[uuid.UUID]int,
 	windowEnd time.Time,
-) error {
+) {
 	seen := map[uuid.UUID]struct{}{}
 	for id := range authorCardCounts {
 		seen[id] = struct{}{}
@@ -424,14 +420,15 @@ func appendAuthorSummaryCandidates(
 		if total < 2 {
 			continue
 		}
-		var username, displayName, firstName, lastName *string
-		var profileSlug string
-		err := pool.QueryRow(ctx, `
-SELECT username, display_name, first_name, last_name, profile_slug
-FROM "user" WHERE id = $1`, authorID).Scan(&username, &displayName, &firstName, &lastName, &profileSlug)
+		row, err := db.New(pool).GetUserDigestAuthorRowByID(ctx, pgconv.UUID(authorID))
 		if err != nil {
 			continue
 		}
+		username := pgconv.TextPtr(row.Username)
+		displayName := pgconv.TextPtr(row.DisplayName)
+		firstName := pgconv.TextPtr(row.FirstName)
+		lastName := pgconv.TextPtr(row.LastName)
+		profileSlug := row.ProfileSlug
 		display := html.EscapeString(formatActorDisplay(username, displayName, firstName, lastName, &profileSlug))
 		var cc, pc *int
 		if cardCount > 0 {
@@ -454,7 +451,6 @@ FROM "user" WHERE id = $1`, authorID).Scan(&username, &displayName, &firstName, 
 			activityPostCount: pc,
 		})
 	}
-	return nil
 }
 
 func sortCandidatesDesc(c []digestCandidate) {

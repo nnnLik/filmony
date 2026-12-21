@@ -30,7 +30,7 @@ func (d *Deps) loadCurrentUser(w http.ResponseWriter, r *http.Request) (user.Pro
 	if !d.requireDB(w) {
 		return user.Profile{}, false
 	}
-	profile, err := user.GetByID(r.Context(), d.DB.Pool, id)
+	profile, err := user.GetByID(r.Context(), d.DB.Queries, id)
 	if err != nil {
 		if err == user.ErrNotFound {
 			apijson.DetailError(w, http.StatusUnauthorized, "user not found")
@@ -64,7 +64,7 @@ func (d *Deps) handleMyStreak(w http.ResponseWriter, r *http.Request) {
 	if !d.requireDB(w) {
 		return
 	}
-	current, err := streaks.MyCurrent(r.Context(), d.DB.Pool, id, time.Now().UTC())
+	current, err := streaks.MyCurrent(r.Context(), d.DB.Queries, id, time.Now().UTC())
 	if err != nil {
 		d.Logger.Error("streak", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

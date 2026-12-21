@@ -60,14 +60,11 @@ Handlers receive `*postgres.Pool` from wiring and pass `pool.Queries` (or the po
 
 ## Incremental migration status
 
-Legacy Go code still contains inline SQL from the Python→Go port. When editing a package:
+Most domains were migrated (2026-12-21); see **`apps/backend-go/db/queries/README.md`** for per-file status.
 
-1. Move static statements to `db/queries/<domain>.sql`.
-2. Run `make backend-sqlc`.
-3. Replace `pool.Query*` with generated methods.
-4. Run targeted integration tests.
+**Still inline (allowed):** cursor pagination in catalog/genre/director/actor/franchise/collection list endpoints; `profile/stats.go`, `profile/heatmap.go`, `profile/list_cards.go` dynamic filters; `cards/feed.go` merged personal feed cursor; `reactions/syncrustfs`.
 
-Packages fully on sqlc are listed in `db/queries/README.md`.
+When editing a package, move any remaining static statements to sqlc in the same PR.
 
 ## Related
 

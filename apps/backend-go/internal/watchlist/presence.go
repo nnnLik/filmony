@@ -6,7 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // MembershipResponse matches WatchlistMembershipResponse.
@@ -15,12 +17,11 @@ type MembershipResponse struct {
 }
 
 // HasEntry reports whether the user has a watchlist entry for card_id.
-func HasEntry(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, cardID string) (bool, error) {
-	var id int
-	err := pool.QueryRow(ctx, `
-SELECT id FROM watchlist_entry
-WHERE user_id = $1 AND card_id = $2
-LIMIT 1`, userID, cardID).Scan(&id)
+func HasEntry(ctx context.Context, queries *db.Queries, userID uuid.UUID, cardID string) (bool, error) {
+	_, err := queries.GetWatchlistEntryIDByUserAndCardID(ctx, db.GetWatchlistEntryIDByUserAndCardIDParams{
+		UserID: pgconv.UUID(userID),
+		CardID: cardID,
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil

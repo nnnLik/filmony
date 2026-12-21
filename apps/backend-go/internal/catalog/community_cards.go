@@ -9,6 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 const communityCursorPrefix = "fc1"
@@ -163,19 +165,13 @@ LIMIT $%d`, anchorSQL, cursorSQL, limitArg)
 	}
 	tagsByCard := map[int][]string{}
 	if len(cardIDs) > 0 {
-		tagRows, err := pool.Query(ctx, `
-SELECT card_id, tag FROM card_tag WHERE card_id = ANY($1::int[]) ORDER BY card_id, tag`, cardIDs)
+		tagRows, err := db.New(pool).ListCardTagsByCardIDs(ctx, cardIDs)
 		if err != nil {
 			return CommunityCardsPage{}, err
 		}
-		defer tagRows.Close()
-		for tagRows.Next() {
-			var cid int
-			var tag string
-			if err := tagRows.Scan(&cid, &tag); err != nil {
-				return CommunityCardsPage{}, err
-			}
-			tagsByCard[cid] = append(tagsByCard[cid], tag)
+		for _, tr := range tagRows {
+			cid := int(tr.CardID)
+			tagsByCard[cid] = append(tagsByCard[cid], tr.Tag)
 		}
 	}
 

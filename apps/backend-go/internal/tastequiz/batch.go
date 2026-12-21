@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // KnowledgeBatchItem matches TasteQuizKnowledgeBatchItemResponse.
@@ -15,42 +16,73 @@ type KnowledgeBatchItem struct {
 }
 
 // BatchKnowledge loads pair progress for guessers of one owner.
-func BatchKnowledge(ctx context.Context, pool *pgxpool.Pool, ownerID uuid.UUID, guesserIDs []uuid.UUID) (map[string]KnowledgeBatchItem, error) {
-	return batchPairs(ctx, pool, `owner_user_id = $1 AND guesser_user_id = ANY($2)`, ownerID, guesserIDs, true)
+func BatchKnowledge(ctx context.Context, queries *db.Queries, ownerID uuid.UUID, guesserIDs []uuid.UUID) (map[string]KnowledgeBatchItem, error) {
+	return batchPairsForOwner(ctx, queries, ownerID, guesserIDs, true)
 }
 
 // BatchKnowledgeAsGuesser loads pair progress for owners the viewer has quizzed.
-func BatchKnowledgeAsGuesser(ctx context.Context, pool *pgxpool.Pool, guesserID uuid.UUID, ownerIDs []uuid.UUID) (map[string]KnowledgeBatchItem, error) {
-	return batchPairs(ctx, pool, `guesser_user_id = $1 AND owner_user_id = ANY($2)`, guesserID, ownerIDs, false)
+func BatchKnowledgeAsGuesser(ctx context.Context, queries *db.Queries, guesserID uuid.UUID, ownerIDs []uuid.UUID) (map[string]KnowledgeBatchItem, error) {
+	return batchPairsForGuesser(ctx, queries, guesserID, ownerIDs, false)
 }
 
-func batchPairs(ctx context.Context, pool *pgxpool.Pool, where string, anchor uuid.UUID, ids []uuid.UUID, keyIsGuesser bool) (map[string]KnowledgeBatchItem, error) {
+func batchPairsForOwner(ctx context.Context, queries *db.Queries, ownerID uuid.UUID, guesserIDs []uuid.UUID, keyIsGuesser bool) (map[string]KnowledgeBatchItem, error) {
 	out := map[string]KnowledgeBatchItem{}
-	if len(ids) == 0 {
+	if len(guesserIDs) == 0 {
 		return out, nil
 	}
-	q := `SELECT guesser_user_id, owner_user_id, attempts, points_sum FROM taste_quiz_pair_progress WHERE attempts > 0 AND ` + where
-	rows, err := pool.Query(ctx, q, anchor, ids)
+	rows, err := queries.ListTasteQuizPairProgressForOwnerGuessers(ctx, db.ListTasteQuizPairProgressForOwnerGuessersParams{
+		OwnerUserID: pgUUID(ownerID),
+		Column2:     pgUUIDs(guesserIDs),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var guesser, owner uuid.UUID
-		var attempts int
-		var points float64
-		if err := rows.Scan(&guesser, &owner, &attempts, &points); err != nil {
-			return nil, err
-		}
-		key := owner.String()
+	return mapBatchRows(rows, keyIsGuesser), nil
+}
+
+func batchPairsForGuesser(ctx context.Context, queries *db.Queries, guesserID uuid.UUID, ownerIDs []uuid.UUID, keyIsGuesser bool) (map[string]KnowledgeBatchItem, error) {
+	out := map[string]KnowledgeBatchItem{}
+	if len(ownerIDs) == 0 {
+		return out, nil
+	}
+	rows, err := queries.ListTasteQuizPairProgressForGuesserOwners(ctx, db.ListTasteQuizPairProgressForGuesserOwnersParams{
+		GuesserUserID: pgUUID(guesserID),
+		Column2:       pgUUIDs(ownerIDs),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return mapBatchRowsGuesser(rows, keyIsGuesser), nil
+}
+
+func mapBatchRows(rows []db.ListTasteQuizPairProgressForOwnerGuessersRow, keyIsGuesser bool) map[string]KnowledgeBatchItem {
+	out := map[string]KnowledgeBatchItem{}
+	for _, r := range rows {
+		key := fromPgUUID(r.OwnerUserID).String()
 		if keyIsGuesser {
-			key = guesser.String()
+			key = fromPgUUID(r.GuesserUserID).String()
 		}
 		out[key] = KnowledgeBatchItem{
-			Attempts:    attempts,
-			AccuracyPct: computeAccuracyPct(points, attempts),
-			PointsSum:   points,
+			Attempts:    int(r.Attempts),
+			AccuracyPct: computeAccuracyPct(r.PointsSum, int(r.Attempts)),
+			PointsSum:   r.PointsSum,
 		}
 	}
-	return out, rows.Err()
+	return out
+}
+
+func mapBatchRowsGuesser(rows []db.ListTasteQuizPairProgressForGuesserOwnersRow, keyIsGuesser bool) map[string]KnowledgeBatchItem {
+	out := map[string]KnowledgeBatchItem{}
+	for _, r := range rows {
+		key := fromPgUUID(r.OwnerUserID).String()
+		if keyIsGuesser {
+			key = fromPgUUID(r.GuesserUserID).String()
+		}
+		out[key] = KnowledgeBatchItem{
+			Attempts:    int(r.Attempts),
+			AccuracyPct: computeAccuracyPct(r.PointsSum, int(r.Attempts)),
+			PointsSum:   r.PointsSum,
+		}
+	}
+	return out
 }

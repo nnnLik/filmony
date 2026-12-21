@@ -7,6 +7,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // BuildNative aggregates the viewer's rated cards for the year and stores a snapshot.
@@ -18,11 +21,10 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 	if !ok {
 		return Snapshot{}, ErrNotFound
 	}
-	var cards int
-	err = pool.QueryRow(ctx, `
-SELECT COUNT(*)::int FROM user_card
-WHERE user_id = $1 AND is_planned IS FALSE AND rating >= 1
-  AND EXTRACT(YEAR FROM COALESCE(completed_at, created_at)) = $2`, userID, year).Scan(&cards)
+	cards, err := db.New(pool).CountYearRecapRatedCardsByCalendarYear(ctx, db.CountYearRecapRatedCardsByCalendarYearParams{
+		UserID:    pgconv.UUID(userID),
+		RecapYear: int32(year),
+	})
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -34,25 +36,32 @@ WHERE user_id = $1 AND is_planned IS FALSE AND rating >= 1
 		Rating float64
 		Year   *int
 	}
-	rows, err := pool.Query(ctx, `
-SELECT uc.id, uc.film_id, COALESCE(f.title, uc.display_title, ''), f.poster_url, uc.rating, f.year
-FROM user_card uc
-LEFT JOIN film f ON f.id = uc.film_id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE AND uc.rating >= 1
-  AND EXTRACT(YEAR FROM COALESCE(uc.completed_at, uc.created_at)) = $2
-ORDER BY uc.rating DESC, uc.id DESC
-LIMIT 10`, userID, year)
+	sqlRows, err := db.New(pool).ListYearRecapTopRatedCardsByCalendarYear(ctx, db.ListYearRecapTopRatedCardsByCalendarYearParams{
+		UserID:    pgconv.UUID(userID),
+		RecapYear: int32(year),
+		Limit:     10,
+	})
 	if err != nil {
 		return Snapshot{}, err
 	}
-	defer rows.Close()
 	top := make([]map[string]any, 0)
 	var avg float64
 	n := 0
-	for rows.Next() {
+	for _, row := range sqlRows {
 		var fr filmRow
-		if err := rows.Scan(&fr.CardID, &fr.FilmID, &fr.Title, &fr.Poster, &fr.Rating, &fr.Year); err != nil {
-			return Snapshot{}, err
+		fr.CardID = int(row.ID)
+		if row.FilmID.Valid {
+			v := int(row.FilmID.Int32)
+			fr.FilmID = &v
+		}
+		fr.Title = row.Title
+		if row.PosterUrl.Valid {
+			fr.Poster = &row.PosterUrl.String
+		}
+		fr.Rating = row.Rating
+		if row.Year.Valid {
+			v := int(row.Year.Int32)
+			fr.Year = &v
 		}
 		avg += fr.Rating
 		n++
@@ -60,9 +69,6 @@ LIMIT 10`, userID, year)
 			"card_id": fr.CardID, "film_id": fr.FilmID, "catalog_item_id": nil,
 			"title": fr.Title, "poster_url": fr.Poster, "rating": fr.Rating, "year": fr.Year,
 		})
-	}
-	if err := rows.Err(); err != nil {
-		return Snapshot{}, err
 	}
 	if n > 0 {
 		avg = avg / float64(n)

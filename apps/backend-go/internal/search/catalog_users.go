@@ -5,6 +5,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type UserHit struct {
@@ -21,29 +24,25 @@ func SearchCatalogUsers(ctx context.Context, pool *pgxpool.Pool, query string, l
 		cap = 1
 	}
 	pattern := "%" + EscapeILIKEPattern(query) + "%"
-	const q = `
-SELECT id, profile_slug, username, display_name, photo_url
-FROM "user"
-WHERE display_name ILIKE $1 ESCAPE '\'
-   OR username ILIKE $1 ESCAPE '\'
-   OR profile_slug ILIKE $1 ESCAPE '\'
-ORDER BY display_name ASC NULLS LAST, profile_slug ASC
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, pattern, cap)
+	rows, err := db.New(pool).SearchUsersByILIKEPattern(ctx, db.SearchUsersByILIKEPatternParams{
+		LikeEscape: []byte(pattern),
+		Limit:      int32(cap),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []UserHit
-	for rows.Next() {
-		var u UserHit
-		if err := rows.Scan(&u.ID, &u.ProfileSlug, &u.Username, &u.DisplayName, &u.PhotoURL); err != nil {
-			return nil, err
-		}
-		out = append(out, u)
+	out := make([]UserHit, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, UserHit{
+			ID:          pgconv.FromUUID(r.ID),
+			ProfileSlug: r.ProfileSlug,
+			Username:    pgconv.TextPtr(r.Username),
+			DisplayName: pgconv.TextPtr(r.DisplayName),
+			PhotoURL:    pgconv.TextPtr(r.PhotoUrl),
+		})
 	}
 	if out == nil {
 		out = []UserHit{}
 	}
-	return out, rows.Err()
+	return out, nil
 }

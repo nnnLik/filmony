@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // Count is one reaction type on a target.
@@ -44,35 +46,31 @@ func Load(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, targetKind 
 		return out, nil
 	}
 	kinds := targetKindsForLoad(targetKind)
-	rows, err := pool.Query(ctx, `
-SELECT ur.target_id, ur.reaction_type_id, COUNT(*)::int,
-       COALESCE(rt.image_url, ''), COALESCE(rt.asset_key, ''),
-       COALESCE(BOOL_OR(ur.user_id = $3), false)
-FROM user_reaction ur
-LEFT JOIN reaction_type rt ON rt.id = ur.reaction_type_id
-WHERE ur.target_kind = ANY($1) AND ur.target_id = ANY($2)
-GROUP BY ur.target_id, ur.reaction_type_id, rt.image_url, rt.asset_key
-ORDER BY ur.target_id, COUNT(*) DESC`, kinds, ids, viewer)
+	targetIDs := make([]int32, len(ids))
+	for i, id := range ids {
+		targetIDs[i] = int32(id)
+	}
+	sqlRows, err := db.New(pool).ListReactionSummaryByTargets(ctx, db.ListReactionSummaryByTargetsParams{
+		ViewerID:    pgUUID(viewer),
+		TargetKinds: kinds,
+		TargetIds:   targetIDs,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var tid, rtid, n int
-		var image, asset string
-		var mine bool
-		if err := rows.Scan(&tid, &rtid, &n, &image, &asset, &mine); err != nil {
-			return nil, err
-		}
+	for _, row := range sqlRows {
+		tid := int(row.TargetID)
+		rtid := int(row.ReactionTypeID)
+		n := int(row.ReactionCount)
 		s := out[tid]
 		s.Counts = append(s.Counts, Count{
-			ReactionTypeID: rtid, Count: n, ImageURL: image, AssetKey: asset, Reactors: []any{},
+			ReactionTypeID: rtid, Count: n, ImageURL: row.ImageUrl, AssetKey: row.AssetKey, Reactors: []any{},
 		})
-		if mine {
+		if row.Mine {
 			s.MyReactionTypeIDs = append(s.MyReactionTypeIDs, rtid)
 		}
 		s = s.WithResolvedImageURLs()
 		out[tid] = s
 	}
-	return out, rows.Err()
+	return out, nil
 }

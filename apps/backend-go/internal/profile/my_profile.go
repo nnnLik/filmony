@@ -5,6 +5,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // MyProfile matches MyProfileResponse.
@@ -37,16 +40,14 @@ func GetMyProfile(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (My
 	if err != nil {
 		return MyProfile{}, err
 	}
-	var telegramUserID int64
-	var lang *string
-	err = pool.QueryRow(ctx, `
-SELECT telegram_user_id, language_code FROM "user" WHERE id = $1`, userID).Scan(&telegramUserID, &lang)
+	me, err := db.New(pool).GetUserMeProfileByID(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return MyProfile{}, err
 	}
+	lang := pgconv.TextPtr(me.LanguageCode)
 	return MyProfile{
 		ID:             u.ID,
-		TelegramUserID: telegramUserID,
+		TelegramUserID: me.TelegramUserID,
 		Username:       u.Username,
 		FirstName:      u.FirstName,
 		LastName:       u.LastName,

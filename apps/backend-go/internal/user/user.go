@@ -6,7 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // Profile is the public user shape returned by GET /api/me (matches Python UserResponse).
@@ -23,26 +25,21 @@ type Profile struct {
 var ErrNotFound = errors.New("user not found")
 
 // GetByID loads a user row by primary key.
-func GetByID(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID) (Profile, error) {
-	const q = `
-SELECT id, telegram_user_id, username, first_name, last_name, photo_url, language_code
-FROM "user"
-WHERE id = $1`
-	var p Profile
-	err := pool.QueryRow(ctx, q, id).Scan(
-		&p.ID,
-		&p.TelegramUserID,
-		&p.Username,
-		&p.FirstName,
-		&p.LastName,
-		&p.PhotoURL,
-		&p.LanguageCode,
-	)
+func GetByID(ctx context.Context, queries *db.Queries, id uuid.UUID) (Profile, error) {
+	row, err := queries.GetUserMeProfileByID(ctx, pgconv.UUID(id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Profile{}, ErrNotFound
 	}
 	if err != nil {
 		return Profile{}, err
 	}
-	return p, nil
+	return Profile{
+		ID:             pgconv.FromUUID(row.ID),
+		TelegramUserID: row.TelegramUserID,
+		Username:       pgconv.TextPtr(row.Username),
+		FirstName:      pgconv.TextPtr(row.FirstName),
+		LastName:       pgconv.TextPtr(row.LastName),
+		PhotoURL:       pgconv.TextPtr(row.PhotoUrl),
+		LanguageCode:   pgconv.TextPtr(row.LanguageCode),
+	}, nil
 }

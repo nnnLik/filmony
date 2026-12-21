@@ -9,6 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type FilmItem struct {
@@ -42,39 +45,6 @@ func ListRatedFilms(ctx context.Context, pool *pgxpool.Pool, slug, cursor string
 	if genreName == "" {
 		return FilmsPage{}, ErrGenreNotFound
 	}
-	args := []any{genreName}
-	argn := 2
-	cursorSQL := ""
-	if cursor != "" {
-		rc, fid, ok := decodeFilmsCursor(cursor)
-		if !ok {
-			return FilmsPage{}, ErrInvalidCursor
-		}
-		cursorSQL = fmt.Sprintf(` AND ((ratings_count < $%d) OR (ratings_count = $%d AND f.id < $%d))`, argn, argn, argn+1)
-		args = append(args, rc, fid)
-		argn += 2
-	}
-	args = append(args, limit+1)
-
-	q := fmt.Sprintf(`
-WITH ratings AS (
-  SELECT film_id, COUNT(*)::int AS ratings_count
-  FROM user_card
-  WHERE is_planned IS FALSE AND rating >= 1 AND film_id IS NOT NULL
-  GROUP BY film_id
-)
-SELECT f.id, f.title, f.year, f.poster_url, f.genres, r.ratings_count
-FROM film f
-JOIN ratings r ON r.film_id = f.id
-WHERE f.genres::jsonb @> to_jsonb(ARRAY[$1::text])%s
-ORDER BY r.ratings_count DESC, f.year DESC NULLS LAST, f.id DESC
-LIMIT $%d`, cursorSQL, argn)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return FilmsPage{}, err
-	}
-	defer rows.Close()
 
 	type row struct {
 		id           int
@@ -84,17 +54,70 @@ LIMIT $%d`, cursorSQL, argn)
 		genres       []string
 		ratingsCount int
 	}
+
 	var raw []row
-	for rows.Next() {
-		var r row
-		if err := rows.Scan(&r.id, &r.title, &r.year, &r.poster, &r.genres, &r.ratingsCount); err != nil {
+	queries := db.New(pool)
+	if cursor == "" {
+		sqlRows, qerr := queries.ListGenreRatedFilms(ctx, db.ListGenreRatedFilmsParams{
+			Column1: genreName,
+			Limit:   int32(limit + 1),
+		})
+		if qerr != nil {
+			return FilmsPage{}, qerr
+		}
+		raw = make([]row, 0, len(sqlRows))
+		for _, r := range sqlRows {
+			raw = append(raw, row{
+				id:           int(r.ID),
+				title:        r.Title,
+				year:         pgconv.Int4Ptr(r.Year),
+				poster:       pgconv.TextPtr(r.PosterUrl),
+				genres:       filmjson.SliceFromJSON(r.Genres),
+				ratingsCount: int(r.RatingsCount),
+			})
+		}
+	} else {
+		rc, fid, ok := decodeFilmsCursor(cursor)
+		if !ok {
+			return FilmsPage{}, ErrInvalidCursor
+		}
+		args := []any{genreName, rc, fid, limit + 1}
+		const q = `
+WITH ratings AS (
+  SELECT film_id, COUNT(*)::int AS ratings_count
+  FROM user_card
+  WHERE is_planned IS FALSE AND rating >= 1 AND film_id IS NOT NULL
+  GROUP BY film_id
+)
+SELECT f.id, f.title, f.year, f.poster_url, f.genres, r.ratings_count
+FROM film f
+JOIN ratings r ON r.film_id = f.id
+WHERE f.genres::jsonb @> to_jsonb(ARRAY[$1::text])
+  AND ((r.ratings_count < $2) OR (r.ratings_count = $2 AND f.id < $3))
+ORDER BY r.ratings_count DESC, f.year DESC NULLS LAST, f.id DESC
+LIMIT $4`
+		rows, qerr := pool.Query(ctx, q, args...)
+		if qerr != nil {
+			return FilmsPage{}, qerr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var r row
+			var genres []string
+			if err := rows.Scan(&r.id, &r.title, &r.year, &r.poster, &genres, &r.ratingsCount); err != nil {
+				return FilmsPage{}, err
+			}
+			r.genres = genres
+			if r.genres == nil {
+				r.genres = []string{}
+			}
+			raw = append(raw, r)
+		}
+		if err := rows.Err(); err != nil {
 			return FilmsPage{}, err
 		}
-		raw = append(raw, r)
 	}
-	if err := rows.Err(); err != nil {
-		return FilmsPage{}, err
-	}
+
 	hasMore := len(raw) > limit
 	if hasMore {
 		raw = raw[:limit]
@@ -106,20 +129,15 @@ LIMIT $%d`, cursorSQL, argn)
 		for i, r := range raw {
 			ids[i] = int32(r.id)
 		}
-		const mq = `
-SELECT film_id, id FROM user_card
-WHERE user_id = $1 AND film_id = ANY($2::int[]) AND is_planned IS FALSE AND rating >= 1`
-		mrows, err := pool.Query(ctx, mq, *viewerID, ids)
+		mrows, err := queries.ListUserRatedCardsByFilmIDs(ctx, db.ListUserRatedCardsByFilmIDsParams{
+			UserID:  pgconv.UUID(*viewerID),
+			Column2: ids,
+		})
 		if err != nil {
 			return FilmsPage{}, err
 		}
-		defer mrows.Close()
-		for mrows.Next() {
-			var fid, cid int
-			if err := mrows.Scan(&fid, &cid); err != nil {
-				return FilmsPage{}, err
-			}
-			myCards[fid] = cid
+		for _, mr := range mrows {
+			myCards[int(mr.FilmID.Int32)] = int(mr.ID)
 		}
 	}
 

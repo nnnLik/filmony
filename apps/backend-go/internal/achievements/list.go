@@ -6,123 +6,97 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ListForUser returns merged catalog + unlock state for GET /api/me/achievements.
-func ListForUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ListResponse, error) {
-	achRows, err := pool.Query(ctx, `
-SELECT id, slug, kind, family_slug, tier, target_value, progress_metric, sort_order,
-       collection_slug, title, description, icon_key, holders_count, eligible_users_count,
-       rarity_percent, rarity_calculated_at
-FROM achievement
-ORDER BY sort_order, slug`)
+func ListForUser(ctx context.Context, queries *db.Queries, userID uuid.UUID) (ListResponse, error) {
+	catalog, err := queries.ListAchievementsCatalogForUser(ctx)
 	if err != nil {
-		return ListResponse{}, err
-	}
-	defer achRows.Close()
-
-	type achRow struct {
-		id             int
-		slug           string
-		kind           string
-		familySlug     *string
-		tier           *int
-		targetValue    *int
-		progressMetric *string
-		sortOrder      int
-		collectionSlug *string
-		title          string
-		description    *string
-		iconKey        *string
-		holders        int
-		eligible       int
-		rarityPct      *float64
-		rarityCalcAt   *time.Time
-	}
-	var catalog []achRow
-	var achievementIDs []int
-	for achRows.Next() {
-		var a achRow
-		if err := achRows.Scan(&a.id, &a.slug, &a.kind, &a.familySlug, &a.tier, &a.targetValue,
-			&a.progressMetric, &a.sortOrder, &a.collectionSlug, &a.title, &a.description, &a.iconKey,
-			&a.holders, &a.eligible, &a.rarityPct, &a.rarityCalcAt); err != nil {
-			return ListResponse{}, err
-		}
-		catalog = append(catalog, a)
-		achievementIDs = append(achievementIDs, a.id)
-	}
-	if err := achRows.Err(); err != nil {
 		return ListResponse{}, err
 	}
 	if len(catalog) == 0 {
 		return ListResponse{Items: []ItemResponse{}}, nil
 	}
 
-	unlocked, err := loadUnlocks(ctx, pool, userID, achievementIDs)
+	achievementIDs := make([]int, len(catalog))
+	achievementIDs32 := make([]int32, len(catalog))
+	for i, a := range catalog {
+		achievementIDs[i] = int(a.ID)
+		achievementIDs32[i] = a.ID
+	}
+
+	unlocked, err := loadUnlocks(ctx, queries, userID, achievementIDs32)
 	if err != nil {
 		return ListResponse{}, err
 	}
-	pins, err := loadPins(ctx, pool, userID, achievementIDs)
+	pins, err := loadPins(ctx, queries, userID, achievementIDs32)
 	if err != nil {
 		return ListResponse{}, err
 	}
-	collProgress, err := loadCollectionProgress(ctx, pool, userID)
+	collProgress, err := loadCollectionProgress(ctx, queries, userID)
 	if err != nil {
 		return ListResponse{}, err
 	}
-	metrics, err := ComputeMetrics(ctx, pool, userID)
+	metrics, err := ComputeMetrics(ctx, queries, userID)
 	if err != nil {
 		return ListResponse{}, err
 	}
 
 	items := make([]ItemResponse, 0, len(catalog))
 	for _, a := range catalog {
+		achID := int(a.ID)
 		var progCur, progTgt *int
-		if a.kind == "collection" {
-			if a.collectionSlug != nil {
-				if p, ok := collProgress[*a.collectionSlug]; ok {
+		if a.Kind == "collection" {
+			if slug := pgconv.TextPtr(a.CollectionSlug); slug != nil {
+				if p, ok := collProgress[*slug]; ok {
 					progCur, progTgt = &p.rated, &p.total
 				}
 			}
-		} else if a.progressMetric != nil && a.targetValue != nil {
-			v := metrics.valueFor(*a.progressMetric)
-			progCur = &v
-			progTgt = a.targetValue
+		} else if metric := pgconv.TextPtr(a.ProgressMetric); metric != nil {
+			if target := pgconv.Int4Ptr(a.TargetValue); target != nil {
+				v := metrics.valueFor(*metric)
+				progCur = &v
+				progTgt = target
+			}
 		}
 		var unlockCtx json.RawMessage
-		unlockedRow, isUnlocked := unlocked[a.id]
+		unlockedRow, isUnlocked := unlocked[achID]
 		if isUnlocked {
 			unlockCtx = unlockedRow.context
 		}
-		slot, pinned := pins[a.id]
+		slot, pinned := pins[achID]
 		var pinSlot *int
 		if pinned {
-			pinSlot = &slot
+			slotInt := int(slot)
+			pinSlot = &slotInt
 		}
+		rarityPct := pgconv.NumericPtr(a.RarityPercent)
 		item := ItemResponse{
-			Slug:               a.slug,
-			Kind:               a.kind,
-			FamilySlug:         a.familySlug,
-			Tier:               a.tier,
-			Title:              a.title,
-			Description:        a.description,
-			IconKey:            a.iconKey,
-			CollectionSlug:     a.collectionSlug,
-			TargetValue:        a.targetValue,
+			Slug:               a.Slug,
+			Kind:               a.Kind,
+			FamilySlug:         pgconv.TextPtr(a.FamilySlug),
+			Tier:               pgconv.Int2Ptr(a.Tier),
+			Title:              a.Title,
+			Description:        pgconv.TextPtr(a.Description),
+			IconKey:            pgconv.TextPtr(a.IconKey),
+			CollectionSlug:     pgconv.TextPtr(a.CollectionSlug),
+			TargetValue:        pgconv.Int4Ptr(a.TargetValue),
 			ProgressCurrent:    progCur,
 			ProgressTarget:     progTgt,
 			ProgressPercent:    progressPercent(progCur, progTgt),
 			Unlocked:           isUnlocked,
 			UnlockContext:      unlockCtx,
-			HoldersCount:       a.holders,
-			EligibleUsersCount: a.eligible,
-			RarityPercent:      a.rarityPct,
-			RarityTier:         RarityTierForPercent(a.rarityPct),
+			HoldersCount:       int(a.HoldersCount),
+			EligibleUsersCount: int(a.EligibleUsersCount),
+			RarityPercent:      rarityPct,
+			RarityTier:         RarityTierForPercent(rarityPct),
 			IsPinned:           pinned,
 			PinSlotIndex:       pinSlot,
-			SortOrder:          a.sortOrder,
-			RarityCalculatedAt: timePtr(derefTime(a.rarityCalcAt)),
+			SortOrder:          int(a.SortOrder),
+			RarityCalculatedAt: pgconv.TimestamptzPtr(a.RarityCalculatedAt),
 		}
 		if isUnlocked {
 			item.UnlockedAt = timePtr(unlockedRow.unlockedAt)
@@ -137,80 +111,59 @@ type unlockInfo struct {
 	context    json.RawMessage
 }
 
-func derefTime(t *time.Time) time.Time {
-	if t == nil {
-		return time.Time{}
+func loadUnlocks(ctx context.Context, queries *db.Queries, userID uuid.UUID, ids []int32) (map[int]unlockInfo, error) {
+	if len(ids) == 0 {
+		return map[int]unlockInfo{}, nil
 	}
-	return *t
-}
-
-func loadUnlocks(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ids []int) (map[int]unlockInfo, error) {
-	rows, err := pool.Query(ctx, `
-SELECT achievement_id, unlocked_at, unlock_context
-FROM user_achievement
-WHERE user_id = $1 AND achievement_id = ANY($2)`, userID, ids)
+	rows, err := queries.ListUserAchievementsForAchievementIDs(ctx, db.ListUserAchievementsForAchievementIDsParams{
+		UserID:  pgconv.UUID(userID),
+		Column2: ids,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int]unlockInfo{}
-	for rows.Next() {
-		var achID int
+	for _, row := range rows {
 		var info unlockInfo
-		var rawCtx []byte
-		if err := rows.Scan(&achID, &info.unlockedAt, &rawCtx); err != nil {
-			return nil, err
+		info.unlockedAt = row.UnlockedAt.Time
+		if len(row.UnlockContext) > 0 {
+			info.context = json.RawMessage(row.UnlockContext)
 		}
-		if len(rawCtx) > 0 {
-			info.context = json.RawMessage(rawCtx)
-		}
-		out[achID] = info
+		out[int(row.AchievementID)] = info
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
-func loadPins(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ids []int) (map[int]int, error) {
-	rows, err := pool.Query(ctx, `
-SELECT achievement_id, slot_index
-FROM user_achievement_pin
-WHERE user_id = $1 AND achievement_id = ANY($2)`, userID, ids)
+func loadPins(ctx context.Context, queries *db.Queries, userID uuid.UUID, ids []int32) (map[int]int, error) {
+	if len(ids) == 0 {
+		return map[int]int{}, nil
+	}
+	rows, err := queries.ListUserAchievementPinsForAchievementIDs(ctx, db.ListUserAchievementPinsForAchievementIDsParams{
+		UserID:  pgconv.UUID(userID),
+		Column2: ids,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int]int{}
-	for rows.Next() {
-		var achID, slot int
-		if err := rows.Scan(&achID, &slot); err != nil {
-			return nil, err
-		}
-		out[achID] = slot
+	for _, row := range rows {
+		out[int(row.AchievementID)] = int(row.SlotIndex)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 type collProg struct {
 	rated, total int
 }
 
-func loadCollectionProgress(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (map[string]collProg, error) {
-	rows, err := pool.Query(ctx, `
-SELECT c.slug, ucp.rated_count, ucp.total_count
-FROM user_collection_progress ucp
-JOIN collection c ON c.id = ucp.collection_id
-WHERE ucp.user_id = $1`, userID)
+func loadCollectionProgress(ctx context.Context, queries *db.Queries, userID uuid.UUID) (map[string]collProg, error) {
+	rows, err := queries.ListCollectionProgressSlugsForUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string]collProg{}
-	for rows.Next() {
-		var slug string
-		var p collProg
-		if err := rows.Scan(&slug, &p.rated, &p.total); err != nil {
-			return nil, err
-		}
-		out[slug] = p
+	for _, row := range rows {
+		out[row.Slug] = collProg{rated: int(row.RatedCount), total: int(row.TotalCount)}
 	}
-	return out, rows.Err()
+	return out, nil
 }

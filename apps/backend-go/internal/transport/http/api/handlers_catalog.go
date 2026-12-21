@@ -217,7 +217,7 @@ func (d *Deps) handleCatalogItemDetail(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	myCardID, err := cards.MyCardIDForCatalogItem(r.Context(), d.DB.Pool, profile.ID, catalogItemID)
+	myCardID, err := cards.MyCardIDForCatalogItem(r.Context(), d.DB.Queries, profile.ID, catalogItemID)
 	if err != nil {
 		d.Logger.Error("catalog my card", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -288,7 +288,7 @@ func (d *Deps) handleCatalogFollowingRatings(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	cid := catalogItemID
-	result, err := cards.ListFollowingRatingsForTitle(r.Context(), d.DB.Pool, profile.ID, nil, &cid)
+	result, err := cards.ListFollowingRatingsForTitle(r.Context(), d.DB.Queries, profile.ID, nil, &cid)
 	if err != nil {
 		if errors.Is(err, cards.ErrInvalidTitleRef) {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid title ref")

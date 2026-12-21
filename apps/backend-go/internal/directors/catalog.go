@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var ErrInvalidCursor = errors.New("invalid cursor")
@@ -32,21 +33,32 @@ func ListCatalog(ctx context.Context, pool *pgxpool.Pool, cursor string, limit i
 	if limit > 100 {
 		limit = 100
 	}
-	cursorSQL := ""
-	args := []any{}
-	argn := 1
-	if cursor != "" {
+
+	var items []CatalogItem
+	queries := db.New(pool)
+	if cursor == "" {
+		sqlRows, err := queries.ListDirectorsCatalog(ctx, int32(limit+1))
+		if err != nil {
+			return CatalogPage{}, err
+		}
+		items = make([]CatalogItem, 0, len(sqlRows))
+		for _, r := range sqlRows {
+			if !r.KinopoiskID.Valid {
+				continue
+			}
+			items = append(items, CatalogItem{
+				KinopoiskID: int(r.KinopoiskID.Int32),
+				Name:        directorCatalogName(r.KinopoiskID.Int32, r.Name),
+				FilmsCount:  int(r.FilmsCount),
+			})
+		}
+	} else {
 		c, kp, ok := decodeDirectorsCursor(cursor)
 		if !ok {
 			return CatalogPage{}, ErrInvalidCursor
 		}
-		cursorSQL = fmt.Sprintf(`
-AND ((films_count < $%d) OR (films_count = $%d AND kinopoisk_id < $%d))`, argn, argn, argn+1)
-		args = append(args, c, kp)
-		argn += 2
-	}
-	args = append(args, limit+1)
-	q := fmt.Sprintf(`
+		args := []any{c, kp, limit + 1}
+		q := fmt.Sprintf(`
 SELECT kinopoisk_id, name, films_count FROM (
   SELECT f.primary_director_kinopoisk_id AS kinopoisk_id,
          MAX(f.primary_director_name) AS name,
@@ -56,35 +68,35 @@ SELECT kinopoisk_id, name, films_count FROM (
   WHERE f.primary_director_kinopoisk_id IS NOT NULL AND %s
   GROUP BY f.primary_director_kinopoisk_id
 ) grouped
-WHERE kinopoisk_id IS NOT NULL%s
+WHERE kinopoisk_id IS NOT NULL
+AND ((films_count < $1) OR (films_count = $1 AND kinopoisk_id < $2))
 ORDER BY films_count DESC, kinopoisk_id DESC
-LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return CatalogPage{}, err
-	}
-	defer rows.Close()
-
-	var items []CatalogItem
-	for rows.Next() {
-		var kp int64
-		var name *string
-		var count int
-		if err := rows.Scan(&kp, &name, &count); err != nil {
+LIMIT $3`, card.RatedCardSQLSuffix)
+		rows, err := pool.Query(ctx, q, args...)
+		if err != nil {
 			return CatalogPage{}, err
 		}
-		n := fmt.Sprintf("Режиссёр #%d", kp)
-		if name != nil {
-			if s := strings.TrimSpace(*name); s != "" {
-				n = s
+		defer rows.Close()
+		for rows.Next() {
+			var kpID int64
+			var name *string
+			var count int
+			if err := rows.Scan(&kpID, &name, &count); err != nil {
+				return CatalogPage{}, err
 			}
+			n := fmt.Sprintf("Режиссёр #%d", kpID)
+			if name != nil {
+				if s := strings.TrimSpace(*name); s != "" {
+					n = s
+				}
+			}
+			items = append(items, CatalogItem{KinopoiskID: int(kpID), Name: n, FilmsCount: count})
 		}
-		items = append(items, CatalogItem{KinopoiskID: int(kp), Name: n, FilmsCount: count})
+		if err := rows.Err(); err != nil {
+			return CatalogPage{}, err
+		}
 	}
-	if err := rows.Err(); err != nil {
-		return CatalogPage{}, err
-	}
+
 	hasMore := len(items) > limit
 	if hasMore {
 		items = items[:limit]
@@ -99,6 +111,26 @@ LIMIT $%d`, card.RatedCardSQLSuffix, cursorSQL, argn)
 		items = []CatalogItem{}
 	}
 	return CatalogPage{Items: items, NextCursor: next}, nil
+}
+
+func directorCatalogName(kp int32, nameVal interface{}) string {
+	fallback := fmt.Sprintf("Режиссёр #%d", kp)
+	if nameVal == nil {
+		return fallback
+	}
+	var s string
+	switch v := nameVal.(type) {
+	case string:
+		s = v
+	case *string:
+		if v != nil {
+			s = *v
+		}
+	}
+	if t := strings.TrimSpace(s); t != "" {
+		return t
+	}
+	return fallback
 }
 
 func encodeDirectorsCursor(filmsCount, kinopoiskID int) string {

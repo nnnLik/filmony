@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // CurrentRatingStreak mirrors services.streaks.compute_current_rating_streak.
@@ -30,29 +31,9 @@ func CurrentRatingStreak(days map[time.Time]struct{}, todayUTC time.Time) int {
 }
 
 // MyCurrent loads distinct UTC rating days for one user and returns current streak.
-func MyCurrent(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, todayUTC time.Time) (int, error) {
-	const q = `
-SELECT DISTINCT (timezone('UTC', completed_at))::date AS streak_day
-FROM user_card
-WHERE user_id = $1
-  AND is_planned IS FALSE
-  AND rating >= 1
-  AND completed_at IS NOT NULL`
-	rows, err := pool.Query(ctx, q, userID)
+func MyCurrent(ctx context.Context, queries *db.Queries, userID uuid.UUID, todayUTC time.Time) (int, error) {
+	days, err := loadRatingStreakDays(ctx, queries, userID)
 	if err != nil {
-		return 0, err
-	}
-	defer rows.Close()
-
-	days := map[time.Time]struct{}{}
-	for rows.Next() {
-		var d time.Time
-		if err := rows.Scan(&d); err != nil {
-			return 0, err
-		}
-		days[d.UTC().Truncate(24*time.Hour)] = struct{}{}
-	}
-	if err := rows.Err(); err != nil {
 		return 0, err
 	}
 	today := time.Date(todayUTC.Year(), todayUTC.Month(), todayUTC.Day(), 0, 0, 0, 0, time.UTC)

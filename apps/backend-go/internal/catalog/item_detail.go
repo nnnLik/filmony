@@ -2,12 +2,16 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrCatalogItemNotFound when catalog_item row is missing or broken.
@@ -31,31 +35,28 @@ type ItemDetail struct {
 
 // GetItemDetail loads persisted catalog metadata for films and games.
 func GetItemDetail(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (ItemDetail, error) {
-	var provider, externalID string
-	var filmID, gameID *int
-	err := pool.QueryRow(ctx, `
-SELECT provider, external_id, film_id, game_id FROM catalog_item WHERE id = $1`, catalogItemID).
-		Scan(&provider, &externalID, &filmID, &gameID)
+	queries := db.New(pool)
+	links, err := queries.GetCatalogItemLinks(ctx, int32(catalogItemID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ItemDetail{}, ErrCatalogItemNotFound
 		}
 		return ItemDetail{}, err
 	}
+	filmID := pgconv.Int4Ptr(links.FilmID)
+	gameID := pgconv.Int4Ptr(links.GameID)
 
 	if filmID != nil {
-		var title string
-		var year *int
-		var poster, shortDesc, desc *string
-		var genres []string
-		err = pool.QueryRow(ctx, `
-SELECT title, year, poster_url, short_description, description, genres FROM film WHERE id = $1`, *filmID).
-			Scan(&title, &year, &poster, &shortDesc, &desc, &genres)
+		film, err := queries.GetFilmCatalogDetailByID(ctx, int32(*filmID))
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ItemDetail{}, ErrCatalogItemNotFound
 			}
 			return ItemDetail{}, err
+		}
+		var genres []string
+		if len(film.Genres) > 0 {
+			_ = json.Unmarshal(film.Genres, &genres)
 		}
 		if genres == nil {
 			genres = []string{}
@@ -63,14 +64,14 @@ SELECT title, year, poster_url, short_description, description, genres FROM film
 		fid := *filmID
 		return ItemDetail{
 			CatalogItemID:    catalogItemID,
-			Provider:         provider,
-			ExternalID:       externalID,
+			Provider:         links.Provider,
+			ExternalID:       links.ExternalID,
 			Kind:             "film",
-			Title:            title,
-			Year:             year,
-			PosterURL:        poster,
-			ShortDescription: shortDesc,
-			Description:      desc,
+			Title:            film.Title,
+			Year:             pgconv.Int4Ptr(film.Year),
+			PosterURL:        pgconv.TextPtr(film.PosterUrl),
+			ShortDescription: pgconv.TextPtr(film.ShortDescription),
+			Description:      pgconv.TextPtr(film.Description),
 			FilmID:           &fid,
 			GameID:           nil,
 			Genres:           genres,
@@ -78,10 +79,7 @@ SELECT title, year, poster_url, short_description, description, genres FROM film
 	}
 
 	if gameID != nil {
-		var name, released, bgImage, description *string
-		err = pool.QueryRow(ctx, `
-SELECT name, released, background_image, description FROM game WHERE id = $1`, *gameID).
-			Scan(&name, &released, &bgImage, &description)
+		game, err := queries.GetGameCatalogDetailByID(ctx, int32(*gameID))
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ItemDetail{}, ErrCatalogItemNotFound
@@ -89,22 +87,22 @@ SELECT name, released, background_image, description FROM game WHERE id = $1`, *
 			return ItemDetail{}, err
 		}
 		title := "Игра"
-		if name != nil && strings.TrimSpace(*name) != "" {
-			title = strings.TrimSpace(*name)
+		if game.Name.Valid && strings.TrimSpace(game.Name.String) != "" {
+			title = strings.TrimSpace(game.Name.String)
 		}
-		year := parseReleasedYear(released)
-		shortDesc := GameShortDescription(description)
+		year := parseReleasedYear(pgconv.TextPtr(game.Released))
+		shortDesc := GameShortDescription(pgconv.TextPtr(game.Description))
 		gid := *gameID
 		return ItemDetail{
 			CatalogItemID:    catalogItemID,
-			Provider:         provider,
-			ExternalID:       externalID,
+			Provider:         links.Provider,
+			ExternalID:       links.ExternalID,
 			Kind:             "game",
 			Title:            title,
 			Year:             year,
-			PosterURL:        bgImage,
+			PosterURL:        pgconv.TextPtr(game.BackgroundImage),
 			ShortDescription: shortDesc,
-			Description:      description,
+			Description:      pgconv.TextPtr(game.Description),
 			FilmID:           nil,
 			GameID:           &gid,
 			Genres:           []string{},

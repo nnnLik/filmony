@@ -6,11 +6,13 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ListWatchedInlinePicker searches the viewer's rated cards for ⟦c{id}⟧ pickers.
-func ListWatchedInlinePicker(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, query string, limit int) (WatchedPickerPage, error) {
+func ListWatchedInlinePicker(ctx context.Context, queries *db.Queries, userID uuid.UUID, query string, limit int) (WatchedPickerPage, error) {
 	if limit < 1 {
 		limit = 30
 	}
@@ -18,37 +20,45 @@ func ListWatchedInlinePicker(ctx context.Context, pool *pgxpool.Pool, userID uui
 		limit = 80
 	}
 	q := strings.TrimSpace(query)
-	base := `
-SELECT uc.id, COALESCE(NULLIF(f.title, ''), NULLIF(uc.display_title, ''), 'Untitled'), f.year
-FROM user_card uc
-LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE`
-	args := []any{userID}
+	uid := pgconv.UUID(userID)
+	items := make([]WatchedPickerRow, 0)
 	if q != "" {
 		like := "%" + escapeILIKE(q) + "%"
-		base += ` AND (f.title ILIKE $2 ESCAPE '\' OR uc.display_title ILIKE $2 ESCAPE '\')`
-		args = append(args, like)
-	}
-	base += ` ORDER BY uc.completed_at DESC NULLS LAST, uc.id DESC LIMIT ` + fmt.Sprintf("%d", limit)
-
-	rows, err := pool.Query(ctx, base, args...)
-	if err != nil {
-		return WatchedPickerPage{}, err
-	}
-	defer rows.Close()
-	items := make([]WatchedPickerRow, 0)
-	for rows.Next() {
-		var row WatchedPickerRow
-		if err := rows.Scan(&row.MovieCardID, &row.FilmTitle, &row.FilmYear); err != nil {
+		rows, err := queries.ListWatchedPickerByUserWithQuery(ctx, db.ListWatchedPickerByUserWithQueryParams{
+			UserID:     uid,
+			LikeEscape: []byte(like),
+			Limit:      int32(limit),
+		})
+		if err != nil {
 			return WatchedPickerPage{}, err
 		}
-		items = append(items, row)
+		for _, row := range rows {
+			items = append(items, WatchedPickerRow{
+				MovieCardID: int(row.ID),
+				FilmTitle:   fmt.Sprint(row.FilmTitle),
+				FilmYear:    pgconv.Int4Ptr(row.Year),
+			})
+		}
+	} else {
+		rows, err := queries.ListWatchedPickerByUser(ctx, db.ListWatchedPickerByUserParams{
+			UserID: uid,
+			Limit:  int32(limit),
+		})
+		if err != nil {
+			return WatchedPickerPage{}, err
+		}
+		for _, row := range rows {
+			items = append(items, WatchedPickerRow{
+				MovieCardID: int(row.ID),
+				FilmTitle:   fmt.Sprint(row.FilmTitle),
+				FilmYear:    pgconv.Int4Ptr(row.Year),
+			})
+		}
 	}
 	if items == nil {
 		items = []WatchedPickerRow{}
 	}
-	return WatchedPickerPage{Items: items}, rows.Err()
+	return WatchedPickerPage{Items: items}, nil
 }
 
 func escapeILIKE(s string) string {

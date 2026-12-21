@@ -7,7 +7,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ListFeedPosts returns profile text posts tab content.
@@ -18,61 +22,42 @@ func ListFeedPosts(ctx context.Context, pool *pgxpool.Pool, userID, viewerID uui
 	if limit > 50 {
 		limit = 50
 	}
-	args := []any{userID}
-	where := `WHERE fp.user_id = $1`
-	argn := 2
+	q := db.New(pool)
+	uid := pgconv.UUID(userID)
+	fetchLimit := int32(limit + 1)
+
+	var sqlRows []db.ListProfileFeedPostsByUserRow
+	var err error
 	if strings.TrimSpace(cursor) != "" {
 		ts, id, ok := decodeFeedPostCursor(cursor)
 		if !ok {
 			return FeedPostsPage{}, ErrInvalidCursor
 		}
-		where += fmt.Sprintf(` AND (fp.created_at < $%d OR (fp.created_at = $%d AND fp.id < $%d))`, argn, argn, argn+1)
-		args = append(args, ts, id)
-		argn += 2
-	}
-	args = append(args, limit+1)
-	q := fmt.Sprintf(`
-SELECT fp.id, fp.user_id, fp.body, fp.image_url, fp.referenced_card_id, fp.source_comment_id, fp.created_at,
-       fp.achievement_id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM feed_post fp
-JOIN "user" u ON u.id = fp.user_id
-%s
-ORDER BY fp.created_at DESC, fp.id DESC
-LIMIT $%d`, where, argn)
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return FeedPostsPage{}, err
-	}
-	defer rows.Close()
-
-	var items []FeedPostItem
-	for rows.Next() {
-		var (
-			id                                    int
-			uid                                   uuid.UUID
-			body                                  string
-			imageURL                              *string
-			refCard, srcComment, achID            *int
-			created                               time.Time
-			slug                                  string
-			username, first, last, photo, display *string
-		)
-		if err := rows.Scan(&id, &uid, &body, &imageURL, &refCard, &srcComment, &created, &achID, &slug, &username, &first, &last, &photo, &display); err != nil {
+		before, err := q.ListProfileFeedPostsByUserBeforeCursor(ctx, db.ListProfileFeedPostsByUserBeforeCursorParams{
+			UserID:    uid,
+			CreatedAt: pgtype.Timestamp{Time: ts, Valid: true},
+			ID:        int32(id),
+			Limit:     fetchLimit,
+		})
+		if err != nil {
 			return FeedPostsPage{}, err
 		}
-		item := FeedPostItem{
-			Kind: "feed_post", ID: id, UserID: uid, Body: body, ImageURL: imageURL,
-			ReferencedMovieCardID: refCard, SourceCommentID: srcComment, CreatedAt: created,
-			FeedSource: "feed_posts", ReferencedCard: nil, Reactions: ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}},
-			CommentsCount: 0, CommentsPreview: []any{}, BodyReferencedMovieCards: []any{}, BodyReferencedMentions: []any{},
-			SourceComment: nil,
-			Author:        CommentAuthor{ID: uid, ProfileSlug: slug, Username: username, FirstName: first, LastName: last, PhotoURL: photo, DisplayName: display},
+		sqlRows = mapProfileFeedPostsBeforeCursor(before)
+	} else {
+		sqlRows, err = q.ListProfileFeedPostsByUser(ctx, db.ListProfileFeedPostsByUserParams{
+			UserID: uid,
+			Limit:  fetchLimit,
+		})
+		if err != nil {
+			return FeedPostsPage{}, err
 		}
-		items = append(items, item)
 	}
-	if err := rows.Err(); err != nil {
-		return FeedPostsPage{}, err
+
+	items := make([]FeedPostItem, 0, len(sqlRows))
+	for _, row := range sqlRows {
+		items = append(items, feedPostItemFromSQLRow(row))
 	}
+
 	hasMore := len(items) > limit
 	if hasMore {
 		items = items[:limit]
@@ -90,6 +75,35 @@ LIMIT $%d`, where, argn)
 		next = &cur
 	}
 	return FeedPostsPage{Items: items, NextCursor: next}, nil
+}
+
+func mapProfileFeedPostsBeforeCursor(rows []db.ListProfileFeedPostsByUserBeforeCursorRow) []db.ListProfileFeedPostsByUserRow {
+	out := make([]db.ListProfileFeedPostsByUserRow, len(rows))
+	for i, r := range rows {
+		out[i] = db.ListProfileFeedPostsByUserRow(r)
+	}
+	return out
+}
+
+func feedPostItemFromSQLRow(row db.ListProfileFeedPostsByUserRow) FeedPostItem {
+	uid := pgconv.FromUUID(row.UserID)
+	created := row.CreatedAt.Time
+	if !row.CreatedAt.Valid {
+		created = time.Time{}
+	}
+	return FeedPostItem{
+		Kind: "feed_post", ID: int(row.ID), UserID: uid, Body: row.Body, ImageURL: pgconv.TextPtr(row.ImageUrl),
+		ReferencedMovieCardID: pgconv.Int4Ptr(row.ReferencedCardID), SourceCommentID: pgconv.Int4Ptr(row.SourceCommentID),
+		CreatedAt: created, FeedSource: "feed_posts", ReferencedCard: nil,
+		Reactions:     ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}},
+		CommentsCount: 0, CommentsPreview: []any{}, BodyReferencedMovieCards: []any{}, BodyReferencedMentions: []any{},
+		SourceComment: nil,
+		Author: CommentAuthor{
+			ID: uid, ProfileSlug: row.ProfileSlug, Username: pgconv.TextPtr(row.Username),
+			FirstName: pgconv.TextPtr(row.FirstName), LastName: pgconv.TextPtr(row.LastName),
+			PhotoURL: pgconv.TextPtr(row.PhotoUrl), DisplayName: pgconv.TextPtr(row.DisplayName),
+		},
+	}
 }
 
 func encodeFeedPostCursor(t time.Time, id int) string {

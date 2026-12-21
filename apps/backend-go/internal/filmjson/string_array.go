@@ -35,3 +35,13 @@ func (s *StringArray) Scan(src any) error {
 	*s = arr
 	return nil
 }
+
+// SliceFromJSON decodes film JSON array columns into a string slice (empty if invalid).
+func SliceFromJSON(raw []byte) []string {
+	var arr StringArray
+	_ = arr.Scan(raw)
+	if len(arr) == 0 {
+		return []string{}
+	}
+	return []string(arr)
+}

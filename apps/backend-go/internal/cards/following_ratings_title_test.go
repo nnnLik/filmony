@@ -1,14 +1,19 @@
 package cards
 
-import "testing"
+import (
+	"testing"
 
-func TestTitleMatchSQL_bothAnchors(t *testing.T) {
-	fid, cid := 10, 20
-	sql, args := titleMatchSQL(&fid, &cid, 2)
-	if sql != "(uc.film_id = $2 OR uc.catalog_item_id = $3)" {
-		t.Fatalf("sql %q", sql)
+	"github.com/google/uuid"
+)
+
+func TestPickViewerCard_prefersRatedOverPlanned(t *testing.T) {
+	uid := uuid.New()
+	rows := []viewerParts{
+		{userID: uid, cardID: 1, isPlanned: true},
+		{userID: uid, cardID: 2, rating: 8, isPlanned: false},
 	}
-	if len(args) != 2 || args[0] != 10 || args[1] != 20 {
-		t.Fatalf("args %+v", args)
+	got := pickViewerCard(rows)
+	if got == nil || got.cardID != 2 {
+		t.Fatalf("got %+v", got)
 	}
 }

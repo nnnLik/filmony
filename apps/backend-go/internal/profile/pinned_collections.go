@@ -2,11 +2,13 @@ package profile
 
 import (
 	"context"
-	"time"
 
 	"github.com/filmony/filmony/backend-go/internal/collections"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ListPinnedCollections returns pinned collection summaries for a profile.
@@ -18,32 +20,28 @@ func ListPinnedCollections(ctx context.Context, pool *pgxpool.Pool, userID uuid.
 	if !ok {
 		return nil, ErrNotFound
 	}
-	const q = `
-SELECT c.slug, c.kind, c.title, c.description, c.season_year, c.film_count, c.content_updated_at,
-       c.cover_url, c.director_kinopoisk_id,
-       p.rated_count, p.total_count, p.completed_at
-FROM user_collection_pin pin
-JOIN collection c ON c.id = pin.collection_id
-LEFT JOIN user_collection_progress p ON p.collection_id = c.id AND p.user_id = pin.user_id
-WHERE pin.user_id = $1 AND c.is_active IS TRUE
-ORDER BY pin.sort_order ASC, pin.id ASC`
-	rows, err := pool.Query(ctx, q, userID)
+	rows, err := db.New(pool).ListPinnedCollectionsForUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []collections.Summary
-	for rows.Next() {
+	for _, row := range rows {
 		var s collections.Summary
-		var rc, tc *int
-		var completedAt *time.Time
-		if err := rows.Scan(
-			&s.Slug, &s.Kind, &s.Title, &s.Description, &s.SeasonYear, &s.FilmCount, &s.ContentUpdatedAt,
-			&s.CoverURL, &s.DirectorKinopoiskID,
-			&rc, &tc, &completedAt,
-		); err != nil {
-			return nil, err
+		s.Slug = row.Slug
+		s.Kind = row.Kind
+		s.Title = row.Title
+		s.Description = pgconv.TextPtr(row.Description)
+		s.SeasonYear = pgconv.Int4Ptr(row.SeasonYear)
+		s.FilmCount = int(row.FilmCount)
+		if row.ContentUpdatedAt.Valid {
+			t := row.ContentUpdatedAt.Time
+			s.ContentUpdatedAt = t
 		}
+		s.CoverURL = pgconv.TextPtr(row.CoverUrl)
+		s.DirectorKinopoiskID = pgconv.Int4Ptr(row.DirectorKinopoiskID)
+		rc := pgconv.Int4Ptr(row.RatedCount)
+		tc := pgconv.Int4Ptr(row.TotalCount)
+		completedAt := pgconv.TimestamptzPtr(row.CompletedAt)
 		if rc != nil && tc != nil {
 			s.ViewerProgress = &collections.UserCollectionProgress{RatedCount: *rc, TotalCount: *tc, CompletedAt: completedAt}
 		}
@@ -54,5 +52,5 @@ ORDER BY pin.sort_order ASC, pin.id ASC`
 	if out == nil {
 		out = []collections.Summary{}
 	}
-	return out, rows.Err()
+	return out, nil
 }

@@ -8,6 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type cardSnap struct {
@@ -24,11 +27,10 @@ func TastePeers(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]Ta
 	if err != nil || len(mine) < 3 {
 		return []TastePeerItem{}, err
 	}
-	rows, err := pool.Query(ctx, `SELECT id, profile_slug, display_name, photo_url FROM "user" WHERE id <> $1`, userID)
+	prows, err := db.New(pool).ListUsersExceptForTastePeers(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	type peerRow struct {
 		id    uuid.UUID
 		slug  string
@@ -36,15 +38,11 @@ func TastePeers(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]Ta
 		photo *string
 	}
 	var peers []peerRow
-	for rows.Next() {
-		var p peerRow
-		if err := rows.Scan(&p.id, &p.slug, &p.name, &p.photo); err != nil {
-			return nil, err
-		}
-		peers = append(peers, p)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, p := range prows {
+		peers = append(peers, peerRow{
+			id: pgconv.FromUUID(p.ID), slug: p.ProfileSlug,
+			name: pgconv.TextPtr(p.DisplayName), photo: pgconv.TextPtr(p.PhotoUrl),
+		})
 	}
 	out := make([]TastePeerItem, 0)
 	for _, p := range peers {
@@ -65,27 +63,18 @@ func TastePeers(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]Ta
 }
 
 func loadSnaps(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]cardSnap, error) {
-	rows, err := pool.Query(ctx, `
-SELECT film_id, catalog_item_id, rating, COALESCE(is_favorite, false)
-FROM user_card
-WHERE user_id = $1 AND is_planned IS FALSE AND rating >= 1`, userID)
+	rows, err := db.New(pool).ListTastePeerCardSnapsByUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []cardSnap
-	var ids []int
-	for rows.Next() {
-		var s cardSnap
-		if err := rows.Scan(&s.filmID, &s.catalogID, &s.rating, &s.favorite); err != nil {
-			return nil, err
-		}
-		s.tags = map[string]struct{}{}
-		out = append(out, s)
-		ids = append(ids, len(out))
+	for _, row := range rows {
+		out = append(out, cardSnap{
+			filmID: pgconv.Int4Ptr(row.FilmID), catalogID: pgconv.Int4Ptr(row.CatalogItemID),
+			rating: row.Rating, favorite: row.IsFavorite, tags: map[string]struct{}{},
+		})
 	}
-	_ = ids
-	return out, rows.Err()
+	return out, nil
 }
 
 func titleKey(s cardSnap) string {

@@ -2,10 +2,13 @@ package medianews
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
@@ -62,20 +65,18 @@ func mediaNewsCommentCounts(ctx context.Context, pool *pgxpool.Pool, ids []int) 
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT media_news_id, COUNT(*)::int FROM media_news_comment WHERE media_news_id = ANY($1) GROUP BY media_news_id`, ids)
+	id32 := make([]int32, len(ids))
+	for i, id := range ids {
+		id32[i] = int32(id)
+	}
+	rows, err := db.New(pool).CountMediaNewsCommentsByClusterIDs(ctx, id32)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var pid, n int
-		if err := rows.Scan(&pid, &n); err != nil {
-			return nil, err
-		}
-		out[pid] = n
+	for _, row := range rows {
+		out[int(row.MediaNewsID)] = int(row.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 type commentsPreviewBundle struct {
@@ -89,67 +90,63 @@ func loadCommentsPreview(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 	if len(clusterIDs) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, media_news_id, parent_comment_id, text, created_at,
-       user_id, profile_slug, username, first_name, last_name, photo_url, display_name
-FROM (
-  SELECT c.id, c.media_news_id, c.parent_comment_id, c.text, c.created_at,
-         u.id AS user_id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-         ROW_NUMBER() OVER (PARTITION BY c.media_news_id ORDER BY c.id DESC) AS rn
-  FROM media_news_comment c
-  JOIN "user" u ON u.id = c.user_id
-  WHERE c.media_news_id = ANY($1) AND c.parent_comment_id IS NULL
-) t
-WHERE rn <= 3
-ORDER BY media_news_id, id DESC`, clusterIDs)
+	id32 := make([]int32, len(clusterIDs))
+	for i, id := range clusterIDs {
+		id32[i] = int32(id)
+	}
+	rows, err := db.New(pool).ListMediaNewsCommentsPreview(ctx, id32)
 	if err != nil {
 		return out, err
 	}
-	defer rows.Close()
 
-	var commentIDs []int
+	var commentIDs []int32
 	var loaded []CommentItem
-	for rows.Next() {
+	for _, row := range rows {
 		var it CommentItem
-		var authorID uuid.UUID
-		if err := rows.Scan(
-			&it.ID, &it.MediaNewsID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
-			&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
-			&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
-		); err != nil {
-			return out, err
+		authorID := pgconv.FromUUID(row.UserID)
+		var parent *int
+		if row.ParentCommentID.Valid {
+			p := int(row.ParentCommentID.Int32)
+			parent = &p
+		}
+		created := row.CreatedAt.Time
+		if !row.CreatedAt.Valid {
+			created = time.Time{}
+		}
+		it = CommentItem{
+			ID: int(row.ID), MediaNewsID: int(row.MediaNewsID), ParentCommentID: parent, Text: row.Text, CreatedAt: created,
+			Author: CommentAuthor{
+				ID: authorID, ProfileSlug: row.ProfileSlug, Username: pgconv.TextPtr(row.Username),
+				FirstName: pgconv.TextPtr(row.FirstName), LastName: pgconv.TextPtr(row.LastName),
+				PhotoURL: pgconv.TextPtr(row.PhotoUrl), DisplayName: pgconv.TextPtr(row.DisplayName),
+			},
 		}
 		it.Author.ID = authorID
 		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
 		it.ReferencedMovieCards = []any{}
 		it.ReferencedMentions = []any{}
 		loaded = append(loaded, it)
-		commentIDs = append(commentIDs, it.ID)
-	}
-	if err := rows.Err(); err != nil {
-		return out, err
+		commentIDs = append(commentIDs, int32(it.ID))
 	}
 
 	repliesCount := map[int]int{}
 	if len(commentIDs) > 0 {
-		rrows, err := pool.Query(ctx, `
-SELECT parent_comment_id, COUNT(*)::int FROM media_news_comment
-WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, commentIDs)
+		rrows, err := db.New(pool).CountMediaNewsCommentRepliesByParentIDs(ctx, commentIDs)
 		if err != nil {
 			return out, err
 		}
-		for rrows.Next() {
-			var pid, cnt int
-			if err := rrows.Scan(&pid, &cnt); err != nil {
-				rrows.Close()
-				return out, err
+		for _, rc := range rrows {
+			if rc.ParentCommentID.Valid {
+				repliesCount[int(rc.ParentCommentID.Int32)] = int(rc.Count)
 			}
-			repliesCount[pid] = cnt
 		}
-		rrows.Close()
 	}
 
-	commentRx, err := reactions.Load(ctx, pool, viewerID, "media_news_comment", commentIDs)
+	rxIDs := make([]int, len(commentIDs))
+	for i, id := range commentIDs {
+		rxIDs[i] = int(id)
+	}
+	commentRx, err := reactions.Load(ctx, pool, viewerID, "media_news_comment", rxIDs)
 	if err != nil {
 		return out, err
 	}

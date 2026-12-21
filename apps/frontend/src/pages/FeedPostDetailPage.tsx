@@ -381,7 +381,7 @@ export function FeedPostDetailPage() {
           aria-label="Назад"
           onClick={handleNavigateBack}
         >
-          <ArrowLeft className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
+          <ArrowLeft className="relative z-1 block size-4.5" strokeWidth={1.75} aria-hidden />
         </IconButton>
         <span className="truncate text-sm font-medium text-(--tgui--hint_color)">Пост</span>
       </header>

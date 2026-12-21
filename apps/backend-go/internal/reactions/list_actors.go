@@ -6,6 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 type Actor struct {
@@ -40,28 +42,29 @@ func ListActors(
 	if cap > 50 {
 		cap = 50
 	}
-	const q = `
-SELECT u.id, u.profile_slug, u.display_name, u.username, u.first_name, u.last_name, u.photo_url
-FROM "user" u
-JOIN user_reaction ur ON ur.user_id = u.id
-WHERE ur.target_kind = $1 AND ur.target_id = $2 AND ur.reaction_type_id = $3
-ORDER BY ur.id DESC
-LIMIT $4`
-	rows, err := pool.Query(ctx, q, targetKind, targetID, reactionTypeID, cap)
+	sqlRows, err := db.New(pool).ListReactionActorsForTarget(ctx, db.ListReactionActorsForTargetParams{
+		TargetKind:     targetKind,
+		TargetID:       int32(targetID),
+		ReactionTypeID: int32(reactionTypeID),
+		Limit:          int32(cap),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var items []Actor
-	for rows.Next() {
-		var a Actor
-		if err := rows.Scan(&a.ID, &a.ProfileSlug, &a.DisplayName, &a.Username, &a.FirstName, &a.LastName, &a.PhotoURL); err != nil {
-			return nil, err
-		}
-		items = append(items, a)
+	items := make([]Actor, 0, len(sqlRows))
+	for _, row := range sqlRows {
+		items = append(items, Actor{
+			ID:          fromPgUUID(row.ID),
+			ProfileSlug: row.ProfileSlug,
+			DisplayName: textPtr(row.DisplayName),
+			Username:    textPtr(row.Username),
+			FirstName:   textPtr(row.FirstName),
+			LastName:    textPtr(row.LastName),
+			PhotoURL:    textPtr(row.PhotoUrl),
+		})
 	}
 	if items == nil {
 		items = []Actor{}
 	}
-	return items, rows.Err()
+	return items, nil
 }

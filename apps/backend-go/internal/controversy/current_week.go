@@ -6,7 +6,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // Item is the API controversy payload (subset of full compute result).
@@ -60,28 +64,33 @@ func weekStartForTime(t time.Time) time.Time {
 }
 
 func loadState(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, weekStart time.Time) (*Item, error) {
-	const q = `
-SELECT anchor_film_id, anchor_catalog_item_id, title, spread, rater_count, min_rating, max_rating
-FROM weekly_controversy_state
-WHERE user_id = $1 AND week_start = $2 AND title IS NOT NULL AND spread IS NOT NULL`
-	var item Item
-	var title *string
-	var spread *float64
-	err := pool.QueryRow(ctx, q, userID, weekStart).Scan(
-		&item.AnchorFilmID, &item.AnchorCatalogItemID, &title, &spread,
-		&item.RaterCount, &item.MinRating, &item.MaxRating,
-	)
+	row, err := db.New(pool).GetWeeklyControversyState(ctx, db.GetWeeklyControversyStateParams{
+		UserID:    pgconv.UUID(userID),
+		WeekStart: pgtype.Date{Time: weekStart, Valid: true},
+	})
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, nil
 		}
 		return nil, err
 	}
-	if title == nil || spread == nil {
+	var item Item
+	item.AnchorFilmID = pgconv.Int4Ptr(row.AnchorFilmID)
+	item.AnchorCatalogItemID = pgconv.Int4Ptr(row.AnchorCatalogItemID)
+	if !row.Title.Valid || !row.Spread.Valid {
 		return nil, nil
 	}
-	item.Title = *title
-	item.Spread = *spread
+	item.Title = row.Title.String
+	item.Spread = row.Spread.Float64
+	if row.RaterCount.Valid {
+		item.RaterCount = int(row.RaterCount.Int32)
+	}
+	if row.MinRating.Valid {
+		item.MinRating = row.MinRating.Float64
+	}
+	if row.MaxRating.Valid {
+		item.MaxRating = row.MaxRating.Float64
+	}
 	return &item, nil
 }
 

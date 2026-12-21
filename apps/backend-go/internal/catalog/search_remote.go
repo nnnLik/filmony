@@ -9,9 +9,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 	"github.com/filmony/filmony/backend-go/internal/search"
 )
@@ -157,27 +160,26 @@ func sliceSearchHits(hits []SearchHit, limit int) ([]SearchHit, bool) {
 
 func loadLocalFilms(ctx context.Context, pool *pgxpool.Pool, norm string) ([]kinopoiskFilmRow, error) {
 	pattern := ilikePattern(norm)
-	rows, err := pool.Query(ctx, `
-SELECT f.id, f.kinopoisk_id, f.title, f.year, f.poster_url, f.short_description,
-       ci.id AS catalog_item_id
-FROM film f
-LEFT JOIN catalog_item ci ON ci.provider = 'kinopoisk' AND ci.external_id = f.kinopoisk_id::text
-WHERE f.title ILIKE $1 ESCAPE '\'
-ORDER BY f.title ASC
-LIMIT $2`, pattern, kinopoiskFilmPageSize*3)
+	rows, err := db.New(pool).ListLocalFilmsByTitlePattern(ctx, db.ListLocalFilmsByTitlePatternParams{
+		LikeEscape: []byte(pattern),
+		Limit:      int32(kinopoiskFilmPageSize * 3),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []kinopoiskFilmRow
-	for rows.Next() {
-		var r kinopoiskFilmRow
-		if err := rows.Scan(&r.ID, &r.KinopoiskID, &r.Title, &r.Year, &r.PosterURL, &r.ShortDesc, &r.CatalogItemID); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
+	out := make([]kinopoiskFilmRow, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, kinopoiskFilmRow{
+			ID:            int(r.ID),
+			KinopoiskID:   int(r.KinopoiskID),
+			Title:         r.Title,
+			Year:          pgconv.Int4Ptr(r.Year),
+			PosterURL:     pgconv.TextPtr(r.PosterUrl),
+			ShortDesc:     pgconv.TextPtr(r.ShortDescription),
+			CatalogItemID: pgconv.Int4Ptr(r.CatalogItemID),
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func hitFromLocalFilm(ctx context.Context, pool *pgxpool.Pool, f kinopoiskFilmRow) (SearchHit, error) {
@@ -249,24 +251,25 @@ func upsertFilmFromSearchItem(ctx context.Context, pool *pgxpool.Pool, item kino
 		summary = &s
 	}
 
-	var filmID, kinopoiskID int
-	var titleOut string
-	var posterOut *string
-	err := pool.QueryRow(ctx, `
-INSERT INTO film (kinopoisk_id, title, year, poster_url, genres, countries, short_description, description)
-VALUES ($1, $2, $3, $4, '{}', '{}', $5, NULL)
-ON CONFLICT (kinopoisk_id) DO UPDATE SET
-  title = EXCLUDED.title,
-  year = COALESCE(EXCLUDED.year, film.year),
-  poster_url = COALESCE(EXCLUDED.poster_url, film.poster_url),
-  short_description = COALESCE(EXCLUDED.short_description, film.short_description)
-RETURNING id, kinopoisk_id, title, poster_url`,
-		item.KinopoiskID, title, item.YearInt(), poster, summary).Scan(
-		&filmID, &kinopoiskID, &titleOut, &posterOut,
-	)
+	queries := db.New(pool)
+	var year pgtype.Int4
+	if y := item.YearInt(); y != nil {
+		year = pgtype.Int4{Int32: int32(*y), Valid: true}
+	}
+	row, err := queries.UpsertFilmFromKinopoiskSearch(ctx, db.UpsertFilmFromKinopoiskSearchParams{
+		KinopoiskID:      int32(item.KinopoiskID),
+		Title:            title,
+		Year:             year,
+		PosterUrl:        optionalText(poster),
+		ShortDescription: optionalText(summary),
+	})
 	if err != nil {
 		return upsertedFilm{}, 0, err
 	}
+	filmID := int(row.ID)
+	kinopoiskID := int(row.KinopoiskID)
+	titleOut := row.Title
+	posterOut := pgconv.TextPtr(row.PosterUrl)
 	catalogID, err := ensureKinopoiskCatalogItem(ctx, pool, item.KinopoiskID, filmID)
 	if err != nil {
 		return upsertedFilm{}, 0, err
@@ -275,14 +278,11 @@ RETURNING id, kinopoisk_id, title, poster_url`,
 }
 
 func ensureKinopoiskCatalogItem(ctx context.Context, pool *pgxpool.Pool, kinopoiskID, filmID int) (int, error) {
-	external := strconv.Itoa(kinopoiskID)
-	var catalogID int
-	err := pool.QueryRow(ctx, `
-INSERT INTO catalog_item (provider, external_id, film_id, game_id)
-VALUES ('kinopoisk', $1, $2, NULL)
-ON CONFLICT ON CONSTRAINT uq_catalog_item_provider_external DO UPDATE SET film_id = EXCLUDED.film_id
-RETURNING id`, external, filmID).Scan(&catalogID)
-	return catalogID, err
+	catalogID, err := db.New(pool).UpsertKinopoiskCatalogItem(ctx, db.UpsertKinopoiskCatalogItemParams{
+		ExternalID: strconv.Itoa(kinopoiskID),
+		FilmID:     pgtype.Int4{Int32: int32(filmID), Valid: true},
+	})
+	return int(catalogID), err
 }
 
 // SearchRAWGGames mirrors SearchRawgCatalogGamesService (local-first).
@@ -391,27 +391,24 @@ type gameRow struct {
 
 func loadLocalGames(ctx context.Context, pool *pgxpool.Pool, q string, limit int) ([]gameRow, error) {
 	pattern := "%" + search.EscapeILIKEPattern(q) + "%"
-	rows, err := pool.Query(ctx, `
-SELECT id, rawg_id, name, released, background_image
-FROM game
-WHERE name ILIKE $1 ESCAPE '\'
-   OR (name_original IS NOT NULL AND name_original ILIKE $1 ESCAPE '\')
-   OR (slug IS NOT NULL AND slug ILIKE $1 ESCAPE '\')
-ORDER BY name ASC NULLS LAST, rawg_id ASC
-LIMIT $2`, pattern, limit)
+	rows, err := db.New(pool).ListLocalGamesByNamePattern(ctx, db.ListLocalGamesByNamePatternParams{
+		LikeEscape: []byte(pattern),
+		Limit:      int32(limit),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []gameRow
-	for rows.Next() {
-		var g gameRow
-		if err := rows.Scan(&g.ID, &g.RawgID, &g.Name, &g.Released, &g.BackgroundImage); err != nil {
-			return nil, err
-		}
-		out = append(out, g)
+	out := make([]gameRow, 0, len(rows))
+	for _, g := range rows {
+		out = append(out, gameRow{
+			ID:              int(g.ID),
+			RawgID:          int(g.RawgID),
+			Name:            pgconv.TextPtr(g.Name),
+			Released:        pgconv.TextPtr(g.Released),
+			BackgroundImage: pgconv.TextPtr(g.BackgroundImage),
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func gameRowHit(catalogID int, g gameRow, source string) SearchHit {
@@ -449,31 +446,41 @@ func rawgHit(catalogID, _ int, dto rawg.GameListItem, source string) SearchHit {
 }
 
 func upsertGameFromListDTO(ctx context.Context, pool *pgxpool.Pool, dto rawg.GameListItem) (gameID, catalogID int, err error) {
-	err = pool.QueryRow(ctx, `
-INSERT INTO game (rawg_id, slug, name, released, background_image)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (rawg_id) DO UPDATE SET
-  slug = COALESCE(EXCLUDED.slug, game.slug),
-  name = COALESCE(EXCLUDED.name, game.name),
-  released = COALESCE(EXCLUDED.released, game.released),
-  background_image = COALESCE(EXCLUDED.background_image, game.background_image)
-RETURNING id`, dto.ID, dto.Slug, dto.Name, dto.Released, dto.BackgroundImage).Scan(&gameID)
+	id, err := db.New(pool).UpsertGameFromRAWGListItem(ctx, db.UpsertGameFromRAWGListItemParams{
+		RawgID:          int32(dto.ID),
+		Slug:            optionalText(dto.Slug),
+		Name:            optionalString(dto.Name),
+		Released:        optionalText(dto.Released),
+		BackgroundImage: optionalText(dto.BackgroundImage),
+	})
 	if err != nil {
 		return 0, 0, err
 	}
+	gameID = int(id)
 	catalogID, err = ensureRAWGCatalogItem(ctx, pool, dto.ID, gameID)
 	return gameID, catalogID, err
 }
 
 func ensureRAWGCatalogItem(ctx context.Context, pool *pgxpool.Pool, rawgID, gameID int) (int, error) {
-	external := strconv.Itoa(rawgID)
-	var catalogID int
-	err := pool.QueryRow(ctx, `
-INSERT INTO catalog_item (provider, external_id, film_id, game_id)
-VALUES ('rawg', $1, NULL, $2)
-ON CONFLICT ON CONSTRAINT uq_catalog_item_provider_external DO UPDATE SET game_id = EXCLUDED.game_id
-RETURNING id`, external, gameID).Scan(&catalogID)
-	return catalogID, err
+	catalogID, err := db.New(pool).UpsertRAWGCatalogItem(ctx, db.UpsertRAWGCatalogItemParams{
+		ExternalID: strconv.Itoa(rawgID),
+		GameID:     pgtype.Int4{Int32: int32(gameID), Valid: true},
+	})
+	return int(catalogID), err
+}
+
+func optionalText(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *s, Valid: true}
+}
+
+func optionalString(s string) pgtype.Text {
+	if strings.TrimSpace(s) == "" {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: s, Valid: true}
 }
 
 // SearchCandidates merges Kinopoisk + RAWG with partial failure tolerance.

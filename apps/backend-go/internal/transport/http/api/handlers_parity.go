@@ -247,7 +247,7 @@ WHERE id = $1 AND user_id = $2 AND rating >= 1
 		}
 		d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
 	}
-	detail, err := cards.GetDetail(ctx, d.DB.Pool, cardID, profile.ID)
+	detail, err := cards.GetDetail(ctx, d.DB.Pool, d.DB.Queries, cardID, profile.ID)
 	if err != nil {
 		if errors.Is(err, cards.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "not found")
@@ -504,7 +504,7 @@ func (d *Deps) handleCreateTasteQuizSession(w http.ResponseWriter, r *http.Reque
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	can, err := tastequiz.CheckCanPlay(r.Context(), d.DB.Pool, profile.ID, body.OwnerUserID, body.InviteToken)
+	can, err := tastequiz.CheckCanPlay(r.Context(), d.DB.Queries, profile.ID, body.OwnerUserID, body.InviteToken)
 	if err != nil {
 		apijson.DetailError(w, http.StatusNotFound, "owner not found")
 		return
@@ -668,7 +668,7 @@ func (d *Deps) handleTasteQuizKnowledgeBatch(w http.ResponseWriter, r *http.Requ
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	items, err := tastequiz.BatchKnowledge(r.Context(), d.DB.Pool, body.OwnerID, body.GuesserUserIDs)
+	items, err := tastequiz.BatchKnowledge(r.Context(), d.DB.Queries, body.OwnerID, body.GuesserUserIDs)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
@@ -688,7 +688,7 @@ func (d *Deps) handleTasteQuizKnowledgeBatchGuesser(w http.ResponseWriter, r *ht
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	items, err := tastequiz.BatchKnowledgeAsGuesser(r.Context(), d.DB.Pool, profile.ID, body.OwnerUserIDs)
+	items, err := tastequiz.BatchKnowledgeAsGuesser(r.Context(), d.DB.Queries, profile.ID, body.OwnerUserIDs)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return

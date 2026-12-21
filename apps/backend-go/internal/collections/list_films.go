@@ -11,6 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrInvalidCursor when collection films cursor cannot be parsed.
@@ -37,7 +40,7 @@ func decodeCursor(cursor string) (sortOrder, filmID int, ok bool) {
 }
 
 // ListFilms paginates collection films by sort_order with optional viewer rated flags.
-func ListFilms(ctx context.Context, pool *pgxpool.Pool, slug string, cursor *string, limit int, viewerID *uuid.UUID) (FilmsPage, error) {
+func ListFilms(ctx context.Context, queries *db.Queries, pool *pgxpool.Pool, slug string, cursor *string, limit int, viewerID *uuid.UUID) (FilmsPage, error) {
 	if limit < 1 {
 		limit = 25
 	}
@@ -45,21 +48,20 @@ func ListFilms(ctx context.Context, pool *pgxpool.Pool, slug string, cursor *str
 		limit = 100
 	}
 
-	var collectionID int
-	err := pool.QueryRow(ctx, `
-SELECT id FROM collection WHERE slug = $1 AND is_active IS TRUE`, slug).Scan(&collectionID)
+	collectionID64, err := queries.GetActiveCollectionIDBySlug(ctx, slug)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return FilmsPage{}, ErrNotFound
 		}
 		return FilmsPage{}, err
 	}
+	collectionID := int(collectionID64)
 
-	var totalCount int
-	if err := pool.QueryRow(ctx, `
-SELECT COUNT(*) FROM collection_film WHERE collection_id = $1`, collectionID).Scan(&totalCount); err != nil {
+	totalCount64, err := queries.CountCollectionFilmsByCollectionID(ctx, int32(collectionID))
+	if err != nil {
 		return FilmsPage{}, err
 	}
+	totalCount := int(totalCount64)
 
 	query := `
 SELECT cf.sort_order, f.id, f.title, f.year, f.poster_url
@@ -118,23 +120,21 @@ WHERE cf.collection_id = $1`
 		filmIDsForBadges[i] = int32(r.filmID)
 	}
 	if viewerID != nil && len(visible) > 0 {
-		rrows, err := pool.Query(ctx, `
-SELECT film_id, id, rating FROM user_card
-WHERE user_id = $1 AND film_id = ANY($2::int[])
-  AND is_planned IS FALSE AND rating >= 1.0 AND film_id IS NOT NULL`, *viewerID, filmIDsForBadges)
+		rrows, err := queries.ListViewerRatedCardsForFilms(ctx, db.ListViewerRatedCardsForFilmsParams{
+			UserID:  pgconv.UUID(*viewerID),
+			Column2: filmIDsForBadges,
+		})
 		if err != nil {
 			return FilmsPage{}, err
 		}
-		defer rrows.Close()
-		for rrows.Next() {
-			var fid, cid int
-			var rating float64
-			if err := rrows.Scan(&fid, &cid, &rating); err != nil {
-				return FilmsPage{}, err
+		for _, row := range rrows {
+			if !row.FilmID.Valid {
+				continue
 			}
+			fid := int(row.FilmID.Int32)
 			rated[fid] = true
-			cardByFilm[fid] = cid
-			viewerRatingByFilm[fid] = rating
+			cardByFilm[fid] = int(row.ID)
+			viewerRatingByFilm[fid] = row.Rating
 		}
 	}
 
@@ -143,38 +143,27 @@ WHERE user_id = $1 AND film_id = ANY($2::int[])
 		count int
 	}{}
 	if len(visible) > 0 {
-		crows, err := pool.Query(ctx, `
-SELECT film_id, AVG(rating), COUNT(*)
-FROM user_card
-WHERE film_id = ANY($1::int[])
-  AND is_planned IS FALSE AND rating >= 1
-GROUP BY film_id`, filmIDsForBadges)
+		crows, err := queries.ListCommunityFilmRatingStats(ctx, filmIDsForBadges)
 		if err != nil {
 			return FilmsPage{}, err
 		}
-		defer crows.Close()
-		for crows.Next() {
-			var fid int
-			var avg *float64
-			var cnt int64
-			if err := crows.Scan(&fid, &avg, &cnt); err != nil {
-				return FilmsPage{}, err
+		for _, row := range crows {
+			if !row.FilmID.Valid {
+				continue
 			}
+			fid := int(row.FilmID.Int32)
 			var rounded *float64
-			if avg != nil && cnt > 0 {
-				r := math.Round(*avg*10) / 10
+			if row.Count > 0 {
+				r := math.Round(row.Avg*10) / 10
 				rounded = &r
 			}
 			communityByFilm[fid] = struct {
 				avg   *float64
 				count int
-			}{avg: rounded, count: int(cnt)}
-		}
-		if err := crows.Err(); err != nil {
-			return FilmsPage{}, err
+			}{avg: rounded, count: int(row.Count)}
 		}
 	}
-	badgesByFilm, err := loadAwardBadges(ctx, pool, filmIDsForBadges)
+	badgesByFilm, err := loadAwardBadges(ctx, queries, filmIDsForBadges)
 	if err != nil {
 		return FilmsPage{}, err
 	}
@@ -223,26 +212,21 @@ GROUP BY film_id`, filmIDsForBadges)
 	return FilmsPage{Items: items, NextCursor: nextCursor, TotalCount: totalCount}, nil
 }
 
-func loadAwardBadges(ctx context.Context, pool *pgxpool.Pool, filmIDs []int32) (map[int][]FilmAwardBadge, error) {
+func loadAwardBadges(ctx context.Context, queries *db.Queries, filmIDs []int32) (map[int][]FilmAwardBadge, error) {
 	if len(filmIDs) == 0 {
 		return map[int][]FilmAwardBadge{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT film_id, kind, ceremony_year FROM film_award_badge
-WHERE film_id = ANY($1::int[])
-ORDER BY ceremony_year, kind`, filmIDs)
+	rows, err := queries.ListFilmAwardBadgesByFilmIDs(ctx, filmIDs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int][]FilmAwardBadge{}
-	for rows.Next() {
-		var fid int
-		var badge FilmAwardBadge
-		if err := rows.Scan(&fid, &badge.Kind, &badge.CeremonyYear); err != nil {
-			return nil, err
-		}
-		out[fid] = append(out[fid], badge)
+	for _, row := range rows {
+		fid := int(row.FilmID)
+		out[fid] = append(out[fid], FilmAwardBadge{
+			Kind:         row.Kind,
+			CeremonyYear: int(row.CeremonyYear),
+		})
 	}
-	return out, rows.Err()
+	return out, nil
 }

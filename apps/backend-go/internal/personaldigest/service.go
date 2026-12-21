@@ -12,6 +12,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/controversy"
 	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var weekLimits = monthlyrecap.PeriodLimits{Directors: 3, Franchises: 3, Actors: 3}
@@ -195,24 +196,13 @@ func collectionFilmTotals(ctx context.Context, pool *pgxpool.Pool, slugs []strin
 	if len(slugs) == 0 {
 		return map[string]int{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT c.slug, COUNT(cf.id)::int
-FROM collection c
-JOIN collection_film cf ON cf.collection_id = c.id
-WHERE c.slug = ANY($1)
-GROUP BY c.slug`, slugs)
+	sqlRows, err := db.New(pool).ListCollectionFilmCountsBySlugs(ctx, slugs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string]int{}
-	for rows.Next() {
-		var slug string
-		var count int
-		if err := rows.Scan(&slug, &count); err != nil {
-			return nil, err
-		}
-		out[slug] = count
+	for _, row := range sqlRows {
+		out[row.Slug] = int(row.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }

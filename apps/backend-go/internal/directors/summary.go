@@ -8,9 +8,10 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var ErrDirectorNotFound = errors.New("director not found")
@@ -26,24 +27,28 @@ type Summary struct {
 
 // GetSummary matches GetDirectorSummaryService.execute.
 func GetSummary(ctx context.Context, pool *pgxpool.Pool, kinopoiskID int) (Summary, error) {
+	queries := db.New(pool)
+	kp := pgtype.Int4{Int32: int32(kinopoiskID), Valid: true}
+
+	nameRow, err := queries.GetDirectorNameByKinopoiskID(ctx, kp)
 	var name *string
-	err := pool.QueryRow(ctx, `
-SELECT primary_director_name FROM film
-WHERE primary_director_kinopoisk_id = $1 AND primary_director_name IS NOT NULL
-LIMIT 1`, kinopoiskID).Scan(&name)
-	if err != nil && err != pgx.ErrNoRows {
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return Summary{}, err
 	}
+	if err == nil && nameRow.Valid {
+		s := nameRow.String
+		name = &s
+	}
+
+	posterRow, err := queries.GetDirectorPosterByKinopoiskID(ctx, kp)
 	var poster *string
-	_ = pool.QueryRow(ctx, `
-SELECT primary_director_poster_url FROM film
-WHERE primary_director_kinopoisk_id = $1 AND primary_director_poster_url IS NOT NULL
-LIMIT 1`, kinopoiskID).Scan(&poster)
+	if err == nil && posterRow.Valid {
+		s := posterRow.String
+		poster = &s
+	}
 
 	if name == nil {
-		var anyFilms int
-		err := pool.QueryRow(ctx, `
-SELECT COUNT(*)::int FROM film WHERE primary_director_kinopoisk_id = $1`, kinopoiskID).Scan(&anyFilms)
+		anyFilms, err := queries.CountFilmsByDirectorKinopoiskID(ctx, kp)
 		if err != nil {
 			return Summary{}, err
 		}
@@ -59,25 +64,15 @@ SELECT COUNT(*)::int FROM film WHERE primary_director_kinopoisk_id = $1`, kinopo
 		}
 	}
 
-	var filmsCount int
-	var avg *float64
-	err = pool.QueryRow(ctx, `
-SELECT COUNT(DISTINCT f.id)::int, AVG(uc.rating)
-FROM film f
-JOIN user_card uc ON uc.film_id = f.id
-WHERE f.primary_director_kinopoisk_id = $1 AND `+card.RatedCardSQLSuffix, kinopoiskID).Scan(&filmsCount, &avg)
+	stats, err := queries.GetDirectorCommunityStats(ctx, kp)
 	if err != nil {
 		return Summary{}, err
 	}
-	if filmsCount == 0 {
+	if stats.FilmsCount == 0 {
 		return Summary{}, ErrDirectorNotFound
 	}
 
-	var avgRounded *float64
-	if avg != nil {
-		r := math.Round(*avg*10) / 10
-		avgRounded = &r
-	}
+	avgRounded := math.Round(stats.AvgRating*10) / 10
 
 	var posterOut *string
 	if poster != nil {
@@ -90,7 +85,7 @@ WHERE f.primary_director_kinopoisk_id = $1 AND `+card.RatedCardSQLSuffix, kinopo
 		KinopoiskID:        kinopoiskID,
 		Name:               displayName,
 		PosterURL:          posterOut,
-		FilmsCount:         filmsCount,
-		AvgCommunityRating: avgRounded,
+		FilmsCount:         int(stats.FilmsCount),
+		AvgCommunityRating: &avgRounded,
 	}, nil
 }

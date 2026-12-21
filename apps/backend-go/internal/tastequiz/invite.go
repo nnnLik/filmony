@@ -7,7 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // ErrInviteNotFound when token is invalid.
@@ -34,34 +35,28 @@ type ResolveInviteResponse struct {
 }
 
 // ResolveInvite loads invite metadata for deep links.
-func ResolveInvite(ctx context.Context, pool *pgxpool.Pool, token string, guesserID *uuid.UUID) (ResolveInviteResponse, error) {
+func ResolveInvite(ctx context.Context, queries *db.Queries, token string, guesserID *uuid.UUID) (ResolveInviteResponse, error) {
 	token = trim(token)
-	const q = `
-SELECT owner_user_id, expires_at FROM taste_quiz_invite WHERE token = $1`
-	var ownerID uuid.UUID
-	var expiresAt time.Time
-	err := pool.QueryRow(ctx, q, token).Scan(&ownerID, &expiresAt)
+	inv, err := queries.GetTasteQuizInviteByToken(ctx, token)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ResolveInviteResponse{}, ErrInviteNotFound
 	}
 	if err != nil {
 		return ResolveInviteResponse{}, err
 	}
+	ownerID := fromPgUUID(inv.OwnerUserID)
+	expiresAt := inv.ExpiresAt.Time
 	now := time.Now().UTC()
 	expired := !expiresAt.After(now)
 
-	var slug string
-	var display, photo *string
-	err = pool.QueryRow(ctx, `
-SELECT profile_slug, display_name, photo_url FROM "user" WHERE id = $1`, ownerID).
-		Scan(&slug, &display, &photo)
+	prof, err := queries.GetUserProfileSnippetByID(ctx, inv.OwnerUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ResolveInviteResponse{}, ErrInviteNotFound
 	}
 	if err != nil {
 		return ResolveInviteResponse{}, err
 	}
-	ownerRated, err := countMeaningfulRatedCards(ctx, pool, ownerID)
+	ownerRated, err := countMeaningfulRatedCards(ctx, queries, ownerID)
 	if err != nil {
 		return ResolveInviteResponse{}, err
 	}
@@ -78,7 +73,7 @@ SELECT profile_slug, display_name, photo_url FROM "user" WHERE id = $1`, ownerID
 			canPlay = false
 			reason = strPtr("cannot_play_self")
 		} else {
-			check, err := CheckCanPlay(ctx, pool, *guesserID, ownerID, &token)
+			check, err := CheckCanPlay(ctx, queries, *guesserID, ownerID, &token)
 			if err != nil {
 				return ResolveInviteResponse{}, err
 			}
@@ -94,7 +89,10 @@ SELECT profile_slug, display_name, photo_url FROM "user" WHERE id = $1`, ownerID
 	share := buildTasteQuizShareURL(token)
 	return ResolveInviteResponse{
 		Owner: InviteOwnerSnippet{
-			UserID: ownerID, ProfileSlug: slug, DisplayName: display, AvatarURL: photo,
+			UserID:      ownerID,
+			ProfileSlug: prof.ProfileSlug,
+			DisplayName: textPtr(prof.DisplayName),
+			AvatarURL:   textPtr(prof.PhotoUrl),
 		},
 		InviteToken:       token,
 		ShareURL:          share,

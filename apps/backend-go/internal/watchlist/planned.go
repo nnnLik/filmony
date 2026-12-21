@@ -7,7 +7,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // PlannedCardResponse matches PlannedUserCardResponse.
@@ -27,6 +31,8 @@ func GetPlannedCard(
 	filmID *int,
 	catalogItemID *int,
 ) (*PlannedCardResponse, error) {
+	queries := db.New(pool)
+	uid := pgconv.UUID(userID)
 	var (
 		userCardID int
 		company    string
@@ -35,22 +41,33 @@ func GetPlannedCard(
 		err        error
 	)
 	if filmID != nil && catalogItemID != nil {
-		err = pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND (film_id = $2 OR catalog_item_id = $3)
-ORDER BY CASE WHEN film_id = $2 THEN 0 ELSE 1 END
-LIMIT 1`, userID, *filmID, *catalogItemID).Scan(&userCardID, &company, &categoryID, &watchNote)
+		row, qerr := queries.GetPlannedUserCardFieldsByFilmOrCatalog(ctx, db.GetPlannedUserCardFieldsByFilmOrCatalogParams{
+			UserID:        uid,
+			FilmID:        pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		err = qerr
+		if err == nil {
+			userCardID, company, categoryID, watchNote = int(row.ID), row.Company, int(row.UserCardCategoryID), row.WatchNote
+		}
 	} else if filmID != nil {
-		err = pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND film_id = $2`, userID, *filmID).Scan(&userCardID, &company, &categoryID, &watchNote)
+		row, qerr := queries.GetPlannedUserCardFieldsByFilmID(ctx, db.GetPlannedUserCardFieldsByFilmIDParams{
+			UserID: uid,
+			FilmID: pgtype.Int4{Int32: int32(*filmID), Valid: true},
+		})
+		err = qerr
+		if err == nil {
+			userCardID, company, categoryID, watchNote = int(row.ID), row.Company, int(row.UserCardCategoryID), row.WatchNote
+		}
 	} else if catalogItemID != nil {
-		err = pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND catalog_item_id = $2`, userID, *catalogItemID).Scan(&userCardID, &company, &categoryID, &watchNote)
+		row, qerr := queries.GetPlannedUserCardFieldsByCatalogItemID(ctx, db.GetPlannedUserCardFieldsByCatalogItemIDParams{
+			UserID:        uid,
+			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		err = qerr
+		if err == nil {
+			userCardID, company, categoryID, watchNote = int(row.ID), row.Company, int(row.UserCardCategoryID), row.WatchNote
+		}
 	} else if cardID != nil {
 		err = queryPlannedByCardID(ctx, pool, userID, *cardID, &userCardID, &company, &categoryID, &watchNote)
 	} else {
@@ -83,34 +100,54 @@ func queryPlannedByCardID(
 	categoryID *int,
 	watchNote *string,
 ) error {
+	queries := db.New(pool)
+	uid := pgconv.UUID(userID)
+	scan := func(rowID int32, rowCompany string, rowCategoryID int32, rowWatchNote string) {
+		*userCardID = int(rowID)
+		*company = rowCompany
+		*categoryID = int(rowCategoryID)
+		*watchNote = rowWatchNote
+	}
 	switch {
 	case strings.HasPrefix(cardID, "kp:"):
 		externalID := strings.TrimPrefix(cardID, "kp:")
-		return pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND provider = 'kinopoisk' AND external_id = $2`,
-			userID, externalID).Scan(userCardID, company, categoryID, watchNote)
+		row, err := queries.GetPlannedUserCardFieldsByKinopoiskExternal(ctx, db.GetPlannedUserCardFieldsByKinopoiskExternalParams{
+			UserID: uid, ExternalID: pgtype.Text{String: externalID, Valid: true},
+		})
+		if err != nil {
+			return err
+		}
+		scan(row.ID, row.Company, row.UserCardCategoryID, row.WatchNote)
+		return nil
 	case strings.HasPrefix(cardID, "rawg:"):
 		externalID := strings.TrimPrefix(cardID, "rawg:")
-		return pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND provider = 'rawg' AND external_id = $2`,
-			userID, externalID).Scan(userCardID, company, categoryID, watchNote)
+		row, err := queries.GetPlannedUserCardFieldsByRawgExternal(ctx, db.GetPlannedUserCardFieldsByRawgExternalParams{
+			UserID: uid, ExternalID: pgtype.Text{String: externalID, Valid: true},
+		})
+		if err != nil {
+			return err
+		}
+		scan(row.ID, row.Company, row.UserCardCategoryID, row.WatchNote)
+		return nil
 	case strings.HasPrefix(cardID, "custom:"):
-		return pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND source_url = $2`,
-			userID, cardID).Scan(userCardID, company, categoryID, watchNote)
+		row, err := queries.GetPlannedUserCardFieldsBySourceURL(ctx, db.GetPlannedUserCardFieldsBySourceURLParams{
+			UserID: uid, SourceUrl: pgtype.Text{String: cardID, Valid: true},
+		})
+		if err != nil {
+			return err
+		}
+		scan(row.ID, row.Company, row.UserCardCategoryID, row.WatchNote)
+		return nil
 	case strings.HasPrefix(cardID, "youtube:"):
 		externalID := strings.TrimPrefix(cardID, "youtube:")
-		return pool.QueryRow(ctx, `
-SELECT id, company, user_card_category_id, watch_note
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE AND provider = 'youtube' AND external_id = $2`,
-			userID, externalID).Scan(userCardID, company, categoryID, watchNote)
+		row, err := queries.GetPlannedUserCardFieldsByYoutubeExternal(ctx, db.GetPlannedUserCardFieldsByYoutubeExternalParams{
+			UserID: uid, ExternalID: pgtype.Text{String: externalID, Valid: true},
+		})
+		if err != nil {
+			return err
+		}
+		scan(row.ID, row.Company, row.UserCardCategoryID, row.WatchNote)
+		return nil
 	default:
 		return pgx.ErrNoRows
 	}

@@ -69,7 +69,7 @@ export function BottomNav() {
                     aria-hidden
                   />
                 ) : null}
-                <span className="relative z-[1] flex flex-col items-center gap-0.5">
+                <span className="relative z-1 flex flex-col items-center gap-0.5">
                   <NavIcon active={isActive}>
                     <Home aria-hidden strokeWidth={isActive ? 2.25 : 1.55} />
                   </NavIcon>
@@ -94,7 +94,7 @@ export function BottomNav() {
                     aria-hidden
                   />
                 ) : null}
-                <span className="relative z-[1] flex flex-col items-center gap-0.5">
+                <span className="relative z-1 flex flex-col items-center gap-0.5">
                   <NavIcon active={isActive}>
                     <Search aria-hidden strokeWidth={isActive ? 2.35 : 1.65} />
                   </NavIcon>
@@ -119,7 +119,7 @@ export function BottomNav() {
                     aria-hidden
                   />
                 ) : null}
-                <span className="relative z-[1] flex flex-col items-center gap-0.5">
+                <span className="relative z-1 flex flex-col items-center gap-0.5">
                   <NavIcon active={isActive}>
                     <Layers aria-hidden strokeWidth={isActive ? 2.25 : 1.55} />
                   </NavIcon>
@@ -144,7 +144,7 @@ export function BottomNav() {
                     aria-hidden
                   />
                 ) : null}
-                <span className="relative z-[1] flex flex-col items-center gap-0.5">
+                <span className="relative z-1 flex flex-col items-center gap-0.5">
                   <NavIcon active={isActive}>
                     <User aria-hidden strokeWidth={isActive ? 2.25 : 1.55} />
                   </NavIcon>

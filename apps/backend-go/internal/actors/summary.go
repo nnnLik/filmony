@@ -8,7 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 var ErrActorNotFound = errors.New("actor not found")
@@ -24,11 +25,8 @@ type Summary struct {
 
 // GetSummary matches GetActorSummaryService.execute.
 func GetSummary(ctx context.Context, pool *pgxpool.Pool, kinopoiskID int, ownerUserID uuid.UUID) (Summary, error) {
-	var personID int
-	var name string
-	var poster *string
-	err := pool.QueryRow(ctx, `
-SELECT id, name, poster_url FROM person WHERE kinopoisk_id = $1`, kinopoiskID).Scan(&personID, &name, &poster)
+	queries := db.New(pool)
+	person, err := queries.GetPersonByKinopoiskID(ctx, int32(kinopoiskID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Summary{}, ErrActorNotFound
 	}
@@ -36,14 +34,10 @@ SELECT id, name, poster_url FROM person WHERE kinopoisk_id = $1`, kinopoiskID).S
 		return Summary{}, err
 	}
 
-	var filmsCount int
-	err = pool.QueryRow(ctx, `
-SELECT COUNT(DISTINCT uc.film_id)::int
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-JOIN film_actor fa ON fa.film_id = f.id
-WHERE uc.user_id = $1 AND fa.person_id = $2 AND `+card.RatedCardSQLSuffix,
-		ownerUserID, personID).Scan(&filmsCount)
+	filmsCount, err := queries.CountActorRatedFilmsForUser(ctx, db.CountActorRatedFilmsForUserParams{
+		UserID:   pgconv.UUID(ownerUserID),
+		PersonID: person.ID,
+	})
 	if err != nil {
 		return Summary{}, err
 	}
@@ -51,15 +45,10 @@ WHERE uc.user_id = $1 AND fa.person_id = $2 AND `+card.RatedCardSQLSuffix,
 		return Summary{}, ErrActorNotFound
 	}
 
-	var posterOut *string
-	if poster != nil {
-		posterOut = poster
-	}
-
 	return Summary{
 		KinopoiskID: kinopoiskID,
-		Name:        name,
-		PosterURL:   posterOut,
-		FilmsCount:  filmsCount,
+		Name:        person.Name,
+		PosterURL:   pgconv.TextPtr(person.PosterUrl),
+		FilmsCount:  int(filmsCount),
 	}, nil
 }

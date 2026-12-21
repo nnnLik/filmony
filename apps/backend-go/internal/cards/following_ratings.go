@@ -3,11 +3,12 @@ package cards
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // TopLimit for following ratings rows.
@@ -39,7 +40,7 @@ type FollowingRatingsList struct {
 // ListFollowingRatingsForTitle returns following users' ratings for a film or catalog item.
 func ListFollowingRatingsForTitle(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	queries *db.Queries,
 	viewerUserID uuid.UUID,
 	filmID *int,
 	catalogItemID *int,
@@ -48,54 +49,80 @@ func ListFollowingRatingsForTitle(
 		return FollowingRatingsList{ViewerRating: nil, Items: []FollowingRatingEntry{}}, nil
 	}
 
-	viewerRow, err := loadViewerRow(ctx, pool, viewerUserID, filmID, catalogItemID)
+	viewerRow, err := loadViewerRow(ctx, queries, viewerUserID, filmID, catalogItemID)
 	if err != nil {
 		return FollowingRatingsList{}, err
 	}
 
-	matchSQL, titleArgs := titleMatchSQL(filmID, catalogItemID, 2)
-	args := append([]any{viewerUserID}, titleArgs...)
-
-	q := fmt.Sprintf(`
-SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-       uc.id, uc.rating, uc.is_planned
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-JOIN user_subscription us ON us.following_user_id = u.id AND us.follower_user_id = $1
-WHERE %s
-  AND uc.user_id != $1
-  AND uc.is_planned IS FALSE
-  AND uc.rating >= 1
-ORDER BY uc.rating DESC, uc.id DESC
-LIMIT %d`, matchSQL, TopLimit)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return FollowingRatingsList{}, err
-	}
-	defer rows.Close()
-
-	items, err := scanFollowingRows(rows)
+	items, err := listFollowingRows(ctx, queries, viewerUserID, filmID, catalogItemID)
 	if err != nil {
 		return FollowingRatingsList{}, err
 	}
 	return FollowingRatingsList{ViewerRating: viewerRow, Items: items}, nil
 }
 
-func titleMatchSQL(filmID, catalogItemID *int, argStart int) (string, []any) {
+func listFollowingRows(
+	ctx context.Context,
+	queries *db.Queries,
+	viewerUserID uuid.UUID,
+	filmID, catalogItemID *int,
+) ([]FollowingRatingEntry, error) {
+	uid := pgconv.UUID(viewerUserID)
 	switch {
 	case filmID != nil && catalogItemID != nil:
-		return fmt.Sprintf(`(uc.film_id = $%d OR uc.catalog_item_id = $%d)`, argStart, argStart+1), []any{*filmID, *catalogItemID}
+		rows, err := queries.ListFollowingRatingsByFilmOrCatalog(ctx, db.ListFollowingRatingsByFilmOrCatalogParams{
+			FollowerUserID: uid,
+			FilmID:         pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			CatalogItemID:  pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		if err != nil {
+			return nil, err
+		}
+		return mapFollowingRows(rows, func(i int) viewerParts {
+			r := rows[i]
+			return followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned)
+		}), nil
 	case filmID != nil:
-		return fmt.Sprintf(`uc.film_id = $%d`, argStart), []any{*filmID}
+		rows, err := queries.ListFollowingRatingsByFilmID(ctx, db.ListFollowingRatingsByFilmIDParams{
+			FollowerUserID: uid,
+			FilmID:         pgtype.Int4{Int32: int32(*filmID), Valid: true},
+		})
+		if err != nil {
+			return nil, err
+		}
+		return mapFollowingRows(rows, func(i int) viewerParts {
+			r := rows[i]
+			return followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned)
+		}), nil
 	default:
-		return fmt.Sprintf(`uc.catalog_item_id = $%d`, argStart), []any{*catalogItemID}
+		rows, err := queries.ListFollowingRatingsByCatalogItemID(ctx, db.ListFollowingRatingsByCatalogItemIDParams{
+			FollowerUserID: uid,
+			CatalogItemID:  pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		if err != nil {
+			return nil, err
+		}
+		return mapFollowingRows(rows, func(i int) viewerParts {
+			r := rows[i]
+			return followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned)
+		}), nil
 	}
+}
+
+func mapFollowingRows[T any](rows []T, at func(int) viewerParts) []FollowingRatingEntry {
+	out := make([]FollowingRatingEntry, 0, len(rows))
+	for i := range rows {
+		out = append(out, *entryFromParts(at(i)))
+	}
+	if out == nil {
+		out = []FollowingRatingEntry{}
+	}
+	return out
 }
 
 func loadViewerRow(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	queries *db.Queries,
 	viewerUserID uuid.UUID,
 	filmID *int,
 	catalogItemID *int,
@@ -103,34 +130,44 @@ func loadViewerRow(
 	if filmID == nil && catalogItemID == nil {
 		return nil, nil
 	}
-	matchSQL, titleArgs := titleMatchSQL(filmID, catalogItemID, 2)
-	q := fmt.Sprintf(`
-SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-       uc.id, uc.rating, uc.is_planned
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-WHERE %s AND uc.user_id = $1
-ORDER BY uc.id DESC`, matchSQL)
-	args := append([]any{viewerUserID}, titleArgs...)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
+	uid := pgconv.UUID(viewerUserID)
 	var raw []viewerParts
-	for rows.Next() {
-		var r viewerParts
-		if err := rows.Scan(
-			&r.userID, &r.profileSlug, &r.username, &r.firstName, &r.lastName, &r.photoURL, &r.displayName,
-			&r.cardID, &r.rating, &r.isPlanned,
-		); err != nil {
+	switch {
+	case filmID != nil && catalogItemID != nil:
+		rows, err := queries.ListViewerUserCardsForFollowingByFilmOrCatalog(ctx, db.ListViewerUserCardsForFollowingByFilmOrCatalogParams{
+			UserID:        uid,
+			FilmID:        pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		if err != nil {
 			return nil, err
 		}
-		raw = append(raw, r)
+		for _, r := range rows {
+			raw = append(raw, followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned))
+		}
+	case filmID != nil:
+		rows, err := queries.ListViewerUserCardsForFollowingByFilmID(ctx, db.ListViewerUserCardsForFollowingByFilmIDParams{
+			UserID: uid,
+			FilmID: pgtype.Int4{Int32: int32(*filmID), Valid: true},
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			raw = append(raw, followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned))
+		}
+	default:
+		rows, err := queries.ListViewerUserCardsForFollowingByCatalogItemID(ctx, db.ListViewerUserCardsForFollowingByCatalogItemIDParams{
+			UserID:        uid,
+			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			raw = append(raw, followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned))
+		}
 	}
-
 	picked := pickViewerCard(raw)
 	if picked == nil {
 		return nil, nil
@@ -164,29 +201,6 @@ func pickViewerCard(rows []viewerParts) *viewerParts {
 		}
 	}
 	return nil
-}
-
-func scanFollowingRows(rows pgx.Rows) ([]FollowingRatingEntry, error) {
-	var out []FollowingRatingEntry
-	for rows.Next() {
-		var uid uuid.UUID
-		var slug string
-		var username, firstName, lastName, photoURL, displayName *string
-		var cardID int
-		var rating float64
-		var isPlanned bool
-		if err := rows.Scan(&uid, &slug, &username, &firstName, &lastName, &photoURL, &displayName, &cardID, &rating, &isPlanned); err != nil {
-			return nil, err
-		}
-		out = append(out, *entryFromParts(viewerParts{
-			userID: uid, profileSlug: slug, username: username, firstName: firstName, lastName: lastName,
-			photoURL: photoURL, displayName: displayName, cardID: cardID, rating: rating, isPlanned: isPlanned,
-		}))
-	}
-	if out == nil {
-		out = []FollowingRatingEntry{}
-	}
-	return out, rows.Err()
 }
 
 func entryFromParts(p viewerParts) *FollowingRatingEntry {

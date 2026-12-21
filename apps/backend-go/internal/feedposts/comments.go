@@ -7,8 +7,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
@@ -65,8 +68,9 @@ func ListComments(
 	if limit > 50 {
 		limit = 50
 	}
-	var exists int
-	err := pool.QueryRow(ctx, `SELECT id FROM feed_post WHERE id = $1`, postID).Scan(&exists)
+	q := db.New(pool)
+	pid := int32(postID)
+	_, err := q.GetFeedPostID(ctx, pid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentListResponse{}, ErrNotFound
 	}
@@ -74,86 +78,44 @@ func ListComments(
 		return CommentListResponse{}, err
 	}
 	if parentID != nil {
-		var pid int
-		err := pool.QueryRow(ctx, `SELECT feed_post_id FROM feed_post_comment WHERE id = $1`, *parentID).Scan(&pid)
-		if errors.Is(err, pgx.ErrNoRows) || pid != postID {
+		parentPost, err := q.GetFeedPostCommentPostID(ctx, int32(*parentID))
+		if errors.Is(err, pgx.ErrNoRows) || parentPost != pid {
 			return CommentListResponse{}, ErrCommentNotFound
 		}
 		if err != nil {
 			return CommentListResponse{}, err
 		}
 	}
-	args := []any{postID}
-	where := `WHERE c.feed_post_id = $1`
-	argn := 2
-	if !flat && parentID == nil {
-		where += ` AND c.parent_comment_id IS NULL`
-	} else if parentID != nil {
-		where += ` AND c.parent_comment_id = $2`
-		args = append(args, *parentID)
-		argn++
-	}
-	if cursor != nil {
-		where += ` AND c.id > $` + itoa(argn)
-		args = append(args, *cursor)
-		argn++
-	}
-	args = append(args, limit+1)
-	q := `
-SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
-       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM feed_post_comment c
-JOIN "user" u ON u.id = c.user_id
-` + where + ` ORDER BY c.id ASC LIMIT $` + itoa(argn)
-	rows, err := pool.Query(ctx, q, args...)
+
+	fetchLimit := int32(limit + 1)
+	rows, err := listFeedPostCommentRows(ctx, q, postID, parentID, cursor, fetchLimit, flat)
 	if err != nil {
 		return CommentListResponse{}, err
 	}
-	defer rows.Close()
 
-	var items []CommentItem
-	var ids []int
-	for rows.Next() {
-		var it CommentItem
-		var authorID uuid.UUID
-		if err := rows.Scan(
-			&it.ID, &it.FeedPostID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
-			&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
-			&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
-		); err != nil {
-			return CommentListResponse{}, err
-		}
-		it.Author.ID = authorID
-		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
-		it.ReferencedMovieCards = []any{}
-		it.ReferencedMentions = []any{}
-		items = append(items, it)
-		ids = append(ids, it.ID)
+	items := make([]CommentItem, 0, len(rows))
+	var ids []int32
+	for _, r := range rows {
+		items = append(items, commentItemFromListRow(r))
+		ids = append(ids, r.ID)
 	}
-	if err := rows.Err(); err != nil {
-		return CommentListResponse{}, err
-	}
+
 	repliesCount := map[int]int{}
 	if len(ids) > 0 {
-		rrows, err := pool.Query(ctx, `
-SELECT parent_comment_id, COUNT(*) FROM feed_post_comment
-WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
+		rcRows, err := q.CountFeedPostCommentRepliesByParentIDs(ctx, ids)
 		if err != nil {
 			return CommentListResponse{}, err
 		}
-		for rrows.Next() {
-			var pid, cnt int
-			if err := rrows.Scan(&pid, &cnt); err != nil {
-				rrows.Close()
-				return CommentListResponse{}, err
+		for _, rc := range rcRows {
+			if rc.ParentCommentID.Valid {
+				repliesCount[int(rc.ParentCommentID.Int32)] = int(rc.Count)
 			}
-			repliesCount[pid] = cnt
 		}
-		rrows.Close()
 	}
 	for i := range items {
 		items[i].RepliesCount = repliesCount[items[i].ID]
 	}
+
 	hasMore := len(items) > limit
 	if hasMore {
 		items = items[:limit]
@@ -165,11 +127,161 @@ WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, ids)
 		return CommentListResponse{}, err
 	}
 	var next *int
-	if hasMore {
+	if hasMore && len(items) > 0 {
 		last := items[len(items)-1].ID
 		next = &last
 	}
 	return CommentListResponse{Items: items, NextCursor: next}, nil
+}
+
+type feedPostCommentListRow struct {
+	ID              int32
+	FeedPostID      int32
+	ParentCommentID pgtype.Int4
+	Text            string
+	CreatedAt       pgtype.Timestamp
+	ID_2            pgtype.UUID
+	ProfileSlug     string
+	Username        pgtype.Text
+	FirstName       pgtype.Text
+	LastName        pgtype.Text
+	PhotoUrl        pgtype.Text
+	DisplayName     pgtype.Text
+}
+
+func listFeedPostCommentRows(ctx context.Context, queries *db.Queries, postID int, parentID, cursor *int, limit int32, flat bool) ([]feedPostCommentListRow, error) {
+	pid := int32(postID)
+	switch {
+	case flat && cursor != nil:
+		rows, err := queries.ListFeedPostCommentsFlatAfterID(ctx, db.ListFeedPostCommentsFlatAfterIDParams{
+			FeedPostID: pid, ID: int32(*cursor), Limit: limit,
+		})
+		return mapFlatAfterFeedPostCommentRows(rows), err
+	case flat:
+		rows, err := queries.ListFeedPostCommentsFlat(ctx, db.ListFeedPostCommentsFlatParams{FeedPostID: pid, Limit: limit})
+		return mapFlatFeedPostCommentRows(rows), err
+	case parentID != nil && cursor != nil:
+		rows, err := queries.ListFeedPostCommentRepliesAfterID(ctx, db.ListFeedPostCommentRepliesAfterIDParams{
+			FeedPostID: pid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, ID: int32(*cursor), Limit: limit,
+		})
+		return mapReplyAfterFeedPostCommentRows(rows), err
+	case parentID != nil:
+		rows, err := queries.ListFeedPostCommentReplies(ctx, db.ListFeedPostCommentRepliesParams{
+			FeedPostID: pid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, Limit: limit,
+		})
+		return mapReplyFeedPostCommentRows(rows), err
+	case cursor != nil:
+		rows, err := queries.ListFeedPostCommentRootsAfterID(ctx, db.ListFeedPostCommentRootsAfterIDParams{
+			FeedPostID: pid, ID: int32(*cursor), Limit: limit,
+		})
+		return mapRootAfterFeedPostCommentRows(rows), err
+	default:
+		rows, err := queries.ListFeedPostCommentRoots(ctx, db.ListFeedPostCommentRootsParams{FeedPostID: pid, Limit: limit})
+		return mapRootFeedPostCommentRows(rows), err
+	}
+}
+
+func mapRootFeedPostCommentRows(rows []db.ListFeedPostCommentRootsRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapRootAfterFeedPostCommentRows(rows []db.ListFeedPostCommentRootsAfterIDRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapReplyFeedPostCommentRows(rows []db.ListFeedPostCommentRepliesRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapReplyAfterFeedPostCommentRows(rows []db.ListFeedPostCommentRepliesAfterIDRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapFlatFeedPostCommentRows(rows []db.ListFeedPostCommentsFlatRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func mapFlatAfterFeedPostCommentRows(rows []db.ListFeedPostCommentsFlatAfterIDRow) []feedPostCommentListRow {
+	out := make([]feedPostCommentListRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedPostCommentListRow{
+			ID: r.ID, FeedPostID: r.FeedPostID, ParentCommentID: r.ParentCommentID, Text: r.Text,
+			CreatedAt: r.CreatedAt, ID_2: r.ID_2, ProfileSlug: r.ProfileSlug,
+			Username: r.Username, FirstName: r.FirstName, LastName: r.LastName, PhotoUrl: r.PhotoUrl, DisplayName: r.DisplayName,
+		}
+	}
+	return out
+}
+
+func commentItemFromListRow(r feedPostCommentListRow) CommentItem {
+	var parent *int
+	if r.ParentCommentID.Valid {
+		p := int(r.ParentCommentID.Int32)
+		parent = &p
+	}
+	var createdAt time.Time
+	if r.CreatedAt.Valid {
+		createdAt = r.CreatedAt.Time
+	}
+	return CommentItem{
+		ID:              int(r.ID),
+		FeedPostID:      int(r.FeedPostID),
+		ParentCommentID: parent,
+		Text:            r.Text,
+		CreatedAt:       createdAt,
+		Author: CommentAuthor{
+			ID:          pgconv.FromUUID(r.ID_2),
+			ProfileSlug: r.ProfileSlug,
+			Username:    pgconv.TextPtr(r.Username),
+			FirstName:   pgconv.TextPtr(r.FirstName),
+			LastName:    pgconv.TextPtr(r.LastName),
+			PhotoURL:    pgconv.TextPtr(r.PhotoUrl),
+			DisplayName: pgconv.TextPtr(r.DisplayName),
+		},
+		Reactions:            profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}},
+		ReferencedMovieCards: []any{},
+		ReferencedMentions:   []any{},
+	}
 }
 
 func attachFeedPostCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, items []CommentItem) error {
@@ -194,57 +306,28 @@ func attachFeedPostCommentReactions(ctx context.Context, pool *pgxpool.Pool, vie
 
 // GetCommentByID loads one comment with the same JSON shape as list items.
 func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (CommentItem, error) {
-	const q = `
-SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
-       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM feed_post_comment c
-JOIN "user" u ON u.id = c.user_id
-WHERE c.id = $1`
-	var (
-		it       CommentItem
-		authorID uuid.UUID
-	)
-	err := pool.QueryRow(ctx, q, commentID).Scan(
-		&it.ID, &it.FeedPostID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
-		&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
-		&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
-	)
+	row, err := db.New(pool).GetFeedPostCommentByID(ctx, int32(commentID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentItem{}, ErrCommentNotFound
 	}
 	if err != nil {
 		return CommentItem{}, err
 	}
-	it.Author.ID = authorID
-	it.ReferencedMovieCards = []any{}
-	it.ReferencedMentions = []any{}
+	it := commentItemFromListRow(feedPostCommentListRow{
+		ID: row.ID, FeedPostID: row.FeedPostID, ParentCommentID: row.ParentCommentID, Text: row.Text,
+		CreatedAt: row.CreatedAt, ID_2: row.ID_2, ProfileSlug: row.ProfileSlug,
+		Username: row.Username, FirstName: row.FirstName, LastName: row.LastName, PhotoUrl: row.PhotoUrl, DisplayName: row.DisplayName,
+	})
 	if sums, err := reactions.Load(ctx, pool, viewerID, "feed_post_comment", []int{commentID}); err != nil {
 		return CommentItem{}, err
 	} else if s, ok := sums[commentID]; ok {
 		it.Reactions = reactionSummaryFromLoad(s)
-	} else {
-		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
 	}
-	var replies int
-	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM feed_post_comment WHERE parent_comment_id = $1`, commentID).Scan(&replies)
+	replies, err := db.New(pool).CountFeedPostCommentReplies(ctx, pgtype.Int4{Int32: int32(commentID), Valid: true})
 	if err != nil {
 		return CommentItem{}, err
 	}
-	it.RepliesCount = replies
-	it.TotalDescendantsCount = replies
+	it.RepliesCount = int(replies)
+	it.TotalDescendantsCount = int(replies)
 	return it, nil
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var buf [12]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(buf[i:])
 }

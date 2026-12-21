@@ -9,8 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/genreslug"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var ErrInvalidCursor = errors.New("invalid cursor")
@@ -34,24 +35,15 @@ func ListCatalog(ctx context.Context, pool *pgxpool.Pool, cursor string, limit i
 	if limit > 100 {
 		limit = 100
 	}
-	const q = `
-SELECT f.genres
-FROM film f
-JOIN user_card uc ON uc.film_id = f.id
-WHERE ` + card.RatedCardSQLSuffix
-	rows, err := pool.Query(ctx, q)
+	rows, err := db.New(pool).ListRatedFilmGenresForCatalog(ctx)
 	if err != nil {
 		return CatalogPage{}, err
 	}
-	defer rows.Close()
 
 	slugToGenre := map[string]string{}
 	slugCounts := map[string]int{}
-	for rows.Next() {
-		var genres []string
-		if err := rows.Scan(&genres); err != nil {
-			return CatalogPage{}, err
-		}
+	for _, raw := range rows {
+		genres := filmjson.SliceFromJSON(raw)
 		seen := map[string]struct{}{}
 		for _, g := range genres {
 			name := strings.TrimSpace(g)
@@ -68,9 +60,6 @@ WHERE ` + card.RatedCardSQLSuffix
 			}
 			slugCounts[slug]++
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return CatalogPage{}, err
 	}
 
 	sorted := make([][2]interface{}, 0, len(slugCounts))

@@ -37,7 +37,7 @@ func (d *Deps) loadGateRequest(w http.ResponseWriter, r *http.Request) (gate.Sta
 	if !d.requireDB(w) {
 		return gate.StatusResponse{}, false
 	}
-	row, err := gate.GetStatusByID(r.Context(), d.DB.Pool, gateID)
+	row, err := gate.GetStatusByID(r.Context(), d.DB.Queries, gateID)
 	if err != nil {
 		if errors.Is(err, gate.ErrNotFound) {
 			apijson.DetailError(w, http.StatusUnauthorized, "gate request not found")
@@ -58,7 +58,7 @@ func (d *Deps) handleCollectionsList(w http.ResponseWriter, r *http.Request) {
 	if k := r.URL.Query().Get("kind"); k != "" {
 		kind = &k
 	}
-	list, err := collections.ListActive(r.Context(), d.DB.Pool, kind, d.optionalViewerID(r))
+	list, err := collections.ListActive(r.Context(), d.DB.Queries, kind, d.optionalViewerID(r))
 	if err != nil {
 		d.Logger.Error("list collections", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -72,7 +72,7 @@ func (d *Deps) handleCollectionBySlug(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slug := chi.URLParam(r, "slug")
-	summary, err := collections.GetBySlug(r.Context(), d.DB.Pool, slug, d.optionalViewerID(r))
+	summary, err := collections.GetBySlug(r.Context(), d.DB.Queries, slug, d.optionalViewerID(r))
 	if err != nil {
 		if errors.Is(err, collections.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "collection not found")
@@ -99,7 +99,7 @@ func (d *Deps) handleCollectionFilms(w http.ResponseWriter, r *http.Request) {
 	if limit == 0 {
 		limit = 25
 	}
-	page, err := collections.ListFilms(r.Context(), d.DB.Pool, slug, cursorPtr, limit, d.optionalViewerID(r))
+	page, err := collections.ListFilms(r.Context(), d.DB.Queries, d.DB.Pool, slug, cursorPtr, limit, d.optionalViewerID(r))
 	if err != nil {
 		if errors.Is(err, collections.ErrNotFound) {
 			apijson.DetailError(w, http.StatusNotFound, "collection not found")
@@ -193,7 +193,7 @@ func (d *Deps) handleMyWatchlistPresence(w http.ResponseWriter, r *http.Request)
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "field required")
 		return
 	}
-	present, err := watchlist.HasEntry(r.Context(), d.DB.Pool, profile.ID, cardID)
+	present, err := watchlist.HasEntry(r.Context(), d.DB.Queries, profile.ID, cardID)
 	if err != nil {
 		d.Logger.Error("watchlist presence", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -226,7 +226,7 @@ func (d *Deps) handleMyWatchlistFilmPresence(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	cardID := watchlist.CardIDForKinopoisk(kinopoiskID)
-	present, err := watchlist.HasEntry(r.Context(), d.DB.Pool, profile.ID, cardID)
+	present, err := watchlist.HasEntry(r.Context(), d.DB.Queries, profile.ID, cardID)
 	if err != nil {
 		d.Logger.Error("watchlist film presence", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

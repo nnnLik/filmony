@@ -2,6 +2,7 @@ package profile
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -10,8 +11,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
@@ -42,41 +47,43 @@ func ListUserWatchlist(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID
 		cursorTS = &ts
 		cursorID = &id
 	}
-	args := []any{userID}
-	where := `WHERE we.user_id = $1`
-	argn := 2
+	q := db.New(pool)
+	uid := pgconv.UUID(userID)
+	fetchLimit := int32(limit + 1)
+	var sqlRows []db.ListWatchlistEntriesByUserRow
+	var err error
 	if cursorTS != nil && cursorID != nil {
-		where += fmt.Sprintf(` AND (we.created_at < $%d OR (we.created_at = $%d AND we.id < $%d))`, argn, argn, argn+1)
-		args = append(args, *cursorTS, *cursorID)
-		argn += 2
+		before, qerr := q.ListWatchlistEntriesByUserBeforeCursor(ctx, db.ListWatchlistEntriesByUserBeforeCursorParams{
+			UserID:    uid,
+			CreatedAt: pgtype.Timestamp{Time: *cursorTS, Valid: true},
+			ID:        int32(*cursorID),
+			Limit:     fetchLimit,
+		})
+		err = qerr
+		sqlRows = mapWatchlistBeforeCursor(before)
+	} else {
+		sqlRows, err = q.ListWatchlistEntriesByUser(ctx, db.ListWatchlistEntriesByUserParams{
+			UserID: uid,
+			Limit:  fetchLimit,
+		})
 	}
-	args = append(args, limit+1)
-	q := `
-SELECT we.id, we.card_id, we.provider_meta, we.watch_tag, we.watch_with_user_id, we.watch_with_user_ids, we.created_at
-FROM watchlist_entry we
-` + where + `
-ORDER BY we.created_at DESC, we.id DESC
-LIMIT $` + strconv.Itoa(argn)
-	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
 		return WatchlistEntryPage{}, err
 	}
-	defer rows.Close()
 
 	var entries []rawEntry
-	for rows.Next() {
-		var e rawEntry
-		var metaJSON []byte
-		var watchIDs []uuid.UUID
-		if err := rows.Scan(&e.id, &e.cardID, &metaJSON, &e.watchTag, &e.watchWith, &watchIDs, &e.created); err != nil {
-			return WatchlistEntryPage{}, err
+	for _, row := range sqlRows {
+		e := rawEntry{id: int(row.ID), cardID: row.CardID, watchTag: row.WatchTag, created: row.CreatedAt.Time}
+		if row.WatchWithUserID.Valid {
+			id := pgconv.FromUUID(row.WatchWithUserID)
+			e.watchWith = &id
 		}
-		_ = metaJSON
-		e.watchList = watchIDs
+		_ = json.Unmarshal(row.WatchWithUserIds, &e.watchList)
+		if !row.CreatedAt.Valid {
+			e.created = time.Time{}
+		}
+		_ = row.ProviderMeta
 		entries = append(entries, e)
-	}
-	if err := rows.Err(); err != nil {
-		return WatchlistEntryPage{}, err
 	}
 	hasMore := len(entries) > limit
 	if hasMore {
@@ -117,24 +124,34 @@ func decodeWatchlistCursor(cur string) (time.Time, int, bool) {
 }
 
 // HydrateWatchlistEntryForUser returns one watchlist row in API shape.
+func mapWatchlistBeforeCursor(rows []db.ListWatchlistEntriesByUserBeforeCursorRow) []db.ListWatchlistEntriesByUserRow {
+	out := make([]db.ListWatchlistEntriesByUserRow, len(rows))
+	for i, r := range rows {
+		out[i] = db.ListWatchlistEntriesByUserRow(r)
+	}
+	return out
+}
+
 func HydrateWatchlistEntryForUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, entryID int) (WatchlistEntryItem, error) {
-	var e rawEntry
-	var metaJSON []byte
-	var watchIDs []uuid.UUID
-	err := pool.QueryRow(ctx, `
-SELECT we.id, we.card_id, we.provider_meta, we.watch_tag, we.watch_with_user_id, we.watch_with_user_ids, we.created_at
-FROM watchlist_entry we
-WHERE we.user_id = $1 AND we.id = $2`, userID, entryID).Scan(
-		&e.id, &e.cardID, &metaJSON, &e.watchTag, &e.watchWith, &watchIDs, &e.created,
-	)
+	row, err := db.New(pool).GetWatchlistEntryByUserAndID(ctx, db.GetWatchlistEntryByUserAndIDParams{
+		UserID: pgconv.UUID(userID),
+		ID:     int32(entryID),
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return WatchlistEntryItem{}, err
 		}
 		return WatchlistEntryItem{}, err
 	}
-	_ = metaJSON
-	e.watchList = watchIDs
+	e := rawEntry{id: int(row.ID), cardID: row.CardID, watchTag: row.WatchTag, created: row.CreatedAt.Time}
+	if row.WatchWithUserID.Valid {
+		id := pgconv.FromUUID(row.WatchWithUserID)
+		e.watchWith = &id
+	}
+	_ = json.Unmarshal(row.WatchWithUserIds, &e.watchList)
+	if !row.CreatedAt.Valid {
+		e.created = time.Time{}
+	}
 	plannedByKey, err := watchlist.LoadPlannedUserCardIDsByKey(ctx, pool, userID)
 	if err != nil {
 		return WatchlistEntryItem{}, err
@@ -166,31 +183,22 @@ func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry, 
 		filmID = legacyMeta.FilmID
 		kpID = legacyMeta.KinopoiskID
 		if filmID != nil {
-			var fy *int
-			var g []string
-			if err := pool.QueryRow(ctx, `
-SELECT year, genres FROM film WHERE id = $1`, *filmID).Scan(&fy, &g); err == nil {
-				year = fy
-				genres = g
+			if row, err := db.New(pool).GetFilmYearGenresByID(ctx, int32(*filmID)); err == nil {
+				year = pgconv.Int4Ptr(row.Year)
+				genres = filmjson.SliceFromJSON(row.Genres)
 			}
 		}
 	} else if provider == "kinopoisk" {
 		kpStr := strings.TrimPrefix(lookupKey, "kp:")
 		if kp, err := strconv.Atoi(kpStr); err == nil {
 			kpID = &kp
-			var fid int
-			var ft string
-			var fy *int
-			var fp *string
-			var g []string
-			err := pool.QueryRow(ctx, `
-SELECT id, title, year, poster_url, genres FROM film WHERE kinopoisk_id = $1`, kp).Scan(&fid, &ft, &fy, &fp, &g)
-			if err == nil {
+			if row, err := db.New(pool).GetFilmLookupByKinopoiskID(ctx, int32(kp)); err == nil {
+				fid := int(row.ID)
 				filmID = &fid
-				title = ft
-				year = fy
-				poster = fp
-				genres = g
+				title = row.Title
+				year = pgconv.Int4Ptr(row.Year)
+				poster = pgconv.TextPtr(row.PosterUrl)
+				genres = filmjson.SliceFromJSON(row.Genres)
 			} else {
 				title = fmt.Sprintf("Kinopoisk #%d", kp)
 			}

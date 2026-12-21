@@ -130,7 +130,7 @@ function PosterCell({
           />
           {showFavoriteToggle ? (
             <div
-              className="absolute right-1 top-1 z-[1]"
+              className="absolute right-1 top-1 z-1"
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()

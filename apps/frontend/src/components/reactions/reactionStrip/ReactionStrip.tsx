@@ -186,7 +186,7 @@ export function ReactionStrip({
       <div
         className={
           compact
-            ? `${pillTight ? 'flex min-h-9 pb-0' : 'flex min-h-10 pb-px'} w-full max-w-full min-w-0 flex-nowrap items-center gap-x-1 gap-y-0 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`
+            ? `${pillTight ? 'flex min-h-9 pb-0' : 'flex min-h-10 pb-px'} w-full max-w-full min-w-0 flex-nowrap items-center gap-x-1 gap-y-0 overflow-x-auto [-ms-overflow-style:none] scrollbar-none [&::-webkit-scrollbar]:hidden`
             : 'flex flex-wrap items-center gap-1'
         }
       >
@@ -238,7 +238,7 @@ export function ReactionStrip({
           }
         >
           <Smile
-            className={`relative z-1 block shrink-0 ${compact && pillTight ? 'size-[22px]' : compact ? 'size-[26px]' : 'size-[18px]'}`}
+            className={`relative z-1 block shrink-0 ${compact && pillTight ? 'size-5.5' : compact ? 'size-6.5' : 'size-4.5'}`}
             strokeWidth={1.75}
             strokeLinecap="round"
             strokeLinejoin="round"

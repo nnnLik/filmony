@@ -44,7 +44,7 @@ export function FeedContainedImageBackdrop({
       <img
         src={trimmed}
         alt={alt}
-        className={[foregroundClassName, 'z-[1]'].filter(Boolean).join(' ')}
+        className={[foregroundClassName, 'z-1'].filter(Boolean).join(' ')}
         loading={loading}
         draggable={false}
         referrerPolicy="no-referrer"

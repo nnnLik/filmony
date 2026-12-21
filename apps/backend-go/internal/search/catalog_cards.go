@@ -6,6 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type CardHit struct {
@@ -30,60 +33,25 @@ func SearchCatalogCards(ctx context.Context, pool *pgxpool.Pool, query string, l
 		cap = 80
 	}
 	pattern := "%" + EscapeILIKEPattern(query) + "%"
-	const q = `
-SELECT
-  uc.id,
-  uc.display_title,
-  uc.display_cover_url,
-  uc.display_summary,
-  uc.rating,
-  u.profile_slug,
-  u.display_name,
-  u.username,
-  u.id AS author_id,
-  f.title AS film_title,
-  f.year AS film_year,
-  f.poster_url AS film_poster,
-  f.short_description,
-  f.description,
-  g.released AS game_released
-FROM user_card uc
-JOIN "user" u ON u.id = uc.user_id
-LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
-LEFT JOIN game g ON g.id = ci.game_id
-WHERE (
-  f.title ILIKE $1 ESCAPE '\'
-  OR uc.display_title ILIKE $1 ESCAPE '\'
-)
-ORDER BY uc.created_at DESC, uc.id DESC
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, pattern, cap)
+	rows, err := db.New(pool).SearchCatalogCardsByILIKEPattern(ctx, db.SearchCatalogCardsByILIKEPatternParams{
+		LikeEscape: []byte(pattern),
+		Limit:      int32(cap),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var out []CardHit
-	for rows.Next() {
-		var (
-			cardID                                     int
-			displayTitle, displayCover, displaySummary *string
-			rating                                     float64
-			profileSlug                                string
-			displayName, username                      *string
-			authorID                                   uuid.UUID
-			filmTitle, filmPoster, shortDesc, desc     *string
-			filmYear                                   *int
-			gameReleased                               *string
-		)
-		if err := rows.Scan(
-			&cardID, &displayTitle, &displayCover, &displaySummary, &rating,
-			&profileSlug, &displayName, &username, &authorID,
-			&filmTitle, &filmYear, &filmPoster, &shortDesc, &desc, &gameReleased,
-		); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		displayTitle := pgconv.TextPtr(r.DisplayTitle)
+		displayCover := pgconv.TextPtr(r.DisplayCoverUrl)
+		displaySummary := pgconv.TextPtr(r.DisplaySummary)
+		filmTitle := pgconv.TextPtr(r.FilmTitle)
+		filmPoster := pgconv.TextPtr(r.FilmPoster)
+		shortDesc := pgconv.TextPtr(r.ShortDescription)
+		desc := pgconv.TextPtr(r.Description)
+		gameReleased := pgconv.TextPtr(r.GameReleased)
+
 		title := strings.TrimSpace(ptrStr(displayTitle))
 		if title == "" && filmTitle != nil {
 			title = strings.TrimSpace(*filmTitle)
@@ -116,30 +84,29 @@ LIMIT $2`
 				summary = &s
 			}
 		}
-		year := filmYear
+		year := pgconv.Int4Ptr(r.FilmYear)
 		if year == nil && gameReleased != nil && len(*gameReleased) >= 4 {
-			// game year from released string (YYYY-MM-DD) — match python universal_release_year_date simplified
 			if y, ok := parseYearPrefix(*gameReleased); ok {
 				year = &y
 			}
 		}
 		out = append(out, CardHit{
-			CardID:            cardID,
+			CardID:            int(r.ID),
 			Title:             title,
 			Year:              year,
 			PosterURL:         poster,
 			Summary:           summary,
-			Rating:            rating,
-			AuthorProfileSlug: profileSlug,
-			AuthorDisplayName: displayName,
-			AuthorUsername:    username,
-			AuthorID:          authorID,
+			Rating:            r.Rating,
+			AuthorProfileSlug: r.ProfileSlug,
+			AuthorDisplayName: pgconv.TextPtr(r.DisplayName),
+			AuthorUsername:    pgconv.TextPtr(r.Username),
+			AuthorID:          pgconv.FromUUID(r.AuthorID),
 		})
 	}
 	if out == nil {
 		out = []CardHit{}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func ptrStr(s *string) string {

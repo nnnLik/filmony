@@ -7,7 +7,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 const gateMinRatedCards = 10
@@ -29,62 +31,59 @@ type CanPlayResponse struct {
 	GateMinRatedCards   int        `json:"gate_min_rated_cards"`
 }
 
-func countMeaningfulRatedCards(ctx context.Context, pool *pgxpool.Pool, ownerID uuid.UUID) (int, error) {
-	const q = `
-SELECT COUNT(*) FROM user_card
-WHERE user_id = $1 AND is_planned = false AND rating >= 1`
-	var n int
-	return n, pool.QueryRow(ctx, q, ownerID).Scan(&n)
+func countMeaningfulRatedCards(ctx context.Context, queries *db.Queries, ownerID uuid.UUID) (int, error) {
+	n, err := queries.CountMeaningfulRatedCardsByUser(ctx, pgUUID(ownerID))
+	return int(n), err
 }
 
-func validInvite(ctx context.Context, pool *pgxpool.Pool, ownerID uuid.UUID, token string) (bool, error) {
+func validInvite(ctx context.Context, queries *db.Queries, ownerID uuid.UUID, token string) (bool, error) {
 	token = trim(token)
 	if token == "" {
 		return false, nil
 	}
-	const q = `
-SELECT 1 FROM taste_quiz_invite
-WHERE token = $1 AND owner_user_id = $2 AND expires_at > $3`
-	var one int
-	err := pool.QueryRow(ctx, q, token, ownerID, time.Now().UTC()).Scan(&one)
+	_, err := queries.TasteQuizInviteValid(ctx, db.TasteQuizInviteValidParams{
+		Token:       token,
+		OwnerUserID: pgUUID(ownerID),
+		ExpiresAt:   pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true},
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	return err == nil, err
 }
 
-func guesserFollowsOwner(ctx context.Context, pool *pgxpool.Pool, guesserID, ownerID uuid.UUID) (bool, error) {
-	// Mirrors Python CheckTasteQuizCanPlayService._guesser_follows_owner (owner existence check).
-	var one int
-	err := pool.QueryRow(ctx, `SELECT 1 FROM "user" WHERE id = $1`, ownerID).Scan(&one)
+func guesserFollowsOwner(ctx context.Context, queries *db.Queries, guesserID, ownerID uuid.UUID) (bool, error) {
+	_, err := queries.GuesserFollowsOwnerExists(ctx, db.GuesserFollowsOwnerExistsParams{
+		FollowerUserID:  pgUUID(guesserID),
+		FollowingUserID: pgUUID(ownerID),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	return err == nil, err
 }
 
-func activeSessionID(ctx context.Context, pool *pgxpool.Pool, guesserID, ownerID uuid.UUID) (*uuid.UUID, error) {
-	const q = `
-SELECT id FROM taste_quiz_session
-WHERE guesser_user_id = $1 AND owner_user_id = $2 AND status = 'active'`
-	var id uuid.UUID
-	err := pool.QueryRow(ctx, q, guesserID, ownerID).Scan(&id)
+func activeSessionID(ctx context.Context, queries *db.Queries, guesserID, ownerID uuid.UUID) (*uuid.UUID, error) {
+	id, err := queries.GetActiveTasteQuizSessionID(ctx, db.GetActiveTasteQuizSessionIDParams{
+		GuesserUserID: pgUUID(guesserID),
+		OwnerUserID:   pgUUID(ownerID),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &id, nil
+	out := fromPgUUID(id)
+	return &out, nil
 }
 
 // CheckCanPlay evaluates whether a guesser can start a quiz.
-func CheckCanPlay(ctx context.Context, pool *pgxpool.Pool, guesserID, ownerID uuid.UUID, inviteToken *string) (CanPlayResponse, error) {
+func CheckCanPlay(ctx context.Context, queries *db.Queries, guesserID, ownerID uuid.UUID, inviteToken *string) (CanPlayResponse, error) {
 	if guesserID == ownerID {
 		return CanPlayResponse{}, ErrSelfPlay
 	}
-	var ownerExists int
-	err := pool.QueryRow(ctx, `SELECT 1 FROM "user" WHERE id = $1`, ownerID).Scan(&ownerExists)
+	_, err := queries.UserExistsByID(ctx, pgUUID(ownerID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CanPlayResponse{}, ErrOwnerNotFound
 	}
@@ -95,20 +94,20 @@ func CheckCanPlay(ctx context.Context, pool *pgxpool.Pool, guesserID, ownerID uu
 	if inviteToken != nil {
 		token = *inviteToken
 	}
-	ownerRated, err := countMeaningfulRatedCards(ctx, pool, ownerID)
+	ownerRated, err := countMeaningfulRatedCards(ctx, queries, ownerID)
 	if err != nil {
 		return CanPlayResponse{}, err
 	}
-	inviteValid, err := validInvite(ctx, pool, ownerID, token)
+	inviteValid, err := validInvite(ctx, queries, ownerID, token)
 	if err != nil {
 		return CanPlayResponse{}, err
 	}
 	requiresFollow := !inviteValid
-	follows, err := guesserFollowsOwner(ctx, pool, guesserID, ownerID)
+	follows, err := guesserFollowsOwner(ctx, queries, guesserID, ownerID)
 	if err != nil {
 		return CanPlayResponse{}, err
 	}
-	active, err := activeSessionID(ctx, pool, guesserID, ownerID)
+	active, err := activeSessionID(ctx, queries, guesserID, ownerID)
 	if err != nil {
 		return CanPlayResponse{}, err
 	}

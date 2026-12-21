@@ -26,7 +26,7 @@ func (d *Deps) resolveProfileOwner(w http.ResponseWriter, r *http.Request, viewe
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid user_id")
 		return uuid.Nil, false
 	}
-	_, err = user.GetByID(r.Context(), d.DB.Pool, ownerID)
+	_, err = user.GetByID(r.Context(), d.DB.Queries, ownerID)
 	if errors.Is(err, user.ErrNotFound) {
 		apijson.DetailError(w, http.StatusNotFound, "user not found")
 		return uuid.Nil, false

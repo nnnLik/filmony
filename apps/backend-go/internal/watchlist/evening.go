@@ -8,6 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrPartnerNotMutual when partner is not in the mutual partner set.
@@ -64,7 +67,8 @@ func PickEveningForTwo(ctx context.Context, pool *pgxpool.Pool, actorUserID, par
 	for i, c := range candidates {
 		filmIDs[i] = int32(*c.FilmID)
 	}
-	rated, err := loadMeaningfulRatedFilmIDs(ctx, pool, []uuid.UUID{actorUserID, partnerUserID}, filmIDs)
+	queries := db.New(pool)
+	rated, err := loadMeaningfulRatedFilmIDs(ctx, queries, []uuid.UUID{actorUserID, partnerUserID}, filmIDs)
 	if err != nil {
 		return EveningPickResponse{}, err
 	}
@@ -99,27 +103,24 @@ func PickEveningForTwo(ctx context.Context, pool *pgxpool.Pool, actorUserID, par
 	}, nil
 }
 
-func loadMeaningfulRatedFilmIDs(ctx context.Context, pool *pgxpool.Pool, userIDs []uuid.UUID, filmIDs []int32) (map[int]bool, error) {
+func loadMeaningfulRatedFilmIDs(ctx context.Context, queries *db.Queries, userIDs []uuid.UUID, filmIDs []int32) (map[int]bool, error) {
 	out := map[int]bool{}
 	if len(userIDs) == 0 || len(filmIDs) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT DISTINCT film_id FROM user_card
-WHERE user_id = ANY($1::uuid[]) AND film_id = ANY($2::int[])
-  AND is_planned IS FALSE AND rating >= 1.0`, userIDs, filmIDs)
+	fidRows, err := queries.ListDistinctMeaningfulRatedFilmIDsForUsers(ctx, db.ListDistinctMeaningfulRatedFilmIDsForUsersParams{
+		Column1: pgconv.UUIDs(userIDs),
+		Column2: filmIDs,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var fid int
-		if err := rows.Scan(&fid); err != nil {
-			return nil, err
+	for _, fid := range fidRows {
+		if fid.Valid {
+			out[int(fid.Int32)] = true
 		}
-		out[fid] = true
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func pickOverlapItem(items []OverlapItem, actorUserID, partnerUserID uuid.UUID) OverlapItem {

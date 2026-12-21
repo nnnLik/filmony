@@ -2,6 +2,7 @@ package feedposts
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/mentions"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
@@ -233,40 +236,32 @@ func loadCommentsPreview(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 	if len(postIDs) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, feed_post_id, parent_comment_id, text, created_at,
-       user_id, profile_slug, username, first_name, last_name, photo_url, display_name
-FROM (
-  SELECT c.id, c.feed_post_id, c.parent_comment_id, c.text, c.created_at,
-         u.id AS user_id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
-         ROW_NUMBER() OVER (PARTITION BY c.feed_post_id ORDER BY c.id DESC) AS rn
-  FROM feed_post_comment c
-  JOIN "user" u ON u.id = c.user_id
-  WHERE c.feed_post_id = ANY($1) AND c.parent_comment_id IS NULL
-) t
-WHERE rn <= 3
-ORDER BY feed_post_id, id DESC`, postIDs)
+	postIDs32 := pgconv.Int32s(postIDs)
+	rows, err := db.New(pool).ListFeedPostCommentsPreview(ctx, postIDs32)
 	if err != nil {
 		return out, err
 	}
-	defer rows.Close()
-
 	var commentIDs []int
 	type row struct {
 		item CommentItem
 	}
 	var loaded []row
-	for rows.Next() {
+	for _, r := range rows {
 		var it CommentItem
-		var authorID uuid.UUID
-		if err := rows.Scan(
-			&it.ID, &it.FeedPostID, &it.ParentCommentID, &it.Text, &it.CreatedAt,
-			&authorID, &it.Author.ProfileSlug, &it.Author.Username, &it.Author.FirstName,
-			&it.Author.LastName, &it.Author.PhotoURL, &it.Author.DisplayName,
-		); err != nil {
-			return out, err
+		it.ID = int(r.ID)
+		it.FeedPostID = int(r.FeedPostID)
+		it.ParentCommentID = pgconv.Int4Ptr(r.ParentCommentID)
+		it.Text = r.Text
+		if r.CreatedAt.Valid {
+			it.CreatedAt = r.CreatedAt.Time
 		}
-		it.Author.ID = authorID
+		it.Author.ID = pgconv.FromUUID(r.UserID)
+		it.Author.ProfileSlug = r.ProfileSlug
+		it.Author.Username = pgconv.TextPtr(r.Username)
+		it.Author.FirstName = pgconv.TextPtr(r.FirstName)
+		it.Author.LastName = pgconv.TextPtr(r.LastName)
+		it.Author.PhotoURL = pgconv.TextPtr(r.PhotoUrl)
+		it.Author.DisplayName = pgconv.TextPtr(r.DisplayName)
 		it.Reactions = profile.ReactionSummary{Counts: []any{}, MyReactionTypeIDs: []int{}}
 		it.ReferencedMovieCards = []any{}
 		it.ReferencedMentions = []any{}
@@ -274,27 +269,18 @@ ORDER BY feed_post_id, id DESC`, postIDs)
 		commentIDs = append(commentIDs, it.ID)
 		out.commentTexts = append(out.commentTexts, it.Text)
 	}
-	if err := rows.Err(); err != nil {
-		return out, err
-	}
-
 	repliesCount := map[int]int{}
 	if len(commentIDs) > 0 {
-		rrows, err := pool.Query(ctx, `
-SELECT parent_comment_id, COUNT(*)::int FROM feed_post_comment
-WHERE parent_comment_id = ANY($1) GROUP BY parent_comment_id`, commentIDs)
+		rrows, err := db.New(pool).CountFeedPostCommentRepliesByParentIDs(ctx, pgconv.Int32s(commentIDs))
 		if err != nil {
 			return out, err
 		}
-		for rrows.Next() {
-			var pid, cnt int
-			if err := rrows.Scan(&pid, &cnt); err != nil {
-				rrows.Close()
-				return out, err
+		for _, rr := range rrows {
+			if !rr.ParentCommentID.Valid {
+				continue
 			}
-			repliesCount[pid] = cnt
+			repliesCount[int(rr.ParentCommentID.Int32)] = int(rr.Count)
 		}
-		rrows.Close()
 	}
 
 	commentRx, err := reactions.Load(ctx, pool, viewerID, "feed_post_comment", commentIDs)
@@ -330,20 +316,14 @@ func feedPostCommentCounts(ctx context.Context, pool *pgxpool.Pool, ids []int) (
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT feed_post_id, COUNT(*)::int FROM feed_post_comment WHERE feed_post_id = ANY($1) GROUP BY feed_post_id`, ids)
+	rows, err := db.New(pool).CountFeedPostCommentsByPostIDs(ctx, pgconv.Int32s(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var pid, n int
-		if err := rows.Scan(&pid, &n); err != nil {
-			return nil, err
-		}
-		out[pid] = n
+	for _, r := range rows {
+		out[int(r.FeedPostID)] = int(r.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func cardIDsFromBody(body string) []int {
@@ -389,32 +369,19 @@ func batchLoadInlineMovieCards(ctx context.Context, pool *pgxpool.Pool, ids []in
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT uc.id,
-       COALESCE(NULLIF(f.title, ''), NULLIF(uc.display_title, ''), 'Untitled'),
-       f.year
-FROM user_card uc
-LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
-WHERE uc.id = ANY($1)`, ids)
+	rows, err := db.New(pool).ListInlineMovieCardSnippetsByIDs(ctx, pgconv.Int32s(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int
-		var title string
-		var year *int
-		if err := rows.Scan(&id, &title, &year); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		id := int(r.ID)
 		out[id] = map[string]any{
 			"movie_card_id": id,
-			"film_title":    title,
-			"film_year":     year,
+			"film_title":    fmt.Sprint(r.FilmTitle),
+			"film_year":     pgconv.Int4Ptr(r.Year),
 		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func batchLoadReferencedCards(ctx context.Context, pool *pgxpool.Pool, ids []int) (map[int]map[string]any, error) {
@@ -423,33 +390,19 @@ func batchLoadReferencedCards(ctx context.Context, pool *pgxpool.Pool, ids []int
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT uc.id,
-       COALESCE(NULLIF(f.title, ''), NULLIF(uc.display_title, ''), 'Untitled'),
-       f.year, f.poster_url,
-       uc.display_title, uc.display_cover_url, uc.rating, uc.is_planned,
-       g.released, g.background_image
-FROM user_card uc
-LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
-LEFT JOIN game g ON g.id = ci.game_id
-WHERE uc.id = ANY($1)`, ids)
+	rows, err := db.New(pool).ListReferencedMovieCardSnippetsByIDs(ctx, intsToInt32(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int
-		var filmTitle string
-		var filmYear *int
-		var poster *string
-		var displayTitle, displayCover *string
-		var rating float64
-		var isPlanned bool
-		var gameReleased, gameBackground *string
-		if err := rows.Scan(&id, &filmTitle, &filmYear, &poster, &displayTitle, &displayCover, &rating, &isPlanned, &gameReleased, &gameBackground); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		id := int(r.ID)
+		filmTitle := fmt.Sprint(r.FilmTitle)
+		filmYear := pgconv.Int4Ptr(r.Year)
+		poster := pgconv.TextPtr(r.PosterUrl)
+		displayTitle := pgconv.TextPtr(r.DisplayTitle)
+		displayCover := pgconv.TextPtr(r.DisplayCoverUrl)
+		gameReleased := pgconv.TextPtr(r.Released)
+		gameBackground := pgconv.TextPtr(r.BackgroundImage)
 		display := filmTitle
 		if displayTitle != nil && strings.TrimSpace(*displayTitle) != "" {
 			display = strings.TrimSpace(*displayTitle)
@@ -474,11 +427,11 @@ WHERE uc.id = ANY($1)`, ids)
 			"film_poster_url":   poster,
 			"display_title":     display,
 			"display_cover_url": catalog.EffectiveCardCoverURL(displayCover, poster, gameBackground),
-			"rating":            rating,
-			"is_planned":        isPlanned,
+			"rating":            r.Rating,
+			"is_planned":        r.IsPlanned,
 		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func batchLoadMentions(ctx context.Context, pool *pgxpool.Pool, slugs []string) (map[string]map[string]any, error) {
@@ -486,24 +439,19 @@ func batchLoadMentions(ctx context.Context, pool *pgxpool.Pool, slugs []string) 
 	if len(slugs) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, profile_slug, username, first_name, last_name, display_name
-FROM "user"
-WHERE lower(profile_slug) = ANY($1)`, slugs)
+	rows, err := db.New(pool).ListUsersForFeedMentionsByProfileSlugsLower(ctx, slugs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		var slug string
-		var username, first, last, display *string
-		if err := rows.Scan(&id, &slug, &username, &first, &last, &display); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		slug := r.ProfileSlug
 		lower := strings.ToLower(slug)
+		username := pgconv.TextPtr(r.Username)
+		first := pgconv.TextPtr(r.FirstName)
+		last := pgconv.TextPtr(r.LastName)
+		display := pgconv.TextPtr(r.DisplayName)
 		out[lower] = map[string]any{
-			"user_id":       id.String(),
+			"user_id":       pgconv.FromUUID(r.ID).String(),
 			"profile_slug":  slug,
 			"display_label": mentionDisplayLabel(username, display, first, last, lower),
 			"username":      username,
@@ -512,7 +460,7 @@ WHERE lower(profile_slug) = ANY($1)`, slugs)
 			"last_name":     last,
 		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func mentionDisplayLabel(username, displayName, first, last *string, slugLower string) string {
@@ -584,16 +532,10 @@ func batchLoadSourceComments(
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT cc.id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
-       u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM card_comment cc
-JOIN "user" u ON u.id = cc.user_id
-WHERE cc.id = ANY($1)`, ids)
+	rows, err := db.New(pool).ListSourceCardCommentsByIDs(ctx, intsToInt32(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	type raw struct {
 		id      int
@@ -604,20 +546,25 @@ WHERE cc.id = ANY($1)`, ids)
 	}
 	var raws []raw
 	var texts []string
-	for rows.Next() {
+	for _, rrow := range rows {
 		var r raw
-		if err := rows.Scan(
-			&r.id, &r.text, &r.image, &r.created,
-			&r.author.ID, &r.author.ProfileSlug, &r.author.Username, &r.author.FirstName,
-			&r.author.LastName, &r.author.PhotoURL, &r.author.DisplayName,
-		); err != nil {
-			return nil, err
+		r.id = int(rrow.ID)
+		r.text = rrow.Text
+		r.image = pgconv.TextPtr(rrow.ImageUrl)
+		if rrow.CreatedAt.Valid {
+			r.created = rrow.CreatedAt.Time
+		}
+		r.author = profile.CommentAuthor{
+			ID:          pgconv.FromUUID(rrow.ID_2),
+			ProfileSlug: rrow.ProfileSlug,
+			Username:    pgconv.TextPtr(rrow.Username),
+			FirstName:   pgconv.TextPtr(rrow.FirstName),
+			LastName:    pgconv.TextPtr(rrow.LastName),
+			PhotoURL:    pgconv.TextPtr(rrow.PhotoUrl),
+			DisplayName: pgconv.TextPtr(rrow.DisplayName),
 		}
 		raws = append(raws, r)
 		texts = append(texts, r.text)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 
 	extraCards, err := batchLoadInlineMovieCards(ctx, pool, cardIDsFromTexts(texts))
@@ -719,4 +666,12 @@ func intPtrFromAny(v any) *int {
 		return nil
 	}
 	return &n
+}
+
+func intsToInt32(ids []int) []int32 {
+	out := make([]int32, len(ids))
+	for i, id := range ids {
+		out[i] = int32(id)
+	}
+	return out
 }

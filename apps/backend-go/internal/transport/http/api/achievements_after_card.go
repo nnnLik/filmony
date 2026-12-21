@@ -15,8 +15,8 @@ func (d *Deps) afterMeaningfulRatedCardChange(ctx context.Context, userID uuid.U
 	if filmID == nil || d.DB == nil || d.DB.Pool == nil {
 		return
 	}
-	_ = collections.RefreshProgressForFilm(ctx, d.DB.Pool, userID, *filmID, false)
-	unlocked, err := achievements.Evaluate(ctx, d.DB.Pool, userID)
+	_ = collections.RefreshProgressForFilm(ctx, d.DB.Queries, userID, *filmID, false)
+	unlocked, err := achievements.Evaluate(ctx, d.DB.Queries, userID)
 	if err != nil || len(unlocked) == 0 {
 		return
 	}

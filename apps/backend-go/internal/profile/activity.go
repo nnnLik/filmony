@@ -5,7 +5,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const heatmapWindowDays = 30
@@ -21,6 +25,10 @@ func heatmapDateWindow(today time.Time) (time.Time, time.Time) {
 	return start, end
 }
 
+func ts(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t, Valid: true}
+}
+
 func loadActivityDistribution(
 	ctx context.Context,
 	pool *pgxpool.Pool,
@@ -28,37 +36,42 @@ func loadActivityDistribution(
 	start, end time.Time,
 	categoryID *int,
 ) ([]ActivityDayCount, error) {
-	args := []any{userID, start, end.AddDate(0, 0, 1)}
-	categorySQL := ""
-	if categoryID != nil {
-		categorySQL = " AND uc.user_card_category_id = $4"
-		args = append(args, *categoryID)
-	}
-	q := `
-SELECT (COALESCE(uc.completed_at, uc.created_at) AT TIME ZONE 'UTC')::date AS day, COUNT(*)::int
-FROM user_card uc
-WHERE uc.user_id = $1
-  AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3` + categorySQL + `
-GROUP BY day
-ORDER BY day`
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+	queries := db.New(pool)
+	uid := pgconv.UUID(userID)
+	endExclusive := end.AddDate(0, 0, 1)
 	var out []ActivityDayCount
-	for rows.Next() {
-		var day time.Time
-		var count int
-		if err := rows.Scan(&day, &count); err != nil {
+	if categoryID != nil {
+		rows, err := queries.ListActivityDistributionByUserAndCategory(ctx, db.ListActivityDistributionByUserAndCategoryParams{
+			UserID:             uid,
+			CompletedAt:        ts(start),
+			CompletedAt_2:      ts(endExclusive),
+			UserCardCategoryID: int32(*categoryID),
+		})
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, ActivityDayCount{Date: formatDate(day), Count: count})
+		for _, row := range rows {
+			if row.Day.Valid {
+				out = append(out, ActivityDayCount{Date: formatDate(row.Day.Time), Count: int(row.Column2)})
+			}
+		}
+	} else {
+		rows, err := queries.ListActivityDistributionByUser(ctx, db.ListActivityDistributionByUserParams{
+			UserID:        uid,
+			CompletedAt:   ts(start),
+			CompletedAt_2: ts(endExclusive),
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			if row.Day.Valid {
+				out = append(out, ActivityDayCount{Date: formatDate(row.Day.Time), Count: int(row.Column2)})
+			}
+		}
 	}
 	if out == nil {
 		out = []ActivityDayCount{}
 	}
-	return out, rows.Err()
+	return out, nil
 }

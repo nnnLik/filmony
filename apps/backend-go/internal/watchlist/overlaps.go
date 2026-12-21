@@ -8,6 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // OverlapPartner matches WatchlistOverlapPartnerResponse.
@@ -123,48 +126,41 @@ func ListOverlaps(ctx context.Context, pool *pgxpool.Pool, actorUserID uuid.UUID
 }
 
 func loadOtherUserIDs(ctx context.Context, pool *pgxpool.Pool, actorUserID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := pool.Query(ctx, `SELECT id FROM "user" WHERE id <> $1`, actorUserID)
+	rows, err := db.New(pool).ListOtherUserIDsExcept(ctx, pgconv.UUID(actorUserID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, pgconv.FromUUID(id))
 	}
-	return ids, rows.Err()
+	return ids, nil
 }
 
 func fetchOverlappingEntries(ctx context.Context, pool *pgxpool.Pool, actorUserID uuid.UUID, mutualIDs []uuid.UUID, cap int) ([]watchlistEntry, error) {
-	rows, err := pool.Query(ctx, `
-SELECT we.id, we.card_id, we.watch_tag, we.watch_with_user_id, we.watch_with_user_ids
-FROM watchlist_entry we
-WHERE we.user_id = $1
-  AND we.card_id IN (
-    SELECT DISTINCT card_id FROM watchlist_entry WHERE user_id = ANY($2::uuid[])
-  )
-ORDER BY we.created_at DESC, we.id DESC
-LIMIT $3`, actorUserID, mutualIDs, cap)
+	rows, err := db.New(pool).ListOverlappingWatchlistEntries(ctx, db.ListOverlappingWatchlistEntriesParams{
+		UserID:  pgconv.UUID(actorUserID),
+		Column2: pgconv.UUIDs(mutualIDs),
+		Limit:   int32(cap),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []watchlistEntry
-	for rows.Next() {
+	for _, r := range rows {
 		var e watchlistEntry
-		var partnerIDsJSON []byte
-		if err := rows.Scan(&e.id, &e.cardID, &e.watchTag, &e.watchWithUserID, &partnerIDsJSON); err != nil {
-			return nil, err
+		e.id = int(r.ID)
+		e.cardID = r.CardID
+		e.watchTag = r.WatchTag
+		if r.WatchWithUserID.Valid {
+			id := pgconv.FromUUID(r.WatchWithUserID)
+			e.watchWithUserID = &id
 		}
-		_ = json.Unmarshal(partnerIDsJSON, &e.watchWithUserIDs)
+		_ = json.Unmarshal(r.WatchWithUserIds, &e.watchWithUserIDs)
 		e.watchWithUserIDs = partnerIDsFromEntry(e.watchWithUserID, e.watchWithUserIDs, actorUserID)
 		out = append(out, e)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func partnerIDsFromEntry(legacy *uuid.UUID, raw []uuid.UUID, actorUserID uuid.UUID) []uuid.UUID {
@@ -186,23 +182,22 @@ func partnerIDsFromEntry(legacy *uuid.UUID, raw []uuid.UUID, actorUserID uuid.UU
 }
 
 func loadPartnersByCard(ctx context.Context, pool *pgxpool.Pool, mutualIDs []uuid.UUID, cardIDs []string) (map[string][]OverlapPartner, error) {
-	rows, err := pool.Query(ctx, `
-SELECT we.card_id, u.id, u.profile_slug, u.display_name, u.photo_url
-FROM watchlist_entry we
-JOIN "user" u ON u.id = we.user_id
-WHERE we.user_id = ANY($1::uuid[]) AND we.card_id = ANY($2::text[])
-ORDER BY u.display_name NULLS LAST, u.profile_slug`, mutualIDs, cardIDs)
+	rows, err := db.New(pool).ListWatchlistPartnersByCardIDs(ctx, db.ListWatchlistPartnersByCardIDsParams{
+		Column1: pgconv.UUIDs(mutualIDs),
+		Column2: cardIDs,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string][]OverlapPartner{}
 	seen := map[string]map[uuid.UUID]struct{}{}
-	for rows.Next() {
-		var cardID string
-		var p OverlapPartner
-		if err := rows.Scan(&cardID, &p.UserID, &p.Slug, &p.DisplayName, &p.AvatarURL); err != nil {
-			return nil, err
+	for _, r := range rows {
+		cardID := r.CardID
+		p := OverlapPartner{
+			UserID:      pgconv.FromUUID(r.ID),
+			Slug:        r.ProfileSlug,
+			DisplayName: pgconv.TextPtr(r.DisplayName),
+			AvatarURL:   pgconv.TextPtr(r.PhotoUrl),
 		}
 		if seen[cardID] == nil {
 			seen[cardID] = map[uuid.UUID]struct{}{}
@@ -213,7 +208,7 @@ ORDER BY u.display_name NULLS LAST, u.profile_slug`, mutualIDs, cardIDs)
 		seen[cardID][p.UserID] = struct{}{}
 		out[cardID] = append(out[cardID], p)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 type plannedMeta struct {
@@ -227,27 +222,21 @@ func LoadPlannedUserCardIDsByKey(ctx context.Context, pool *pgxpool.Pool, userID
 }
 
 func loadPlannedCardIDsByKey(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (map[string]int, error) {
-	rows, err := pool.Query(ctx, `
-SELECT id, provider, external_id, source_url
-FROM user_card
-WHERE user_id = $1 AND is_planned IS TRUE`, userID)
+	rows, err := db.New(pool).ListPlannedUserCardLookupKeys(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[string]int{}
-	for rows.Next() {
-		var id int
-		var provider, externalID, sourceURL *string
-		if err := rows.Scan(&id, &provider, &externalID, &sourceURL); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		provider := &r.Provider
+		externalID := pgconv.TextPtr(r.ExternalID)
+		sourceURL := pgconv.TextPtr(r.SourceUrl)
 		key := PlannedLookupKey(provider, externalID, sourceURL)
 		if key != "" {
-			out[key] = id
+			out[key] = int(r.ID)
 		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // PlannedLookupKey maps a planned user_card row to the watchlist card_id key.
@@ -279,22 +268,16 @@ func loadPlannedMeta(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, 
 	for _, id := range plannedByKey {
 		cardIDs = append(cardIDs, int32(id))
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, company, watch_note
-FROM user_card
-WHERE user_id = $1 AND id = ANY($2::int[]) AND is_planned IS TRUE`, userID, cardIDs)
+	rows, err := db.New(pool).ListPlannedUserCardMetaByCardIDs(ctx, db.ListPlannedUserCardMetaByCardIDsParams{
+		UserID:  pgconv.UUID(userID),
+		Column2: cardIDs,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	byID := map[int]plannedMeta{}
-	for rows.Next() {
-		var id int
-		var company, watchNote string
-		if err := rows.Scan(&id, &company, &watchNote); err != nil {
-			return nil, err
-		}
-		byID[id] = plannedMeta{company: company, watchNote: watchNote}
+	for _, r := range rows {
+		byID[int(r.ID)] = plannedMeta{company: r.Company, watchNote: r.WatchNote}
 	}
 	out := map[string]plannedMeta{}
 	for key, cardID := range plannedByKey {
@@ -302,7 +285,7 @@ WHERE user_id = $1 AND id = ANY($2::int[]) AND is_planned IS TRUE`, userID, card
 			out[key] = meta
 		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func hydrateKinopoiskEntries(ctx context.Context, pool *pgxpool.Pool, entries []watchlistEntry) error {
@@ -326,29 +309,22 @@ func hydrateKinopoiskEntries(ctx context.Context, pool *pgxpool.Pool, entries []
 	for kp := range kpIDs {
 		kpList = append(kpList, int32(kp))
 	}
-	rows, err := pool.Query(ctx, `
-SELECT kinopoisk_id, id, title, poster_url FROM film WHERE kinopoisk_id = ANY($1::int[])`, kpList)
+	rows, err := db.New(pool).ListFilmsByKinopoiskIDs(ctx, kpList)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	filmsByKP := map[int]struct {
 		id        int
 		title     string
 		posterURL *string
 	}{}
-	for rows.Next() {
-		var kp, id int
-		var title string
-		var poster *string
-		if err := rows.Scan(&kp, &id, &title, &poster); err != nil {
-			return err
-		}
+	for _, r := range rows {
+		kp := int(r.KinopoiskID)
 		filmsByKP[kp] = struct {
 			id        int
 			title     string
 			posterURL *string
-		}{id: id, title: title, posterURL: poster}
+		}{id: int(r.ID), title: r.Title, posterURL: pgconv.TextPtr(r.PosterUrl)}
 	}
 	for kp, idxs := range kpIDs {
 		film, ok := filmsByKP[kp]
@@ -363,5 +339,5 @@ SELECT kinopoisk_id, id, title, poster_url FROM film WHERE kinopoisk_id = ANY($1
 			}
 		}
 	}
-	return rows.Err()
+	return nil
 }

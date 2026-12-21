@@ -2,8 +2,8 @@
 
 Каноничный **HTTP API**, **фоновый worker** и **CLI** Filmony на Go. Те же JSON-контракты и Postgres-схема, что у исторического Python/FastAPI стека; прод переведён на этот код (декабрь 2026).
 
-Дизайн миграции: [docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md](../../docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md)  
-Паритет маршрутов: [docs/engineering/backend-go-api-parity.md](../../docs/engineering/backend-go-api-parity.md)
+Дизайн миграции: [docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md](../../docs/superpowers/specs/2026-12-11-backend-go-rewrite-design.md)
+Маршруты и проверки: [docs/engineering/backend-go-api-parity.md](../../docs/engineering/backend-go-api-parity.md)
 
 ## Binaries
 

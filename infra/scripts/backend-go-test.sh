@@ -42,14 +42,14 @@ normalize_test_target() {
 	local tags=""
 	if [[ "$pkg" == *tests/integration* ]]; then
 		pkg="./tests/integration"
-		tags="-tags=integration -v"
+		tags="-tags=integration"
 	fi
 	if [[ -n "$run" ]]; then
 		local goName
 		goName="$(python3 -c "import sys; p=sys.argv[1]; print(''.join(w.capitalize() for w in p.split('_')))" "$run")"
-		echo "go test ${tags} -count=1 -run ${goName} ${pkg}"
+		echo "go test ${tags} -json -count=1 -run ${goName} ${pkg}"
 	else
-		echo "go test ${tags} -count=1 ${pkg}"
+		echo "go test ${tags} -json -count=1 ${pkg}"
 	fi
 }
 
@@ -62,6 +62,7 @@ integration_env() {
 	export REDIS_URL="${REDIS_URL:-${CELERY_BROKER_URL:-redis://homelab-redis:6379/15}}"
 	export SKIP_ENSURE_FILMONY_TEST_DATABASE=1
 	export INTEGRATION_SKIP_SEED_MIGRATIONS="${INTEGRATION_SKIP_SEED_MIGRATIONS:-1}"
+	export BACKEND_TEST_QUIET_HTTP="${BACKEND_TEST_QUIET_HTTP:-1}"
 }
 
 run_tests() {
@@ -69,16 +70,37 @@ run_tests() {
 	run_backend_go_tool "$1"
 }
 
-integration_go_test_cmd='if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then echo ">>> bootstrap db/schema.sql → ${DATABASE_TEST_URL} (schema ${INTEGRATION_DB_SCHEMA:-public})" >&2; bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; export SKIP_SCHEMA_RESET=1; echo ">>> go test -tags=integration -v ./tests/integration/..." >&2; go test -tags=integration -v -count=1 -p 2 ./tests/integration/...'
+unit_go_test_cmd='pkgs=$(go list ./... | grep -v /tests/integration || true); if [[ -n "$pkgs" ]]; then set -o pipefail; go test -json -count=1 $pkgs | python3 "${FILMONY_REPO_ROOT}/infra/scripts/backend-go-test-report.py" --label unit; fi'
+
+integration_go_test_cmd='if [[ "${SKIP_SCHEMA_RESET:-}" != "1" ]]; then echo ">>> bootstrap db/schema.sql → ${DATABASE_TEST_URL} (schema ${INTEGRATION_DB_SCHEMA:-public})" >&2; bash "${FILMONY_REPO_ROOT}/infra/scripts/ci_bootstrap_test_db.sh"; fi; export SKIP_SCHEMA_RESET=1; echo ">>> integration tests (quiet HTTP logs)" >&2; set -o pipefail; go test -json -count=1 -tags=integration -p 2 ./tests/integration/... | python3 "${FILMONY_REPO_ROOT}/infra/scripts/backend-go-test-report.py" --label integration'
+
+print_overall() {
+	local unit_rc="${1:-0}" int_rc="${2:-0}"
+	echo ""
+	echo "════════════════════════════════════════════════════════"
+	if [[ "$unit_rc" -eq 0 && "$int_rc" -eq 0 ]]; then
+		echo "✅ Итог overall: unit и integration — OK"
+	else
+		echo "❌ Итог overall:"
+		[[ "$unit_rc" -ne 0 ]] && echo "   • unit — есть падения"
+		[[ "$int_rc" -ne 0 ]] && echo "   • integration — есть падения"
+	fi
+	echo "════════════════════════════════════════════════════════"
+}
 
 case "$mode" in
 all)
 	bash "$(dirname "$0")/ensure-homelab-postgres.sh"
 	integration_env
-	run_tests 'pkgs=$(go list ./... | grep -v /tests/integration || true); if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi; '"$integration_go_test_cmd"
+	unit_rc=0
+	int_rc=0
+	run_tests "$unit_go_test_cmd" || unit_rc=$?
+	run_tests "$integration_go_test_cmd" || int_rc=$?
+	print_overall "$unit_rc" "$int_rc"
+	[[ "$unit_rc" -eq 0 && "$int_rc" -eq 0 ]]
 	;;
 unit)
-	run_tests 'pkgs=$(go list ./... | grep -v /tests/integration || true); if [[ -n "$pkgs" ]]; then go test -count=1 $pkgs; fi'
+	run_tests "$unit_go_test_cmd"
 	;;
 integration)
 	bash "$(dirname "$0")/ensure-homelab-postgres.sh"
@@ -97,8 +119,11 @@ one)
 		integration_env
 		bash "$(dirname "$0")/ci_bootstrap_test_db.sh"
 		export SKIP_SCHEMA_RESET=1
+		export BACKEND_TEST_QUIET_HTTP="${BACKEND_TEST_QUIET_HTTP:-1}"
 	fi
-	run_tests "$(normalize_test_target "$1")"
+	cmd="$(normalize_test_target "$1")"
+	# shellcheck disable=SC2086
+	run_tests "set -o pipefail; $cmd | python3 \"\${FILMONY_REPO_ROOT}/infra/scripts/backend-go-test-report.py\" --label one"
 	;;
 *)
 	echo "unknown mode: $mode" >&2

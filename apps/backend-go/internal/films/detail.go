@@ -2,15 +2,19 @@ package films
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/franchises"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrFilmNotFound when film row is missing.
@@ -54,30 +58,43 @@ type Detail struct {
 
 // GetDetail loads film by id and builds API response fields.
 func GetDetail(ctx context.Context, pool *pgxpool.Pool, filmID int, viewerID uuid.UUID) (Detail, error) {
-	var d Detail
-	var snapshot []byte
-	err := pool.QueryRow(ctx, `
-SELECT id, kinopoisk_id, genres, primary_director_kinopoisk_id, primary_director_name,
-       primary_director_poster_url, primary_director_tmdb_id, imdb_id, tmdb_id, franchise_key,
-       title, year, poster_url, short_description, description, film_length, slogan,
-       rating_kinopoisk, rating_imdb, rating_age_limits, tmdb_detail_snapshot_json
-FROM film WHERE id = $1`, filmID).Scan(
-		&d.ID, &d.KinopoiskID, &d.Genres, &d.PrimaryDirectorKinopoiskID, &d.PrimaryDirectorName,
-		&d.PrimaryDirectorPosterURL, &d.PrimaryDirectorTmdbID, &d.ImdbID, &d.TmdbID, &d.FranchiseKey,
-		&d.Title, &d.Year, &d.PosterURL, &d.ShortDescription, &d.Description, &d.FilmLength, &d.Slogan,
-		&d.RatingKinopoisk, &d.RatingImdb, &d.RatingAgeLimits, &snapshot,
-	)
+	queries := db.New(pool)
+	row, err := queries.GetFilmDetailByID(ctx, int32(filmID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Detail{}, ErrFilmNotFound
 	}
 	if err != nil {
 		return Detail{}, err
 	}
+	var d Detail
+	d.ID = int(row.ID)
+	d.KinopoiskID = int(row.KinopoiskID)
+	if len(row.Genres) > 0 {
+		_ = json.Unmarshal(row.Genres, &d.Genres)
+	}
 	if d.Genres == nil {
 		d.Genres = []string{}
 	}
+	d.PrimaryDirectorKinopoiskID = pgconv.Int4Ptr(row.PrimaryDirectorKinopoiskID)
+	d.PrimaryDirectorName = pgconv.TextPtr(row.PrimaryDirectorName)
+	d.PrimaryDirectorPosterURL = pgconv.TextPtr(row.PrimaryDirectorPosterUrl)
+	d.PrimaryDirectorTmdbID = pgconv.Int4Ptr(row.PrimaryDirectorTmdbID)
+	d.ImdbID = pgconv.TextPtr(row.ImdbID)
+	d.TmdbID = pgconv.Int4Ptr(row.TmdbID)
+	d.FranchiseKey = pgconv.TextPtr(row.FranchiseKey)
+	d.Title = row.Title
+	d.Year = pgconv.Int4Ptr(row.Year)
+	d.PosterURL = pgconv.TextPtr(row.PosterUrl)
+	d.ShortDescription = pgconv.TextPtr(row.ShortDescription)
+	d.Description = pgconv.TextPtr(row.Description)
+	d.FilmLength = pgconv.Int4Ptr(row.FilmLength)
+	d.Slogan = pgconv.TextPtr(row.Slogan)
+	d.RatingKinopoisk = float8Ptr(row.RatingKinopoisk)
+	d.RatingImdb = float8Ptr(row.RatingImdb)
+	d.RatingAgeLimits = pgconv.TextPtr(row.RatingAgeLimits)
+	snapshot := row.TmdbDetailSnapshotJson
 
-	myCardID, err := cards.MyCardIDForLinkedFilm(ctx, pool, viewerID, filmID)
+	myCardID, err := cards.MyCardIDForLinkedFilm(ctx, queries, viewerID, filmID)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -107,24 +124,26 @@ FROM film WHERE id = $1`, filmID).Scan(
 }
 
 func listAwardBadges(ctx context.Context, pool *pgxpool.Pool, filmID int) ([]AwardBadge, error) {
-	rows, err := pool.Query(ctx, `
-SELECT kind, ceremony_year FROM film_award_badge WHERE film_id = $1 ORDER BY ceremony_year, kind`, filmID)
+	rows, err := db.New(pool).ListFilmAwardBadgesByFilmID(ctx, int32(filmID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []AwardBadge
-	for rows.Next() {
-		var b AwardBadge
-		if err := rows.Scan(&b.Kind, &b.CeremonyYear); err != nil {
-			return nil, err
-		}
-		out = append(out, b)
+	out := make([]AwardBadge, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, AwardBadge{Kind: r.Kind, CeremonyYear: int(r.CeremonyYear)})
 	}
 	if out == nil {
 		out = []AwardBadge{}
 	}
-	return out, rows.Err()
+	return out, nil
+}
+
+func float8Ptr(f pgtype.Float8) *float64 {
+	if !f.Valid {
+		return nil
+	}
+	v := f.Float64
+	return &v
 }
 
 func resolveTmdbRecommendations(ctx context.Context, pool *pgxpool.Pool, snapshot []byte) ([]RecommendationItem, error) {
@@ -141,17 +160,15 @@ func resolveTmdbRecommendations(ctx context.Context, pool *pgxpool.Pool, snapsho
 	}
 	filmsByTmdb := map[int]int{}
 	if len(tmdbIDs) > 0 {
-		rows, err := pool.Query(ctx, `SELECT id, tmdb_id FROM film WHERE tmdb_id = ANY($1::int[])`, tmdbIDs)
+		rows, err := db.New(pool).ListFilmIDsByTmdbIDs(ctx, tmdbIDs)
 		if err != nil {
 			return nil, err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var fid, tid int
-			if err := rows.Scan(&fid, &tid); err != nil {
-				return nil, err
+		for _, r := range rows {
+			if !r.TmdbID.Valid {
+				continue
 			}
-			filmsByTmdb[tid] = fid
+			filmsByTmdb[int(r.TmdbID.Int32)] = int(r.ID)
 		}
 	}
 
@@ -170,21 +187,15 @@ func resolveTmdbRecommendations(ctx context.Context, pool *pgxpool.Pool, snapsho
 		for i, t := range unresolved {
 			lowers[i] = strings.ToLower(strings.TrimSpace(t))
 		}
-		rows, err := pool.Query(ctx, `SELECT id, title FROM film WHERE lower(title) = ANY($1::text[])`, lowers)
+		rows, err := db.New(pool).ListFilmIDsByLowerTitles(ctx, lowers)
 		if err != nil {
 			return nil, err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var fid int
-			var title string
-			if err := rows.Scan(&fid, &title); err != nil {
-				return nil, err
-			}
-			key := strings.ToLower(strings.TrimSpace(title))
+		for _, r := range rows {
+			key := strings.ToLower(strings.TrimSpace(r.Title))
 			if key != "" {
 				if _, ok := filmsByTitle[key]; !ok {
-					filmsByTitle[key] = fid
+					filmsByTitle[key] = int(r.ID)
 				}
 			}
 		}

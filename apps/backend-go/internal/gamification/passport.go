@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/filmjson"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // Stamp matches PassportStampResponse.
@@ -41,41 +43,29 @@ type unlockFilm struct {
 
 // ComputePassportStamps mirrors ComputePassportStampsService.execute.
 func ComputePassportStamps(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (PassportResult, error) {
-	rows, err := pool.Query(ctx, `
-SELECT uc.id, COALESCE(uc.completed_at, uc.created_at) AS completed_at,
-       f.title, f.year, f.poster_url, f.countries, f.genres
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-WHERE uc.user_id = $1 AND uc.is_planned = false AND uc.rating >= 1
-ORDER BY COALESCE(uc.completed_at, uc.created_at) ASC, uc.id ASC`, userID)
+	sqlRows, err := db.New(pool).ListUserRatedCardsForPassport(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return PassportResult{}, err
 	}
-	defer rows.Close()
 
 	decadeFirst := map[int]unlockFilm{}
 	yearFirst := map[int]unlockFilm{}
 	countries := map[string]struct{}{}
 	genres := map[string]struct{}{}
 
-	for rows.Next() {
-		var cardID int64
-		var completed time.Time
-		var title string
-		var year *int
-		var poster *string
-		var countryList, genreList filmjson.StringArray
-		if err := rows.Scan(&cardID, &completed, &title, &year, &poster, &countryList, &genreList); err != nil {
-			return PassportResult{}, err
-		}
-		completed = completed.UTC()
-		for _, c := range countryList {
+	for _, row := range sqlRows {
+		cardID := int64(row.ID)
+		completed := row.CompletedAt.Time.UTC()
+		title := row.Title
+		year := pgconv.Int4Ptr(row.Year)
+		poster := pgconv.TextPtr(row.PosterUrl)
+		for _, c := range filmjson.SliceFromJSON(row.Countries) {
 			n := strings.TrimSpace(strings.ToLower(c))
 			if n != "" {
 				countries[n] = struct{}{}
 			}
 		}
-		for _, g := range genreList {
+		for _, g := range filmjson.SliceFromJSON(row.Genres) {
 			n := strings.TrimSpace(strings.ToLower(g))
 			if n != "" {
 				genres[n] = struct{}{}
@@ -93,9 +83,6 @@ ORDER BY COALESCE(uc.completed_at, uc.created_at) ASC, uc.id ASC`, userID)
 		if _, ok := yearFirst[calYear]; !ok {
 			yearFirst[calYear] = unlockFilm{at: completed, cardID: cardID, title: title, poster: poster}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return PassportResult{}, err
 	}
 
 	var stamps []Stamp

@@ -113,7 +113,7 @@ func (d *Deps) finishTelegramAuth(w http.ResponseWriter, r *http.Request, tu aut
 			return
 		}
 		d.setSessionCookie(w, tok)
-		prof, _ := user.GetByID(ctx, d.DB.Pool, id)
+		prof, _ := user.GetByID(ctx, d.DB.Queries, id)
 		apijson.Write(w, http.StatusOK, memberAuth(tok, prof))
 		return
 	}
@@ -462,7 +462,7 @@ func (d *Deps) handleCreateFeedPostComment(w http.ResponseWriter, r *http.Reques
 	d.insertComment(w, r, "feed_post_comment", "feed_post_id", chi.URLParam(r, "post_id"))
 }
 
-func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, fk, rawID string) {
+func (d *Deps) insertComment(w http.ResponseWriter, r *http.Request, table, _fk, rawID string) {
 	profile, ok := d.loadCurrentUser(w, r)
 	if !ok {
 		return
@@ -558,7 +558,7 @@ INSERT INTO feed_post_comment (user_id, feed_post_id, parent_comment_id, text) V
 		}
 	}
 	if table == "card_comment" {
-		item, err := cards.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+		item, err := cards.GetCommentByID(ctx, d.DB.Pool, d.DB.Queries, profile.ID, id)
 		if err != nil {
 			apijson.DetailError(w, http.StatusInternalServerError, "comment created but load failed")
 			return
@@ -603,7 +603,7 @@ func (d *Deps) patchComment(w http.ResponseWriter, r *http.Request, table string
 		return
 	}
 	if table == "card_comment" {
-		item, err := cards.GetCommentByID(ctx, d.DB.Pool, profile.ID, id)
+		item, err := cards.GetCommentByID(ctx, d.DB.Pool, d.DB.Queries, profile.ID, id)
 		if err != nil {
 			apijson.DetailError(w, http.StatusInternalServerError, "comment updated but load failed")
 			return

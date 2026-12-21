@@ -34,7 +34,7 @@ var achievementsRecalculateRarityCmd = &cobra.Command{
 			exitErr(err)
 		}
 		defer pool.Close()
-		if err := achievements.RecalculateRarity(context.Background(), pool.Pool, nil); err != nil {
+		if err := achievements.RecalculateRarity(context.Background(), pool.Queries, nil); err != nil {
 			exitErr(err)
 		}
 		fmt.Println("achievement rarity recalculated")

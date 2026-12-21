@@ -9,6 +9,9 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/yearrecap"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 const noProvider = "no_provider"
@@ -29,28 +32,17 @@ func loadYearRecapLibraryItems(ctx context.Context, pool *pgxpool.Pool, ownerID,
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-	const q = `
-SELECT year, is_hidden, library_listed_at, computed_at
-FROM year_recap_snapshot
-WHERE user_id = $1
-ORDER BY year DESC`
-	rows, err := pool.Query(ctx, q, ownerID)
+	rows, err := db.New(pool).ListYearRecapLibrarySnapshots(ctx, pgconv.UUID(ownerID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var items []sortableCard
-	for rows.Next() {
-		var (
-			year       int
-			hidden     bool
-			listedAt   *time.Time
-			computedAt time.Time
-		)
-		if err := rows.Scan(&year, &hidden, &listedAt, &computedAt); err != nil {
-			return nil, err
-		}
+	for _, row := range rows {
+		year := int(row.Year)
+		hidden := row.IsHidden
+		listedAt := pgconv.TimestamptzPtr(row.LibraryListedAt)
+		computedAt := row.ComputedAt.Time
 		snap := yearrecap.LibrarySnapshot{
 			UserID: ownerID, Year: year, IsHidden: hidden, ComputedAt: computedAt,
 		}
@@ -92,7 +84,7 @@ ORDER BY year DESC`
 			},
 		})
 	}
-	return items, rows.Err()
+	return items, nil
 }
 
 type sortableCard struct {

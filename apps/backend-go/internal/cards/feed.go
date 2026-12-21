@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -162,7 +164,8 @@ func fetchMergedEntries(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.U
 }
 
 func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, ids []int, feedSource string) ([]FeedPageItem, error) {
-	rows, err := loadRowsByIDs(ctx, pool, ids)
+	queries := db.New(pool)
+	rows, err := loadRowsByIDs(ctx, queries, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -172,11 +175,11 @@ func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID,
 		catIDs = append(catIDs, r.catID)
 		cardIDs = append(cardIDs, r.id)
 	}
-	catNames, err := loadCategoryNames(ctx, pool, catIDs)
+	catNames, err := loadCategoryNames(ctx, queries, catIDs)
 	if err != nil {
 		return nil, err
 	}
-	tagsByCard, err := loadTagsForCards(ctx, pool, cardIDs)
+	tagsByCard, err := loadTagsForCards(ctx, queries, cardIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -209,42 +212,38 @@ func commentCounts(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (map[
 	if len(cardIDs) == 0 {
 		return map[int]int{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT card_id, COUNT(*)::int FROM card_comment WHERE card_id = ANY($1) GROUP BY card_id`, cardIDs)
+	ids := make([]int32, len(cardIDs))
+	for i, id := range cardIDs {
+		ids[i] = int32(id)
+	}
+	rows, err := db.New(pool).CountCardCommentsByCardIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int]int{}
-	for rows.Next() {
-		var cid, n int
-		if err := rows.Scan(&cid, &n); err != nil {
-			return nil, err
-		}
-		out[cid] = n
+	for _, row := range rows {
+		out[int(row.CardID)] = int(row.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func feedPostCommentCounts(ctx context.Context, pool *pgxpool.Pool, postIDs []int) (map[int]int, error) {
 	if len(postIDs) == 0 {
 		return map[int]int{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT feed_post_id, COUNT(*)::int FROM feed_post_comment WHERE feed_post_id = ANY($1) GROUP BY feed_post_id`, postIDs)
+	ids := make([]int32, len(postIDs))
+	for i, id := range postIDs {
+		ids[i] = int32(id)
+	}
+	rows, err := db.New(pool).CountFeedPostCommentsByPostIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int]int{}
-	for rows.Next() {
-		var pid, n int
-		if err := rows.Scan(&pid, &n); err != nil {
-			return nil, err
-		}
-		out[pid] = n
+	for _, row := range rows {
+		out[int(row.FeedPostID)] = int(row.Column2)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, ids []int, feedSource string) ([]FeedPageItem, error) {
@@ -255,34 +254,36 @@ func hydrateFeedPosts(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID,
 	if err != nil {
 		return nil, err
 	}
-	q := `
-SELECT fp.id, fp.user_id, fp.body, fp.image_url, fp.referenced_card_id, fp.source_comment_id, fp.created_at,
-       u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
-FROM feed_post fp
-JOIN "user" u ON u.id = fp.user_id
-WHERE fp.id = ANY($1)`
-	rows, err := pool.Query(ctx, q, ids)
+	postIDs := make([]int32, len(ids))
+	for i, id := range ids {
+		postIDs[i] = int32(id)
+	}
+	sqlRows, err := db.New(pool).ListFeedPostsForCardFeedByIDs(ctx, postIDs)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	byID := map[int]FeedPageItem{}
 	order := make([]FeedPageItem, 0)
-	for rows.Next() {
-		var id int
-		var userID uuid.UUID
-		var body string
-		var img *string
-		var refCard, sourceComment *int
-		var created time.Time
-		var author CommentAuthor
-		if err := rows.Scan(
-			&id, &userID, &body, &img, &refCard, &sourceComment, &created,
-			&author.ProfileSlug, &author.Username, &author.FirstName, &author.LastName, &author.PhotoURL, &author.DisplayName,
-		); err != nil {
-			return nil, err
+	for _, row := range sqlRows {
+		id := int(row.ID)
+		userID := pgconv.FromUUID(row.UserID)
+		body := row.Body
+		img := pgconv.TextPtr(row.ImageUrl)
+		refCard := pgconv.Int4Ptr(row.ReferencedCardID)
+		sourceComment := pgconv.Int4Ptr(row.SourceCommentID)
+		created := row.CreatedAt.Time.UTC()
+		if !row.CreatedAt.Valid {
+			created = time.Time{}
 		}
-		author.ID = userID
+		author := CommentAuthor{
+			ID:          userID,
+			ProfileSlug: row.ProfileSlug,
+			Username:    pgconv.TextPtr(row.Username),
+			FirstName:   pgconv.TextPtr(row.FirstName),
+			LastName:    pgconv.TextPtr(row.LastName),
+			PhotoURL:    pgconv.TextPtr(row.PhotoUrl),
+			DisplayName: pgconv.TextPtr(row.DisplayName),
+		}
 		var refMovie *int
 		if refCard != nil {
 			refMovie = refCard
@@ -326,9 +327,6 @@ WHERE fp.id = ANY($1)`
 			}
 			order = append(order, it)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	pageMaps := make([]map[string]any, len(order))
 	for i := range order {

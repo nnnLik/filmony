@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/genreslug"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var ErrGenreNotFound = errors.New("genre not found")
@@ -29,31 +30,19 @@ func GetSummary(ctx context.Context, pool *pgxpool.Pool, slug string) (Summary, 
 	if genreName == "" {
 		return Summary{}, ErrGenreNotFound
 	}
-	const q = `
-SELECT COUNT(DISTINCT f.id), AVG(uc.rating)
-FROM film f
-JOIN user_card uc ON uc.film_id = f.id
-WHERE f.genres::jsonb @> to_jsonb(ARRAY[$1::text])
-  AND uc.is_planned IS FALSE AND uc.rating >= 1 AND uc.film_id IS NOT NULL`
-	var filmsCount int64
-	var avg *float64
-	err = pool.QueryRow(ctx, q, genreName).Scan(&filmsCount, &avg)
+	stats, err := db.New(pool).GetGenreCommunityStats(ctx, genreName)
 	if err != nil {
 		return Summary{}, err
 	}
-	if filmsCount == 0 {
+	if stats.FilmsCount == 0 {
 		return Summary{}, ErrGenreNotFound
 	}
-	var avgRounded *float64
-	if avg != nil {
-		r := math.Round(*avg*10) / 10
-		avgRounded = &r
-	}
+	avgRounded := math.Round(stats.AvgRating*10) / 10
 	return Summary{
 		Slug:               genreslug.Slug(genreName),
 		Genre:              genreName,
-		FilmsCount:         int(filmsCount),
-		AvgCommunityRating: avgRounded,
+		FilmsCount:         int(stats.FilmsCount),
+		AvgCommunityRating: &avgRounded,
 		TopGenres:          []string{genreName},
 	}, nil
 }

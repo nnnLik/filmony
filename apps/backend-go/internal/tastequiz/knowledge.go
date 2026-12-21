@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // KnowledgeDirection for list_knowledge query.
@@ -63,67 +65,85 @@ func encodeKnowledgeCursor(accuracy int, points float64, userID uuid.UUID) strin
 }
 
 // ListKnowledge lists pair progress edges for stats.
-func ListKnowledge(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, direction KnowledgeDirection, cursor *string, limit int) (KnowledgeListResponse, error) {
+func ListKnowledge(ctx context.Context, queries *db.Queries, viewerID uuid.UUID, direction KnowledgeDirection, cursor *string, limit int) (KnowledgeListResponse, error) {
 	if limit < 1 {
 		limit = 20
 	}
 	if limit > 100 {
 		limit = 100
 	}
-	joinUserCol := "p.owner_user_id"
-	if direction == KnowledgeToMe {
-		joinUserCol = "p.guesser_user_id"
-	}
-	where := `WHERE p.attempts > 0`
-	args := []any{}
-	argn := 1
-	if direction == KnowledgeToThem {
-		where += fmt.Sprintf(` AND p.guesser_user_id = $%d`, argn)
-		args = append(args, viewerID)
-		argn++
-	} else {
-		where += fmt.Sprintf(` AND p.owner_user_id = $%d`, argn)
-		args = append(args, viewerID)
-		argn++
-	}
-	if cursor != nil && *cursor != "" {
-		if acc, pts, uid, ok := decodeKnowledgeCursor(*cursor); ok {
-			where += fmt.Sprintf(` AND (
-  (p.points_sum * 100.0 / p.attempts) < $%d OR
-  ((p.points_sum * 100.0 / p.attempts) = $%d AND p.points_sum < $%d) OR
-  ((p.points_sum * 100.0 / p.attempts) = $%d AND p.points_sum = $%d AND u.id < $%d)
-)`, argn, argn, argn+1, argn, argn+1, argn+2)
-			args = append(args, acc, pts, uid)
-			argn += 3
-		}
-	}
-	args = append(args, limit+1)
-	q := fmt.Sprintf(`
-SELECT p.points_sum, p.attempts, u.id, u.profile_slug, u.display_name, u.photo_url
-FROM taste_quiz_pair_progress p
-JOIN "user" u ON u.id = %s
-%s
-ORDER BY (p.points_sum * 100.0 / p.attempts) DESC, p.points_sum DESC, u.id DESC
-LIMIT $%d`, joinUserCol, where, argn)
-
-	rows, err := pool.Query(ctx, q, args...)
-	if err != nil {
-		return KnowledgeListResponse{}, err
-	}
-	defer rows.Close()
+	fetchLimit := int32(limit + 1)
+	viewerPG := pgUUID(viewerID)
 
 	var items []KnowledgeItem
-	for rows.Next() {
-		var it KnowledgeItem
-		if err := rows.Scan(&it.PointsSum, &it.Attempts, &it.UserID, &it.ProfileSlug, &it.DisplayName, &it.AvatarURL); err != nil {
-			return KnowledgeListResponse{}, err
+	var qerr error
+
+	useCursor := false
+	var acc int
+	var pts float64
+	var uid uuid.UUID
+	if cursor != nil && *cursor != "" {
+		if a, p, u, ok := decodeKnowledgeCursor(*cursor); ok {
+			useCursor = true
+			acc, pts, uid = a, p, u
 		}
-		it.AccuracyPct = computeAccuracyPct(it.PointsSum, it.Attempts)
-		items = append(items, it)
 	}
-	if err := rows.Err(); err != nil {
-		return KnowledgeListResponse{}, err
+
+	switch direction {
+	case KnowledgeToMe:
+		if useCursor {
+			var rows []db.ListTasteQuizKnowledgeToMeAfterCursorRow
+			rows, qerr = queries.ListTasteQuizKnowledgeToMeAfterCursor(ctx, db.ListTasteQuizKnowledgeToMeAfterCursorParams{
+				OwnerUserID: viewerPG,
+				PointsSum:   float64(acc),
+				PointsSum_2: pts,
+				ID:          pgUUID(uid),
+				Limit:       fetchLimit,
+			})
+			if qerr == nil {
+				items = knowledgeItemsFromToMeAfterCursor(rows)
+			}
+		} else {
+			var rows []db.ListTasteQuizKnowledgeToMeRow
+			rows, qerr = queries.ListTasteQuizKnowledgeToMe(ctx, db.ListTasteQuizKnowledgeToMeParams{
+				OwnerUserID: viewerPG,
+				Limit:       fetchLimit,
+			})
+			if qerr == nil {
+				items = knowledgeItemsFromToMe(rows)
+			}
+		}
+	default:
+		if useCursor {
+			var rows []db.ListTasteQuizKnowledgeToThemAfterCursorRow
+			rows, qerr = queries.ListTasteQuizKnowledgeToThemAfterCursor(ctx, db.ListTasteQuizKnowledgeToThemAfterCursorParams{
+				GuesserUserID: viewerPG,
+				PointsSum:     float64(acc),
+				PointsSum_2:   pts,
+				ID:            pgUUID(uid),
+				Limit:         fetchLimit,
+			})
+			if qerr == nil {
+				items = knowledgeItemsFromToThemAfterCursor(rows)
+			}
+		} else {
+			var rows []db.ListTasteQuizKnowledgeToThemRow
+			rows, qerr = queries.ListTasteQuizKnowledgeToThem(ctx, db.ListTasteQuizKnowledgeToThemParams{
+				GuesserUserID: viewerPG,
+				Limit:         fetchLimit,
+			})
+			if qerr == nil {
+				items = knowledgeItemsFromToThem(rows)
+			}
+		}
 	}
+	if qerr != nil {
+		return KnowledgeListResponse{}, qerr
+	}
+	return paginateKnowledgeItems(items, limit), nil
+}
+
+func paginateKnowledgeItems(items []KnowledgeItem, limit int) KnowledgeListResponse {
 	hasMore := len(items) > limit
 	if hasMore {
 		items = items[:limit]
@@ -137,5 +157,49 @@ LIMIT $%d`, joinUserCol, where, argn)
 		cur := encodeKnowledgeCursor(last.AccuracyPct, last.PointsSum, last.UserID)
 		next = &cur
 	}
-	return KnowledgeListResponse{Items: items, NextCursor: next}, nil
+	return KnowledgeListResponse{Items: items, NextCursor: next}
+}
+
+func mapKnowledgeItem(pointsSum float64, attempts int32, id pgtype.UUID, slug string, display, photo pgtype.Text) KnowledgeItem {
+	return KnowledgeItem{
+		UserID:      fromPgUUID(id),
+		ProfileSlug: slug,
+		DisplayName: textPtr(display),
+		AvatarURL:   textPtr(photo),
+		PointsSum:   pointsSum,
+		Attempts:    int(attempts),
+		AccuracyPct: computeAccuracyPct(pointsSum, int(attempts)),
+	}
+}
+
+func knowledgeItemsFromToThem(rows []db.ListTasteQuizKnowledgeToThemRow) []KnowledgeItem {
+	items := make([]KnowledgeItem, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, mapKnowledgeItem(r.PointsSum, r.Attempts, r.ID, r.ProfileSlug, r.DisplayName, r.PhotoUrl))
+	}
+	return items
+}
+
+func knowledgeItemsFromToThemAfterCursor(rows []db.ListTasteQuizKnowledgeToThemAfterCursorRow) []KnowledgeItem {
+	items := make([]KnowledgeItem, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, mapKnowledgeItem(r.PointsSum, r.Attempts, r.ID, r.ProfileSlug, r.DisplayName, r.PhotoUrl))
+	}
+	return items
+}
+
+func knowledgeItemsFromToMe(rows []db.ListTasteQuizKnowledgeToMeRow) []KnowledgeItem {
+	items := make([]KnowledgeItem, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, mapKnowledgeItem(r.PointsSum, r.Attempts, r.ID, r.ProfileSlug, r.DisplayName, r.PhotoUrl))
+	}
+	return items
+}
+
+func knowledgeItemsFromToMeAfterCursor(rows []db.ListTasteQuizKnowledgeToMeAfterCursorRow) []KnowledgeItem {
+	items := make([]KnowledgeItem, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, mapKnowledgeItem(r.PointsSum, r.Attempts, r.ID, r.ProfileSlug, r.DisplayName, r.PhotoUrl))
+	}
+	return items
 }

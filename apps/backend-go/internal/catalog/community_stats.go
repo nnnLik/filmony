@@ -4,7 +4,10 @@ import (
 	"context"
 	"math"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // CommunityStats for a film's rated cards.
@@ -15,20 +18,14 @@ type CommunityStats struct {
 
 // StatsForFilmID matches GetCatalogCommunityStatsService.execute_for_film_id.
 func StatsForFilmID(ctx context.Context, pool *pgxpool.Pool, filmID int) (CommunityStats, error) {
-	const q = `
-SELECT AVG(rating), COUNT(*)
-FROM user_card
-WHERE film_id = $1 AND is_planned IS FALSE AND rating >= 1`
-	var avg *float64
-	var cnt int64
-	err := pool.QueryRow(ctx, q, filmID).Scan(&avg, &cnt)
+	row, err := db.New(pool).GetCatalogCommunityRatingStatsForFilm(ctx, pgtype.Int4{Int32: int32(filmID), Valid: true})
 	if err != nil {
 		return CommunityStats{}, err
 	}
 	var rounded *float64
-	if avg != nil && cnt > 0 {
-		r := math.Round(*avg*10) / 10
+	if row.RatingsCount > 0 {
+		r := math.Round(row.AvgRating*10) / 10
 		rounded = &r
 	}
-	return CommunityStats{AvgRating: rounded, RatingsCount: int(cnt)}, nil
+	return CommunityStats{AvgRating: rounded, RatingsCount: int(row.RatingsCount)}, nil
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/consts/reactiontabs"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 type CatalogItem struct {
@@ -37,12 +38,10 @@ type reactionRow struct {
 
 // ListCatalogGrouped loads reaction_type rows and groups like ListReactionCatalogGroupedService.
 func ListCatalogGrouped(ctx context.Context, pool *pgxpool.Pool, publicBase, rustfsInternal string) (CatalogGrouped, error) {
-	const q = `SELECT id, image_url, category_slug, asset_key, shortcode FROM reaction_type ORDER BY id ASC`
-	rows, err := pool.Query(ctx, q)
+	sqlRows, err := db.New(pool).ListReactionTypesOrdered(ctx)
 	if err != nil {
 		return CatalogGrouped{}, err
 	}
-	defer rows.Close()
 
 	known := make(map[string]struct{}, len(reactiontabs.Order))
 	for _, t := range reactiontabs.Order {
@@ -51,10 +50,13 @@ func ListCatalogGrouped(ctx context.Context, pool *pgxpool.Pool, publicBase, rus
 	byCat := map[string][]reactionRow{}
 	var misc []reactionRow
 
-	for rows.Next() {
-		var r reactionRow
-		if err := rows.Scan(&r.id, &r.imageURL, &r.categorySlug, &r.assetKey, &r.shortcode); err != nil {
-			return CatalogGrouped{}, err
+	for _, row := range sqlRows {
+		r := reactionRow{
+			id:           int(row.ID),
+			imageURL:     row.ImageUrl,
+			categorySlug: row.CategorySlug,
+			assetKey:     row.AssetKey,
+			shortcode:    shortcodeString(row.Shortcode),
 		}
 		slug := stringsTrim(r.categorySlug)
 		if _, ok := known[slug]; ok {
@@ -62,9 +64,6 @@ func ListCatalogGrouped(ctx context.Context, pool *pgxpool.Pool, publicBase, rus
 		} else {
 			misc = append(misc, r)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return CatalogGrouped{}, err
 	}
 
 	var tabs []CatalogTab

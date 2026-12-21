@@ -12,6 +12,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/personaldigest"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/telegram/engagement"
 )
 
@@ -43,7 +44,7 @@ func Register(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, botT
 
 func registerBatchTasks(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.Pool, botToken, botUsername string) {
 	mux.HandleFunc(jobs.TypeAchievementRarityRecalculate, func(ctx context.Context, _ *asynq.Task) error {
-		if err := achievements.RecalculateRarity(ctx, pool, nil); err != nil {
+		if err := achievements.RecalculateRarity(ctx, db.New(pool), nil); err != nil {
 			logger.Error("recalculate_achievement_rarity", "err", err)
 		}
 		return nil

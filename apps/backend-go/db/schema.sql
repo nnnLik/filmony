@@ -3598,5 +3598,22 @@ ALTER TABLE ONLY public.year_recap_snapshot
 
 
 --
+-- Name: user_developer_mode; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_developer_mode (
+    user_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone
+);
+
+--
+-- Name: user_developer_mode user_developer_mode_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_developer_mode
+    ADD CONSTRAINT user_developer_mode_pkey PRIMARY KEY (user_id);
+
+--
 -- PostgreSQL database dump complete
 --

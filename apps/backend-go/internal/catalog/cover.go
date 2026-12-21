@@ -5,6 +5,9 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // EffectiveCardCoverURL is the poster URL clients should show (display cover, film poster, then game art).
@@ -34,14 +37,9 @@ func GameBackgroundImageForCatalogItem(ctx context.Context, pool *pgxpool.Pool, 
 	if catalogItemID <= 0 {
 		return nil, nil
 	}
-	var bg *string
-	err := pool.QueryRow(ctx, `
-SELECT g.background_image
-FROM catalog_item ci
-LEFT JOIN game g ON g.id = ci.game_id
-WHERE ci.id = $1`, catalogItemID).Scan(&bg)
+	bg, err := db.New(pool).GetGameBackgroundImageForCatalogItem(ctx, int32(catalogItemID))
 	if err != nil {
 		return nil, err
 	}
-	return trimNonEmpty(bg), nil
+	return trimNonEmpty(pgconv.TextPtr(bg)), nil
 }

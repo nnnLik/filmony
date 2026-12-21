@@ -9,6 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // LegacyCatalogItemResolution is metadata after resolving a legacy numeric catalog_item id stored as card_id.
@@ -40,21 +43,22 @@ func ParseLegacyCatalogItemCardID(cardID string) (catalogItemID int, ok bool) {
 
 // ResolveLegacyCatalogItemCardID loads catalog/film data for a legacy numeric card_id.
 func ResolveLegacyCatalogItemCardID(ctx context.Context, pool *pgxpool.Pool, cardID string) (LegacyCatalogItemResolution, error) {
+	queries := db.New(pool)
 	var zero LegacyCatalogItemResolution
 	catalogItemID, ok := ParseLegacyCatalogItemCardID(cardID)
 	if !ok {
 		return zero, nil
 	}
-	var provider, externalID string
-	var filmID *int
-	err := pool.QueryRow(ctx, `
-SELECT provider, external_id, film_id FROM catalog_item WHERE id = $1`, catalogItemID).Scan(&provider, &externalID, &filmID)
+	catalogRow, err := queries.GetCatalogItemProviderExternalFilmByID(ctx, int32(catalogItemID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return zero, nil
 		}
 		return zero, err
 	}
+	provider := catalogRow.Provider
+	externalID := catalogRow.ExternalID
+	filmID := pgconv.Int4Ptr(catalogRow.FilmID)
 	if provider != "kinopoisk" || strings.TrimSpace(externalID) == "" {
 		return zero, nil
 	}
@@ -68,23 +72,17 @@ SELECT provider, external_id, film_id FROM catalog_item WHERE id = $1`, catalogI
 		KinopoiskID:     &kp,
 	}
 	if filmID != nil {
-		var title string
-		var poster *string
-		if err := pool.QueryRow(ctx, `
-SELECT title, poster_url FROM film WHERE id = $1`, *filmID).Scan(&title, &poster); err == nil {
-			res.Title = title
-			res.PosterURL = poster
+		if filmRow, err := queries.GetFilmTitlePosterByID(ctx, int32(*filmID)); err == nil {
+			res.Title = filmRow.Title
+			res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
 		}
 	}
 	if res.Title == "" {
-		var fid int
-		var title string
-		var poster *string
-		if err := pool.QueryRow(ctx, `
-SELECT id, title, poster_url FROM film WHERE kinopoisk_id = $1`, kp).Scan(&fid, &title, &poster); err == nil {
-			res.Title = title
-			res.PosterURL = poster
+		if filmRow, err := queries.GetFilmByKinopoiskID(ctx, int32(kp)); err == nil {
+			res.Title = filmRow.Title
+			res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
 			if res.FilmID == nil {
+				fid := int(filmRow.ID)
 				res.FilmID = &fid
 			}
 		}

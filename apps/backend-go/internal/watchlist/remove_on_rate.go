@@ -5,7 +5,11 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // RatedCardIdentity locates watchlist rows to drop after the user saves a rated card (rating >= 1).
@@ -19,17 +23,15 @@ type RatedCardIdentity struct {
 
 // RemoveEntriesForRatedCard deletes watchlist_entry rows that refer to the same work as a rated user_card.
 func RemoveEntriesForRatedCard(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, id RatedCardIdentity) error {
-	targets, err := resolvedTargetsForRatedCard(ctx, pool, id)
-	if err != nil {
-		return err
-	}
+	queries := db.New(pool)
+	targets := resolvedTargetsForRatedCard(ctx, pool, id)
 	cardIDs := make(map[string]struct{})
 	for _, t := range targets {
 		if t.cardID != "" {
 			cardIDs[t.cardID] = struct{}{}
 		}
 		if t.filmID != nil {
-			legacyIDs, err := legacyCatalogCardIDsForFilm(ctx, pool, *t.filmID)
+			legacyIDs, err := legacyCatalogCardIDsForFilm(ctx, queries, *t.filmID)
 			if err != nil {
 				return err
 			}
@@ -48,13 +50,13 @@ func RemoveEntriesForRatedCard(ctx context.Context, pool *pgxpool.Pool, userID u
 	for k := range cardIDs {
 		keys = append(keys, k)
 	}
-	_, err = pool.Exec(ctx, `
-DELETE FROM watchlist_entry
-WHERE user_id = $1 AND card_id = ANY($2::text[])`, userID, keys)
-	return err
+	return queries.DeleteWatchlistEntriesForUserAndCardIDs(ctx, db.DeleteWatchlistEntriesForUserAndCardIDsParams{
+		UserID:  pgconv.UUID(userID),
+		Column2: keys,
+	})
 }
 
-func resolvedTargetsForRatedCard(ctx context.Context, pool *pgxpool.Pool, id RatedCardIdentity) ([]resolvedTarget, error) {
+func resolvedTargetsForRatedCard(ctx context.Context, pool *pgxpool.Pool, id RatedCardIdentity) []resolvedTarget {
 	var out []resolvedTarget
 	if id.FilmID != nil {
 		if t, err := resolveFilmTarget(ctx, pool, *id.FilmID); err == nil {
@@ -88,7 +90,7 @@ func resolvedTargetsForRatedCard(ctx context.Context, pool *pgxpool.Pool, id Rat
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 func parseKinopoiskExt(ext string) int {
@@ -96,19 +98,6 @@ func parseKinopoiskExt(ext string) int {
 	return kp
 }
 
-func legacyCatalogCardIDsForFilm(ctx context.Context, pool *pgxpool.Pool, filmID int) ([]string, error) {
-	rows, err := pool.Query(ctx, `SELECT id::text FROM catalog_item WHERE film_id = $1`, filmID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			return nil, err
-		}
-		out = append(out, s)
-	}
-	return out, rows.Err()
+func legacyCatalogCardIDsForFilm(ctx context.Context, queries *db.Queries, filmID int) ([]string, error) {
+	return queries.ListCatalogItemIDStringsByFilmID(ctx, pgtype.Int4{Int32: int32(filmID), Valid: true})
 }

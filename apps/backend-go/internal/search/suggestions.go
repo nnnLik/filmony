@@ -6,7 +6,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type SuggestedUser struct {
@@ -72,53 +76,28 @@ func orEmpty(s []SuggestedUser) []SuggestedUser {
 }
 
 func followeeIDs(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID) ([]uuid.UUID, error) {
-	const q = `SELECT following_user_id FROM user_subscription WHERE follower_user_id = $1`
-	rows, err := pool.Query(ctx, q, viewer)
+	rows, err := db.New(pool).ListFolloweeUserIDs(ctx, pgconv.UUID(viewer))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, pgconv.FromUUID(id))
 	}
-	return ids, rows.Err()
+	return ids, nil
 }
 
 func mutualCircle(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, limit int) ([]SuggestedUser, error) {
-	const q = `
-SELECT cand.follower_user_id
-FROM user_subscription cand
-WHERE cand.following_user_id IN (
-  SELECT following_user_id FROM user_subscription WHERE follower_user_id = $1
-)
-AND cand.follower_user_id <> $1
-AND NOT EXISTS (
-  SELECT 1 FROM user_subscription us
-  WHERE us.follower_user_id = $1 AND us.following_user_id = cand.follower_user_id
-)
-GROUP BY cand.follower_user_id
-ORDER BY COUNT(*) DESC, cand.follower_user_id ASC
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, viewer, limit)
+	rows, err := db.New(pool).ListMutualCircleCandidateUserIDs(ctx, db.ListMutualCircleCandidateUserIDsParams{
+		FollowerUserID: pgconv.UUID(viewer),
+		Limit:          int32(limit),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, pgconv.FromUUID(id))
 	}
 	stats, err := movieCardStats(ctx, pool, ids)
 	if err != nil {
@@ -129,26 +108,17 @@ LIMIT $2`
 
 func popularAuthors(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, limit int, exclude map[uuid.UUID]struct{}) ([]SuggestedUser, error) {
 	since := time.Now().UTC().Add(-7 * 24 * time.Hour)
-	const q = `
-SELECT uc.user_id, COUNT(*) AS cnt
-FROM user_card uc
-WHERE uc.created_at >= $1
-  AND uc.user_id <> $2
-GROUP BY uc.user_id
-ORDER BY cnt DESC, uc.user_id ASC
-LIMIT $3`
-	rows, err := pool.Query(ctx, q, since, viewer, limit*4)
+	rows, err := db.New(pool).ListPopularAuthorUserIDsSince(ctx, db.ListPopularAuthorUserIDsSinceParams{
+		CreatedAt: pgtype.Timestamp{Time: since, Valid: true},
+		UserID:    pgconv.UUID(viewer),
+		Limit:     int32(limit * 4),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		var cnt int64
-		if err := rows.Scan(&id, &cnt); err != nil {
-			return nil, err
-		}
+	for _, r := range rows {
+		id := pgconv.FromUUID(r.UserID)
 		if _, skip := exclude[id]; skip {
 			continue
 		}
@@ -156,9 +126,6 @@ LIMIT $3`
 		if len(ids) >= limit {
 			break
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	stats, err := movieCardStats(ctx, pool, ids)
 	if err != nil {
@@ -168,33 +135,23 @@ LIMIT $3`
 }
 
 func randomWithCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, limit int, exclude map[uuid.UUID]struct{}) ([]SuggestedUser, error) {
-	const q = `
-SELECT u.id FROM "user" u
-WHERE u.id <> $1
-  AND EXISTS (SELECT 1 FROM user_card uc WHERE uc.user_id = u.id)
-ORDER BY RANDOM()
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, viewer, limit*4)
+	rows, err := db.New(pool).ListRandomUserIDsWithCards(ctx, db.ListRandomUserIDsWithCardsParams{
+		ID:    pgconv.UUID(viewer),
+		Limit: int32(limit * 4),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		if _, skip := exclude[id]; skip {
+	for _, id := range rows {
+		uid := pgconv.FromUUID(id)
+		if _, skip := exclude[uid]; skip {
 			continue
 		}
-		ids = append(ids, id)
+		ids = append(ids, uid)
 		if len(ids) >= limit {
 			break
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	stats, err := movieCardStats(ctx, pool, ids)
 	if err != nil {
@@ -214,35 +171,24 @@ func movieCardStats(ctx context.Context, pool *pgxpool.Pool, userIDs []uuid.UUID
 	if len(userIDs) == 0 {
 		return out, nil
 	}
-	const q = `
-SELECT user_id, COUNT(*), AVG(rating)
-FROM user_card
-WHERE user_id = ANY($1::uuid[]) AND is_planned IS FALSE
-GROUP BY user_id`
-	rows, err := pool.Query(ctx, q, userIDs)
+	rows, err := db.New(pool).ListUserCardStatsByUserIDs(ctx, pgconv.UUIDs(userIDs))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		var cnt int64
-		var avg *float64
-		if err := rows.Scan(&id, &cnt, &avg); err != nil {
-			return nil, err
-		}
-		n := int(cnt)
+	for _, r := range rows {
+		id := pgconv.FromUUID(r.UserID)
+		n := int(r.Count)
 		var rounded *float64
-		if avg != nil && n > 0 {
-			r := math.Round(*avg*100) / 100
-			rounded = &r
+		if n > 0 {
+			v := math.Round(r.Avg*100) / 100
+			rounded = &v
 		}
 		out[id] = struct {
 			count int
 			avg   *float64
 		}{count: n, avg: rounded}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func usersByIDsOrdered(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID, stats map[uuid.UUID]struct {
@@ -252,22 +198,19 @@ func usersByIDsOrdered(ctx context.Context, pool *pgxpool.Pool, ids []uuid.UUID,
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	const q = `SELECT id, profile_slug, username, display_name, photo_url FROM "user" WHERE id = ANY($1::uuid[])`
-	rows, err := pool.Query(ctx, q, ids)
+	rows, err := db.New(pool).ListSuggestedUsersByIDs(ctx, pgconv.UUIDs(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	byID := map[uuid.UUID]SuggestedUser{}
-	for rows.Next() {
-		var u SuggestedUser
-		if err := rows.Scan(&u.ID, &u.ProfileSlug, &u.Username, &u.DisplayName, &u.PhotoURL); err != nil {
-			return nil, err
+	for _, r := range rows {
+		byID[pgconv.FromUUID(r.ID)] = SuggestedUser{
+			ID:          pgconv.FromUUID(r.ID),
+			ProfileSlug: r.ProfileSlug,
+			Username:    pgconv.TextPtr(r.Username),
+			DisplayName: pgconv.TextPtr(r.DisplayName),
+			PhotoURL:    pgconv.TextPtr(r.PhotoUrl),
 		}
-		byID[u.ID] = u
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	var out []SuggestedUser
 	for _, id := range ids {

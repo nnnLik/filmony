@@ -29,6 +29,14 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/transport/http/api"
 )
 
+func integrationLogger() *slog.Logger {
+	level := slog.LevelInfo
+	if os.Getenv("BACKEND_TEST_QUIET_HTTP") == "1" {
+		level = slog.LevelWarn
+	}
+	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+}
+
 // HarnessOption mutates api.Deps before the test server starts.
 type HarnessOption func(*api.Deps)
 
@@ -116,8 +124,9 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 	feedHead := globalhead.New(redisClient)
 	feedHead.ResetForIntegrationTests(ctx)
 
+	logger := integrationLogger()
 	deps := api.Deps{
-		Logger:   slog.Default(),
+		Logger:   logger,
 		DB:       pg,
 		Redis:    redisClient,
 		FeedHead: feedHead,
@@ -136,7 +145,7 @@ func New(t *testing.T, opts ...HarnessOption) *Harness {
 	}
 	_ = deps.InitReactionStore()
 
-	srv := transporthttp.NewServer(":0", slog.Default(), deps, nil)
+	srv := transporthttp.NewServer(":0", logger, deps, nil)
 	ht := httptest.NewServer(srv.Handler())
 	t.Cleanup(ht.Close)
 

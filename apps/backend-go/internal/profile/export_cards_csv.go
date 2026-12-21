@@ -11,9 +11,13 @@ import (
 	"unicode/utf8"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/telegram"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 var exportFilenameSlugRe = regexp.MustCompile(`^[a-z0-9_-]+$`)
@@ -45,42 +49,47 @@ func ExportMyUserCardsCSVToTelegram(
 }
 
 func loadExportCardRows(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) ([]exportCardRow, map[int][]string, error) {
-	const q = `
-SELECT uc.id, uc.provider, uc.external_id, uc.film_id, f.kinopoisk_id, f.genres,
-       f.primary_director_kinopoisk_id, f.primary_director_name, f.title, f.year, f.poster_url,
-       uc.catalog_item_id, uc.display_title, uc.display_cover_url, uc.rating, uc.company,
-       uc.mood_before, uc.mood_after, uc.watch_note, uc.is_favorite, uc.user_card_category_id,
-       uc.audio_url, uc.completed_at, uc.favorite_marked_at, g.released, g.background_image, uc.updated_at
-FROM user_card uc
-LEFT JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-LEFT JOIN film f ON f.id = COALESCE(uc.film_id, ci.film_id)
-LEFT JOIN game g ON g.id = ci.game_id
-WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
-ORDER BY uc.id DESC`
-
-	dbRows, err := pool.Query(ctx, q, userID)
+	dbRows, err := db.New(pool).ListExportUserCardsByUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return nil, nil, err
 	}
-	defer dbRows.Close()
 
 	var raw []exportCardRow
-	for dbRows.Next() {
+	for _, row := range dbRows {
 		var r exportCardRow
-		if err := dbRows.Scan(
-			&r.id, &r.provider, &r.externalID, &r.filmID, &r.kpID, &r.genres,
-			&r.dirKp, &r.dirName, &r.filmTitle, &r.filmYear, &r.poster,
-			&r.catItem, &r.displayTitle, &r.cover, &r.rating, &r.company,
-			&r.moodB, &r.moodA, &r.watch, &r.isFavorite, &r.catID, &r.audio, &r.completed, &r.favoriteMarked, &r.gameReleased, &r.gameBackground,
-			&r.updatedAt,
-		); err != nil {
-			return nil, nil, err
+		r.id = int(row.ID)
+		r.provider = row.Provider
+		r.externalID = pgconv.TextPtr(row.ExternalID)
+		r.filmID = pgconv.Int4Ptr(row.FilmID)
+		r.kpID = pgconv.Int4Ptr(row.KinopoiskID)
+		r.genres = filmjson.SliceFromJSON(row.Genres)
+		r.dirKp = pgconv.Int4Ptr(row.PrimaryDirectorKinopoiskID)
+		r.dirName = pgconv.TextPtr(row.PrimaryDirectorName)
+		r.filmTitle = pgconv.TextPtr(row.Title)
+		r.filmYear = pgconv.Int4Ptr(row.Year)
+		r.poster = pgconv.TextPtr(row.PosterUrl)
+		r.catItem = pgconv.Int4Ptr(row.CatalogItemID)
+		r.displayTitle = pgconv.TextPtr(row.DisplayTitle)
+		r.cover = pgconv.TextPtr(row.DisplayCoverUrl)
+		r.rating = row.Rating
+		r.company = row.Company
+		r.moodB = row.MoodBefore
+		r.moodA = row.MoodAfter
+		r.watch = row.WatchNote
+		r.isFavorite = row.IsFavorite
+		r.catID = int(row.UserCardCategoryID)
+		r.audio = pgconv.TextPtr(row.AudioUrl)
+		if row.CompletedAt.Valid {
+			r.completed = &row.CompletedAt.Time
 		}
+		if row.FavoriteMarkedAt.Valid {
+			r.favoriteMarked = &row.FavoriteMarkedAt.Time
+		}
+		r.gameReleased = pgconv.TextPtr(row.Released)
+		r.gameBackground = pgconv.TextPtr(row.BackgroundImage)
+		r.updatedAt = row.UpdatedAt.Time
 		r.watch = normalizeWatchNoteForCSV(r.watch)
 		raw = append(raw, r)
-	}
-	if err := dbRows.Err(); err != nil {
-		return nil, nil, err
 	}
 
 	cardIDs := make([]int, 0, len(raw))

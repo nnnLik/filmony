@@ -79,7 +79,7 @@ func (d *Deps) loadPublicUser(w http.ResponseWriter, r *http.Request, userID uui
 	if !d.requireDB(w) {
 		return false
 	}
-	_, err := user.GetByID(r.Context(), d.DB.Pool, userID)
+	_, err := user.GetByID(r.Context(), d.DB.Queries, userID)
 	if errors.Is(err, user.ErrNotFound) {
 		apijson.DetailError(w, http.StatusNotFound, "user not found")
 		return false
@@ -97,7 +97,7 @@ func (d *Deps) handleMyAchievements(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := achievements.ListForUser(r.Context(), d.DB.Pool, profile.ID)
+	list, err := achievements.ListForUser(r.Context(), d.DB.Queries, profile.ID)
 	if err != nil {
 		d.Logger.Error("list achievements", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -119,7 +119,7 @@ func (d *Deps) handleCompareAchievements(w http.ResponseWriter, r *http.Request)
 	if !d.loadPublicUser(w, r, targetID) {
 		return
 	}
-	cmp, err := achievements.Compare(r.Context(), d.DB.Pool, viewer.ID, targetID)
+	cmp, err := achievements.Compare(r.Context(), d.DB.Queries, viewer.ID, targetID)
 	if err != nil {
 		d.Logger.Error("compare achievements", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

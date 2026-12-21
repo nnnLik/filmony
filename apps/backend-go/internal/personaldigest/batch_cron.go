@@ -8,9 +8,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	tg "github.com/filmony/filmony/backend-go/internal/telegram"
 )
 
@@ -49,65 +52,37 @@ func listDueWeeklyRecipientIDs(ctx context.Context, pool *pgxpool.Pool, periodKe
 	if err != nil {
 		return nil, err
 	}
-	rows, err := pool.Query(ctx, `
-SELECT u.id FROM "user" u
-WHERE u.telegram_user_id IS NOT NULL
-AND EXISTS (
-  SELECT 1 FROM user_card uc
-  WHERE uc.user_id = u.id AND uc.is_planned = false
-    AND COALESCE(uc.completed_at, uc.updated_at) >= $1
-    AND COALESCE(uc.completed_at, uc.updated_at) < $2
-)
-AND NOT EXISTS (
-  SELECT 1 FROM personal_digest_delivery_state d
-  WHERE d.user_id = u.id AND d.period = 'week' AND d.period_key = $3
-)
-ORDER BY u.id ASC`, start, end, periodKey)
+	pgIDs, err := db.New(pool).ListPersonalDigestWeeklyDueRecipientIDs(ctx, db.ListPersonalDigestWeeklyDueRecipientIDsParams{
+		CompletedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+		PeriodKey:     periodKey,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
+	out := make([]uuid.UUID, len(pgIDs))
+	for i, id := range pgIDs {
+		out[i] = pgconv.FromUUID(id)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func listDueMonthlyRecipientIDs(ctx context.Context, pool *pgxpool.Pool, year, month int, periodKey string) ([]uuid.UUID, error) {
 	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
 	end := start.AddDate(0, 1, 0)
-	rows, err := pool.Query(ctx, `
-SELECT u.id FROM "user" u
-WHERE u.telegram_user_id IS NOT NULL
-AND EXISTS (
-  SELECT 1 FROM user_card uc
-  WHERE uc.user_id = u.id AND uc.is_planned = false
-    AND COALESCE(uc.completed_at, uc.updated_at) >= $1
-    AND COALESCE(uc.completed_at, uc.updated_at) < $2
-)
-AND NOT EXISTS (
-  SELECT 1 FROM personal_digest_delivery_state d
-  WHERE d.user_id = u.id AND d.period = 'month' AND d.period_key = $3
-)
-ORDER BY u.id ASC`, start, end, periodKey)
+	pgIDs, err := db.New(pool).ListPersonalDigestMonthlyDueRecipientIDs(ctx, db.ListPersonalDigestMonthlyDueRecipientIDsParams{
+		CompletedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
+		PeriodKey:     periodKey,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
+	out := make([]uuid.UUID, len(pgIDs))
+	for i, id := range pgIDs {
+		out[i] = pgconv.FromUUID(id)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func sendWeeklyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, periodKey string) error {
@@ -123,11 +98,13 @@ func sendWeeklyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, b
 		return err
 	}
 	hash := sha256.Sum256([]byte(body))
-	_, err = pool.Exec(ctx, `
-INSERT INTO personal_digest_delivery_state (user_id, period, period_key, sent_at, payload_hash)
-VALUES ($1, 'week', $2, $3, $4)
-ON CONFLICT (user_id, period, period_key) DO NOTHING`, userID, periodKey, time.Now().UTC(), hex.EncodeToString(hash[:]))
-	return err
+	return db.New(pool).InsertPersonalDigestDeliveryState(ctx, db.InsertPersonalDigestDeliveryStateParams{
+		UserID:      pgconv.UUID(userID),
+		Period:      "week",
+		PeriodKey:   periodKey,
+		SentAt:      pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true},
+		PayloadHash: pgtype.Text{String: hex.EncodeToString(hash[:]), Valid: true},
+	})
 }
 
 func sendMonthlyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, botUsername string, userID uuid.UUID, year, month int, periodKey string) error {
@@ -144,9 +121,11 @@ func sendMonthlyForRecipient(ctx context.Context, pool *pgxpool.Pool, botToken, 
 		return err
 	}
 	hash := sha256.Sum256([]byte(body))
-	_, err = pool.Exec(ctx, `
-INSERT INTO personal_digest_delivery_state (user_id, period, period_key, sent_at, payload_hash)
-VALUES ($1, 'month', $2, $3, $4)
-ON CONFLICT (user_id, period, period_key) DO NOTHING`, userID, periodKey, time.Now().UTC(), hex.EncodeToString(hash[:]))
-	return err
+	return db.New(pool).InsertPersonalDigestDeliveryState(ctx, db.InsertPersonalDigestDeliveryStateParams{
+		UserID:      pgconv.UUID(userID),
+		Period:      "month",
+		PeriodKey:   periodKey,
+		SentAt:      pgtype.Timestamptz{Time: time.Now().UTC(), Valid: true},
+		PayloadHash: pgtype.Text{String: hex.EncodeToString(hash[:]), Valid: true},
+	})
 }

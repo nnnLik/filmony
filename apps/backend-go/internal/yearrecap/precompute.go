@@ -9,7 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // PrecomputeOptions mirrors manage_precompute_year_recaps.py flags.
@@ -51,12 +55,16 @@ func RunPrecompute(ctx context.Context, pool *pgxpool.Pool, opt PrecomputeOption
 		"force", opt.Force,
 	)
 	var stats PrecomputeStats
+	q := db.New(pool)
 	for i, userID := range userIDs {
 		if opt.Force {
 			if opt.DryRun {
 				log.Info("[dry-run] would delete snapshot", "user_id", userID, "year", opt.Year)
 			} else {
-				_, err := pool.Exec(ctx, `DELETE FROM year_recap_snapshot WHERE user_id = $1 AND year = $2`, userID, opt.Year)
+				err := q.DeleteYearRecapSnapshotByUserAndYear(ctx, db.DeleteYearRecapSnapshotByUserAndYearParams{
+					UserID: pgconv.UUID(userID),
+					Year:   int32(opt.Year),
+				})
 				if err != nil {
 					stats.Errors++
 					log.Error("delete snapshot failed", "user_id", userID, "err", err)
@@ -64,9 +72,10 @@ func RunPrecompute(ctx context.Context, pool *pgxpool.Pool, opt PrecomputeOption
 				}
 			}
 		}
-		var existing int
-		err := pool.QueryRow(ctx, `
-SELECT 1 FROM year_recap_snapshot WHERE user_id = $1 AND year = $2 LIMIT 1`, userID, opt.Year).Scan(&existing)
+		_, err := q.YearRecapSnapshotExists(ctx, db.YearRecapSnapshotExistsParams{
+			UserID: pgconv.UUID(userID),
+			Year:   int32(opt.Year),
+		})
 		hasExisting := !errors.Is(err, pgx.ErrNoRows) && err == nil
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			stats.Errors++
@@ -116,38 +125,42 @@ SELECT 1 FROM year_recap_snapshot WHERE user_id = $1 AND year = $2 LIMIT 1`, use
 
 func userIDsForPrecompute(ctx context.Context, pool *pgxpool.Pool, year int, limit *int, telegramUserID *int64) ([]uuid.UUID, error) {
 	start, end := yearBounds(year)
-	q := `
-SELECT DISTINCT u.id
-FROM "user" u
-JOIN user_card uc ON uc.user_id = u.id
-WHERE uc.is_planned IS FALSE
-  AND uc.rating >= 1
-  AND COALESCE(uc.completed_at, uc.created_at) >= $1
-  AND COALESCE(uc.completed_at, uc.created_at) < $2`
-	args := []any{start, end}
-	argn := 3
-	if telegramUserID != nil {
-		q += fmt.Sprintf(` AND u.telegram_user_id = $%d`, argn)
-		args = append(args, *telegramUserID)
-		argn++
+	q := db.New(pool)
+	params := db.ListYearRecapPrecomputeUserIDsParams{
+		CompletedAt:   pgtype.Timestamptz{Time: start, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: end, Valid: true},
 	}
-	q += ` ORDER BY u.id ASC`
-	if limit != nil {
-		q += fmt.Sprintf(` LIMIT $%d`, argn)
-		args = append(args, *limit)
+	var pgRows []pgtype.UUID
+	var err error
+	switch {
+	case telegramUserID != nil && limit != nil:
+		pgRows, err = q.ListYearRecapPrecomputeUserIDsByTelegramWithLimit(ctx, db.ListYearRecapPrecomputeUserIDsByTelegramWithLimitParams{
+			CompletedAt:    params.CompletedAt,
+			CompletedAt_2:  params.CompletedAt_2,
+			TelegramUserID: *telegramUserID,
+			Limit:          int32(*limit),
+		})
+	case telegramUserID != nil:
+		pgRows, err = q.ListYearRecapPrecomputeUserIDsByTelegram(ctx, db.ListYearRecapPrecomputeUserIDsByTelegramParams{
+			CompletedAt:    params.CompletedAt,
+			CompletedAt_2:  params.CompletedAt_2,
+			TelegramUserID: *telegramUserID,
+		})
+	case limit != nil:
+		pgRows, err = q.ListYearRecapPrecomputeUserIDsWithLimit(ctx, db.ListYearRecapPrecomputeUserIDsWithLimitParams{
+			CompletedAt:   params.CompletedAt,
+			CompletedAt_2: params.CompletedAt_2,
+			Limit:         int32(*limit),
+		})
+	default:
+		pgRows, err = q.ListYearRecapPrecomputeUserIDs(ctx, params)
 	}
-	rows, err := pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
+	ids := make([]uuid.UUID, len(pgRows))
+	for i, id := range pgRows {
+		ids[i] = pgconv.FromUUID(id)
 	}
-	return ids, rows.Err()
+	return ids, nil
 }

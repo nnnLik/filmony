@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -23,18 +24,18 @@ type ResolveAuthResult struct {
 
 // ResolveTelegramAuth issues session JWT for member or gate session for pending applicant.
 func ResolveTelegramAuth(ctx context.Context, pool *pgxpool.Pool, jwtSecret string, profile TelegramProfile) (ResolveAuthResult, error) {
-	var userID uuid.UUID
-	err := pool.QueryRow(ctx, `
-SELECT id FROM "user" WHERE telegram_user_id = $1`, profile.TelegramUserID).Scan(&userID)
+	queries := db.New(pool)
+	userID, err := queries.GetUserIDByTelegramUserID(ctx, profile.TelegramUserID)
 	if err == nil {
-		tok, err := IssueSessionJWT(jwtSecret, userID, 0)
+		id := fromPgUUID(userID)
+		tok, err := IssueSessionJWT(jwtSecret, id, 0)
 		if err != nil {
 			return ResolveAuthResult{}, err
 		}
 		return ResolveAuthResult{
 			AccountKind: "member",
 			AccessToken: tok,
-			UserID:      &userID,
+			UserID:      &id,
 			Profile:     profile,
 		}, nil
 	}
@@ -42,7 +43,7 @@ SELECT id FROM "user" WHERE telegram_user_id = $1`, profile.TelegramUserID).Scan
 		return ResolveAuthResult{}, err
 	}
 
-	gateID, err := upsertGateAccessRequest(ctx, pool, profile)
+	gateID, err := upsertGateAccessRequest(ctx, queries, profile)
 	if err != nil {
 		return ResolveAuthResult{}, err
 	}
@@ -58,29 +59,36 @@ SELECT id FROM "user" WHERE telegram_user_id = $1`, profile.TelegramUserID).Scan
 	}, nil
 }
 
-func upsertGateAccessRequest(ctx context.Context, pool *pgxpool.Pool, profile TelegramProfile) (uuid.UUID, error) {
-	var existing uuid.UUID
-	err := pool.QueryRow(ctx, `
-SELECT id FROM gate_access_request WHERE telegram_user_id = $1`, profile.TelegramUserID).Scan(&existing)
+func upsertGateAccessRequest(ctx context.Context, queries *db.Queries, profile TelegramProfile) (uuid.UUID, error) {
+	existing, err := queries.GetGateAccessRequestIDByTelegramUserID(ctx, profile.TelegramUserID)
 	if err == nil {
-		_, err = pool.Exec(ctx, `
-UPDATE gate_access_request
-SET username = $2, first_name = $3, last_name = $4, photo_url = $5, language_code = $6, updated_at = now()
-WHERE id = $1`,
-			existing, profile.Username, profile.FirstName, profile.LastName, profile.PhotoURL, profile.LanguageCode)
+		id := fromPgUUID(existing)
+		err = queries.UpdateGateAccessRequestProfile(ctx, db.UpdateGateAccessRequestProfileParams{
+			ID:           existing,
+			Username:     pgTextPtr(profile.Username),
+			FirstName:    pgTextPtr(profile.FirstName),
+			LastName:     pgTextPtr(profile.LastName),
+			PhotoUrl:     pgTextPtr(profile.PhotoURL),
+			LanguageCode: pgTextPtr(profile.LanguageCode),
+		})
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return existing, nil
+		return id, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, err
 	}
 	id := uuid.New()
-	_, err = pool.Exec(ctx, `
-INSERT INTO gate_access_request (id, telegram_user_id, username, first_name, last_name, photo_url, language_code)
-VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		id, profile.TelegramUserID, profile.Username, profile.FirstName, profile.LastName, profile.PhotoURL, profile.LanguageCode)
+	err = queries.InsertGateAccessRequest(ctx, db.InsertGateAccessRequestParams{
+		ID:             pgUUID(id),
+		TelegramUserID: profile.TelegramUserID,
+		Username:       pgTextPtr(profile.Username),
+		FirstName:      pgTextPtr(profile.FirstName),
+		LastName:       pgTextPtr(profile.LastName),
+		PhotoUrl:       pgTextPtr(profile.PhotoURL),
+		LanguageCode:   pgTextPtr(profile.LanguageCode),
+	})
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -89,28 +97,25 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 
 // ApproveGateAccessRequest promotes gate row to user (developer action).
 func ApproveGateAccessRequest(ctx context.Context, pool *pgxpool.Pool, gateRequestID uuid.UUID) (user.Profile, error) {
-	var profile TelegramProfile
-	err := pool.QueryRow(ctx, `
-SELECT telegram_user_id, username, first_name, last_name, photo_url, language_code
-FROM gate_access_request WHERE id = $1`, gateRequestID).Scan(
-		&profile.TelegramUserID, &profile.Username, &profile.FirstName, &profile.LastName, &profile.PhotoURL, &profile.LanguageCode,
-	)
+	queries := db.New(pool)
+	row, err := queries.GetGateAccessRequestTelegramProfile(ctx, pgUUID(gateRequestID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return user.Profile{}, ErrGateRequestNotFound
 	}
 	if err != nil {
 		return user.Profile{}, err
 	}
+	profile := telegramProfileFromGateRow(row)
 
 	u, err := UpsertTelegramUser(ctx, pool, profile)
 	if err != nil {
 		return user.Profile{}, err
 	}
-	tag, err := pool.Exec(ctx, `DELETE FROM gate_access_request WHERE id = $1`, gateRequestID)
+	n, err := queries.DeleteGateAccessRequestByID(ctx, pgUUID(gateRequestID))
 	if err != nil {
 		return user.Profile{}, err
 	}
-	if tag.RowsAffected() == 0 {
+	if n == 0 {
 		return user.Profile{}, ErrGateRequestNotFound
 	}
 	return u, nil
@@ -121,20 +126,18 @@ var ErrGateRequestNotFound = errors.New("gate request not found")
 
 // UpsertTelegramUser creates or updates a member row from Telegram profile.
 func UpsertTelegramUser(ctx context.Context, pool *pgxpool.Pool, profile TelegramProfile) (user.Profile, error) {
-	var p user.Profile
-	err := pool.QueryRow(ctx, `
-SELECT id, telegram_user_id, username, first_name, last_name, photo_url, language_code
-FROM "user" WHERE telegram_user_id = $1`, profile.TelegramUserID).Scan(
-		&p.ID, &p.TelegramUserID, &p.Username, &p.FirstName, &p.LastName, &p.PhotoURL, &p.LanguageCode,
-	)
+	queries := db.New(pool)
+	row, err := queries.GetUserAuthProfileByTelegramUserID(ctx, profile.TelegramUserID)
 	if err == nil {
-		_, err = pool.Exec(ctx, `
-UPDATE "user"
-SET username = $2, first_name = $3, last_name = $4,
-    photo_url = CASE WHEN photo_url LIKE 'user_media/avatars/%' THEN photo_url ELSE $5 END,
-    language_code = $6, updated_at = now()
-WHERE id = $1`,
-			p.ID, profile.Username, profile.FirstName, profile.LastName, profile.PhotoURL, profile.LanguageCode)
+		p := userProfileFromTelegramRow(row)
+		err = queries.UpdateUserFromTelegramProfile(ctx, db.UpdateUserFromTelegramProfileParams{
+			ID:           row.ID,
+			Username:     pgTextPtr(profile.Username),
+			FirstName:    pgTextPtr(profile.FirstName),
+			LastName:     pgTextPtr(profile.LastName),
+			PhotoUrl:     pgTextPtr(profile.PhotoURL),
+			LanguageCode: pgTextPtr(profile.LanguageCode),
+		})
 		if err != nil {
 			return user.Profile{}, err
 		}
@@ -145,26 +148,30 @@ WHERE id = $1`,
 	}
 	id := uuid.New()
 	slug := fmt.Sprintf("u%d", profile.TelegramUserID)
-	err = pool.QueryRow(ctx, `
-INSERT INTO "user" (id, telegram_user_id, profile_slug, username, first_name, last_name, photo_url, language_code)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, telegram_user_id, username, first_name, last_name, photo_url, language_code`,
-		id, profile.TelegramUserID, slug, profile.Username, profile.FirstName, profile.LastName, profile.PhotoURL, profile.LanguageCode,
-	).Scan(&p.ID, &p.TelegramUserID, &p.Username, &p.FirstName, &p.LastName, &p.PhotoURL, &p.LanguageCode)
-	return p, err
+	inserted, err := queries.InsertUserFromTelegramProfile(ctx, db.InsertUserFromTelegramProfileParams{
+		ID:             pgUUID(id),
+		TelegramUserID: profile.TelegramUserID,
+		ProfileSlug:    slug,
+		Username:       pgTextPtr(profile.Username),
+		FirstName:      pgTextPtr(profile.FirstName),
+		LastName:       pgTextPtr(profile.LastName),
+		PhotoUrl:       pgTextPtr(profile.PhotoURL),
+		LanguageCode:   pgTextPtr(profile.LanguageCode),
+	})
+	if err != nil {
+		return user.Profile{}, err
+	}
+	return userProfileFromInsertRow(inserted), nil
 }
 
 // GetByID re-exports user lookup for auth package callers.
 func GetByID(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID) (user.Profile, error) {
-	const q = `
-SELECT id, telegram_user_id, username, first_name, last_name, photo_url, language_code
-FROM "user" WHERE id = $1`
-	var p user.Profile
-	err := pool.QueryRow(ctx, q, id).Scan(
-		&p.ID, &p.TelegramUserID, &p.Username, &p.FirstName, &p.LastName, &p.PhotoURL, &p.LanguageCode,
-	)
+	row, err := db.New(pool).GetUserAuthProfileByID(ctx, pgUUID(id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return user.Profile{}, user.ErrNotFound
 	}
-	return p, err
+	if err != nil {
+		return user.Profile{}, err
+	}
+	return userProfileFromIDRow(row), nil
 }

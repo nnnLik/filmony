@@ -5,6 +5,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ProfileCounts matches UserProfileCounts.
@@ -19,25 +22,18 @@ type ProfileCounts struct {
 
 // LoadProfileCounts loads aggregate counts for profile headers.
 func LoadProfileCounts(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ProfileCounts, error) {
-	const q = `
-SELECT
-  (SELECT COUNT(*)::int FROM user_card WHERE user_id = $1 AND is_planned IS FALSE),
-  (SELECT COUNT(*)::int FROM watchlist_entry WHERE user_id = $1),
-  (SELECT COUNT(*)::int FROM user_card WHERE user_id = $1 AND is_favorite IS TRUE),
-  (SELECT COUNT(*)::int FROM "user")`
-	var cards, watchlist, favorites, members int
-	err := pool.QueryRow(ctx, q, userID).Scan(&cards, &watchlist, &favorites, &members)
+	row, err := db.New(pool).GetProfileCountsByUserID(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return ProfileCounts{}, err
 	}
-	friends := members - 1
+	friends := int(row.Column4) - 1
 	if friends < 0 {
 		friends = 0
 	}
 	return ProfileCounts{
-		MovieCards:     cards,
-		WatchlistFilms: watchlist,
-		Favorites:      favorites,
+		MovieCards:     int(row.Column1),
+		WatchlistFilms: int(row.Column2),
+		Favorites:      int(row.Column3),
 		Friends:        friends,
 	}, nil
 }

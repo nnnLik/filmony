@@ -6,9 +6,10 @@ import (
 	"math"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/filmony/filmony/backend-go/internal/card"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var ErrFranchiseNotFound = errors.New("franchise not found")
@@ -34,30 +35,20 @@ func GetSummary(ctx context.Context, pool *pgxpool.Pool, franchiseKey string) (S
 		return Summary{}, err
 	}
 
-	var filmsCount int
-	var avg *float64
-	err = pool.QueryRow(ctx, `
-SELECT COUNT(DISTINCT f.id)::int, AVG(uc.rating)
-FROM film f
-JOIN user_card uc ON uc.film_id = f.id
-WHERE f.franchise_key = $1 AND `+card.RatedCardSQLSuffix, key).Scan(&filmsCount, &avg)
+	stats, err := db.New(pool).GetFranchiseCommunityStats(ctx, pgtype.Text{String: key, Valid: true})
 	if err != nil {
 		return Summary{}, err
 	}
-	if filmsCount == 0 {
+	if stats.FilmsCount == 0 {
 		return Summary{}, ErrFranchiseNotFound
 	}
 
-	var avgRounded *float64
-	if avg != nil {
-		r := math.Round(*avg*10) / 10
-		avgRounded = &r
-	}
+	avgRounded := math.Round(stats.AvgRating*10) / 10
 
 	return Summary{
 		FranchiseKey:       key,
 		Label:              label,
-		FilmsCount:         filmsCount,
-		AvgCommunityRating: avgRounded,
+		FilmsCount:         int(stats.FilmsCount),
+		AvgCommunityRating: &avgRounded,
 	}, nil
 }

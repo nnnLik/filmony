@@ -8,7 +8,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 var (
@@ -75,6 +78,10 @@ func collectionNameFromSnapshot(snapshot []byte) *string {
 	return &name
 }
 
+func franchiseKeyPgText(key string) pgtype.Text {
+	return pgtype.Text{String: key, Valid: true}
+}
+
 // ResolveLabel matches resolve_franchise_label (single key).
 func ResolveLabel(ctx context.Context, pool *pgxpool.Pool, franchiseKey string) (string, error) {
 	key := strings.TrimSpace(franchiseKey)
@@ -82,45 +89,30 @@ func ResolveLabel(ctx context.Context, pool *pgxpool.Pool, franchiseKey string) 
 		return FranchiseFallbackLabel(key), nil
 	}
 
+	queries := db.New(pool)
+
 	if minKp, ok := parseFranchiseMinKinopoiskID(key); ok {
-		var title *string
-		err := pool.QueryRow(ctx, `SELECT title FROM film WHERE kinopoisk_id = $1 LIMIT 1`, minKp).Scan(&title)
-		if err == nil && title != nil && strings.TrimSpace(*title) != "" {
-			return strings.TrimSpace(*title), nil
+		title, err := queries.GetFilmTitleByKinopoiskID(ctx, int32(minKp))
+		if err == nil && strings.TrimSpace(title) != "" {
+			return strings.TrimSpace(title), nil
 		}
 	}
 
 	if _, ok := parseFranchiseTmdbCollectionID(key); ok {
-		rows, err := pool.Query(ctx, `
-SELECT tmdb_detail_snapshot_json FROM film
-WHERE franchise_key = $1 AND tmdb_detail_snapshot_json IS NOT NULL
-ORDER BY kinopoisk_id ASC NULLS LAST, id ASC`, key)
+		snaps, err := queries.ListFilmTmdbSnapshotsByFranchiseKey(ctx, franchiseKeyPgText(key))
 		if err != nil {
 			return FranchiseFallbackLabel(key), err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var snap []byte
-			if err := rows.Scan(&snap); err != nil {
-				return FranchiseFallbackLabel(key), err
-			}
+		for _, snap := range snaps {
 			if name := collectionNameFromSnapshot(snap); name != nil {
 				return *name, nil
 			}
 		}
-		if err := rows.Err(); err != nil {
-			return FranchiseFallbackLabel(key), err
-		}
 	}
 
-	var title *string
-	err := pool.QueryRow(ctx, `
-SELECT title FROM film
-WHERE franchise_key = $1
-ORDER BY kinopoisk_id ASC NULLS LAST, id ASC
-LIMIT 1`, key).Scan(&title)
-	if err == nil && title != nil && strings.TrimSpace(*title) != "" {
-		return strings.TrimSpace(*title), nil
+	title, err := queries.GetFirstFilmTitleByFranchiseKey(ctx, franchiseKeyPgText(key))
+	if err == nil && strings.TrimSpace(title) != "" {
+		return strings.TrimSpace(title), nil
 	}
 
 	return FranchiseFallbackLabel(key), nil

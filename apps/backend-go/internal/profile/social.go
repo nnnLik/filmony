@@ -5,12 +5,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // SocialInsights returns community size; taste peers deferred to later port.
 func SocialInsights(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ProfileSocialInsights, error) {
-	var mutual int
-	err := pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM "user" WHERE id <> $1`, userID).Scan(&mutual)
+	mutual, err := db.New(pool).CountUsersExcept(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return ProfileSocialInsights{}, err
 	}
@@ -19,7 +21,7 @@ func SocialInsights(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (
 		return ProfileSocialInsights{}, err
 	}
 	return ProfileSocialInsights{
-		MutualSubscriptionsCount: mutual,
+		MutualSubscriptionsCount: int(mutual),
 		TastePeers:               peers,
 	}, nil
 }

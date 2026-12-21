@@ -7,7 +7,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrNotFound when gate_access_request row is missing.
@@ -26,23 +28,8 @@ type StatusResponse struct {
 }
 
 // GetStatusByID loads gate row and maps to API response.
-func GetStatusByID(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID) (StatusResponse, error) {
-	var row struct {
-		id             uuid.UUID
-		telegramUserID int64
-		username       *string
-		firstName      *string
-		lastName       *string
-		photoURL       *string
-		languageCode   *string
-		coolRequested  *time.Time
-	}
-	err := pool.QueryRow(ctx, `
-SELECT id, telegram_user_id, username, first_name, last_name, photo_url, language_code, cool_requested_at
-FROM gate_access_request WHERE id = $1`, id).Scan(
-		&row.id, &row.telegramUserID, &row.username, &row.firstName, &row.lastName,
-		&row.photoURL, &row.languageCode, &row.coolRequested,
-	)
+func GetStatusByID(ctx context.Context, queries *db.Queries, id uuid.UUID) (StatusResponse, error) {
+	row, err := queries.GetGateAccessRequestByID(ctx, pgconv.UUID(id))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return StatusResponse{}, ErrNotFound
@@ -50,18 +37,18 @@ FROM gate_access_request WHERE id = $1`, id).Scan(
 		return StatusResponse{}, err
 	}
 	var cool *string
-	if row.coolRequested != nil {
-		formatted := row.coolRequested.UTC().Format(time.RFC3339)
+	if row.CoolRequestedAt.Valid {
+		formatted := row.CoolRequestedAt.Time.UTC().Format(time.RFC3339)
 		cool = &formatted
 	}
 	return StatusResponse{
-		GateRequestID:   row.id.String(),
-		TelegramUserID:  row.telegramUserID,
-		Username:        row.username,
-		FirstName:       row.firstName,
-		LastName:        row.lastName,
-		PhotoURL:        row.photoURL,
-		LanguageCode:    row.languageCode,
+		GateRequestID:   pgconv.FromUUID(row.ID).String(),
+		TelegramUserID:  row.TelegramUserID,
+		Username:        pgconv.TextPtr(row.Username),
+		FirstName:       pgconv.TextPtr(row.FirstName),
+		LastName:        pgconv.TextPtr(row.LastName),
+		PhotoURL:        pgconv.TextPtr(row.PhotoUrl),
+		LanguageCode:    pgconv.TextPtr(row.LanguageCode),
 		CoolRequestedAt: cool,
 	}, nil
 }

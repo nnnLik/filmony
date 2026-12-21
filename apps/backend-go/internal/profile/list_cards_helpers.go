@@ -9,6 +9,9 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type cardRow struct {
@@ -194,42 +197,31 @@ func loadCategoryNames(ctx context.Context, pool *pgxpool.Pool, ids []int) (map[
 	if len(ids) == 0 {
 		return map[int]string{}, nil
 	}
-	rows, err := pool.Query(ctx, `SELECT id, name FROM user_card_category WHERE id = ANY($1)`, ids)
+	rows, err := db.New(pool).ListUserCardCategoryNamesByIDs(ctx, pgconv.Int32s(ids))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int]string{}
-	for rows.Next() {
-		var id int
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, err
-		}
-		out[id] = name
+	for _, row := range rows {
+		out[int(row.ID)] = row.Name
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadTagsForCards(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (map[int][]string, error) {
 	if len(cardIDs) == 0 {
 		return map[int][]string{}, nil
 	}
-	rows, err := pool.Query(ctx, `SELECT card_id, tag FROM card_tag WHERE card_id = ANY($1) ORDER BY tag`, cardIDs)
+	rows, err := db.New(pool).ListCardTagsByCardIDs(ctx, pgconv.Int32s(cardIDs))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int][]string{}
-	for rows.Next() {
-		var cid int
-		var tag string
-		if err := rows.Scan(&cid, &tag); err != nil {
-			return nil, err
-		}
-		out[cid] = append(out[cid], tag)
+	for _, row := range rows {
+		cid := int(row.CardID)
+		out[cid] = append(out[cid], row.Tag)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func mapCardRow(r cardRow, catNames map[int]string, tags []string) UserCardItem {

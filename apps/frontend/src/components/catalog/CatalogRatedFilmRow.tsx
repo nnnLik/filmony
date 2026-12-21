@@ -31,7 +31,7 @@ export function CatalogRatedFilmRow({ film }: CatalogRatedFilmRowProps) {
         to={`/films/${film.film_id}`}
         className="flex gap-3 px-3 py-3 no-underline outline-none transition-[background-color] active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--tgui--link_color)"
       >
-        <div className="h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
+        <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
           {film.poster_url ? (
             <img
               src={film.poster_url}

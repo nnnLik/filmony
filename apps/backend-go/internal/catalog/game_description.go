@@ -4,8 +4,11 @@ import (
 	"context"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
 )
 
@@ -30,16 +33,16 @@ func EnsureGameDescriptionFromRAWG(ctx context.Context, pool *pgxpool.Pool, clie
 	if client == nil || gameID <= 0 {
 		return nil
 	}
-	var rawgID int
-	var existing *string
-	err := pool.QueryRow(ctx, `SELECT rawg_id, description FROM game WHERE id = $1`, gameID).Scan(&rawgID, &existing)
+	queries := db.New(pool)
+	row, err := queries.GetGameRawgIDAndDescription(ctx, int32(gameID))
 	if err != nil {
 		return err
 	}
+	existing := pgconv.TextPtr(row.Description)
 	if existing != nil && strings.TrimSpace(*existing) != "" {
 		return nil
 	}
-	detail, err := client.GetGame(rawgID)
+	detail, err := client.GetGame(int(row.RawgID))
 	if err != nil {
 		return err
 	}
@@ -47,8 +50,10 @@ func EnsureGameDescriptionFromRAWG(ctx context.Context, pool *pgxpool.Pool, clie
 	if desc == nil {
 		return nil
 	}
-	_, err = pool.Exec(ctx, `UPDATE game SET description = $2 WHERE id = $1`, gameID, *desc)
-	return err
+	return queries.UpdateGameDescription(ctx, db.UpdateGameDescriptionParams{
+		ID:          int32(gameID),
+		Description: pgtypeText(*desc),
+	})
 }
 
 // EnsureGameDescriptionForCatalogItem enriches game copy before catalog item detail.
@@ -56,12 +61,11 @@ func EnsureGameDescriptionForCatalogItem(ctx context.Context, pool *pgxpool.Pool
 	if client == nil || catalogItemID <= 0 {
 		return nil
 	}
-	var gameID *int
-	err := pool.QueryRow(ctx, `SELECT game_id FROM catalog_item WHERE id = $1`, catalogItemID).Scan(&gameID)
-	if err != nil || gameID == nil || *gameID <= 0 {
+	gameID, err := db.New(pool).GetCatalogItemGameID(ctx, int32(catalogItemID))
+	if err != nil || !gameID.Valid || gameID.Int32 <= 0 {
 		return nil
 	}
-	return EnsureGameDescriptionFromRAWG(ctx, pool, client, *gameID)
+	return EnsureGameDescriptionFromRAWG(ctx, pool, client, int(gameID.Int32))
 }
 
 // EnsureGameDescriptionForUserCard loads game metadata for a rated card before detail hydration.
@@ -69,14 +73,13 @@ func EnsureGameDescriptionForUserCard(ctx context.Context, pool *pgxpool.Pool, c
 	if client == nil || cardID <= 0 {
 		return nil
 	}
-	var gameID *int
-	err := pool.QueryRow(ctx, `
-SELECT ci.game_id
-FROM user_card uc
-JOIN catalog_item ci ON ci.id = uc.catalog_item_id
-WHERE uc.id = $1`, cardID).Scan(&gameID)
-	if err != nil || gameID == nil || *gameID <= 0 {
+	gameID, err := db.New(pool).GetGameIDByUserCardID(ctx, int32(cardID))
+	if err != nil || !gameID.Valid || gameID.Int32 <= 0 {
 		return nil
 	}
-	return EnsureGameDescriptionFromRAWG(ctx, pool, client, *gameID)
+	return EnsureGameDescriptionFromRAWG(ctx, pool, client, int(gameID.Int32))
+}
+
+func pgtypeText(s string) pgtype.Text {
+	return pgtype.Text{String: s, Valid: true}
 }

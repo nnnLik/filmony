@@ -8,7 +8,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type friendsDigestSection struct {
@@ -144,21 +148,15 @@ func formatFriendDisplay(u friendUserRow) string {
 }
 
 func listFollowingUserIDs(ctx context.Context, pool *pgxpool.Pool, followerID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := pool.Query(ctx, `
-SELECT following_user_id FROM user_subscription WHERE follower_user_id = $1`, followerID)
+	rows, err := db.New(pool).ListFolloweeUserIDs(ctx, pgconv.UUID(followerID))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
+	out := make([]uuid.UUID, len(rows))
+	for i, id := range rows {
+		out[i] = pgconv.FromUUID(id)
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func loadFriendUsers(ctx context.Context, pool *pgxpool.Pool, candidates []digestCandidate) (map[uuid.UUID]friendUserRow, error) {
@@ -173,21 +171,19 @@ func loadFriendUsers(ctx context.Context, pool *pgxpool.Pool, candidates []diges
 	for id := range ids {
 		list = append(list, id)
 	}
-	rows, err := pool.Query(ctx, `
-SELECT id, username, display_name, profile_slug FROM "user" WHERE id = ANY($1)`, list)
+	rows, err := db.New(pool).ListSuggestedUsersByIDs(ctx, pgconv.UUIDs(list))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[uuid.UUID]friendUserRow{}
-	for rows.Next() {
-		var u friendUserRow
-		if err := rows.Scan(&u.id, &u.username, &u.displayName, &u.profileSlug); err != nil {
-			return nil, err
+	for _, row := range rows {
+		u := friendUserRow{
+			id: pgconv.FromUUID(row.ID), profileSlug: row.ProfileSlug,
+			username: pgconv.TextPtr(row.Username), displayName: pgconv.TextPtr(row.DisplayName),
 		}
 		out[u.id] = u
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func extendFriendsCandidates(
@@ -217,29 +213,28 @@ func achievementFriendCandidates(
 	following []uuid.UUID,
 	windowStart, windowEnd time.Time,
 ) ([]digestCandidate, error) {
-	rows, err := pool.Query(ctx, `
-SELECT ua.id, ua.user_id, ua.unlocked_at, COALESCE(a.title, a.slug), u.username, u.display_name, u.first_name, u.last_name, u.profile_slug
-FROM user_achievement ua
-JOIN achievement a ON a.id = ua.achievement_id
-JOIN "user" u ON u.id = ua.user_id
-WHERE ua.user_id = ANY($1)
-  AND ua.unlocked_at >= $2
-  AND ua.unlocked_at < $3`, following, windowStart, windowEnd)
+	sqlRows, err := db.New(pool).ListPersonalDigestFriendAchievementRows(ctx, db.ListPersonalDigestFriendAchievementRowsParams{
+		Column1:      pgconv.UUIDs(following),
+		UnlockedAt:   pgtype.Timestamptz{Time: windowStart, Valid: true},
+		UnlockedAt_2: pgtype.Timestamptz{Time: windowEnd, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []digestCandidate
-	for rows.Next() {
-		var uaID int
-		var userID uuid.UUID
-		var unlockedAt time.Time
-		var title string
-		var username, displayName, firstName, lastName *string
-		var profileSlug string
-		if err := rows.Scan(&uaID, &userID, &unlockedAt, &title, &username, &displayName, &firstName, &lastName, &profileSlug); err != nil {
-			return nil, err
+	for _, row := range sqlRows {
+		uaID := int(row.ID)
+		userID := pgconv.FromUUID(row.UserID)
+		unlockedAt := row.UnlockedAt.Time
+		if !row.UnlockedAt.Valid {
+			unlockedAt = time.Time{}
 		}
+		title := row.Title
+		username := pgconv.TextPtr(row.Username)
+		displayName := pgconv.TextPtr(row.DisplayName)
+		firstName := pgconv.TextPtr(row.FirstName)
+		lastName := pgconv.TextPtr(row.LastName)
+		profileSlug := row.ProfileSlug
 		display := formatActorDisplay(username, displayName, firstName, lastName, &profileSlug)
 		line := fmt.Sprintf("%s — ачивка «%s»", display, strings.TrimSpace(title))
 		key := fmt.Sprintf("achievement:%d", uaID)
@@ -253,7 +248,7 @@ WHERE ua.user_id = ANY($1)
 			entityKey:     key,
 		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func collectionMilestoneCandidates(
@@ -262,34 +257,24 @@ func collectionMilestoneCandidates(
 	following []uuid.UUID,
 	windowStart, windowEnd time.Time,
 ) ([]digestCandidate, error) {
-	rows, err := pool.Query(ctx, `
-SELECT uc.user_id, c.slug, c.title, COUNT(uc.id)::int,
-       u.username, u.display_name, u.first_name, u.last_name, u.profile_slug
-FROM user_card uc
-JOIN film f ON f.id = uc.film_id
-JOIN collection_film cf ON cf.film_id = f.id
-JOIN collection c ON c.id = cf.collection_id
-JOIN "user" u ON u.id = uc.user_id
-WHERE uc.user_id = ANY($1)
-  AND uc.is_planned IS FALSE
-  AND COALESCE(uc.completed_at, uc.created_at) >= $2
-  AND COALESCE(uc.completed_at, uc.created_at) < $3
-GROUP BY uc.user_id, c.id, c.slug, c.title, u.username, u.display_name, u.first_name, u.last_name, u.profile_slug
-HAVING COUNT(uc.id) >= 5`, following, windowStart, windowEnd)
+	sqlRows, err := db.New(pool).ListPersonalDigestCollectionMilestoneRows(ctx, db.ListPersonalDigestCollectionMilestoneRowsParams{
+		Column1:       pgconv.UUIDs(following),
+		CompletedAt:   pgtype.Timestamptz{Time: windowStart, Valid: true},
+		CompletedAt_2: pgtype.Timestamptz{Time: windowEnd, Valid: true},
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []digestCandidate
-	for rows.Next() {
-		var userID uuid.UUID
-		var slug, collTitle string
-		var count int
-		var username, displayName, firstName, lastName *string
-		var profileSlug string
-		if err := rows.Scan(&userID, &slug, &collTitle, &count, &username, &displayName, &firstName, &lastName, &profileSlug); err != nil {
-			return nil, err
-		}
+	for _, row := range sqlRows {
+		userID := pgconv.FromUUID(row.UserID)
+		slug, collTitle := row.Slug, row.Title
+		count := int(row.Column4)
+		username := pgconv.TextPtr(row.Username)
+		displayName := pgconv.TextPtr(row.DisplayName)
+		firstName := pgconv.TextPtr(row.FirstName)
+		lastName := pgconv.TextPtr(row.LastName)
+		profileSlug := row.ProfileSlug
 		display := formatActorDisplay(username, displayName, firstName, lastName, &profileSlug)
 		title := collTitle
 		if strings.TrimSpace(title) == "" {
@@ -308,7 +293,7 @@ HAVING COUNT(uc.id) >= 5`, following, windowStart, windowEnd)
 			entityKey:     key,
 		})
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 func lineTextForDigestCandidate(c digestCandidate) string {

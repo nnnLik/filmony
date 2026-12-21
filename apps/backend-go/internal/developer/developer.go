@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
 
@@ -46,9 +48,7 @@ func GetDeveloperMode(ctx context.Context, pool *pgxpool.Pool, profile user.Prof
 }
 
 func loadDeveloperModeEnabled(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (bool, error) {
-	const q = `SELECT enabled FROM user_developer_mode WHERE user_id = $1`
-	var raw bool
-	err := pool.QueryRow(ctx, q, userID).Scan(&raw)
+	raw, err := db.New(pool).GetUserDeveloperModeEnabled(ctx, pgconv.UUID(userID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

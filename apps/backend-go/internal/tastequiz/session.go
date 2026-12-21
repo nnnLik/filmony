@@ -7,7 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
 // ErrSessionNotFound when quiz session is missing.
@@ -49,68 +50,56 @@ type SessionResponse struct {
 }
 
 // GetSession loads a session for the guesser.
-func GetSession(ctx context.Context, pool *pgxpool.Pool, guesserID, sessionID uuid.UUID) (SessionResponse, error) {
-	const sq = `
-SELECT id, guesser_user_id, owner_user_id, status, round_points, started_at, finished_at
-FROM taste_quiz_session WHERE id = $1`
-	var (
-		resp SessionResponse
-		fin  *time.Time
-	)
-	err := pool.QueryRow(ctx, sq, sessionID).Scan(
-		&resp.ID, &resp.GuesserUserID, &resp.OwnerUserID, &resp.Status, &resp.RoundPoints, &resp.CreatedAt, &fin,
-	)
+func GetSession(ctx context.Context, queries *db.Queries, guesserID, sessionID uuid.UUID) (SessionResponse, error) {
+	row, err := queries.GetTasteQuizSessionByID(ctx, pgUUID(sessionID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SessionResponse{}, ErrSessionNotFound
 	}
 	if err != nil {
 		return SessionResponse{}, err
 	}
+	resp := SessionResponse{
+		ID:            fromPgUUID(row.ID),
+		GuesserUserID: fromPgUUID(row.GuesserUserID),
+		OwnerUserID:   fromPgUUID(row.OwnerUserID),
+		Status:        row.Status,
+		RoundPoints:   row.RoundPoints,
+		CreatedAt:     row.StartedAt.Time,
+		CompletedAt:   timestamptzPtr(row.FinishedAt),
+	}
 	if resp.GuesserUserID != guesserID {
 		return SessionResponse{}, ErrForbidden
 	}
-	resp.CompletedAt = fin
 
-	rows, err := pool.Query(ctx, `
-SELECT id, card_id, order_index, snapshot_title, snapshot_poster_url, snapshot_company, snapshot_mood_before,
-       snapshot_owner_rating, snapshot_mood_after, snapshot_watch_note, guess_rating, points, verdict_key, answered_at
-FROM taste_quiz_session_card
-WHERE session_id = $1
-ORDER BY order_index ASC`, sessionID)
+	cardRows, err := queries.ListTasteQuizSessionCardsBySessionID(ctx, pgUUID(sessionID))
 	if err != nil {
 		return SessionResponse{}, err
 	}
-	defer rows.Close()
-
-	var cards []SessionCard
-	for rows.Next() {
-		var c SessionCard
-		var ownerRating, guessRating, points *float64
-		var moodAfter, watchNote, verdict *string
-		var answeredAt *time.Time
-		if err := rows.Scan(
-			&c.SessionCardID, &c.CardID, &c.OrderIndex, &c.Title, &c.PosterURL, &c.Company, &c.MoodBefore,
-			&ownerRating, &moodAfter, &watchNote, &guessRating, &points, &verdict, &answeredAt,
-		); err != nil {
-			return SessionResponse{}, err
+	cards := make([]SessionCard, 0, len(cardRows))
+	for _, r := range cardRows {
+		ownerRating := r.SnapshotOwnerRating
+		answeredAt := timestamptzPtr(r.AnsweredAt)
+		c := SessionCard{
+			SessionCardID: fromPgUUID(r.ID),
+			CardID:        int(r.CardID),
+			OrderIndex:    int(r.OrderIndex),
+			Title:         r.SnapshotTitle,
+			PosterURL:     textPtr(r.SnapshotPosterUrl),
+			Company:       r.SnapshotCompany,
+			MoodBefore:    r.SnapshotMoodBefore,
+			OwnerRating:   &ownerRating,
+			GuessRating:   float8Ptr(r.GuessRating),
+			VerdictKey:    textPtr(r.VerdictKey),
+			AnsweredAt:    answeredAt,
 		}
-		answered := answeredAt != nil
-		c.OwnerRating = ownerRating
-		if answered {
-			c.MoodAfter = moodAfter
-			c.WatchNote = watchNote
-			c.RoundPoints = points
+		if answeredAt != nil {
+			moodAfter := r.SnapshotMoodAfter
+			watchNote := r.SnapshotWatchNote
+			c.MoodAfter = &moodAfter
+			c.WatchNote = &watchNote
+			c.RoundPoints = float8Ptr(r.Points)
 		}
-		c.GuessRating = guessRating
-		c.VerdictKey = verdict
-		c.AnsweredAt = answeredAt
 		cards = append(cards, c)
-	}
-	if err := rows.Err(); err != nil {
-		return SessionResponse{}, err
-	}
-	if cards == nil {
-		cards = []SessionCard{}
 	}
 	current := len(cards)
 	for _, c := range cards {

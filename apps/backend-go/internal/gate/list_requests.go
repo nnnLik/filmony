@@ -5,7 +5,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // AccessRequestItem matches GateAccessRequestItem.
@@ -27,36 +29,31 @@ type AccessRequestList struct {
 }
 
 // ListAccessRequests returns gate rows ordered by created_at (developer admin).
-func ListAccessRequests(ctx context.Context, pool *pgxpool.Pool) (AccessRequestList, error) {
-	rows, err := pool.Query(ctx, `
-SELECT id, telegram_user_id, username, first_name, last_name, photo_url, language_code,
-       cool_requested_at, created_at
-FROM gate_access_request
-ORDER BY created_at ASC`)
+func ListAccessRequests(ctx context.Context, queries *db.Queries) (AccessRequestList, error) {
+	rows, err := queries.ListGateAccessRequestsOrdered(ctx)
 	if err != nil {
 		return AccessRequestList{}, err
 	}
-	defer rows.Close()
-	items := make([]AccessRequestItem, 0)
-	for rows.Next() {
-		var it AccessRequestItem
-		var cool *time.Time
-		var created time.Time
-		if err := rows.Scan(
-			&it.ID, &it.TelegramUserID, &it.Username, &it.FirstName, &it.LastName,
-			&it.PhotoURL, &it.LanguageCode, &cool, &created,
-		); err != nil {
-			return AccessRequestList{}, err
+	items := make([]AccessRequestItem, 0, len(rows))
+	for _, row := range rows {
+		it := AccessRequestItem{
+			ID:             pgconv.FromUUID(row.ID),
+			TelegramUserID: row.TelegramUserID,
+			Username:       pgconv.TextPtr(row.Username),
+			FirstName:      pgconv.TextPtr(row.FirstName),
+			LastName:       pgconv.TextPtr(row.LastName),
+			PhotoURL:       pgconv.TextPtr(row.PhotoUrl),
+			LanguageCode:   pgconv.TextPtr(row.LanguageCode),
+			CreatedAt:      row.CreatedAt.Time.UTC().Format(time.RFC3339),
 		}
-		if cool != nil {
-			s := cool.UTC().Format(time.RFC3339)
+		if row.CoolRequestedAt.Valid {
+			s := row.CoolRequestedAt.Time.UTC().Format(time.RFC3339)
 			it.CoolRequestedAt = &s
 		}
-		it.CreatedAt = created.UTC().Format(time.RFC3339)
 		items = append(items, it)
 	}
 	if items == nil {
 		items = []AccessRequestItem{}
 	}
-	return AccessRequestList{Items: items}, rows.Err()
+	return AccessRequestList{Items: items}, nil
 }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/filmony/filmony/backend-go/internal/collections"
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/tests/integration/support"
 )
 
@@ -119,7 +120,7 @@ INSERT INTO collection_film (collection_id, film_id, sort_order) VALUES ($1, $2,
 	if err != nil {
 		t.Fatalf("collection_film: %v", err)
 	}
-	if err := collections.RefreshProgressForFilm(context.Background(), h.Pool, userID, filmA, false); err != nil {
+	if err := collections.RefreshProgressForFilm(context.Background(), db.New(h.Pool), userID, filmA, false); err != nil {
 		t.Fatalf("collection progress: %v", err)
 	}
 

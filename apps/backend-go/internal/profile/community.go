@@ -7,6 +7,9 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 func isContrarian(userRating float64, avg *float64, ratingsCount int) bool {
@@ -67,11 +70,11 @@ func attachCommunityFields(
 }
 
 func statsForCatalogItem(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (catalog.CommunityStats, error) {
-	var filmID *int
-	err := pool.QueryRow(ctx, `SELECT film_id FROM catalog_item WHERE id = $1`, catalogItemID).Scan(&filmID)
+	links, err := db.New(pool).GetCatalogItemLinks(ctx, int32(catalogItemID))
 	if err != nil {
 		return catalog.CommunityStats{}, err
 	}
+	filmID := pgconv.Int4Ptr(links.FilmID)
 	if filmID == nil {
 		return catalog.CommunityStats{}, nil
 	}

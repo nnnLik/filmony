@@ -12,6 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	tg "github.com/filmony/filmony/backend-go/internal/telegram"
 )
 
@@ -26,11 +28,23 @@ type userRow struct {
 }
 
 func loadUser(ctx context.Context, e Env, id uuid.UUID) (userRow, error) {
+	row, err := db.New(e.Pool).GetUserEngagementRowByID(ctx, pgconv.UUID(id))
+	if err != nil {
+		return userRow{}, err
+	}
 	var u userRow
-	err := e.Pool.QueryRow(ctx, `
-SELECT display_name, first_name, last_name, profile_slug, telegram_user_id
-FROM "user" WHERE id = $1`, id).Scan(&u.DisplayName, &u.FirstName, &u.LastName, &u.ProfileSlug, &u.TelegramID)
-	return u, err
+	u.DisplayName = pgconv.TextPtr(row.DisplayName)
+	u.FirstName = pgconv.TextPtr(row.FirstName)
+	u.LastName = pgconv.TextPtr(row.LastName)
+	if row.ProfileSlug != "" {
+		slug := row.ProfileSlug
+		u.ProfileSlug = &slug
+	}
+	if row.TelegramUserID != 0 {
+		tgID := row.TelegramUserID
+		u.TelegramID = &tgID
+	}
+	return u, nil
 }
 
 func actorHTML(u userRow) string {

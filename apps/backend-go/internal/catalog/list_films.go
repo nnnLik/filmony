@@ -10,6 +10,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ErrInvalidCursor for bad pagination tokens.
@@ -181,19 +184,18 @@ LIMIT $%d`, periodFilter, avgMinSQL, titleSQL, cursorSQL, orderSQL, limitArg)
 		for i, r := range raw {
 			ids[i] = int32(r.id)
 		}
-		mrows, err := pool.Query(ctx, `
-SELECT film_id, id FROM user_card
-WHERE user_id = $1 AND film_id = ANY($2::int[]) AND is_planned IS FALSE AND rating >= 1`, *viewerID, ids)
+		mrows, err := db.New(pool).ListUserRatedCardsByFilmIDs(ctx, db.ListUserRatedCardsByFilmIDsParams{
+			UserID:  pgconv.UUID(*viewerID),
+			Column2: ids,
+		})
 		if err != nil {
 			return FilmsPage{}, err
 		}
-		defer mrows.Close()
-		for mrows.Next() {
-			var fid, cid int
-			if err := mrows.Scan(&fid, &cid); err != nil {
-				return FilmsPage{}, err
+		for _, r := range mrows {
+			if !r.FilmID.Valid {
+				continue
 			}
-			myCards[fid] = cid
+			myCards[int(r.FilmID.Int32)] = int(r.ID)
 		}
 	}
 

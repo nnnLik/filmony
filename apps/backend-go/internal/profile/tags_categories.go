@@ -7,6 +7,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 // ListMovieCardTags returns tag frequency for profile filters.
@@ -17,57 +20,37 @@ func ListMovieCardTags(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID
 	if limit > 500 {
 		limit = 500
 	}
-	const q = `
-SELECT t.tag, COUNT(*)::int
-FROM card_tag t
-JOIN user_card c ON c.id = t.card_id
-WHERE c.user_id = $1
-GROUP BY t.tag
-ORDER BY COUNT(*) DESC, t.tag ASC
-LIMIT $2`
-	rows, err := pool.Query(ctx, q, userID, limit)
+	rows, err := db.New(pool).ListMovieCardTagStatsByUser(ctx, db.ListMovieCardTagStatsByUserParams{
+		UserID: pgconv.UUID(userID),
+		Limit:  int32(limit),
+	})
 	if err != nil {
 		return TagStatsPage{}, err
 	}
-	defer rows.Close()
-	items := make([]TagStatItem, 0)
-	for rows.Next() {
-		var it TagStatItem
-		if err := rows.Scan(&it.Tag, &it.UseCount); err != nil {
-			return TagStatsPage{}, err
-		}
-		items = append(items, it)
+	items := make([]TagStatItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, TagStatItem{Tag: row.Tag, UseCount: int(row.Column2)})
 	}
-	return TagStatsPage{Items: items}, rows.Err()
+	return TagStatsPage{Items: items}, nil
 }
 
 // ListCardCategories lists shelves for public profile filter UI.
 func ListCardCategories(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (CategoryListResponse, error) {
-	const q = `
-SELECT id, name, created_at
-FROM user_card_category
-WHERE user_id = $1
-ORDER BY name ASC, id ASC`
-	rows, err := pool.Query(ctx, q, userID)
+	rows, err := db.New(pool).ListUserCardCategoriesByUser(ctx, pgconv.UUID(userID))
 	if err != nil {
 		return CategoryListResponse{}, err
 	}
-	defer rows.Close()
-	items := make([]CategoryItem, 0)
-	for rows.Next() {
-		var it CategoryItem
-		if err := rows.Scan(&it.ID, &it.Name, &it.CreatedAt); err != nil {
-			return CategoryListResponse{}, err
-		}
-		items = append(items, it)
+	items := make([]CategoryItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, CategoryItem{ID: int(row.ID), Name: row.Name, CreatedAt: row.CreatedAt.Time})
 	}
-	return CategoryListResponse{Items: items}, rows.Err()
+	return CategoryListResponse{Items: items}, nil
 }
 
 func categoryOwned(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, categoryID int) (bool, error) {
-	var n int
-	err := pool.QueryRow(ctx, `
-SELECT 1 FROM user_card_category WHERE id = $1 AND user_id = $2`, categoryID, userID).Scan(&n)
+	_, err := db.New(pool).UserCardCategoryOwnedByUser(ctx, db.UserCardCategoryOwnedByUserParams{
+		ID: int32(categoryID), UserID: pgconv.UUID(userID),
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

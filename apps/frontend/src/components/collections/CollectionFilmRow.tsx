@@ -76,7 +76,7 @@ export function CollectionFilmRow({ film, collectionSlug }: CollectionFilmRowPro
           hasRatedState && !rated ? 'opacity-60' : ''
         }`}
       >
-        <div className="relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
+        <div className="relative h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
           {poster != null ? (
             <img
               src={poster}

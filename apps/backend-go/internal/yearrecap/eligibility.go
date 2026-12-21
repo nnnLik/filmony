@@ -5,8 +5,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
+
+func tsUTC(t time.Time) pgtype.Timestamp {
+	return pgtype.Timestamp{Time: t, Valid: true}
+}
 
 const minYearRecapFilms = 10
 
@@ -22,18 +30,13 @@ func IsEligible(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year 
 		return false, nil
 	}
 	start, end := yearBounds(year)
-	const q = `
-SELECT COUNT(*)
-FROM user_card uc
-WHERE uc.user_id = $1
-  AND uc.is_planned = false
-  AND uc.rating >= 1
-  AND uc.created_at >= $2
-  AND uc.created_at < $3
-  AND uc.film_id IS NOT NULL`
-	var n int
-	if err := pool.QueryRow(ctx, q, userID, start, end).Scan(&n); err != nil {
+	n, err := db.New(pool).CountYearRecapEligibleFilms(ctx, db.CountYearRecapEligibleFilmsParams{
+		UserID:      pgconv.UUID(userID),
+		CreatedAt:   tsUTC(start),
+		CreatedAt_2: tsUTC(end),
+	})
+	if err != nil {
 		return false, err
 	}
-	return n >= minYearRecapFilms, nil
+	return int(n) >= minYearRecapFilms, nil
 }

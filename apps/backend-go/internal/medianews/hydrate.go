@@ -8,6 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
 
 type hydratedCluster struct {
@@ -25,39 +28,41 @@ func HydrateClusters(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID
 	if len(ids) == 0 {
 		return []map[string]any{}, nil
 	}
-	rows, err := pool.Query(ctx, `
-SELECT c.id, c.sort_at, c.canonical_title, c.canonical_link, c.primary_image_url, s.slug, c.primary_source_id
-FROM media_news_cluster c
-JOIN media_rss_source s ON s.id = c.primary_source_id
-WHERE c.id = ANY($1)`, ids)
+	id32 := make([]int32, len(ids))
+	for i, id := range ids {
+		id32[i] = int32(id)
+	}
+	sqlRows, err := db.New(pool).ListHydratedMediaNewsClustersByIDs(ctx, id32)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	type clusterRow struct {
 		hydratedCluster
 		primarySourceID int
 	}
 	byID := make(map[int]clusterRow, len(ids))
-	for rows.Next() {
-		var row clusterRow
-		if err := rows.Scan(&row.ID, &row.SortAt, &row.Title, &row.Link, &row.ImageURL, &row.SourceSlug, &row.primarySourceID); err != nil {
-			return nil, err
+	for _, row := range sqlRows {
+		sortAt := row.SortAt.Time
+		if !row.SortAt.Valid {
+			sortAt = time.Time{}
 		}
-		byID[row.ID] = row
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+		byID[int(row.ID)] = clusterRow{
+			hydratedCluster: hydratedCluster{
+				ID: int(row.ID), SortAt: sortAt, Title: row.CanonicalTitle, Link: row.CanonicalLink,
+				ImageURL: pgconv.TextPtr(row.PrimaryImageUrl), SourceSlug: row.Slug,
+			},
+			primarySourceID: int(row.PrimarySourceID),
+		}
 	}
 
 	out := make([]map[string]any, 0, len(ids))
+	q := db.New(pool)
 	for _, id := range ids {
 		row, ok := byID[id]
 		if !ok {
 			continue
 		}
-		summary, err := clusterSummary(ctx, pool, row.ID, row.primarySourceID)
+		summary, err := clusterSummary(ctx, q, row.ID, row.primarySourceID)
 		if err != nil {
 			return nil, err
 		}
@@ -83,26 +88,18 @@ WHERE c.id = ANY($1)`, ids)
 	return out, nil
 }
 
-func clusterSummary(ctx context.Context, pool *pgxpool.Pool, clusterID, primarySourceID int) (string, error) {
-	var summary string
-	err := pool.QueryRow(ctx, `
-SELECT i.summary
-FROM media_news_cluster_member m
-JOIN media_news_item i ON i.id = m.item_id
-WHERE m.cluster_id = $1 AND i.source_id = $2
-LIMIT 1`, clusterID, primarySourceID).Scan(&summary)
+func clusterSummary(ctx context.Context, q *db.Queries, clusterID, primarySourceID int) (string, error) {
+	summary, err := q.GetMediaNewsClusterPrimarySourceSummary(ctx, db.GetMediaNewsClusterPrimarySourceSummaryParams{
+		ClusterID: int32(clusterID),
+		SourceID:  int32(primarySourceID),
+	})
 	if err == nil {
 		return StripHTML(summary), nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	err = pool.QueryRow(ctx, `
-SELECT i.summary
-FROM media_news_cluster_member m
-JOIN media_news_item i ON i.id = m.item_id
-WHERE m.cluster_id = $1
-LIMIT 1`, clusterID).Scan(&summary)
+	summary, err = q.GetMediaNewsClusterAnySummary(ctx, int32(clusterID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
