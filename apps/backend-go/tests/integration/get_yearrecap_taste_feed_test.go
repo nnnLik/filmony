@@ -28,6 +28,7 @@ func TestYearRecapReadSeededSnapshot(t *testing.T) {
 	flags := config.FeatureFlags{YearRecapEnabled: true}
 	h := support.New(t, support.WithFeatureFlags(flags))
 	uid, tok := h.InsertUser(t, 99102)
+	support.SeedRatedCards(t, h.Pool, uid, 10, 99102000)
 	support.SeedYearRecapSnapshot(t, h.Pool, uid, 2026, false)
 
 	resp := h.GET(t, "/api/me/year-recap/2026", tok)

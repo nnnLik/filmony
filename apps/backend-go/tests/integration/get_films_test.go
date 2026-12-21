@@ -110,9 +110,6 @@ func TestFilmCollections(t *testing.T) {
 	filmA := support.SeedFilm(t, h.Pool, 760005, "Film Coll A", []string{"драма"}, 76005, "Coll Dir")
 	filmB := support.SeedFilm(t, h.Pool, 760006, "Film Coll B", []string{"драма"}, 76006, "Coll Dir")
 	support.SeedUserCardRating(t, h.Pool, userID, filmA, 760005, 7.0)
-	if err := collections.RefreshProgressForFilm(context.Background(), h.Pool, userID, filmA, false); err != nil {
-		t.Fatalf("refresh collection progress: %v", err)
-	}
 
 	var collID int
 	err := h.Pool.QueryRow(context.Background(), `
@@ -126,6 +123,9 @@ RETURNING id`, "go-test-coll", "Go Test Collection").Scan(&collID)
 INSERT INTO collection_film (collection_id, film_id, sort_order) VALUES ($1, $2, 0)`, collID, filmA)
 	if err != nil {
 		t.Fatalf("collection_film: %v", err)
+	}
+	if err := collections.RefreshProgressForFilm(context.Background(), h.Pool, userID, filmA, false); err != nil {
+		t.Fatalf("refresh collection progress: %v", err)
 	}
 
 	resp := h.GET(t, fmt.Sprintf("/api/films/%d/collections", filmA), tok)

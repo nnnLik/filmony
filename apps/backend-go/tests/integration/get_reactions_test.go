@@ -35,7 +35,7 @@ func TestReactionsCatalogOrderedTabs(t *testing.T) {
 		} `json:"tabs"`
 	}
 	decodeJSON(t, resp.Body, &body)
-	if len(body.Tabs) != 5 {
+	if len(body.Tabs) != 6 {
 		t.Fatalf("tabs %d", len(body.Tabs))
 	}
 	total := 0
