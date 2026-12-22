@@ -46,6 +46,11 @@ SELECT 1::int
 FROM user_card_category
 WHERE id = $1 AND user_id = $2;
 
+-- name: InsertUserCardCategory :one
+INSERT INTO user_card_category (user_id, name)
+VALUES ($1, $2)
+RETURNING id, name, created_at;
+
 -- name: ListActivityDistributionByUser :many
 SELECT (COALESCE(uc.completed_at, uc.created_at) AT TIME ZONE 'UTC')::date AS day, COUNT(*)::int
 FROM user_card uc

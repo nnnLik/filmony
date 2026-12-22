@@ -205,6 +205,7 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
+	ctx := r.Context()
 	sets := []string{}
 	args := []any{cardID, profile.ID}
 	add := func(col string, v any) {
@@ -220,7 +221,27 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if v, ok := body["category_id"].(float64); ok {
-		add("user_card_category_id", int(v))
+		cid := int(v)
+		okOwned, err := profiledomain.CategoryOwnedByUser(ctx, d.DB.Pool, profile.ID, cid)
+		if err != nil {
+			d.Logger.Error("patch card category check", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		if !okOwned {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid category_id")
+			return
+		}
+		add("user_card_category_id", cid)
+	}
+	if v, ok := body["is_favorite"].(bool); ok {
+		args = append(args, v)
+		sets = append(sets, fmt.Sprintf("is_favorite = $%d", len(args)))
+		if v {
+			sets = append(sets, "favorite_marked_at = now()")
+		} else {
+			sets = append(sets, "favorite_marked_at = NULL")
+		}
 	}
 	customTags, hasCustomTags, tagParseErr := parseCustomTagsField(body)
 	if tagParseErr != nil {
@@ -237,7 +258,6 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	ctx := r.Context()
 	if len(sets) > 0 {
 		q := fmt.Sprintf(`UPDATE user_card SET %s, updated_at = now() WHERE id = $1 AND user_id = $2`, strings.Join(sets, ", "))
 		tag, err := d.DB.Exec(ctx, q, args...)

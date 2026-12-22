@@ -47,6 +47,11 @@ func ListCardCategories(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUI
 	return CategoryListResponse{Items: items}, nil
 }
 
+// CategoryOwnedByUser reports whether the shelf belongs to the user.
+func CategoryOwnedByUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, categoryID int) (bool, error) {
+	return categoryOwned(ctx, pool, userID, categoryID)
+}
+
 func categoryOwned(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, categoryID int) (bool, error) {
 	_, err := db.New(pool).UserCardCategoryOwnedByUser(ctx, db.UserCardCategoryOwnedByUserParams{
 		ID: int32(categoryID), UserID: pgconv.UUID(userID),

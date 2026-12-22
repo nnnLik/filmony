@@ -64,6 +64,11 @@ func (d *Deps) handleMyCardCategories(w http.ResponseWriter, r *http.Request) {
 	if !d.requireDB(w) {
 		return
 	}
+	if err := profile.EnsureDefaultUserCardCategory(r.Context(), d.DB.Pool, id); err != nil {
+		d.Logger.Error("ensure default card category", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
 	resp, err := profile.ListCardCategories(r.Context(), d.DB.Pool, id)
 	if err != nil {
 		d.Logger.Error("my card categories", "err", err)

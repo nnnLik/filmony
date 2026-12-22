@@ -615,6 +615,30 @@ func (q *Queries) ListUserCardCategoriesByUser(ctx context.Context, userID pgtyp
 	return items, nil
 }
 
+const insertUserCardCategory = `-- name: InsertUserCardCategory :one
+INSERT INTO user_card_category (user_id, name)
+VALUES ($1, $2)
+RETURNING id, name, created_at
+`
+
+type InsertUserCardCategoryParams struct {
+	UserID pgtype.UUID
+	Name   string
+}
+
+type InsertUserCardCategoryRow struct {
+	ID        int32
+	Name      string
+	CreatedAt pgtype.Timestamp
+}
+
+func (q *Queries) InsertUserCardCategory(ctx context.Context, arg InsertUserCardCategoryParams) (InsertUserCardCategoryRow, error) {
+	row := q.db.QueryRow(ctx, insertUserCardCategory, arg.UserID, arg.Name)
+	var i InsertUserCardCategoryRow
+	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
+	return i, err
+}
+
 const listUsersExceptForSubscriptions = `-- name: ListUsersExceptForSubscriptions :many
 SELECT id, profile_slug, username, first_name, last_name, photo_url, display_name
 FROM "user"

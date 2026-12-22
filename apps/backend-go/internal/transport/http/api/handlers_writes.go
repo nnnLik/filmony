@@ -23,7 +23,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/medianews"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
-	"github.com/filmony/filmony/backend-go/internal/profile"
+	profiledomain "github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/telegram"
 	"github.com/filmony/filmony/backend-go/internal/user"
@@ -766,18 +766,25 @@ func (d *Deps) handleCreateCardCategory(w http.ResponseWriter, r *http.Request) 
 	var body struct {
 		Name string `json:"name"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Name == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	var id int
-	err := d.DB.QueryRow(r.Context(), `
-INSERT INTO user_card_category (user_id, name) VALUES ($1,$2) RETURNING id`, profile.ID, body.Name).Scan(&id)
+	item, err := profiledomain.CreateCardCategory(r.Context(), d.DB.Pool, profile.ID, body.Name)
 	if err != nil {
-		apijson.DetailError(w, http.StatusConflict, "category exists")
+		if errors.Is(err, profiledomain.ErrInvalidCategory) {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid category name")
+			return
+		}
+		if errors.Is(err, profiledomain.ErrDuplicateCategory) {
+			apijson.DetailError(w, http.StatusConflict, "category exists")
+			return
+		}
+		d.Logger.Error("create card category", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"id": id, "name": body.Name})
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) {
@@ -861,7 +868,7 @@ func (d *Deps) handleExportCardsCSV(w http.ResponseWriter, r *http.Request) {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
-	err := profile.ExportMyUserCardsCSVToTelegram(
+	err := profiledomain.ExportMyUserCardsCSVToTelegram(
 		r.Context(),
 		d.DB.Pool,
 		current.ID,
@@ -975,14 +982,15 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	displaySummary := trimmedStringPtr(body.DisplaySummary)
-	catID := 0
-	if body.CategoryID != nil {
-		catID = *body.CategoryID
-	} else {
-		_ = d.DB.QueryRow(ctx, `SELECT id FROM user_card_category WHERE user_id = $1 ORDER BY id LIMIT 1`, profile.ID).Scan(&catID)
-		if catID == 0 {
-			_ = d.DB.QueryRow(ctx, `INSERT INTO user_card_category (user_id, name) VALUES ($1,'Основная') RETURNING id`, profile.ID).Scan(&catID)
+	catID, catErr := profiledomain.ResolveCategoryIDForOwner(ctx, d.DB.Pool, profile.ID, body.CategoryID)
+	if catErr != nil {
+		if errors.Is(catErr, profiledomain.ErrCategoryNotOwned) {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid category_id")
+			return
 		}
+		d.Logger.Error("resolve card category", "err", catErr)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
 	}
 	var cardID int
 	var catalogArg any
