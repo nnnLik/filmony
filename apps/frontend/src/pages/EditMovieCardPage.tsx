@@ -5,14 +5,22 @@ import { useNavigate, useParams } from 'react-router'
 
 import { getMovieCardById, updateMovieCard, uploadUserCardAudio, deleteUserCardAudio } from '../api/cardApi'
 import { ApiError, formatApiDetail } from '../api/client'
-import { getMyCardCategories, getMyProfile } from '../api/profileApi'
-import type { CardCompany, CardMoodAfter, CardMoodBefore, MovieCard, MyUserCardCategory } from '../api/profileTypes'
+import { getMyCardCategories, getMyMovieCardTagStats, getMyProfile } from '../api/profileApi'
+import type {
+  CardCompany,
+  CardMoodAfter,
+  CardMoodBefore,
+  MovieCard,
+  MyMovieCardTagStatItem,
+  MyUserCardCategory,
+} from '../api/profileTypes'
 import { CardFormFields } from '../components/create/CardFormFields'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { invalidateProfileAggregates } from '../lib/invalidateProfileAggregates'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { myCardCategoriesQueryKey } from '../feed/feedQueryKeys'
+import { myCardCategoriesQueryKey, myMovieCardTagStatsQueryKey, userMovieCardTagStatsQueryKey } from '../feed/feedQueryKeys'
+import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
 
 export function EditMovieCardPage() {
@@ -31,6 +39,7 @@ export function EditMovieCardPage() {
   const [moodAfter, setMoodAfter] = useState<CardMoodAfter>('enjoyed')
   const [customTags, setCustomTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState('')
+  const [tagFieldError, setTagFieldError] = useState<string | null>(null)
   const [watchNote, setWatchNote] = useState('')
   /** Полка после загрузки списка категорий; в PATCH уходит только при успешной загрузке списка. */
   const [draftCategoryId, setDraftCategoryId] = useState<number | null>(null)
@@ -45,6 +54,19 @@ export function EditMovieCardPage() {
     staleTime: 60_000,
     gcTime: 30 * 60_000,
   })
+
+  const tagStatsQuery = useQuery({
+    queryKey: myMovieCardTagStatsQueryKey(),
+    queryFn: getMyMovieCardTagStats,
+    staleTime: 2 * 60_000,
+    gcTime: 60 * 60_000,
+    placeholderData: () => readCachedMyMovieCardTagStats() ?? undefined,
+  })
+
+  const myTagStats: MyMovieCardTagStatItem[] = useMemo(
+    () => tagStatsQuery.data?.items ?? [],
+    [tagStatsQuery.data],
+  )
 
   const shelfRows: MyUserCardCategory[] = useMemo(() => {
     const base = shelvesQuery.data?.items ?? []
@@ -139,22 +161,36 @@ export function EditMovieCardPage() {
   function addTag() {
     const trimmed = tagInput.trim()
     if (trimmed === '') return
+    if (trimmed.length > MAX_CUSTOM_TAG_LEN) {
+      setTagFieldError(`Тег не длиннее ${MAX_CUSTOM_TAG_LEN} символов`)
+      return
+    }
     const lowered = trimmed.toLowerCase()
     if (customTags.some((tag) => tag.toLowerCase() === lowered)) {
       setTagInput('')
       return
     }
     if (customTags.length >= 5) {
-      setError('Можно добавить не больше 5 тегов')
-      return
-    }
-    if (trimmed.length > MAX_CUSTOM_TAG_LEN) {
-      setError(`Тег не длиннее ${MAX_CUSTOM_TAG_LEN} символов`)
+      setTagFieldError('Можно добавить не больше 5 тегов')
       return
     }
     setCustomTags((prev) => [...prev, trimmed])
     setTagInput('')
-    setError(null)
+    setTagFieldError(null)
+  }
+
+  function addTagFromSuggestion(label: string) {
+    const trimmed = label.trim()
+    if (trimmed === '' || trimmed.length > MAX_CUSTOM_TAG_LEN) return
+    const lowered = trimmed.toLowerCase()
+    if (customTags.some((tag) => tag.toLowerCase() === lowered)) return
+    if (customTags.length >= 5) {
+      setTagFieldError('Можно добавить не больше 5 тегов')
+      return
+    }
+    setCustomTags((prev) => [...prev, trimmed])
+    setTagInput('')
+    setTagFieldError(null)
   }
 
   function removeTag(tag: string) {
@@ -220,6 +256,11 @@ export function EditMovieCardPage() {
         watch_note: watchNote.trim(),
         ...shelfPatch,
       })
+      const bundleUid = readMyProfileBundleCache()?.profile.id
+      if (bundleUid != null && bundleUid !== '') {
+        void queryClient.invalidateQueries({ queryKey: userMovieCardTagStatsQueryKey(bundleUid) })
+      }
+      void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
       clearMyProfileBundleCache()
       invalidateProfileAggregates(queryClient)
       void navigate(-1)
@@ -349,12 +390,14 @@ export function EditMovieCardPage() {
                 disabled: saving,
               }}
               tags={{
-                mode: 'edit',
                 customTags,
                 tagInput,
                 onTagInputChange: setTagInput,
+                tagFieldError,
                 onAddTag: addTag,
+                onAddTagFromSuggestion: addTagFromSuggestion,
                 onRemoveTag: removeTag,
+                myTagStats,
                 disabled: saving,
               }}
             />

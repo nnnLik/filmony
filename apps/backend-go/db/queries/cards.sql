@@ -203,3 +203,11 @@ SELECT card_id, tag
 FROM card_tag
 WHERE card_id = ANY($1::int[])
 ORDER BY card_id, tag;
+
+-- name: DeleteCardTagsByCardID :exec
+DELETE FROM card_tag
+WHERE card_id = $1;
+
+-- name: InsertCardTag :exec
+INSERT INTO card_tag (card_id, tag)
+VALUES ($1, $2);

@@ -61,18 +61,7 @@ export type CardFormShelfCreateConfig = {
   onCreateShelf: () => void
 }
 
-export type CardFormTagsEditConfig = {
-  mode: 'edit'
-  customTags: string[]
-  tagInput: string
-  onTagInputChange: (value: string) => void
-  onAddTag: () => void
-  onRemoveTag: (tag: string) => void
-  disabled?: boolean
-}
-
-export type CardFormTagsCreateConfig = {
-  mode: 'create'
+export type CardFormTagsConfig = {
   customTags: string[]
   tagInput: string
   onTagInputChange: (value: string) => void
@@ -81,6 +70,7 @@ export type CardFormTagsCreateConfig = {
   onAddTagFromSuggestion: (label: string) => void
   onRemoveTag: (tag: string) => void
   myTagStats: MyMovieCardTagStatItem[]
+  disabled?: boolean
 }
 
 export type CardFormFieldsProps = {
@@ -94,7 +84,7 @@ export type CardFormFieldsProps = {
   moodAfter: CardMoodAfter
   onMoodAfterChange: (value: CardMoodAfter) => void
   shelf: CardFormShelfEditConfig | CardFormShelfCreateConfig
-  tags: CardFormTagsEditConfig | CardFormTagsCreateConfig
+  tags: CardFormTagsConfig
   watchNote: string
   onWatchNoteChange: (value: string) => void
   viewerUserId?: string | number | null
@@ -318,47 +308,7 @@ function CardShelfCreateContent({ shelf }: { shelf: CardFormShelfCreateConfig })
   )
 }
 
-function CardTagsEditContent({ tags }: { tags: CardFormTagsEditConfig }) {
-  return (
-    <Section header="Свои теги (до 5)">
-      <div className="p-3">
-        <div className="flex flex-wrap items-stretch gap-2">
-          <input
-            type="text"
-            className="min-w-0 flex-1 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-2.5 text-sm text-(--tgui--text_color) outline-none placeholder:text-(--tgui--hint_color) focus-visible:border-(--tgui--link_color) focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--tgui--link_color)_32%,transparent)]"
-            placeholder="Добавить тег"
-            value={tags.tagInput}
-            maxLength={MAX_CUSTOM_TAG_LEN + 8}
-            disabled={tags.disabled}
-            onChange={(e) => tags.onTagInputChange(e.currentTarget.value)}
-          />
-          <Button mode="gray" className="shrink-0" disabled={tags.disabled} onClick={tags.onAddTag}>
-            Добавить
-          </Button>
-        </div>
-        {tags.customTags.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {tags.customTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3 py-1 text-xs text-(--tgui--text_color)"
-                onClick={() => tags.onRemoveTag(tag)}
-                title="Удалить тег"
-              >
-                {tag} ×
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-(--tgui--hint_color)">Добавьте пару слов о впечатлении.</p>
-        )}
-      </div>
-    </Section>
-  )
-}
-
-function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
+function CardTagsCreateContent({ tags }: { tags: CardFormTagsConfig }) {
   const customTagsLower = useMemo(
     () => new Set(tags.customTags.map((t) => t.toLowerCase())),
     [tags.customTags],
@@ -401,8 +351,9 @@ function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
               <button
                 key={row.tag}
                 type="button"
+                disabled={tags.disabled}
                 onClick={() => tags.onAddTagFromSuggestion(row.tag)}
-                className="shrink-0 rounded-full border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-1.5 text-xs text-(--tgui--text_color) active:opacity-90"
+                className="shrink-0 rounded-full border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-1.5 text-xs text-(--tgui--text_color) active:opacity-90 disabled:opacity-50"
               >
                 {row.tag}
                 <span className="ml-1 text-(--tgui--hint_color) tabular-nums">{row.use_count}</span>
@@ -417,10 +368,16 @@ function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
           placeholder="Добавить тег"
           value={tags.tagInput}
           maxLength={MAX_CUSTOM_TAG_LEN + 8}
+          disabled={tags.disabled}
           onChange={(e) => tags.onTagInputChange(e.currentTarget.value)}
           className={`min-w-0 flex-1 ${CREATE_CARD_TEXT_FIELD_CLASS}`}
         />
-        <Button mode="gray" className="shrink-0 sm:self-stretch" disabled={tagInputTooLong} onClick={tags.onAddTag}>
+        <Button
+          mode="gray"
+          className="shrink-0 sm:self-stretch"
+          disabled={tags.disabled || tagInputTooLong}
+          onClick={tags.onAddTag}
+        >
           Добавить
         </Button>
       </div>
@@ -445,6 +402,7 @@ function CardTagsCreateContent({ tags }: { tags: CardFormTagsCreateConfig }) {
               type="button"
               role="option"
               className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-(--tgui--text_color) hover:bg-(--tgui--secondary_bg_color)"
+              disabled={tags.disabled}
               onClick={() => tags.onAddTagFromSuggestion(row.tag)}
             >
               <span className="min-w-0 truncate">{row.tag}</span>
@@ -660,11 +618,7 @@ export function CardFormFields(props: CardFormFieldsProps) {
       ) : (
         <CardShelfCreateContent shelf={props.shelf} />
       )}
-      {props.tags.mode === 'edit' ? (
-        <CardTagsEditContent tags={props.tags} />
-      ) : (
-        <CardTagsCreateContent tags={props.tags} />
-      )}
+      <CardTagsCreateContent tags={props.tags} />
       <CardWatchNoteContent
         variant={props.variant}
         watchNote={props.watchNote}

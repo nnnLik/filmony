@@ -905,22 +905,31 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		FilmID          *int    `json:"film_id"`
-		CatalogItemID   *int    `json:"catalog_item_id"`
-		Provider        string  `json:"provider"`
-		ExternalID      *string `json:"external_id"`
-		DisplayTitle    *string `json:"display_title"`
-		DisplayCoverURL *string `json:"display_cover_url"`
-		DisplaySummary  *string `json:"display_summary"`
-		Rating          float64 `json:"rating"`
-		Company         string  `json:"company"`
-		MoodBefore      string  `json:"mood_before"`
-		MoodAfter       string  `json:"mood_after"`
-		WatchNote       string  `json:"watch_note"`
-		CategoryID      *int    `json:"category_id"`
+		FilmID          *int     `json:"film_id"`
+		CatalogItemID   *int     `json:"catalog_item_id"`
+		Provider        string   `json:"provider"`
+		ExternalID      *string  `json:"external_id"`
+		DisplayTitle    *string  `json:"display_title"`
+		DisplayCoverURL *string  `json:"display_cover_url"`
+		DisplaySummary  *string  `json:"display_summary"`
+		Rating          float64  `json:"rating"`
+		Company         string   `json:"company"`
+		MoodBefore      string   `json:"mood_before"`
+		MoodAfter       string   `json:"mood_after"`
+		WatchNote       string   `json:"watch_note"`
+		CategoryID      *int     `json:"category_id"`
+		CustomTags      []string `json:"custom_tags"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Rating < 1 {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "rating is required")
+		return
+	}
+	if _, err := cards.NormalizeCustomTags(body.CustomTags); err != nil {
+		if errors.Is(err, cards.ErrInvalidCustomTag) {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid custom_tags")
 		return
 	}
 	ctx := r.Context()
@@ -1037,7 +1046,25 @@ RETURNING id`,
 		return
 	}
 	if err != nil {
-		apijson.DetailError(w, http.StatusConflict, "card already exists")
+		if isUserCardUniqueViolation(err) {
+			if existingID, ok := d.existingRatedCardID(ctx, profile.ID, filmID, catalogID, provider, externalID); ok {
+				cardID = existingID
+			} else {
+				apijson.DetailError(w, http.StatusConflict, "card already exists")
+				return
+			}
+		} else {
+			apijson.DetailError(w, http.StatusConflict, "card already exists")
+			return
+		}
+	}
+	if err := d.replaceCardCustomTags(ctx, cardID, body.CustomTags); err != nil {
+		if errors.Is(err, cards.ErrInvalidCustomTag) {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		d.Logger.Error("replace card tags on create", "err", err, "card_id", cardID)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 	d.bumpFeed(r)
@@ -1065,7 +1092,7 @@ RETURNING id`,
 		})
 		d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
 	}
-	apijson.Write(w, http.StatusOK, map[string]any{"id": cardID, "film_id": filmID, "rating": body.Rating})
+	_ = d.writeCardDetailOK(w, r, cardID, profile.ID)
 }
 
 func nullIfEmpty(s string) any {

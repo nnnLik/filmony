@@ -187,7 +187,6 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
           onCreateShelf: props.onCreateShelf,
         }}
         tags={{
-          mode: 'create',
           customTags: props.customTags,
           tagInput: props.tagInput,
           onTagInputChange: props.onTagInputChange,

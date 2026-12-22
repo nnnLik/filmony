@@ -602,6 +602,31 @@ func (q *Queries) ListCardTagsByCardIDsOrdered(ctx context.Context, dollar_1 []i
 	return items, nil
 }
 
+const deleteCardTagsByCardID = `-- name: DeleteCardTagsByCardID :exec
+DELETE FROM card_tag
+WHERE card_id = $1
+`
+
+func (q *Queries) DeleteCardTagsByCardID(ctx context.Context, cardID int32) error {
+	_, err := q.db.Exec(ctx, deleteCardTagsByCardID, cardID)
+	return err
+}
+
+const insertCardTag = `-- name: InsertCardTag :exec
+INSERT INTO card_tag (card_id, tag)
+VALUES ($1, $2)
+`
+
+type InsertCardTagParams struct {
+	CardID int32
+	Tag    string
+}
+
+func (q *Queries) InsertCardTag(ctx context.Context, arg InsertCardTagParams) error {
+	_, err := q.db.Exec(ctx, insertCardTag, arg.CardID, arg.Tag)
+	return err
+}
+
 const listFollowingRatingsByCatalogItemID = `-- name: ListFollowingRatingsByCatalogItemID :many
 SELECT u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name,
        uc.id, uc.rating, uc.is_planned

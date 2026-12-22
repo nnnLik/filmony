@@ -216,6 +216,25 @@ func (h *Harness) POSTJSONAuth(t *testing.T, path, body, token string) *http.Res
 	return resp
 }
 
+// PATCHJSONAuth performs authenticated PATCH with application/json body.
+func (h *Harness) PATCHJSONAuth(t *testing.T, path, body, token string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPatch, h.Server.URL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("patch %s: %v", path, err)
+	}
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	return resp
+}
+
 // InsertUser creates a minimal user row and returns id + bearer token.
 func (h *Harness) InsertUser(t *testing.T, telegramUserID int64) (uuid.UUID, string) {
 	t.Helper()

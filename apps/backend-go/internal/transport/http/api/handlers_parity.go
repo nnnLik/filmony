@@ -222,6 +222,21 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 	if v, ok := body["category_id"].(float64); ok {
 		add("user_card_category_id", int(v))
 	}
+	customTags, hasCustomTags, tagParseErr := parseCustomTagsField(body)
+	if tagParseErr != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, tagParseErr.Error())
+		return
+	}
+	if hasCustomTags {
+		if _, err := cards.NormalizeCustomTags(customTags); err != nil {
+			if errors.Is(err, cards.ErrInvalidCustomTag) {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+				return
+			}
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid custom_tags")
+			return
+		}
+	}
 	ctx := r.Context()
 	if len(sets) > 0 {
 		q := fmt.Sprintf(`UPDATE user_card SET %s, updated_at = now() WHERE id = $1 AND user_id = $2`, strings.Join(sets, ", "))
@@ -246,6 +261,22 @@ WHERE id = $1 AND user_id = $2 AND rating >= 1
 			d.removeWatchlistForCardID(ctx, profile.ID, cardID)
 		}
 		d.afterMeaningfulRatedCardChange(r.Context(), profile.ID, filmID)
+	}
+	if hasCustomTags {
+		var ownerID uuid.UUID
+		if err := d.DB.QueryRow(ctx, `SELECT user_id FROM user_card WHERE id = $1`, cardID).Scan(&ownerID); err != nil || ownerID != profile.ID {
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+			return
+		}
+		if err := d.replaceCardCustomTags(ctx, cardID, customTags); err != nil {
+			if errors.Is(err, cards.ErrInvalidCustomTag) {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, err.Error())
+				return
+			}
+			d.Logger.Error("replace card tags on patch", "err", err, "card_id", cardID)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
 	}
 	detail, err := cards.GetDetail(ctx, d.DB.Pool, d.DB.Queries, cardID, profile.ID)
 	if err != nil {
