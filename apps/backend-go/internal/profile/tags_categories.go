@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ListMovieCardTags returns tag frequency for profile filters.
@@ -20,9 +21,13 @@ func ListMovieCardTags(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID
 	if limit > 500 {
 		limit = 500
 	}
+	limit32, err := safeint.Int32FromInt(limit)
+	if err != nil {
+		return TagStatsPage{}, err
+	}
 	rows, err := db.New(pool).ListMovieCardTagStatsByUser(ctx, db.ListMovieCardTagStatsByUserParams{
 		UserID: pgconv.UUID(userID),
-		Limit:  int32(limit),
+		Limit:  limit32,
 	})
 	if err != nil {
 		return TagStatsPage{}, err
@@ -53,8 +58,12 @@ func CategoryOwnedByUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UU
 }
 
 func categoryOwned(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, categoryID int) (bool, error) {
-	_, err := db.New(pool).UserCardCategoryOwnedByUser(ctx, db.UserCardCategoryOwnedByUserParams{
-		ID: int32(categoryID), UserID: pgconv.UUID(userID),
+	categoryID32, err := safeint.Int32FromInt(categoryID)
+	if err != nil {
+		return false, err
+	}
+	_, err = db.New(pool).UserCardCategoryOwnedByUser(ctx, db.UserCardCategoryOwnedByUserParams{
+		ID: categoryID32, UserID: pgconv.UUID(userID),
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil

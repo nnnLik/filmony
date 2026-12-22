@@ -12,6 +12,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ErrCatalogItemNotFound when catalog_item row is missing or broken.
@@ -36,7 +37,11 @@ type ItemDetail struct {
 // GetItemDetail loads persisted catalog metadata for films and games.
 func GetItemDetail(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (ItemDetail, error) {
 	queries := db.New(pool)
-	links, err := queries.GetCatalogItemLinks(ctx, int32(catalogItemID))
+	catalogID32, err := safeint.Int32FromInt(catalogItemID)
+	if err != nil {
+		return ItemDetail{}, err
+	}
+	links, err := queries.GetCatalogItemLinks(ctx, catalogID32)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ItemDetail{}, ErrCatalogItemNotFound
@@ -47,7 +52,11 @@ func GetItemDetail(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (
 	gameID := pgconv.Int4Ptr(links.GameID)
 
 	if filmID != nil {
-		film, err := queries.GetFilmCatalogDetailByID(ctx, int32(*filmID))
+		filmID32, err := safeint.Int32FromInt(*filmID)
+		if err != nil {
+			return ItemDetail{}, err
+		}
+		film, err := queries.GetFilmCatalogDetailByID(ctx, filmID32)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ItemDetail{}, ErrCatalogItemNotFound
@@ -79,7 +88,11 @@ func GetItemDetail(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (
 	}
 
 	if gameID != nil {
-		game, err := queries.GetGameCatalogDetailByID(ctx, int32(*gameID))
+		gameID32, err := safeint.Int32FromInt(*gameID)
+		if err != nil {
+			return ItemDetail{}, err
+		}
+		game, err := queries.GetGameCatalogDetailByID(ctx, gameID32)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ItemDetail{}, ErrCatalogItemNotFound

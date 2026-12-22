@@ -41,28 +41,44 @@ func GetPlannedCard(
 		err        error
 	)
 	if filmID != nil && catalogItemID != nil {
+		f4, convErr := int4FromIntPtr(filmID)
+		if convErr != nil {
+			return nil, convErr
+		}
+		c4, convErr := int4FromIntPtr(catalogItemID)
+		if convErr != nil {
+			return nil, convErr
+		}
 		row, qerr := queries.GetPlannedUserCardFieldsByFilmOrCatalog(ctx, db.GetPlannedUserCardFieldsByFilmOrCatalogParams{
 			UserID:        uid,
-			FilmID:        pgtype.Int4{Int32: int32(*filmID), Valid: true},
-			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			FilmID:        f4,
+			CatalogItemID: c4,
 		})
 		err = qerr
 		if err == nil {
 			userCardID, company, categoryID, watchNote = int(row.ID), row.Company, int(row.UserCardCategoryID), row.WatchNote
 		}
 	} else if filmID != nil {
+		f4, convErr := int4FromIntPtr(filmID)
+		if convErr != nil {
+			return nil, convErr
+		}
 		row, qerr := queries.GetPlannedUserCardFieldsByFilmID(ctx, db.GetPlannedUserCardFieldsByFilmIDParams{
 			UserID: uid,
-			FilmID: pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			FilmID: f4,
 		})
 		err = qerr
 		if err == nil {
 			userCardID, company, categoryID, watchNote = int(row.ID), row.Company, int(row.UserCardCategoryID), row.WatchNote
 		}
 	} else if catalogItemID != nil {
+		c4, convErr := int4FromIntPtr(catalogItemID)
+		if convErr != nil {
+			return nil, convErr
+		}
 		row, qerr := queries.GetPlannedUserCardFieldsByCatalogItemID(ctx, db.GetPlannedUserCardFieldsByCatalogItemIDParams{
 			UserID:        uid,
-			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			CatalogItemID: c4,
 		})
 		err = qerr
 		if err == nil {

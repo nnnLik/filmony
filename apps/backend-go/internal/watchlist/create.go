@@ -16,6 +16,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 var (
@@ -134,7 +135,11 @@ func resolveCreateTarget(ctx context.Context, pool *pgxpool.Pool, in CreateEntry
 
 func resolveFilmTarget(ctx context.Context, pool *pgxpool.Pool, filmID int) (resolvedTarget, error) {
 	queries := db.New(pool)
-	row, err := queries.GetFilmKinopoiskIDTitlePosterByID(ctx, int32(filmID))
+	filmID32, err := safeint.Int32FromInt(filmID)
+	if err != nil {
+		return resolvedTarget{}, err
+	}
+	row, err := queries.GetFilmKinopoiskIDTitlePosterByID(ctx, filmID32)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return resolvedTarget{}, ErrFilmNotFound
@@ -151,7 +156,7 @@ func resolveFilmTarget(ctx context.Context, pool *pgxpool.Pool, filmID int) (res
 		return resolvedTarget{}, err
 	}
 	var catalogID *int
-	if cid, err := queries.GetCatalogItemIDByFilmID(ctx, pgtype.Int4{Int32: int32(filmID), Valid: true}); err == nil {
+	if cid, err := queries.GetCatalogItemIDByFilmID(ctx, pgtype.Int4{Int32: filmID32, Valid: true}); err == nil {
 		v := int(cid)
 		catalogID = &v
 	} else if !errors.Is(err, pgx.ErrNoRows) {
@@ -168,7 +173,11 @@ func resolveFilmTarget(ctx context.Context, pool *pgxpool.Pool, filmID int) (res
 }
 
 func resolveCatalogTarget(ctx context.Context, pool *pgxpool.Pool, catalogItemID int) (resolvedTarget, error) {
-	catalogRow, err := db.New(pool).GetCatalogItemProviderExternalFilmByID(ctx, int32(catalogItemID))
+	catalogID32, err := safeint.Int32FromInt(catalogItemID)
+	if err != nil {
+		return resolvedTarget{}, err
+	}
+	catalogRow, err := db.New(pool).GetCatalogItemProviderExternalFilmByID(ctx, catalogID32)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return resolvedTarget{}, ErrCatalogItemNotFound
@@ -190,7 +199,11 @@ func resolveCatalogTarget(ctx context.Context, pool *pgxpool.Pool, catalogItemID
 		}
 		cardID = CardIDForKinopoisk(kp)
 		if filmID != nil {
-			filmRow, filmErr := db.New(pool).GetFilmTitlePosterByID(ctx, int32(*filmID))
+			filmID32, convErr := safeint.Int32FromInt(*filmID)
+			if convErr != nil {
+				return resolvedTarget{}, convErr
+			}
+			filmRow, filmErr := db.New(pool).GetFilmTitlePosterByID(ctx, filmID32)
 			title, poster := filmRow.Title, pgconv.TextPtr(filmRow.PosterUrl)
 			if filmErr != nil {
 				title, poster = "", nil
@@ -249,9 +262,9 @@ func resolveCardIDTarget(ctx context.Context, pool *pgxpool.Pool, cardID string,
 		out.provider = "kinopoisk"
 		ext := strings.TrimPrefix(cardID, "kp:")
 		out.externalID = &ext
-		if kp, err := strconv.Atoi(ext); err == nil {
+		if kp32, err := safeint.Int32FromAtoi(ext); err == nil {
 			queries := db.New(pool)
-			if filmRow, filmErr := queries.GetFilmByKinopoiskID(ctx, int32(kp)); filmErr == nil {
+			if filmRow, filmErr := queries.GetFilmByKinopoiskID(ctx, kp32); filmErr == nil {
 				fid := int(filmRow.ID)
 				out.filmID = &fid
 				if cid, cidErr := queries.GetCatalogItemIDByFilmID(ctx, pgtype.Int4{Int32: filmRow.ID, Valid: true}); cidErr == nil {
@@ -337,14 +350,22 @@ func assertNoRatedCard(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID
 	var err error
 	switch {
 	case target.filmID != nil:
+		f4, convErr := int4FromIntPtr(target.filmID)
+		if convErr != nil {
+			return convErr
+		}
 		_, err = queries.GetRatedUserCardMarkerByFilmID(ctx, db.GetRatedUserCardMarkerByFilmIDParams{
 			UserID: uid,
-			FilmID: pgtype.Int4{Int32: int32(*target.filmID), Valid: true},
+			FilmID: f4,
 		})
 	case target.catalogItemID != nil:
+		c4, convErr := int4FromIntPtr(target.catalogItemID)
+		if convErr != nil {
+			return convErr
+		}
 		_, err = queries.GetRatedUserCardMarkerByCatalogItemID(ctx, db.GetRatedUserCardMarkerByCatalogItemIDParams{
 			UserID:        uid,
-			CatalogItemID: int4FromIntPtr(target.catalogItemID),
+			CatalogItemID: c4,
 		})
 	case target.sourceURL != nil:
 		_, err = queries.GetRatedUserCardMarkerBySourceURL(ctx, db.GetRatedUserCardMarkerBySourceURLParams{
@@ -388,20 +409,40 @@ func upsertPlannedCard(ctx context.Context, tx pgx.Tx, userID uuid.UUID, target 
 	}
 	txQueries := db.New(tx)
 	if existingID > 0 {
+		existingID32, convErr := safeint.Int32FromInt(existingID)
+		if convErr != nil {
+			return 0, convErr
+		}
+		catID32, convErr := safeint.Int32FromInt(categoryID)
+		if convErr != nil {
+			return 0, convErr
+		}
 		err = txQueries.UpdatePlannedUserCardMeta(ctx, db.UpdatePlannedUserCardMetaParams{
-			ID:                 int32(existingID),
+			ID:                 existingID32,
 			Company:            company,
-			UserCardCategoryID: int32(categoryID),
+			UserCardCategoryID: catID32,
 			WatchNote:          watchNote,
 		})
 		return existingID, err
 	}
+	f4, err := int4FromIntPtr(target.filmID)
+	if err != nil {
+		return 0, err
+	}
+	c4, err := int4FromIntPtr(target.catalogItemID)
+	if err != nil {
+		return 0, err
+	}
+	catID32, err := safeint.Int32FromInt(categoryID)
+	if err != nil {
+		return 0, err
+	}
 	plannedID32, err := txQueries.InsertPlannedUserCard(ctx, db.InsertPlannedUserCardParams{
 		UserID:             pgconv.UUID(userID),
-		FilmID:             int4FromIntPtr(target.filmID),
-		CatalogItemID:      int4FromIntPtr(target.catalogItemID),
+		FilmID:             f4,
+		CatalogItemID:      c4,
 		Provider:           target.provider,
-		UserCardCategoryID: int32(categoryID),
+		UserCardCategoryID: catID32,
 		Company:            company,
 		WatchNote:          watchNote,
 		ExternalID:         textFromStringPtr(target.externalID),
@@ -426,14 +467,22 @@ func findPlannedCardID(ctx context.Context, q pgx.Tx, userID uuid.UUID, target r
 	var err error
 	switch {
 	case target.filmID != nil:
+		f4, convErr := int4FromIntPtr(target.filmID)
+		if convErr != nil {
+			return 0, convErr
+		}
 		id, err = queries.GetPlannedUserCardIDByFilmID(ctx, db.GetPlannedUserCardIDByFilmIDParams{
 			UserID: uid,
-			FilmID: pgtype.Int4{Int32: int32(*target.filmID), Valid: true},
+			FilmID: f4,
 		})
 	case target.catalogItemID != nil:
+		c4, convErr := int4FromIntPtr(target.catalogItemID)
+		if convErr != nil {
+			return 0, convErr
+		}
 		id, err = queries.GetPlannedUserCardIDByCatalogItemID(ctx, db.GetPlannedUserCardIDByCatalogItemIDParams{
 			UserID:        uid,
-			CatalogItemID: int4FromIntPtr(target.catalogItemID),
+			CatalogItemID: c4,
 		})
 	case target.sourceURL != nil:
 		id, err = queries.GetPlannedUserCardIDBySourceURL(ctx, db.GetPlannedUserCardIDBySourceURLParams{
@@ -455,11 +504,15 @@ func findPlannedCardID(ctx context.Context, q pgx.Tx, userID uuid.UUID, target r
 	return int(id), err
 }
 
-func int4FromIntPtr(v *int) pgtype.Int4 {
+func int4FromIntPtr(v *int) (pgtype.Int4, error) {
 	if v == nil {
-		return pgtype.Int4{}
+		return pgtype.Int4{}, nil
 	}
-	return pgtype.Int4{Int32: int32(*v), Valid: true}
+	n, err := safeint.Int32FromInt(*v)
+	if err != nil {
+		return pgtype.Int4{}, err
+	}
+	return pgtype.Int4{Int32: n, Valid: true}, nil
 }
 
 func textFromStringPtr(v *string) pgtype.Text {

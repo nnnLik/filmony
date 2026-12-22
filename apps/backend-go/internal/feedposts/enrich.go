@@ -15,6 +15,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/mentions"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
@@ -236,7 +237,10 @@ func loadCommentsPreview(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 	if len(postIDs) == 0 {
 		return out, nil
 	}
-	postIDs32 := pgconv.Int32s(postIDs)
+	postIDs32, err := pgconv.Int32s(postIDs)
+	if err != nil {
+		return out, err
+	}
 	rows, err := db.New(pool).ListFeedPostCommentsPreview(ctx, postIDs32)
 	if err != nil {
 		return out, err
@@ -271,7 +275,11 @@ func loadCommentsPreview(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.
 	}
 	repliesCount := map[int]int{}
 	if len(commentIDs) > 0 {
-		rrows, err := db.New(pool).CountFeedPostCommentRepliesByParentIDs(ctx, pgconv.Int32s(commentIDs))
+		commentIDs32, err := pgconv.Int32s(commentIDs)
+		if err != nil {
+			return out, err
+		}
+		rrows, err := db.New(pool).CountFeedPostCommentRepliesByParentIDs(ctx, commentIDs32)
 		if err != nil {
 			return out, err
 		}
@@ -316,7 +324,11 @@ func feedPostCommentCounts(ctx context.Context, pool *pgxpool.Pool, ids []int) (
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.New(pool).CountFeedPostCommentsByPostIDs(ctx, pgconv.Int32s(ids))
+	ids32, err := pgconv.Int32s(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).CountFeedPostCommentsByPostIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -369,7 +381,11 @@ func batchLoadInlineMovieCards(ctx context.Context, pool *pgxpool.Pool, ids []in
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.New(pool).ListInlineMovieCardSnippetsByIDs(ctx, pgconv.Int32s(ids))
+	ids32, err := pgconv.Int32s(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListInlineMovieCardSnippetsByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -390,7 +406,11 @@ func batchLoadReferencedCards(ctx context.Context, pool *pgxpool.Pool, ids []int
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.New(pool).ListReferencedMovieCardSnippetsByIDs(ctx, intsToInt32(ids))
+	ids32, err := intsToInt32(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListReferencedMovieCardSnippetsByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -532,7 +552,11 @@ func batchLoadSourceComments(
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := db.New(pool).ListSourceCardCommentsByIDs(ctx, intsToInt32(ids))
+	ids32, err := intsToInt32(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListSourceCardCommentsByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -668,10 +692,6 @@ func intPtrFromAny(v any) *int {
 	return &n
 }
 
-func intsToInt32(ids []int) []int32 {
-	out := make([]int32, len(ids))
-	for i, id := range ids {
-		out[i] = int32(id)
-	}
-	return out
+func intsToInt32(ids []int) ([]int32, error) {
+	return safeint.Int32s(ids)
 }

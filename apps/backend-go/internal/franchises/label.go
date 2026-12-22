@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 var (
@@ -92,7 +93,11 @@ func ResolveLabel(ctx context.Context, pool *pgxpool.Pool, franchiseKey string) 
 	queries := db.New(pool)
 
 	if minKp, ok := parseFranchiseMinKinopoiskID(key); ok {
-		title, err := queries.GetFilmTitleByKinopoiskID(ctx, int32(minKp))
+		kp32, err := safeint.Int32FromInt(minKp)
+		if err != nil {
+			return FranchiseFallbackLabel(key), err
+		}
+		title, err := queries.GetFilmTitleByKinopoiskID(ctx, kp32)
 		if err == nil && strings.TrimSpace(title) != "" {
 			return strings.TrimSpace(title), nil
 		}

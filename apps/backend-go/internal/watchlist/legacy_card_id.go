@@ -12,6 +12,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // LegacyCatalogItemResolution is metadata after resolving a legacy numeric catalog_item id stored as card_id.
@@ -49,7 +50,11 @@ func ResolveLegacyCatalogItemCardID(ctx context.Context, pool *pgxpool.Pool, car
 	if !ok {
 		return zero, nil
 	}
-	catalogRow, err := queries.GetCatalogItemProviderExternalFilmByID(ctx, int32(catalogItemID))
+	catalogID32, err := safeint.Int32FromInt(catalogItemID)
+	if err != nil {
+		return zero, err
+	}
+	catalogRow, err := queries.GetCatalogItemProviderExternalFilmByID(ctx, catalogID32)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return zero, nil
@@ -72,18 +77,22 @@ func ResolveLegacyCatalogItemCardID(ctx context.Context, pool *pgxpool.Pool, car
 		KinopoiskID:     &kp,
 	}
 	if filmID != nil {
-		if filmRow, err := queries.GetFilmTitlePosterByID(ctx, int32(*filmID)); err == nil {
-			res.Title = filmRow.Title
-			res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
+		if filmID32, convErr := safeint.Int32FromInt(*filmID); convErr == nil {
+			if filmRow, err := queries.GetFilmTitlePosterByID(ctx, filmID32); err == nil {
+				res.Title = filmRow.Title
+				res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
+			}
 		}
 	}
 	if res.Title == "" {
-		if filmRow, err := queries.GetFilmByKinopoiskID(ctx, int32(kp)); err == nil {
-			res.Title = filmRow.Title
-			res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
-			if res.FilmID == nil {
-				fid := int(filmRow.ID)
-				res.FilmID = &fid
+		if kp32, convErr := safeint.Int32FromInt(kp); convErr == nil {
+			if filmRow, err := queries.GetFilmByKinopoiskID(ctx, kp32); err == nil {
+				res.Title = filmRow.Title
+				res.PosterURL = pgconv.TextPtr(filmRow.PosterUrl)
+				if res.FilmID == nil {
+					fid := int(filmRow.ID)
+					res.FilmID = &fid
+				}
 			}
 		}
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 const heatmapWindowDays = 30
@@ -41,11 +42,15 @@ func loadActivityDistribution(
 	endExclusive := end.AddDate(0, 0, 1)
 	var out []ActivityDayCount
 	if categoryID != nil {
+		categoryID32, err := safeint.Int32FromInt(*categoryID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListActivityDistributionByUserAndCategory(ctx, db.ListActivityDistributionByUserAndCategoryParams{
 			UserID:             uid,
 			CompletedAt:        ts(start),
 			CompletedAt_2:      ts(endExclusive),
-			UserCardCategoryID: int32(*categoryID),
+			UserCardCategoryID: categoryID32,
 		})
 		if err != nil {
 			return nil, err

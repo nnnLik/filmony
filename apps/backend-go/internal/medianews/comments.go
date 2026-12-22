@@ -12,6 +12,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
@@ -69,8 +70,11 @@ func ListComments(
 		limit = 50
 	}
 	q := db.New(pool)
-	pid := int32(postID)
-	_, err := q.GetMediaNewsClusterID(ctx, pid)
+	postID32, err := safeint.Int32FromInt(postID)
+	if err != nil {
+		return CommentListResponse{}, err
+	}
+	_, err = q.GetMediaNewsClusterID(ctx, postID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentListResponse{}, ErrNotFound
 	}
@@ -78,8 +82,12 @@ func ListComments(
 		return CommentListResponse{}, err
 	}
 	if parentID != nil {
-		parentPost, err := q.GetMediaNewsCommentClusterID(ctx, int32(*parentID))
-		if errors.Is(err, pgx.ErrNoRows) || parentPost != pid {
+		parentID32, err := safeint.Int32FromInt(*parentID)
+		if err != nil {
+			return CommentListResponse{}, err
+		}
+		parentPost, err := q.GetMediaNewsCommentClusterID(ctx, parentID32)
+		if errors.Is(err, pgx.ErrNoRows) || parentPost != postID32 {
 			return CommentListResponse{}, ErrCommentNotFound
 		}
 		if err != nil {
@@ -87,7 +95,10 @@ func ListComments(
 		}
 	}
 
-	fetchLimit := int32(limit + 1)
+	fetchLimit, err := safeint.Int32FromInt(limit + 1)
+	if err != nil {
+		return CommentListResponse{}, err
+	}
 	rows, err := listMediaNewsCommentRows(ctx, q, postID, parentID, cursor, fetchLimit, flat)
 	if err != nil {
 		return CommentListResponse{}, err
@@ -150,29 +161,52 @@ type mediaNewsCommentListRow struct {
 }
 
 func listMediaNewsCommentRows(ctx context.Context, queries *db.Queries, postID int, parentID, cursor *int, limit int32, flat bool) ([]mediaNewsCommentListRow, error) {
-	pid := int32(postID)
+	pid, err := safeint.Int32FromInt(postID)
+	if err != nil {
+		return nil, err
+	}
+	var parentInt4 pgtype.Int4
+	if parentID != nil {
+		p32, err := safeint.Int32FromInt(*parentID)
+		if err != nil {
+			return nil, err
+		}
+		parentInt4 = pgtype.Int4{Int32: p32, Valid: true}
+	}
 	switch {
 	case flat && cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListMediaNewsCommentsFlatAfterID(ctx, db.ListMediaNewsCommentsFlatAfterIDParams{
-			MediaNewsID: pid, ID: int32(*cursor), Limit: limit,
+			MediaNewsID: pid, ID: cur, Limit: limit,
 		})
 		return mapFlatAfterMediaNewsCommentRows(rows), err
 	case flat:
 		rows, err := queries.ListMediaNewsCommentsFlat(ctx, db.ListMediaNewsCommentsFlatParams{MediaNewsID: pid, Limit: limit})
 		return mapFlatMediaNewsCommentRows(rows), err
 	case parentID != nil && cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListMediaNewsCommentRepliesAfterID(ctx, db.ListMediaNewsCommentRepliesAfterIDParams{
-			MediaNewsID: pid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, ID: int32(*cursor), Limit: limit,
+			MediaNewsID: pid, ParentCommentID: parentInt4, ID: cur, Limit: limit,
 		})
 		return mapReplyAfterMediaNewsCommentRows(rows), err
 	case parentID != nil:
 		rows, err := queries.ListMediaNewsCommentReplies(ctx, db.ListMediaNewsCommentRepliesParams{
-			MediaNewsID: pid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, Limit: limit,
+			MediaNewsID: pid, ParentCommentID: parentInt4, Limit: limit,
 		})
 		return mapReplyMediaNewsCommentRows(rows), err
 	case cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListMediaNewsCommentRootsAfterID(ctx, db.ListMediaNewsCommentRootsAfterIDParams{
-			MediaNewsID: pid, ID: int32(*cursor), Limit: limit,
+			MediaNewsID: pid, ID: cur, Limit: limit,
 		})
 		return mapRootAfterMediaNewsCommentRows(rows), err
 	default:
@@ -306,7 +340,11 @@ func attachMediaNewsCommentReactions(ctx context.Context, pool *pgxpool.Pool, vi
 
 // GetCommentByID loads one comment with the same JSON shape as list items.
 func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID, commentID int) (CommentItem, error) {
-	row, err := db.New(pool).GetMediaNewsCommentByID(ctx, int32(commentID))
+	commentID32, err := safeint.Int32FromInt(commentID)
+	if err != nil {
+		return CommentItem{}, err
+	}
+	row, err := db.New(pool).GetMediaNewsCommentByID(ctx, commentID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentItem{}, ErrCommentNotFound
 	}
@@ -323,7 +361,7 @@ func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID,
 	} else if s, ok := sums[commentID]; ok {
 		it.Reactions = reactionSummaryFromLoad(s)
 	}
-	replies, err := db.New(pool).CountMediaNewsCommentReplies(ctx, pgtype.Int4{Int32: int32(commentID), Valid: true})
+	replies, err := db.New(pool).CountMediaNewsCommentReplies(ctx, pgtype.Int4{Int32: commentID32, Valid: true})
 	if err != nil {
 		return CommentItem{}, err
 	}

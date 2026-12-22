@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 var ErrDirectorNotFound = errors.New("director not found")
@@ -28,7 +29,11 @@ type Summary struct {
 // GetSummary matches GetDirectorSummaryService.execute.
 func GetSummary(ctx context.Context, pool *pgxpool.Pool, kinopoiskID int) (Summary, error) {
 	queries := db.New(pool)
-	kp := pgtype.Int4{Int32: int32(kinopoiskID), Valid: true}
+	kp32, err := safeint.Int32FromInt(kinopoiskID)
+	if err != nil {
+		return Summary{}, err
+	}
+	kp := pgtype.Int4{Int32: kp32, Valid: true}
 
 	nameRow, err := queries.GetDirectorNameByKinopoiskID(ctx, kp)
 	var name *string

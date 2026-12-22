@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // Count is one reaction type on a target.
@@ -46,9 +47,9 @@ func Load(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, targetKind 
 		return out, nil
 	}
 	kinds := targetKindsForLoad(targetKind)
-	targetIDs := make([]int32, len(ids))
-	for i, id := range ids {
-		targetIDs[i] = int32(id)
+	targetIDs, err := safeint.Int32s(ids)
+	if err != nil {
+		return nil, err
 	}
 	sqlRows, err := db.New(pool).ListReactionSummaryByTargets(ctx, db.ListReactionSummaryByTargetsParams{
 		ViewerID:    pgUUID(viewer),

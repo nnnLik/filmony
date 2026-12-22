@@ -16,6 +16,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // FilmItem matches ActorFilmItemResponse.
@@ -55,7 +56,11 @@ func ListRatedFilms(
 	}
 
 	queries := db.New(pool)
-	personID, err := queries.GetPersonIDByKinopoiskID(ctx, int32(kinopoiskID))
+	kpID, err := safeint.Int32FromInt(kinopoiskID)
+	if err != nil {
+		return FilmsPage{}, err
+	}
+	personID, err := queries.GetPersonIDByKinopoiskID(ctx, kpID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return FilmsPage{}, ErrActorNotFound
 	}
@@ -77,11 +82,15 @@ func ListRatedFilms(
 
 	var raw []row
 	ownerPg := pgconv.UUID(ownerUserID)
+	fetchLimit, err := safeint.Int32FromInt(limit + 1)
+	if err != nil {
+		return FilmsPage{}, err
+	}
 	if cursor == "" {
 		sqlRows, qerr := queries.ListActorRatedFilmsForUser(ctx, db.ListActorRatedFilmsForUserParams{
 			UserID:   ownerPg,
 			PersonID: personID,
-			Limit:    int32(limit + 1),
+			Limit:    fetchLimit,
 		})
 		if qerr != nil {
 			return FilmsPage{}, qerr
@@ -151,9 +160,13 @@ LIMIT $3`, card.RatedCardSQLSuffix)
 
 	myCards := map[int]int{}
 	if viewerUserID != ownerUserID && len(raw) > 0 {
-		ids := make([]int32, len(raw))
+		filmIDInts := make([]int, len(raw))
 		for i, r := range raw {
-			ids[i] = int32(r.id)
+			filmIDInts[i] = r.id
+		}
+		ids, err := safeint.Int32s(filmIDInts)
+		if err != nil {
+			return FilmsPage{}, err
 		}
 		mrows, err := queries.ListUserRatedCardsByFilmIDs(ctx, db.ListUserRatedCardsByFilmIDsParams{
 			UserID:  pgconv.UUID(viewerUserID),

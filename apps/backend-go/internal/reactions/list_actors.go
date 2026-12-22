@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 type Actor struct {
@@ -42,11 +43,23 @@ func ListActors(
 	if cap > 50 {
 		cap = 50
 	}
+	targetID32, err := safeint.Int32FromInt(targetID)
+	if err != nil {
+		return nil, err
+	}
+	reactionTypeID32, err := safeint.Int32FromInt(reactionTypeID)
+	if err != nil {
+		return nil, err
+	}
+	limit32, err := safeint.Int32FromInt(cap)
+	if err != nil {
+		return nil, err
+	}
 	sqlRows, err := db.New(pool).ListReactionActorsForTarget(ctx, db.ListReactionActorsForTargetParams{
 		TargetKind:     targetKind,
-		TargetID:       int32(targetID),
-		ReactionTypeID: int32(reactionTypeID),
-		Limit:          int32(cap),
+		TargetID:       targetID32,
+		ReactionTypeID: reactionTypeID32,
+		Limit:          limit32,
 	})
 	if err != nil {
 		return nil, err

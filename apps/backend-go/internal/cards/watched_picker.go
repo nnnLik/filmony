@@ -9,6 +9,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ListWatchedInlinePicker searches the viewer's rated cards for ⟦c{id}⟧ pickers.
@@ -21,13 +22,17 @@ func ListWatchedInlinePicker(ctx context.Context, queries *db.Queries, userID uu
 	}
 	q := strings.TrimSpace(query)
 	uid := pgconv.UUID(userID)
+	limit32, err := safeint.Int32FromInt(limit)
+	if err != nil {
+		return WatchedPickerPage{}, err
+	}
 	items := make([]WatchedPickerRow, 0)
 	if q != "" {
 		like := "%" + escapeILIKE(q) + "%"
 		rows, err := queries.ListWatchedPickerByUserWithQuery(ctx, db.ListWatchedPickerByUserWithQueryParams{
 			UserID:     uid,
 			LikeEscape: []byte(like),
-			Limit:      int32(limit),
+			Limit:      limit32,
 		})
 		if err != nil {
 			return WatchedPickerPage{}, err
@@ -42,7 +47,7 @@ func ListWatchedInlinePicker(ctx context.Context, queries *db.Queries, userID uu
 	} else {
 		rows, err := queries.ListWatchedPickerByUser(ctx, db.ListWatchedPickerByUserParams{
 			UserID: uid,
-			Limit:  int32(limit),
+			Limit:  limit32,
 		})
 		if err != nil {
 			return WatchedPickerPage{}, err

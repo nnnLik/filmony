@@ -8,6 +8,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 const membersDefaultLimit = 200
@@ -31,9 +32,13 @@ func ListCommunityMembers(ctx context.Context, pool *pgxpool.Pool, viewerID uuid
 		}
 	}
 
+	limit32, err := safeint.Int32FromInt(cap)
+	if err != nil {
+		return MembersPage{}, err
+	}
 	rows, err := db.New(pool).ListCommunityMemberUserIDs(ctx, db.ListCommunityMemberUserIDsParams{
 		ID:    pgconv.UUID(viewerID),
-		Limit: int32(cap),
+		Limit: limit32,
 	})
 	if err != nil {
 		return MembersPage{}, err

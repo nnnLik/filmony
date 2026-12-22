@@ -9,6 +9,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // TopLimit for following ratings rows.
@@ -70,10 +71,18 @@ func listFollowingRows(
 	uid := pgconv.UUID(viewerUserID)
 	switch {
 	case filmID != nil && catalogItemID != nil:
+		f4, err := pgInt4(*filmID)
+		if err != nil {
+			return nil, err
+		}
+		c4, err := pgInt4(*catalogItemID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListFollowingRatingsByFilmOrCatalog(ctx, db.ListFollowingRatingsByFilmOrCatalogParams{
 			FollowerUserID: uid,
-			FilmID:         pgtype.Int4{Int32: int32(*filmID), Valid: true},
-			CatalogItemID:  pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			FilmID:         f4,
+			CatalogItemID:  c4,
 		})
 		if err != nil {
 			return nil, err
@@ -83,9 +92,13 @@ func listFollowingRows(
 			return followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned)
 		}), nil
 	case filmID != nil:
+		f4, err := pgInt4(*filmID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListFollowingRatingsByFilmID(ctx, db.ListFollowingRatingsByFilmIDParams{
 			FollowerUserID: uid,
-			FilmID:         pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			FilmID:         f4,
 		})
 		if err != nil {
 			return nil, err
@@ -95,9 +108,13 @@ func listFollowingRows(
 			return followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned)
 		}), nil
 	default:
+		c4, err := pgInt4(*catalogItemID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListFollowingRatingsByCatalogItemID(ctx, db.ListFollowingRatingsByCatalogItemIDParams{
 			FollowerUserID: uid,
-			CatalogItemID:  pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			CatalogItemID:  c4,
 		})
 		if err != nil {
 			return nil, err
@@ -134,10 +151,18 @@ func loadViewerRow(
 	var raw []viewerParts
 	switch {
 	case filmID != nil && catalogItemID != nil:
+		f4, err := pgInt4(*filmID)
+		if err != nil {
+			return nil, err
+		}
+		c4, err := pgInt4(*catalogItemID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListViewerUserCardsForFollowingByFilmOrCatalog(ctx, db.ListViewerUserCardsForFollowingByFilmOrCatalogParams{
 			UserID:        uid,
-			FilmID:        pgtype.Int4{Int32: int32(*filmID), Valid: true},
-			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			FilmID:        f4,
+			CatalogItemID: c4,
 		})
 		if err != nil {
 			return nil, err
@@ -146,9 +171,13 @@ func loadViewerRow(
 			raw = append(raw, followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned))
 		}
 	case filmID != nil:
+		f4, err := pgInt4(*filmID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListViewerUserCardsForFollowingByFilmID(ctx, db.ListViewerUserCardsForFollowingByFilmIDParams{
 			UserID: uid,
-			FilmID: pgtype.Int4{Int32: int32(*filmID), Valid: true},
+			FilmID: f4,
 		})
 		if err != nil {
 			return nil, err
@@ -157,9 +186,13 @@ func loadViewerRow(
 			raw = append(raw, followingPartsFromRow(pgconv.FromUUID(r.ID), r.ProfileSlug, r.Username, r.FirstName, r.LastName, r.PhotoUrl, r.DisplayName, r.ID_2, r.Rating, r.IsPlanned))
 		}
 	default:
+		c4, err := pgInt4(*catalogItemID)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListViewerUserCardsForFollowingByCatalogItemID(ctx, db.ListViewerUserCardsForFollowingByCatalogItemIDParams{
 			UserID:        uid,
-			CatalogItemID: pgtype.Int4{Int32: int32(*catalogItemID), Valid: true},
+			CatalogItemID: c4,
 		})
 		if err != nil {
 			return nil, err
@@ -222,4 +255,12 @@ func entryFromParts(p viewerParts) *FollowingRatingEntry {
 		IsPlanned:   plannedOnly,
 		Rating:      rating,
 	}
+}
+
+func pgInt4(n int) (pgtype.Int4, error) {
+	v, err := safeint.Int32FromInt(n)
+	if err != nil {
+		return pgtype.Int4{}, err
+	}
+	return pgtype.Int4{Int32: v, Valid: true}, nil
 }

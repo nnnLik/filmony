@@ -10,13 +10,18 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ErrNotFound when a user card id does not exist.
 var ErrNotFound = errors.New("movie card not found")
 
 func loadTitleAnchor(ctx context.Context, queries *db.Queries, cardID int) (*int, *int, error) {
-	row, err := queries.GetUserCardTitleAnchorByID(ctx, int32(cardID))
+	cid, err := safeint.Int32FromInt(cardID)
+	if err != nil {
+		return nil, nil, err
+	}
+	row, err := queries.GetUserCardTitleAnchorByID(ctx, cid)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil, ErrNotFound
 	}

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 const (
@@ -47,12 +48,16 @@ func ReplaceCustomTags(ctx context.Context, queries *db.Queries, cardID int, tag
 	if err != nil {
 		return err
 	}
-	if err := queries.DeleteCardTagsByCardID(ctx, int32(cardID)); err != nil {
+	cardID32, err := safeint.Int32FromInt(cardID)
+	if err != nil {
+		return err
+	}
+	if err := queries.DeleteCardTagsByCardID(ctx, cardID32); err != nil {
 		return err
 	}
 	for _, tag := range normalized {
 		if err := queries.InsertCardTag(ctx, db.InsertCardTagParams{
-			CardID: int32(cardID),
+			CardID: cardID32,
 			Tag:    tag,
 		}); err != nil {
 			return err

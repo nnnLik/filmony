@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/profile"
 )
 
@@ -18,7 +19,11 @@ var ErrNotFound = errors.New("feed post not found")
 
 // GetFeedItem loads a single post with the same JSON shape as profile feed posts.
 func GetFeedItem(ctx context.Context, pool *pgxpool.Pool, postID int, viewerID uuid.UUID) (profile.FeedPostItem, error) {
-	row, err := db.New(pool).GetFeedPostItemByID(ctx, int32(postID))
+	postID32, err := safeint.Int32FromInt(postID)
+	if err != nil {
+		return profile.FeedPostItem{}, err
+	}
+	row, err := db.New(pool).GetFeedPostItemByID(ctx, postID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return profile.FeedPostItem{}, ErrNotFound
 	}

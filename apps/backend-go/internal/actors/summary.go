@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 var ErrActorNotFound = errors.New("actor not found")
@@ -26,7 +27,11 @@ type Summary struct {
 // GetSummary matches GetActorSummaryService.execute.
 func GetSummary(ctx context.Context, pool *pgxpool.Pool, kinopoiskID int, ownerUserID uuid.UUID) (Summary, error) {
 	queries := db.New(pool)
-	person, err := queries.GetPersonByKinopoiskID(ctx, int32(kinopoiskID))
+	kpID, err := safeint.Int32FromInt(kinopoiskID)
+	if err != nil {
+		return Summary{}, err
+	}
+	person, err := queries.GetPersonByKinopoiskID(ctx, kpID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Summary{}, ErrActorNotFound
 	}

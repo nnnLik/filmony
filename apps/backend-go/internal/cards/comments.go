@@ -11,6 +11,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -34,7 +35,11 @@ func ListComments(
 	if limit > 50 {
 		limit = 50
 	}
-	_, err := queries.UserCardExistsByID(ctx, int32(cardID))
+	cardID32, err := safeint.Int32FromInt(cardID)
+	if err != nil {
+		return CommentPage{}, err
+	}
+	_, err = queries.UserCardExistsByID(ctx, cardID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CommentPage{}, ErrNotFound
 	}
@@ -42,7 +47,11 @@ func ListComments(
 		return CommentPage{}, err
 	}
 	if parentID != nil {
-		parentCard, err := queries.GetCardCommentCardIDByCommentID(ctx, int32(*parentID))
+		parentID32, err := safeint.Int32FromInt(*parentID)
+		if err != nil {
+			return CommentPage{}, err
+		}
+		parentCard, err := queries.GetCardCommentCardIDByCommentID(ctx, parentID32)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return CommentPage{}, ErrCommentNotFound
 		}
@@ -54,7 +63,10 @@ func ListComments(
 		}
 	}
 
-	fetchLimit := int32(limit + 1)
+	fetchLimit, err := safeint.Int32FromInt(limit + 1)
+	if err != nil {
+		return CommentPage{}, err
+	}
 	rows, err := listCommentRows(ctx, queries, cardID, parentID, cursor, fetchLimit, flat)
 	if err != nil {
 		return CommentPage{}, err
@@ -104,29 +116,52 @@ type commentListRow struct {
 }
 
 func listCommentRows(ctx context.Context, queries *db.Queries, cardID int, parentID, cursor *int, limit int32, flat bool) ([]commentListRow, error) {
-	cid := int32(cardID)
+	cid, err := safeint.Int32FromInt(cardID)
+	if err != nil {
+		return nil, err
+	}
+	var parentInt4 pgtype.Int4
+	if parentID != nil {
+		p32, err := safeint.Int32FromInt(*parentID)
+		if err != nil {
+			return nil, err
+		}
+		parentInt4 = pgtype.Int4{Int32: p32, Valid: true}
+	}
 	switch {
 	case flat && cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListCardCommentsFlatAfterID(ctx, db.ListCardCommentsFlatAfterIDParams{
-			CardID: cid, ID: int32(*cursor), Limit: limit,
+			CardID: cid, ID: cur, Limit: limit,
 		})
 		return mapFlatAfterCommentRows(rows), err
 	case flat:
 		rows, err := queries.ListCardCommentsFlat(ctx, db.ListCardCommentsFlatParams{CardID: cid, Limit: limit})
 		return mapFlatCommentRows(rows), err
 	case parentID != nil && cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListCardCommentsRepliesAfterID(ctx, db.ListCardCommentsRepliesAfterIDParams{
-			CardID: cid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, ID: int32(*cursor), Limit: limit,
+			CardID: cid, ParentCommentID: parentInt4, ID: cur, Limit: limit,
 		})
 		return mapReplyAfterCommentRows(rows), err
 	case parentID != nil:
 		rows, err := queries.ListCardCommentsReplies(ctx, db.ListCardCommentsRepliesParams{
-			CardID: cid, ParentCommentID: pgtype.Int4{Int32: int32(*parentID), Valid: true}, Limit: limit,
+			CardID: cid, ParentCommentID: parentInt4, Limit: limit,
 		})
 		return mapReplyCommentRows(rows), err
 	case cursor != nil:
+		cur, err := safeint.Int32FromInt(*cursor)
+		if err != nil {
+			return nil, err
+		}
 		rows, err := queries.ListCardCommentsRootsAfterID(ctx, db.ListCardCommentsRootsAfterIDParams{
-			CardID: cid, ID: int32(*cursor), Limit: limit,
+			CardID: cid, ID: cur, Limit: limit,
 		})
 		return mapRootAfterCommentRows(rows), err
 	default:
@@ -229,7 +264,11 @@ func attachCommentReactions(ctx context.Context, pool *pgxpool.Pool, viewerID uu
 
 // GetCommentByID loads one comment with the same JSON shape as list items.
 func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries, viewerID uuid.UUID, commentID int) (Comment, error) {
-	row, err := queries.GetCardCommentByID(ctx, int32(commentID))
+	commentID32, err := safeint.Int32FromInt(commentID)
+	if err != nil {
+		return Comment{}, err
+	}
+	row, err := queries.GetCardCommentByID(ctx, commentID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Comment{}, ErrCommentNotFound
 	}
@@ -247,7 +286,7 @@ func GetCommentByID(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries
 	} else {
 		c.Reactions = emptyReactions()
 	}
-	replies, err := queries.CountCardCommentReplies(ctx, pgtype.Int4{Int32: int32(commentID), Valid: true})
+	replies, err := queries.CountCardCommentReplies(ctx, pgtype.Int4{Int32: commentID32, Valid: true})
 	if err != nil {
 		return Comment{}, err
 	}

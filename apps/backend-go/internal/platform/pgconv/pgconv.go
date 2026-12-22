@@ -5,6 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // NumericPtr returns a float64 pointer from pgtype.Numeric.
@@ -94,10 +96,6 @@ func Int4Ptr(i pgtype.Int4) *int {
 }
 
 // Int32s converts ints to int32 slice for sqlc array parameters.
-func Int32s(ids []int) []int32 {
-	out := make([]int32, len(ids))
-	for i, id := range ids {
-		out[i] = int32(id)
-	}
-	return out
+func Int32s(ids []int) ([]int32, error) {
+	return safeint.Int32s(ids)
 }

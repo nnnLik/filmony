@@ -6,11 +6,16 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ListForFilm returns active collections containing the film (viewer always authenticated).
 func ListForFilm(ctx context.Context, queries *db.Queries, filmID int, viewerID uuid.UUID) (ListResponse, error) {
-	rows, err := queries.ListCollectionsForFilm(ctx, int32(filmID))
+	filmID32, err := safeint.Int32FromInt(filmID)
+	if err != nil {
+		return ListResponse{}, err
+	}
+	rows, err := queries.ListCollectionsForFilm(ctx, filmID32)
 	if err != nil {
 		return ListResponse{}, err
 	}
@@ -22,9 +27,13 @@ func ListForFilm(ctx context.Context, queries *db.Queries, filmID int, viewerID 
 		return ListResponse{Items: []Summary{}}, nil
 	}
 
-	ids := make([]int32, len(collections))
+	idInts := make([]int, len(collections))
 	for i, c := range collections {
-		ids[i] = int32(c.id)
+		idInts[i] = c.id
+	}
+	ids, err := safeint.Int32s(idInts)
+	if err != nil {
+		return ListResponse{}, err
 	}
 
 	progressByID, pinned, err := loadViewerExtras(ctx, queries, viewerID, ids)

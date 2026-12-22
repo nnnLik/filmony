@@ -13,6 +13,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 )
 
@@ -39,7 +40,11 @@ func loadRowsByIDs(ctx context.Context, queries *db.Queries, ids []int) ([]loade
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	sqlRows, err := queries.ListUserCardsForHydrateByIDs(ctx, pgconv.Int32s(ids))
+	ids32, err := pgconv.Int32s(ids)
+	if err != nil {
+		return nil, err
+	}
+	sqlRows, err := queries.ListUserCardsForHydrateByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +66,11 @@ func loadCategoryNames(ctx context.Context, queries *db.Queries, ids []int) (map
 	if len(ids) == 0 {
 		return map[int]string{}, nil
 	}
-	rows, err := queries.ListUserCardCategoryNamesByIDs(ctx, pgconv.Int32s(ids))
+	ids32, err := pgconv.Int32s(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.ListUserCardCategoryNamesByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +85,11 @@ func loadTagsForCards(ctx context.Context, queries *db.Queries, cardIDs []int) (
 	if len(cardIDs) == 0 {
 		return map[int][]string{}, nil
 	}
-	rows, err := queries.ListCardTagsByCardIDs(ctx, pgconv.Int32s(cardIDs))
+	cardIDs32, err := pgconv.Int32s(cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.ListCardTagsByCardIDs(ctx, cardIDs32)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +210,11 @@ func rowToFeedCard(r loadedRow, catName string, tags []string, feedSource string
 
 func communityForRow(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries, r loadedRow) (catalog.CommunityStats, error) {
 	if r.catItem != nil {
-		links, err := queries.GetCatalogItemLinks(ctx, int32(*r.catItem))
+		catItem32, err := safeint.Int32FromInt(*r.catItem)
+		if err != nil {
+			return catalog.CommunityStats{}, err
+		}
+		links, err := queries.GetCatalogItemLinks(ctx, catItem32)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return catalog.CommunityStats{}, err
 		}
@@ -237,15 +254,19 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries
 	if err != nil {
 		return nil, err
 	}
-	filmIDs := make([]int32, 0)
+	filmIDInts := make([]int, 0)
 	seenFilm := map[int]struct{}{}
 	for _, r := range rows {
 		if r.filmID != nil {
 			if _, ok := seenFilm[*r.filmID]; !ok {
 				seenFilm[*r.filmID] = struct{}{}
-				filmIDs = append(filmIDs, int32(*r.filmID))
+				filmIDInts = append(filmIDInts, *r.filmID)
 			}
 		}
+	}
+	filmIDs, err := safeint.Int32s(filmIDInts)
+	if err != nil {
+		return nil, err
 	}
 	badgesByFilm, err := loadAwardBadgesByFilmIDs(ctx, queries, filmIDs)
 	if err != nil {

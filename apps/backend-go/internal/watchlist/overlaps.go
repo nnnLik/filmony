@@ -11,6 +11,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // OverlapPartner matches WatchlistOverlapPartnerResponse.
@@ -138,10 +139,14 @@ func loadOtherUserIDs(ctx context.Context, pool *pgxpool.Pool, actorUserID uuid.
 }
 
 func fetchOverlappingEntries(ctx context.Context, pool *pgxpool.Pool, actorUserID uuid.UUID, mutualIDs []uuid.UUID, cap int) ([]watchlistEntry, error) {
+	limit32, err := safeint.Int32FromInt(cap)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.New(pool).ListOverlappingWatchlistEntries(ctx, db.ListOverlappingWatchlistEntriesParams{
 		UserID:  pgconv.UUID(actorUserID),
 		Column2: pgconv.UUIDs(mutualIDs),
-		Limit:   int32(cap),
+		Limit:   limit32,
 	})
 	if err != nil {
 		return nil, err
@@ -264,9 +269,13 @@ func loadPlannedMeta(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, 
 	if len(plannedByKey) == 0 {
 		return map[string]plannedMeta{}, nil
 	}
-	cardIDs := make([]int32, 0, len(plannedByKey))
+	cardIDInts := make([]int, 0, len(plannedByKey))
 	for _, id := range plannedByKey {
-		cardIDs = append(cardIDs, int32(id))
+		cardIDInts = append(cardIDInts, id)
+	}
+	cardIDs, err := safeint.Int32s(cardIDInts)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := db.New(pool).ListPlannedUserCardMetaByCardIDs(ctx, db.ListPlannedUserCardMetaByCardIDsParams{
 		UserID:  pgconv.UUID(userID),
@@ -305,9 +314,13 @@ func hydrateKinopoiskEntries(ctx context.Context, pool *pgxpool.Pool, entries []
 	if len(kpIDs) == 0 {
 		return nil
 	}
-	kpList := make([]int32, 0, len(kpIDs))
+	kpInts := make([]int, 0, len(kpIDs))
 	for kp := range kpIDs {
-		kpList = append(kpList, int32(kp))
+		kpInts = append(kpInts, kp)
+	}
+	kpList, err := safeint.Int32s(kpInts)
+	if err != nil {
+		return err
 	}
 	rows, err := db.New(pool).ListFilmsByKinopoiskIDs(ctx, kpList)
 	if err != nil {

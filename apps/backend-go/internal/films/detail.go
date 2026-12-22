@@ -15,6 +15,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/franchises"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ErrFilmNotFound when film row is missing.
@@ -59,7 +60,11 @@ type Detail struct {
 // GetDetail loads film by id and builds API response fields.
 func GetDetail(ctx context.Context, pool *pgxpool.Pool, filmID int, viewerID uuid.UUID) (Detail, error) {
 	queries := db.New(pool)
-	row, err := queries.GetFilmDetailByID(ctx, int32(filmID))
+	filmID32, err := safeint.Int32FromInt(filmID)
+	if err != nil {
+		return Detail{}, err
+	}
+	row, err := queries.GetFilmDetailByID(ctx, filmID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Detail{}, ErrFilmNotFound
 	}
@@ -124,7 +129,11 @@ func GetDetail(ctx context.Context, pool *pgxpool.Pool, filmID int, viewerID uui
 }
 
 func listAwardBadges(ctx context.Context, pool *pgxpool.Pool, filmID int) ([]AwardBadge, error) {
-	rows, err := db.New(pool).ListFilmAwardBadgesByFilmID(ctx, int32(filmID))
+	filmID32, err := safeint.Int32FromInt(filmID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListFilmAwardBadgesByFilmID(ctx, filmID32)
 	if err != nil {
 		return nil, err
 	}
@@ -152,11 +161,15 @@ func resolveTmdbRecommendations(ctx context.Context, pool *pgxpool.Pool, snapsho
 		return []RecommendationItem{}, nil
 	}
 
-	tmdbIDs := []int32{}
+	var tmdbIDInts []int
 	for _, e := range entries {
 		if e.tmdbID != nil {
-			tmdbIDs = append(tmdbIDs, int32(*e.tmdbID))
+			tmdbIDInts = append(tmdbIDInts, *e.tmdbID)
 		}
+	}
+	tmdbIDs, err := safeint.Int32s(tmdbIDInts)
+	if err != nil {
+		return nil, err
 	}
 	filmsByTmdb := map[int]int{}
 	if len(tmdbIDs) > 0 {

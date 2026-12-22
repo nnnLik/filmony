@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/filmjson"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
@@ -49,17 +49,25 @@ func ListUserWatchlist(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID
 	}
 	q := db.New(pool)
 	uid := pgconv.UUID(userID)
-	fetchLimit := int32(limit + 1)
+	fetchLimit, err := safeint.Int32FromInt(limit + 1)
+	if err != nil {
+		return WatchlistEntryPage{}, err
+	}
 	var sqlRows []db.ListWatchlistEntriesByUserRow
-	var err error
 	if cursorTS != nil && cursorID != nil {
-		before, qerr := q.ListWatchlistEntriesByUserBeforeCursor(ctx, db.ListWatchlistEntriesByUserBeforeCursorParams{
+		cursorID32, err := safeint.Int32FromInt(*cursorID)
+		if err != nil {
+			return WatchlistEntryPage{}, err
+		}
+		before, err := q.ListWatchlistEntriesByUserBeforeCursor(ctx, db.ListWatchlistEntriesByUserBeforeCursorParams{
 			UserID:    uid,
 			CreatedAt: pgtype.Timestamp{Time: *cursorTS, Valid: true},
-			ID:        int32(*cursorID),
+			ID:        cursorID32,
 			Limit:     fetchLimit,
 		})
-		err = qerr
+		if err != nil {
+			return WatchlistEntryPage{}, err
+		}
 		sqlRows = mapWatchlistBeforeCursor(before)
 	} else {
 		sqlRows, err = q.ListWatchlistEntriesByUser(ctx, db.ListWatchlistEntriesByUserParams{
@@ -133,9 +141,13 @@ func mapWatchlistBeforeCursor(rows []db.ListWatchlistEntriesByUserBeforeCursorRo
 }
 
 func HydrateWatchlistEntryForUser(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, entryID int) (WatchlistEntryItem, error) {
+	entryID32, err := safeint.Int32FromInt(entryID)
+	if err != nil {
+		return WatchlistEntryItem{}, err
+	}
 	row, err := db.New(pool).GetWatchlistEntryByUserAndID(ctx, db.GetWatchlistEntryByUserAndIDParams{
 		UserID: pgconv.UUID(userID),
-		ID:     int32(entryID),
+		ID:     entryID32,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -183,16 +195,19 @@ func hydrateWatchlistEntry(ctx context.Context, pool *pgxpool.Pool, e rawEntry, 
 		filmID = legacyMeta.FilmID
 		kpID = legacyMeta.KinopoiskID
 		if filmID != nil {
-			if row, err := db.New(pool).GetFilmYearGenresByID(ctx, int32(*filmID)); err == nil {
-				year = pgconv.Int4Ptr(row.Year)
-				genres = filmjson.SliceFromJSON(row.Genres)
+			if filmID32, convErr := safeint.Int32FromInt(*filmID); convErr == nil {
+				if row, err := db.New(pool).GetFilmYearGenresByID(ctx, filmID32); err == nil {
+					year = pgconv.Int4Ptr(row.Year)
+					genres = filmjson.SliceFromJSON(row.Genres)
+				}
 			}
 		}
 	} else if provider == "kinopoisk" {
 		kpStr := strings.TrimPrefix(lookupKey, "kp:")
-		if kp, err := strconv.Atoi(kpStr); err == nil {
+		if kp32, err := safeint.Int32FromAtoi(kpStr); err == nil {
+			kp := int(kp32)
 			kpID = &kp
-			if row, err := db.New(pool).GetFilmLookupByKinopoiskID(ctx, int32(kp)); err == nil {
+			if row, err := db.New(pool).GetFilmLookupByKinopoiskID(ctx, kp32); err == nil {
 				fid := int(row.ID)
 				filmID = &fid
 				title = row.Title

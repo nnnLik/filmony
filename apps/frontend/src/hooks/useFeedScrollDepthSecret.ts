@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
-  feedScrollSecretStorageKey,
   isScrollAtBottom,
   onFeedScrollBottomEdge,
-  parseFeedScrollSecretSession,
   resolveMicroFunLine,
-  serializeFeedScrollSecretSession,
 } from '../lib/microFun'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 
@@ -29,7 +26,7 @@ export function useFeedScrollDepthSecret({
 }: Options) {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const wasAtBottomRef = useRef(false)
-  const sessionRef = useRef(parseFeedScrollSecretSession(null))
+  const sessionRef = useRef({ bottomHits: 0, triggered: false })
   const rafRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -37,9 +34,7 @@ export function useFeedScrollDepthSecret({
       sessionRef.current = { bottomHits: 0, triggered: false }
       return
     }
-    sessionRef.current = parseFeedScrollSecretSession(
-      window.sessionStorage.getItem(feedScrollSecretStorageKey(userId)),
-    )
+    sessionRef.current = { bottomHits: 0, triggered: false }
   }, [userId])
 
   const dismissToast = useCallback(() => {
@@ -77,15 +72,6 @@ export function useFeedScrollDepthSecret({
         })
         wasAtBottomRef.current = atBottom
         sessionRef.current = edge.nextState
-
-        try {
-          window.sessionStorage.setItem(
-            feedScrollSecretStorageKey(userId),
-            serializeFeedScrollSecretSession(edge.nextState),
-          )
-        } catch {
-          /* quota / privacy mode */
-        }
 
         if (edge.shouldTrigger) {
           const message = resolveMicroFunLine({

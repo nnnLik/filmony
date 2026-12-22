@@ -16,6 +16,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/platform/kinopoisk"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	"github.com/filmony/filmony/backend-go/internal/search"
 )
 
@@ -160,9 +161,13 @@ func sliceSearchHits(hits []SearchHit, limit int) ([]SearchHit, bool) {
 
 func loadLocalFilms(ctx context.Context, pool *pgxpool.Pool, norm string) ([]kinopoiskFilmRow, error) {
 	pattern := ilikePattern(norm)
+	limit32, err := safeint.Int32FromInt(kinopoiskFilmPageSize * 3)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.New(pool).ListLocalFilmsByTitlePattern(ctx, db.ListLocalFilmsByTitlePatternParams{
 		LikeEscape: []byte(pattern),
-		Limit:      int32(kinopoiskFilmPageSize * 3),
+		Limit:      limit32,
 	})
 	if err != nil {
 		return nil, err
@@ -254,10 +259,18 @@ func upsertFilmFromSearchItem(ctx context.Context, pool *pgxpool.Pool, item kino
 	queries := db.New(pool)
 	var year pgtype.Int4
 	if y := item.YearInt(); y != nil {
-		year = pgtype.Int4{Int32: int32(*y), Valid: true}
+		y32, convErr := safeint.Int32FromInt(*y)
+		if convErr != nil {
+			return upsertedFilm{}, 0, convErr
+		}
+		year = pgtype.Int4{Int32: y32, Valid: true}
+	}
+	kpID32, err := safeint.Int32FromInt(item.KinopoiskID)
+	if err != nil {
+		return upsertedFilm{}, 0, err
 	}
 	row, err := queries.UpsertFilmFromKinopoiskSearch(ctx, db.UpsertFilmFromKinopoiskSearchParams{
-		KinopoiskID:      int32(item.KinopoiskID),
+		KinopoiskID:      kpID32,
 		Title:            title,
 		Year:             year,
 		PosterUrl:        optionalText(poster),
@@ -278,9 +291,13 @@ func upsertFilmFromSearchItem(ctx context.Context, pool *pgxpool.Pool, item kino
 }
 
 func ensureKinopoiskCatalogItem(ctx context.Context, pool *pgxpool.Pool, kinopoiskID, filmID int) (int, error) {
+	filmID32, err := safeint.Int32FromInt(filmID)
+	if err != nil {
+		return 0, err
+	}
 	catalogID, err := db.New(pool).UpsertKinopoiskCatalogItem(ctx, db.UpsertKinopoiskCatalogItemParams{
 		ExternalID: strconv.Itoa(kinopoiskID),
-		FilmID:     pgtype.Int4{Int32: int32(filmID), Valid: true},
+		FilmID:     pgtype.Int4{Int32: filmID32, Valid: true},
 	})
 	return int(catalogID), err
 }
@@ -391,9 +408,13 @@ type gameRow struct {
 
 func loadLocalGames(ctx context.Context, pool *pgxpool.Pool, q string, limit int) ([]gameRow, error) {
 	pattern := "%" + search.EscapeILIKEPattern(q) + "%"
+	limit32, err := safeint.Int32FromInt(limit)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.New(pool).ListLocalGamesByNamePattern(ctx, db.ListLocalGamesByNamePatternParams{
 		LikeEscape: []byte(pattern),
-		Limit:      int32(limit),
+		Limit:      limit32,
 	})
 	if err != nil {
 		return nil, err
@@ -446,8 +467,12 @@ func rawgHit(catalogID, _ int, dto rawg.GameListItem, source string) SearchHit {
 }
 
 func upsertGameFromListDTO(ctx context.Context, pool *pgxpool.Pool, dto rawg.GameListItem) (gameID, catalogID int, err error) {
+	rawgID32, err := safeint.Int32FromInt(dto.ID)
+	if err != nil {
+		return 0, 0, err
+	}
 	id, err := db.New(pool).UpsertGameFromRAWGListItem(ctx, db.UpsertGameFromRAWGListItemParams{
-		RawgID:          int32(dto.ID),
+		RawgID:          rawgID32,
 		Slug:            optionalText(dto.Slug),
 		Name:            optionalString(dto.Name),
 		Released:        optionalText(dto.Released),
@@ -462,9 +487,13 @@ func upsertGameFromListDTO(ctx context.Context, pool *pgxpool.Pool, dto rawg.Gam
 }
 
 func ensureRAWGCatalogItem(ctx context.Context, pool *pgxpool.Pool, rawgID, gameID int) (int, error) {
+	gameID32, err := safeint.Int32FromInt(gameID)
+	if err != nil {
+		return 0, err
+	}
 	catalogID, err := db.New(pool).UpsertRAWGCatalogItem(ctx, db.UpsertRAWGCatalogItemParams{
 		ExternalID: strconv.Itoa(rawgID),
-		GameID:     pgtype.Int4{Int32: int32(gameID), Valid: true},
+		GameID:     pgtype.Int4{Int32: gameID32, Valid: true},
 	})
 	return int(catalogID), err
 }

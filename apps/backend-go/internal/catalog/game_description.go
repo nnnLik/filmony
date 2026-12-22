@@ -10,6 +10,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/platform/rawg"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // GameShortDescription truncates game copy for card synopses (matches catalog item detail).
@@ -34,7 +35,11 @@ func EnsureGameDescriptionFromRAWG(ctx context.Context, pool *pgxpool.Pool, clie
 		return nil
 	}
 	queries := db.New(pool)
-	row, err := queries.GetGameRawgIDAndDescription(ctx, int32(gameID))
+	gameID32, err := safeint.Int32FromInt(gameID)
+	if err != nil {
+		return err
+	}
+	row, err := queries.GetGameRawgIDAndDescription(ctx, gameID32)
 	if err != nil {
 		return err
 	}
@@ -51,7 +56,7 @@ func EnsureGameDescriptionFromRAWG(ctx context.Context, pool *pgxpool.Pool, clie
 		return nil
 	}
 	return queries.UpdateGameDescription(ctx, db.UpdateGameDescriptionParams{
-		ID:          int32(gameID),
+		ID:          gameID32,
 		Description: pgtypeText(*desc),
 	})
 }
@@ -61,7 +66,11 @@ func EnsureGameDescriptionForCatalogItem(ctx context.Context, pool *pgxpool.Pool
 	if client == nil || catalogItemID <= 0 {
 		return nil
 	}
-	gameID, err := db.New(pool).GetCatalogItemGameID(ctx, int32(catalogItemID))
+	catalogID32, err := safeint.Int32FromInt(catalogItemID)
+	if err != nil {
+		return err
+	}
+	gameID, err := db.New(pool).GetCatalogItemGameID(ctx, catalogID32)
 	if err != nil || !gameID.Valid || gameID.Int32 <= 0 {
 		return nil
 	}
@@ -73,7 +82,11 @@ func EnsureGameDescriptionForUserCard(ctx context.Context, pool *pgxpool.Pool, c
 	if client == nil || cardID <= 0 {
 		return nil
 	}
-	gameID, err := db.New(pool).GetGameIDByUserCardID(ctx, int32(cardID))
+	cardID32, err := safeint.Int32FromInt(cardID)
+	if err != nil {
+		return err
+	}
+	gameID, err := db.New(pool).GetGameIDByUserCardID(ctx, cardID32)
 	if err != nil || !gameID.Valid || gameID.Int32 <= 0 {
 		return nil
 	}

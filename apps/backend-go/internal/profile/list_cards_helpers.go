@@ -197,7 +197,11 @@ func loadCategoryNames(ctx context.Context, pool *pgxpool.Pool, ids []int) (map[
 	if len(ids) == 0 {
 		return map[int]string{}, nil
 	}
-	rows, err := db.New(pool).ListUserCardCategoryNamesByIDs(ctx, pgconv.Int32s(ids))
+	ids32, err := pgconv.Int32s(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListUserCardCategoryNamesByIDs(ctx, ids32)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +216,11 @@ func loadTagsForCards(ctx context.Context, pool *pgxpool.Pool, cardIDs []int) (m
 	if len(cardIDs) == 0 {
 		return map[int][]string{}, nil
 	}
-	rows, err := db.New(pool).ListCardTagsByCardIDs(ctx, pgconv.Int32s(cardIDs))
+	cardIDs32, err := pgconv.Int32s(cardIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.New(pool).ListCardTagsByCardIDs(ctx, cardIDs32)
 	if err != nil {
 		return nil, err
 	}

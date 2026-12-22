@@ -11,6 +11,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 type hydratedCluster struct {
@@ -28,9 +29,9 @@ func HydrateClusters(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID
 	if len(ids) == 0 {
 		return []map[string]any{}, nil
 	}
-	id32 := make([]int32, len(ids))
-	for i, id := range ids {
-		id32[i] = int32(id)
+	id32, err := safeint.Int32s(ids)
+	if err != nil {
+		return nil, err
 	}
 	sqlRows, err := db.New(pool).ListHydratedMediaNewsClustersByIDs(ctx, id32)
 	if err != nil {
@@ -89,9 +90,17 @@ func HydrateClusters(ctx context.Context, pool *pgxpool.Pool, viewerID uuid.UUID
 }
 
 func clusterSummary(ctx context.Context, q *db.Queries, clusterID, primarySourceID int) (string, error) {
+	clusterID32, err := safeint.Int32FromInt(clusterID)
+	if err != nil {
+		return "", err
+	}
+	sourceID32, err := safeint.Int32FromInt(primarySourceID)
+	if err != nil {
+		return "", err
+	}
 	summary, err := q.GetMediaNewsClusterPrimarySourceSummary(ctx, db.GetMediaNewsClusterPrimarySourceSummaryParams{
-		ClusterID: int32(clusterID),
-		SourceID:  int32(primarySourceID),
+		ClusterID: clusterID32,
+		SourceID:  sourceID32,
 	})
 	if err == nil {
 		return StripHTML(summary), nil
@@ -99,7 +108,7 @@ func clusterSummary(ctx context.Context, q *db.Queries, clusterID, primarySource
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	summary, err = q.GetMediaNewsClusterAnySummary(ctx, int32(clusterID))
+	summary, err = q.GetMediaNewsClusterAnySummary(ctx, clusterID32)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
