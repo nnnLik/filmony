@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/filmony/filmony/backend-go/internal/achievements"
 )
 
 // CommentAuthor matches UserCardCommentAuthorResponse.
@@ -44,43 +46,44 @@ type FeedPageItem map[string]any
 
 // Detail matches UserCardDetailResponse.
 type Detail struct {
-	ID                             int              `json:"id"`
-	UserID                         uuid.UUID        `json:"user_id"`
-	CardAuthor                     CommentAuthor    `json:"card_author"`
-	FilmID                         *int             `json:"film_id"`
-	FilmKinopoiskID                *int             `json:"film_kinopoisk_id"`
-	FilmGenres                     []string         `json:"film_genres"`
-	FilmPrimaryDirectorKinopoiskID *int             `json:"film_primary_director_kinopoisk_id"`
-	FilmPrimaryDirectorName        *string          `json:"film_primary_director_name"`
-	FilmTitle                      string           `json:"film_title"`
-	FilmYear                       *int             `json:"film_year"`
-	ReleaseYear                    *int             `json:"release_year"`
-	ReleaseDate                    *string          `json:"release_date"`
-	FilmPosterURL                  *string          `json:"film_poster_url"`
-	CatalogItemID                  *int             `json:"catalog_item_id"`
-	Provider                       string           `json:"provider"`
-	ExternalID                     *string          `json:"external_id"`
-	DisplayTitle                   string           `json:"display_title"`
-	DisplayCoverURL                *string          `json:"display_cover_url"`
-	DisplaySummary                 *string          `json:"display_summary"`
-	Rating                         float64          `json:"rating"`
-	Company                        string           `json:"company"`
-	MoodBefore                     string           `json:"mood_before"`
-	MoodAfter                      string           `json:"mood_after"`
-	CustomTags                     []string         `json:"custom_tags"`
-	WatchNote                      string           `json:"watch_note"`
-	Category                       CategorySnippet  `json:"category"`
-	IsFavorite                     bool             `json:"is_favorite"`
-	IsPlanned                      bool             `json:"is_planned"`
-	Reactions                      ReactionSummary  `json:"reactions"`
-	AudioURL                       *string          `json:"audio_url"`
-	CommunityAvgRating             *float64         `json:"community_avg_rating"`
-	IsContrarian                   bool             `json:"is_contrarian"`
-	AwardBadges                    []any            `json:"award_badges"`
-	FilmShortDescription           *string          `json:"film_short_description"`
-	FilmDescription                *string          `json:"film_description"`
-	PlannedWatchPartners           []PlannedPartner `json:"planned_watch_partners"`
-	WatchlistEntryID               *int             `json:"watchlist_entry_id"`
+	ID                             int                               `json:"id"`
+	UserID                         uuid.UUID                         `json:"user_id"`
+	CardAuthor                     CommentAuthor                     `json:"card_author"`
+	FilmID                         *int                              `json:"film_id"`
+	FilmKinopoiskID                *int                              `json:"film_kinopoisk_id"`
+	FilmGenres                     []string                          `json:"film_genres"`
+	FilmPrimaryDirectorKinopoiskID *int                              `json:"film_primary_director_kinopoisk_id"`
+	FilmPrimaryDirectorName        *string                           `json:"film_primary_director_name"`
+	FilmTitle                      string                            `json:"film_title"`
+	FilmYear                       *int                              `json:"film_year"`
+	ReleaseYear                    *int                              `json:"release_year"`
+	ReleaseDate                    *string                           `json:"release_date"`
+	FilmPosterURL                  *string                           `json:"film_poster_url"`
+	CatalogItemID                  *int                              `json:"catalog_item_id"`
+	Provider                       string                            `json:"provider"`
+	ExternalID                     *string                           `json:"external_id"`
+	DisplayTitle                   string                            `json:"display_title"`
+	DisplayCoverURL                *string                           `json:"display_cover_url"`
+	DisplaySummary                 *string                           `json:"display_summary"`
+	Rating                         float64                           `json:"rating"`
+	Company                        string                            `json:"company"`
+	MoodBefore                     string                            `json:"mood_before"`
+	MoodAfter                      string                            `json:"mood_after"`
+	CustomTags                     []string                          `json:"custom_tags"`
+	WatchNote                      string                            `json:"watch_note"`
+	Category                       CategorySnippet                   `json:"category"`
+	IsFavorite                     bool                              `json:"is_favorite"`
+	IsPlanned                      bool                              `json:"is_planned"`
+	Reactions                      ReactionSummary                   `json:"reactions"`
+	AudioURL                       *string                           `json:"audio_url"`
+	CommunityAvgRating             *float64                          `json:"community_avg_rating"`
+	IsContrarian                   bool                              `json:"is_contrarian"`
+	AwardBadges                    []any                             `json:"award_badges"`
+	FilmShortDescription           *string                           `json:"film_short_description"`
+	FilmDescription                *string                           `json:"film_description"`
+	PlannedWatchPartners           []PlannedPartner                  `json:"planned_watch_partners"`
+	WatchlistEntryID               *int                              `json:"watchlist_entry_id"`
+	NewlyUnlockedAchievements      []achievements.CreateUnlockedItem `json:"newly_unlocked_achievements,omitempty"`
 }
 
 type PlannedPartner struct {

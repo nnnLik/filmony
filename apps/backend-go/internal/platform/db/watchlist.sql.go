@@ -521,6 +521,30 @@ func (q *Queries) GetWatchlistEntryIDByUserAndCardID(ctx context.Context, arg Ge
 	return id, err
 }
 
+const getWatchlistEntryByUserAndCardID = `-- name: GetWatchlistEntryByUserAndCardID :one
+SELECT id, watch_with_user_ids
+FROM watchlist_entry
+WHERE user_id = $1 AND card_id = $2
+LIMIT 1
+`
+
+type GetWatchlistEntryByUserAndCardIDParams struct {
+	UserID pgtype.UUID
+	CardID string
+}
+
+type GetWatchlistEntryByUserAndCardIDRow struct {
+	ID               int32
+	WatchWithUserIds []byte
+}
+
+func (q *Queries) GetWatchlistEntryByUserAndCardID(ctx context.Context, arg GetWatchlistEntryByUserAndCardIDParams) (GetWatchlistEntryByUserAndCardIDRow, error) {
+	row := q.db.QueryRow(ctx, getWatchlistEntryByUserAndCardID, arg.UserID, arg.CardID)
+	var i GetWatchlistEntryByUserAndCardIDRow
+	err := row.Scan(&i.ID, &i.WatchWithUserIds)
+	return i, err
+}
+
 const insertDefaultUserCardCategory = `-- name: InsertDefaultUserCardCategory :one
 INSERT INTO user_card_category (user_id, name) VALUES ($1, 'Основная')
 RETURNING id
@@ -925,6 +949,31 @@ func (q *Queries) UpdatePlannedUserCardMeta(ctx context.Context, arg UpdatePlann
 		arg.Company,
 		arg.UserCardCategoryID,
 		arg.WatchNote,
+	)
+	return err
+}
+
+const updateWatchlistEntrySocial = `-- name: UpdateWatchlistEntrySocial :exec
+UPDATE watchlist_entry SET
+  watch_tag = COALESCE(NULLIF($3, ''), watch_tag),
+  watch_with_user_ids = $4::json,
+  updated_at = now()
+WHERE id = $1 AND user_id = $2
+`
+
+type UpdateWatchlistEntrySocialParams struct {
+	ID               int32
+	UserID           pgtype.UUID
+	Column3          string
+	WatchWithUserIds []byte
+}
+
+func (q *Queries) UpdateWatchlistEntrySocial(ctx context.Context, arg UpdateWatchlistEntrySocialParams) error {
+	_, err := q.db.Exec(ctx, updateWatchlistEntrySocial,
+		arg.ID,
+		arg.UserID,
+		arg.Column3,
+		arg.WatchWithUserIds,
 	)
 	return err
 }

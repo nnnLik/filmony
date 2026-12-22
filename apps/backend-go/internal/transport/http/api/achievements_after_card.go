@@ -11,14 +11,14 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 )
 
-func (d *Deps) afterMeaningfulRatedCardChange(ctx context.Context, userID uuid.UUID, filmID *int) {
+func (d *Deps) afterMeaningfulRatedCardChange(ctx context.Context, userID uuid.UUID, filmID *int) []achievements.UnlockedAchievement {
 	if filmID == nil || d.DB == nil || d.DB.Pool == nil {
-		return
+		return nil
 	}
 	_ = collections.RefreshProgressForFilm(ctx, d.DB.Queries, userID, *filmID, false)
 	unlocked, err := achievements.Evaluate(ctx, d.DB.Queries, userID)
 	if err != nil || len(unlocked) == 0 {
-		return
+		return nil
 	}
 	slugs := make([]string, len(unlocked))
 	for i, u := range unlocked {
@@ -29,4 +29,5 @@ func (d *Deps) afterMeaningfulRatedCardChange(ctx context.Context, userID uuid.U
 		"user_id":                userID.String(),
 		"achievement_slugs_json": string(raw),
 	})
+	return unlocked
 }

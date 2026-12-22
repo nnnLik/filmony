@@ -57,6 +57,29 @@ func normalizeCategoryName(name string) (string, error) {
 	return trimmed, nil
 }
 
+// RenameCardCategory updates a shelf name for the owner.
+func RenameCardCategory(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, categoryID int, name string) (CategoryItem, error) {
+	normalized, err := normalizeCategoryName(name)
+	if err != nil {
+		return CategoryItem{}, err
+	}
+	var item CategoryItem
+	err = pool.QueryRow(ctx, `
+UPDATE user_card_category SET name = $3
+WHERE id = $1 AND user_id = $2
+RETURNING id, name, created_at`, categoryID, userID, normalized).Scan(&item.ID, &item.Name, &item.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CategoryItem{}, pgx.ErrNoRows
+		}
+		if isUniqueViolation(err) {
+			return CategoryItem{}, ErrDuplicateCategory
+		}
+		return CategoryItem{}, err
+	}
+	return item, nil
+}
+
 // CreateCardCategory inserts a new shelf for the owner.
 func CreateCardCategory(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, name string) (CategoryItem, error) {
 	normalized, err := normalizeCategoryName(name)

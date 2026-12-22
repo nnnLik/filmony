@@ -93,7 +93,7 @@ LIMIT $3;
 
 -- name: ListUserCardsForHydrateByIDs :many
 SELECT uc.id, uc.user_id, uc.provider, uc.company, uc.mood_before, uc.mood_after, uc.watch_note,
-       uc.external_id, uc.display_title, uc.display_cover_url, uc.display_summary, uc.audio_url,
+       uc.external_id, uc.display_title, uc.display_cover_url, uc.display_summary, uc.source_url, uc.audio_url,
        uc.film_id, f.kinopoisk_id, f.genres, f.primary_director_kinopoisk_id, f.primary_director_name,
        f.title, f.year, f.poster_url, f.short_description, f.description,
        uc.catalog_item_id, g.released, g.background_image, g.description, uc.rating, uc.is_favorite, uc.is_planned, uc.user_card_category_id,

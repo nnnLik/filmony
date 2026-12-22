@@ -83,6 +83,7 @@ func hydrateRowFromSQLC(row db.ListUserCardsForHydrateByIDsRow) loadedRow {
 		watch:          row.WatchNote,
 		externalID:     pgconv.TextPtr(row.ExternalID),
 		displayTitle:   pgconv.TextPtr(row.DisplayTitle),
+		sourceURL:      pgconv.TextPtr(row.SourceUrl),
 		audio:          pgconv.TextPtr(row.AudioUrl),
 		filmID:         pgconv.Int4Ptr(row.FilmID),
 		kpID:           pgconv.Int4Ptr(row.KinopoiskID),

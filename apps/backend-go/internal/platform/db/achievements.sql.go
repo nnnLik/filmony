@@ -288,6 +288,52 @@ func (q *Queries) ListAchievementsForEvaluate(ctx context.Context) ([]ListAchiev
 	return items, nil
 }
 
+const listAchievementsBySlugs = `-- name: ListAchievementsBySlugs :many
+SELECT slug, kind, family_slug, tier, target_value, title, description, icon_key
+FROM achievement
+WHERE slug = ANY($1::text[])
+`
+
+type ListAchievementsBySlugsRow struct {
+	Slug        string
+	Kind        string
+	FamilySlug  pgtype.Text
+	Tier        pgtype.Int2
+	TargetValue pgtype.Int4
+	Title       string
+	Description pgtype.Text
+	IconKey     pgtype.Text
+}
+
+func (q *Queries) ListAchievementsBySlugs(ctx context.Context, slugs []string) ([]ListAchievementsBySlugsRow, error) {
+	rows, err := q.db.Query(ctx, listAchievementsBySlugs, slugs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAchievementsBySlugsRow{}
+	for rows.Next() {
+		var i ListAchievementsBySlugsRow
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Kind,
+			&i.FamilySlug,
+			&i.Tier,
+			&i.TargetValue,
+			&i.Title,
+			&i.Description,
+			&i.IconKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCollectionProgressSlugsForUser = `-- name: ListCollectionProgressSlugsForUser :many
 SELECT c.slug, ucp.rated_count, ucp.total_count
 FROM user_collection_progress ucp

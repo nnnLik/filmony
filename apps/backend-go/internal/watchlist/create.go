@@ -24,6 +24,7 @@ var (
 	ErrCatalogItemNotFound   = errors.New("catalog item not found")
 	ErrDuplicateEntry        = errors.New("watchlist entry already exists")
 	ErrMovieCardExists       = errors.New("movie card already exists")
+	ErrCategoryNotOwned      = errors.New("category not owned")
 )
 
 // CreateEntryInput is the domain payload for adding a watchlist row + planned card.

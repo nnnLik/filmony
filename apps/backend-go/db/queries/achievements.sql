@@ -25,6 +25,11 @@ WHERE ucp.user_id = $1;
 SELECT id, slug, kind, progress_metric, target_value, collection_slug
 FROM achievement;
 
+-- name: ListAchievementsBySlugs :many
+SELECT slug, kind, family_slug, tier, target_value, title, description, icon_key
+FROM achievement
+WHERE slug = ANY($1::text[]);
+
 -- name: ListUnlockedAchievementIDsForUser :many
 SELECT achievement_id FROM user_achievement WHERE user_id = $1;
 

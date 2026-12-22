@@ -4,6 +4,12 @@ FROM watchlist_entry
 WHERE user_id = $1 AND card_id = $2
 LIMIT 1;
 
+-- name: GetWatchlistEntryByUserAndCardID :one
+SELECT id, watch_with_user_ids
+FROM watchlist_entry
+WHERE user_id = $1 AND card_id = $2
+LIMIT 1;
+
 -- name: GetCatalogItemProviderExternalFilmByID :one
 SELECT provider, external_id, film_id
 FROM catalog_item
@@ -94,6 +100,13 @@ UPDATE user_card SET
   watch_note = $4,
   updated_at = now()
 WHERE id = $1;
+
+-- name: UpdateWatchlistEntrySocial :exec
+UPDATE watchlist_entry SET
+  watch_tag = COALESCE(NULLIF($3, ''), watch_tag),
+  watch_with_user_ids = $4::json,
+  updated_at = now()
+WHERE id = $1 AND user_id = $2;
 
 -- name: InsertPlannedUserCard :one
 INSERT INTO user_card (

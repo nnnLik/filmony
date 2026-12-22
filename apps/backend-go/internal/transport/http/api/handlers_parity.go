@@ -21,6 +21,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	profiledomain "github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/tastequiz"
+	"github.com/filmony/filmony/backend-go/internal/telegram"
 	"github.com/filmony/filmony/backend-go/internal/watchlist"
 )
 
@@ -220,6 +221,20 @@ func (d *Deps) handlePatchCard(w http.ResponseWriter, r *http.Request) {
 			add(key, v)
 		}
 	}
+	if v, ok := body["display_cover_url"]; ok {
+		if v == nil {
+			add("display_cover_url", nil)
+		} else if s, ok := v.(string); ok {
+			add("display_cover_url", nullStringPtr(trimmedStringPtr(&s)))
+		}
+	}
+	if v, ok := body["display_summary"]; ok {
+		if v == nil {
+			add("display_summary", nil)
+		} else if s, ok := v.(string); ok {
+			add("display_summary", nullStringPtr(trimmedStringPtr(&s)))
+		}
+	}
 	if v, ok := body["category_id"].(float64); ok {
 		cid := int(v)
 		okOwned, err := profiledomain.CategoryOwnedByUser(ctx, d.DB.Pool, profile.ID, cid)
@@ -322,10 +337,66 @@ func (d *Deps) handleDeleteCardAudio(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Deps) handleCardAudioTelegram(w http.ResponseWriter, r *http.Request) {
-	if _, ok := d.loadCurrentUser(w, r); !ok {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
 		return
 	}
-	apijson.Write(w, http.StatusOK, map[string]string{"status": "queued"})
+	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
+	ctx := r.Context()
+	var audioURL *string
+	if err := d.DB.QueryRow(ctx, `SELECT audio_url FROM user_card WHERE id = $1 AND user_id = $2`, cardID, profile.ID).Scan(&audioURL); err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "not found")
+		return
+	}
+	if audioURL == nil || strings.TrimSpace(*audioURL) == "" {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "audio is missing")
+		return
+	}
+	key, okKey := cards.ObjectKeyFromAudioURL(*audioURL)
+	if !okKey {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid audio url")
+		return
+	}
+	getter := d.reactionObjectGetter()
+	if getter == nil {
+		apijson.DetailError(w, http.StatusServiceUnavailable, "media proxy not configured")
+		return
+	}
+	obj, err := getter.GetObject(ctx, key)
+	if err != nil {
+		d.Logger.Error("card audio telegram fetch", "err", err)
+		apijson.DetailError(w, http.StatusBadGateway, "storage unreachable")
+		return
+	}
+	tg, okTG, err := telegram.TelegramChatID(ctx, d.DB.Pool, profile.ID)
+	if err != nil || !okTG || tg == 0 {
+		apijson.DetailObject(w, http.StatusUnprocessableEntity, map[string]any{
+			"code":         "telegram_chat_unavailable",
+			"message":      "Чтобы получать уведомления, откройте бота в Telegram и нажмите «Start» / «Запустить», затем попробуйте снова.",
+			"bot_username": strings.TrimPrefix(strings.TrimSpace(d.TelegramBotUsername), "@"),
+		})
+		return
+	}
+	filename := "filmony-card-audio"
+	if strings.Contains(obj.ContentType, "mpeg") {
+		filename += ".mp3"
+	} else if i := strings.LastIndex(key, "."); i >= 0 {
+		filename += key[i:]
+	}
+	if err := telegram.SendDocument(ctx, d.TelegramBotToken, tg, filename, obj.ContentType, obj.Body, "Аудио к карточке Filmony"); err != nil {
+		if errors.Is(err, telegram.ErrChatUnavailable) {
+			apijson.DetailObject(w, http.StatusUnprocessableEntity, map[string]any{
+				"code":         "telegram_chat_unavailable",
+				"message":      "Чтобы получать уведомления, откройте бота в Telegram и нажмите «Start» / «Запустить», затем попробуйте снова.",
+				"bot_username": strings.TrimPrefix(strings.TrimSpace(d.TelegramBotUsername), "@"),
+			})
+			return
+		}
+		d.Logger.Error("card audio telegram send", "err", err)
+		apijson.DetailError(w, http.StatusBadGateway, "telegram delivery failed")
+		return
+	}
+	apijson.Write(w, http.StatusOK, map[string]string{"status": "sent"})
 }
 
 func (d *Deps) resolveKinopoisk(w http.ResponseWriter, r *http.Request, rawURL string) (catalogID, filmID int, title string, poster *string, ok bool) {
@@ -525,21 +596,56 @@ func (d *Deps) handlePatchWatchlist(w http.ResponseWriter, r *http.Request) {
 	}
 	id, _ := strconv.Atoi(chi.URLParam(r, "entry_id"))
 	var body struct {
-		WatchTag  *string `json:"watch_tag"`
-		WatchNote *string `json:"watch_note"`
+		WatchTag         *string     `json:"watch_tag"`
+		Company          *string     `json:"company"`
+		CategoryID       *int        `json:"category_id"`
+		WatchNote        *string     `json:"watch_note"`
+		WatchWithUserIDs []uuid.UUID `json:"watch_with_user_ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Exec(r.Context(), `
-UPDATE watchlist_entry SET watch_tag = COALESCE($3, watch_tag), updated_at = now()
-WHERE id = $1 AND user_id = $2`, id, profile.ID, body.WatchTag)
-	if err != nil || tag.RowsAffected() == 0 {
-		apijson.DetailError(w, http.StatusNotFound, "not found")
+	company := ""
+	if body.Company != nil {
+		company = *body.Company
+	}
+	note := ""
+	if body.WatchNote != nil {
+		note = *body.WatchNote
+	}
+	tag := ""
+	if body.WatchTag != nil {
+		tag = *body.WatchTag
+	}
+	err := watchlist.PatchEntry(r.Context(), d.DB.Pool, watchlist.PatchEntryInput{
+		UserID:           profile.ID,
+		EntryID:          id,
+		Company:          company,
+		WatchNote:        note,
+		CategoryID:       body.CategoryID,
+		WatchWithUserIDs: body.WatchWithUserIDs,
+		WatchTag:         tag,
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, watchlist.ErrWatchlistEntryNotFound):
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+		case errors.Is(err, watchlist.ErrCategoryNotOwned):
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid category_id")
+		default:
+			d.Logger.Error("patch watchlist", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		}
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	item, err := profiledomain.HydrateWatchlistEntryForUser(r.Context(), d.DB.Pool, profile.ID, id)
+	if err != nil {
+		d.Logger.Error("hydrate watchlist entry", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handleCreateTasteQuizSession(w http.ResponseWriter, r *http.Request) {

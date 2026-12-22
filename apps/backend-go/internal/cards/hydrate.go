@@ -20,7 +20,7 @@ type loadedRow struct {
 	id, catID                                                                        int
 	userID                                                                           uuid.UUID
 	provider, company, moodB, moodA, watch                                           string
-	externalID, displayTitle, audio                                                  *string
+	externalID, displayTitle, sourceURL, audio                                       *string
 	filmID, kpID, dirKp, catItem                                                     *int
 	genres                                                                           []string
 	dirName, filmTitle, poster, cover, gameReleased, gameBackground, gameDescription *string
@@ -233,6 +233,24 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries
 	if err != nil {
 		return nil, err
 	}
+	plannedCtx, err := loadPlannedContexts(ctx, pool, queries, rows)
+	if err != nil {
+		return nil, err
+	}
+	filmIDs := make([]int32, 0)
+	seenFilm := map[int]struct{}{}
+	for _, r := range rows {
+		if r.filmID != nil {
+			if _, ok := seenFilm[*r.filmID]; !ok {
+				seenFilm[*r.filmID] = struct{}{}
+				filmIDs = append(filmIDs, int32(*r.filmID))
+			}
+		}
+	}
+	badgesByFilm, err := loadAwardBadgesByFilmIDs(ctx, queries, filmIDs)
+	if err != nil {
+		return nil, err
+	}
 	sums, err := reactions.Load(ctx, pool, viewerID, "movie_card", cardIDs)
 	if err != nil {
 		return nil, err
@@ -246,6 +264,17 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries
 		detail := rowToDetail(r, catNames[r.catID], tagsByCard[r.id], viewerID, r.userID, st)
 		if s, ok := sums[r.id]; ok {
 			detail.Reactions = reactionSummaryFrom(s)
+		}
+		if r.filmID != nil {
+			if badges, ok := badgesByFilm[*r.filmID]; ok {
+				detail.AwardBadges = badges
+			} else {
+				detail.AwardBadges = []any{}
+			}
+		}
+		if pc, ok := plannedCtx[r.id]; ok {
+			detail.WatchlistEntryID = pc.entryID
+			detail.PlannedWatchPartners = pc.partners
 		}
 		out = append(out, detail)
 	}

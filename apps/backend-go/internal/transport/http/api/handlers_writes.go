@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/filmony/filmony/backend-go/internal/achievements"
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/cards"
@@ -800,12 +801,22 @@ func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) 
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	tag, err := d.DB.Exec(r.Context(), `UPDATE user_card_category SET name = $3 WHERE id = $1 AND user_id = $2`, id, profile.ID, body.Name)
-	if err != nil || tag.RowsAffected() == 0 {
-		apijson.DetailError(w, http.StatusNotFound, "not found")
+	item, err := profiledomain.RenameCardCategory(r.Context(), d.DB.Pool, profile.ID, id, body.Name)
+	if err != nil {
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			apijson.DetailError(w, http.StatusNotFound, "not found")
+		case errors.Is(err, profiledomain.ErrDuplicateCategory):
+			apijson.DetailError(w, http.StatusConflict, "category exists")
+		case errors.Is(err, profiledomain.ErrInvalidCategory):
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		default:
+			d.Logger.Error("rename card category", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		}
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	apijson.Write(w, http.StatusOK, item)
 }
 
 func (d *Deps) handlePinCollection(w http.ResponseWriter, r *http.Request) {
@@ -926,6 +937,8 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		WatchNote       string   `json:"watch_note"`
 		CategoryID      *int     `json:"category_id"`
 		CustomTags      []string `json:"custom_tags"`
+		Genres          []string `json:"genres"`
+		SourceURL       *string  `json:"source_url"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Rating < 1 {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "rating is required")
@@ -982,6 +995,12 @@ func (d *Deps) handleCreateCard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	displaySummary := trimmedStringPtr(body.DisplaySummary)
+	sourceURL := trimmedStringPtr(body.SourceURL)
+	if err := cards.ApplyFilmGenresFromCreate(ctx, d.DB.Pool, filmID, body.Genres); err != nil {
+		d.Logger.Error("apply film genres on create", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
 	catID, catErr := profiledomain.ResolveCategoryIDForOwner(ctx, d.DB.Pool, profile.ID, body.CategoryID)
 	if catErr != nil {
 		if errors.Is(catErr, profiledomain.ErrCategoryNotOwned) {
@@ -1036,18 +1055,19 @@ UPDATE user_card SET
   external_id = COALESCE(external_id, $12),
   display_title = COALESCE($13, display_title),
   display_cover_url = COALESCE($14, display_cover_url),
-  display_summary = COALESCE($15, display_summary)
+  display_summary = COALESCE($15, display_summary),
+  source_url = COALESCE($16, source_url)
 WHERE id = $1
 RETURNING id`,
-			plannedID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, completedAt, filmID, catalogArg, provider, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary)).Scan(&cardID)
+			plannedID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, completedAt, filmID, catalogArg, provider, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary), nullStringPtr(sourceURL)).Scan(&cardID)
 	} else if errors.Is(plannedErr, pgx.ErrNoRows) {
 		err = d.DB.QueryRow(ctx, `
 INSERT INTO user_card (
   user_id, film_id, catalog_item_id, provider, user_card_category_id,
-  rating, company, mood_before, mood_after, watch_note, external_id, display_title, display_cover_url, display_summary, is_planned, completed_at
-) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,false,$15)
+  rating, company, mood_before, mood_after, watch_note, external_id, display_title, display_cover_url, display_summary, source_url, is_planned, completed_at
+) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,false,$16)
 RETURNING id`,
-			profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary), completedAt).Scan(&cardID)
+			profile.ID, filmID, catalogArg, provider, catID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, nullIfEmpty(externalID), body.DisplayTitle, nullStringPtr(displayCover), nullStringPtr(displaySummary), nullStringPtr(sourceURL), completedAt).Scan(&cardID)
 	} else {
 		d.Logger.Error("find planned card", "err", plannedErr)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
@@ -1057,6 +1077,7 @@ RETURNING id`,
 		if isUserCardUniqueViolation(err) {
 			if existingID, ok := d.existingRatedCardID(ctx, profile.ID, filmID, catalogID, provider, externalID); ok {
 				cardID = existingID
+				_ = d.mergeRatedCardOnCreateConflict(ctx, cardID, profile.ID, body.Rating, body.Company, body.MoodBefore, body.MoodAfter, body.WatchNote, catID, body.DisplayTitle, displayCover, displaySummary, sourceURL)
 			} else {
 				apijson.DetailError(w, http.StatusConflict, "card already exists")
 				return
@@ -1083,6 +1104,7 @@ RETURNING id`,
 			"recipient_user_ids_json": recipientUserIDsJSON(followers),
 		})
 	}
+	var unlocked []achievements.UnlockedAchievement
 	if body.Rating >= 1 {
 		var extPtr *string
 		if externalID != "" {
@@ -1098,9 +1120,9 @@ RETURNING id`,
 			Provider:      provider,
 			ExternalID:    extPtr,
 		})
-		d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
+		unlocked = d.afterMeaningfulRatedCardChange(ctx, profile.ID, filmID)
 	}
-	_ = d.writeCardDetailOK(w, r, cardID, profile.ID)
+	_ = d.writeCardDetailOK(w, r, cardID, profile.ID, unlocked)
 }
 
 func nullIfEmpty(s string) any {
