@@ -214,7 +214,10 @@ export async function bindingFromCatalogCandidate(candidate: CatalogCandidate): 
       subtitle: candidate.subtitle,
     }
   }
-  const film = await hydrateKinopoiskCatalogFilm(candidate.external_id)
+  const film =
+    candidate.film_id != null && candidate.film_id > 0
+      ? await getFilmById(candidate.film_id)
+      : await hydrateKinopoiskCatalogFilm(candidate.external_id)
   return {
     kind: 'catalog_film',
     catalogItemId: candidate.catalog_item_id,

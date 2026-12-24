@@ -9,6 +9,7 @@ type SearchHit struct {
 	Subtitle      *string `json:"subtitle,omitempty"`
 	CoverURL      *string `json:"cover_url,omitempty"`
 	CatalogItemID *int    `json:"catalog_item_id,omitempty"`
+	FilmID        *int    `json:"film_id,omitempty"`
 	Source        string  `json:"source"`
 }
 
@@ -29,6 +30,7 @@ type CandidateHit struct {
 	Subtitle      *string `json:"subtitle,omitempty"`
 	CoverURL      *string `json:"cover_url,omitempty"`
 	CatalogItemID *int    `json:"catalog_item_id,omitempty"`
+	FilmID        *int    `json:"film_id,omitempty"`
 	Source        string  `json:"source"`
 	Degraded      *bool   `json:"degraded,omitempty"`
 }

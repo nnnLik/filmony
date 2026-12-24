@@ -196,6 +196,7 @@ func hitFromLocalFilm(ctx context.Context, pool *pgxpool.Pool, f kinopoiskFilmRo
 		}
 		catalogID = &id
 	}
+	filmID := f.ID
 	return SearchHit{
 		Provider:      providerKinopoisk,
 		ExternalID:    strconv.Itoa(f.KinopoiskID),
@@ -204,6 +205,7 @@ func hitFromLocalFilm(ctx context.Context, pool *pgxpool.Pool, f kinopoiskFilmRo
 		Subtitle:      filmSubtitle(f.Year, nil),
 		CoverURL:      f.PosterURL,
 		CatalogItemID: catalogID,
+		FilmID:        &filmID,
 		Source:        "local",
 	}, nil
 }
@@ -228,6 +230,7 @@ func hitFromProviderFilm(film upsertedFilm, item kinopoisk.FilmSearchItem, catal
 		poster = film.PosterURL
 	}
 	sub := filmSubtitle(item.YearInt(), item.FilmKind)
+	filmID := film.ID
 	return SearchHit{
 		Provider:      providerKinopoisk,
 		ExternalID:    strconv.Itoa(film.KinopoiskID),
@@ -236,6 +239,7 @@ func hitFromProviderFilm(film upsertedFilm, item kinopoisk.FilmSearchItem, catal
 		Subtitle:      sub,
 		CoverURL:      poster,
 		CatalogItemID: &catalogID,
+		FilmID:        &filmID,
 		Source:        "remote",
 	}
 }
@@ -612,6 +616,7 @@ func SearchCandidates(
 			Subtitle:      h.Subtitle,
 			CoverURL:      h.CoverURL,
 			CatalogItemID: h.CatalogItemID,
+			FilmID:        h.FilmID,
 			Source:        h.Source,
 		})
 	}

@@ -14,11 +14,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/cards"
 	"github.com/filmony/filmony/backend-go/internal/catalog"
 	"github.com/filmony/filmony/backend-go/internal/jobs"
+	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 	profiledomain "github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/tastequiz"
 	"github.com/filmony/filmony/backend-go/internal/telegram"
@@ -405,6 +408,30 @@ func (d *Deps) resolveKinopoisk(w http.ResponseWriter, r *http.Request, rawURL s
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "url must be from kinopoisk.ru")
 		return 0, 0, "", nil, false
 	}
+	ctx := r.Context()
+	if kp32, convErr := safeint.Int32FromInt(kp); convErr == nil {
+		row, dbErr := d.DB.Queries.GetFilmLookupByKinopoiskID(ctx, kp32)
+		if dbErr == nil {
+			filmID = int(row.ID)
+			title = row.Title
+			poster = pgconv.TextPtr(row.PosterUrl)
+			ext := strconv.Itoa(kp)
+			dbErr = d.DB.QueryRow(ctx, `
+INSERT INTO catalog_item (provider, external_id, film_id)
+VALUES ('kinopoisk', $1, $2)
+ON CONFLICT (provider, external_id) DO UPDATE SET film_id = EXCLUDED.film_id
+RETURNING id`, ext, filmID).Scan(&catalogID)
+			if dbErr != nil {
+				apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+				return 0, 0, "", nil, false
+			}
+			return catalogID, filmID, title, poster, true
+		}
+		if !errors.Is(dbErr, pgx.ErrNoRows) {
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return 0, 0, "", nil, false
+		}
+	}
 	if d.Kinopoisk == nil {
 		apijson.DetailError(w, http.StatusBadGateway, "kinopoisk is not configured")
 		return 0, 0, "", nil, false
@@ -414,7 +441,6 @@ func (d *Deps) resolveKinopoisk(w http.ResponseWriter, r *http.Request, rawURL s
 		apijson.DetailError(w, http.StatusBadGateway, err.Error())
 		return 0, 0, "", nil, false
 	}
-	ctx := r.Context()
 	err = d.DB.QueryRow(ctx, `
 INSERT INTO film (kinopoisk_id, title, year, poster_url, genres, short_description, description, imdb_id)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)

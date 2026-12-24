@@ -39,6 +39,7 @@ export type CatalogCandidate = {
   subtitle: string | null
   cover_url: string | null
   catalog_item_id: number | null
+  film_id?: number | null
   source: CatalogCandidateSource
   degraded?: boolean | null
 }
