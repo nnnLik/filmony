@@ -317,12 +317,14 @@ export async function getGlobalFeedPage(params?: {
   kind?: GlobalFeedKind
   /** Unused: feed client no longer sends exclude_own. */
   excludeOwn?: boolean
+  excludeNews?: boolean
 }): Promise<FeedMovieCardPage> {
   const search = new URLSearchParams()
   if (params?.cursor) search.set('cursor', params.cursor)
   if (params?.limit != null) search.set('limit', String(params.limit))
   const kind = params?.kind ?? 'all'
   if (kind !== 'all') search.set('kind', kind)
+  if (params?.excludeNews === true && kind !== 'news') search.set('exclude_news', 'true')
   const suffix = search.toString()
   const body = await apiJson<{
     items: Record<string, unknown>[]

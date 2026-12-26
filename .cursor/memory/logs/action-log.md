@@ -12,6 +12,7 @@
 - Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-26T191500Z-feed-freshness-audio-news-closeout.md`
 - `2026-12-21T041500Z-cursor-agent-context-refactor-closeout.md`
 - `2026-12-21T010000Z-collections-directors-tab-closeout.md`
 - `2026-12-21T012200Z-media-news-rss-feed-closeout.md`

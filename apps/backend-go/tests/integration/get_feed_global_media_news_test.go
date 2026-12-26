@@ -105,6 +105,33 @@ FROM feed_post WHERE id = $1`, postID).Scan(&newerAt, &olderAt)
 	if secondID == firstID {
 		t.Fatalf("pagination returned same id %d", firstID)
 	}
+
+	resp = h.GET(t, "/api/feed/global?kind=all&exclude_news=true&limit=20", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("kind=all exclude_news %d", resp.StatusCode)
+	}
+	allNoNews := decodeGlobalFeed(t, resp)
+	if feedHasKind(allNoNews.Items, "media_news") {
+		t.Fatalf("kind=all exclude_news should not include media_news %+v", allNoNews.Items)
+	}
+
+	resp = h.GET(t, "/api/feed/global?kind=news&exclude_news=true&limit=10", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("kind=news exclude_news %d", resp.StatusCode)
+	}
+	newsWithExclude := decodeGlobalFeed(t, resp)
+	if !feedHasKind(newsWithExclude.Items, "media_news") {
+		t.Fatalf("kind=news exclude_news should still return media_news %+v", newsWithExclude.Items)
+	}
+
+	resp = h.GET(t, "/api/feed/global?kind=not_seen&exclude_news=true&limit=20", tok)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("kind=not_seen exclude_news %d", resp.StatusCode)
+	}
+	notSeenNoNews := decodeGlobalFeed(t, resp)
+	if feedHasKind(notSeenNoNews.Items, "media_news") {
+		t.Fatalf("kind=not_seen exclude_news should not include media_news %+v", notSeenNoNews.Items)
+	}
 }
 
 type globalFeedPage struct {

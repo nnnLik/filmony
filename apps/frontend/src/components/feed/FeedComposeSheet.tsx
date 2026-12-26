@@ -364,7 +364,10 @@ export function FeedComposeSheet({
         source_comment_id: sourceCommentId,
       })
       safeHapticSuccess()
-      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey })
+      await queryClient.invalidateQueries({
+        queryKey: globalFeedQueryRootKey,
+        refetchType: 'active',
+      })
       setDraftInlineCardRefs(new Map())
       onClose()
     } catch (err) {

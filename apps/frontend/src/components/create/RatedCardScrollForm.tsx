@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 
 import type { CardCompany, CardMoodAfter, CardMoodBefore, MyMovieCardTagStatItem } from '../../api/profileTypes'
 import { getMyPlannedCardOptional } from '../../api/profileApi'
+import { CardVibeAudioSection } from '../cards/CardVibeAudioSection'
 import { CardCoverBlock } from './CardCoverBlock'
 import { CardFormFields } from './CardFormFields'
 import {
@@ -61,6 +62,8 @@ export type RatedCardScrollFormProps = {
   onSubmit: () => void
   onBackToSearch: () => void
   viewerUserId?: string | number | null
+  pendingAudioFile?: File | null
+  onPendingAudioFileChange?: (file: File | null) => void
 }
 
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
@@ -197,6 +200,22 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
           myTagStats: props.myTagStats,
         }}
       />
+
+      {props.onPendingAudioFileChange != null ? (
+        <FormSection title="Атмосфера (звук)">
+          <div className="mt-2">
+            <CardVibeAudioSection
+              mode="create"
+              cardId={null}
+              audioUrl={null}
+              pendingFile={props.pendingAudioFile ?? null}
+              disabled={props.submitLoading}
+              onPickFile={props.onPendingAudioFileChange}
+              onRemove={() => props.onPendingAudioFileChange?.(null)}
+            />
+          </div>
+        </FormSection>
+      ) : null}
 
       {props.submitError != null ? (
         <p className="text-sm text-(--tgui--destructive_text_color)">{props.submitError}</p>

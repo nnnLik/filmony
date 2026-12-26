@@ -12,6 +12,7 @@ export type FeedScrollPayload = {
 /** Set on `navigate('/', { state })` when returning from feed detail. */
 export type FeedReturnLocationState = {
   restoreFeedScroll?: boolean
+  feedRefresh?: boolean
 }
 
 const VALID_KINDS = new Set<GlobalFeedKind>(['all', 'not_seen', 'news'])

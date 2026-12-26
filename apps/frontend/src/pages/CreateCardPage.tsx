@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { UnlockedAchievement } from '../api/achievementsTypes'
 import { ApiError, formatApiDetail } from '../api/client'
 import { isLikelyUrl } from '../api/catalogApi'
-import { createMovieCard, getFilmById, getMovieCardById } from '../api/cardApi'
+import { createMovieCard, getFilmById, getMovieCardById, uploadUserCardAudio } from '../api/cardApi'
 import {
   createMyCardCategory,
   getMyMovieCardTagStats,
@@ -136,6 +136,7 @@ export function CreateCardPage() {
   const [createShelfBusy, setCreateShelfBusy] = useState(false)
   const [submitLoading, setSubmitLoading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [pendingAudioFile, setPendingAudioFile] = useState<File | null>(null)
   const [unlockedAchievements, setUnlockedAchievements] = useState<UnlockedAchievement[]>([])
 
   const viewerUserId = readMyProfileBundleCache()?.profile.id ?? null
@@ -567,7 +568,7 @@ export function CreateCardPage() {
       clearMyProfileBundleCache()
       invalidateProfileAggregates(queryClient)
       safeHapticSuccess()
-      void queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey })
+      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
       if (bundleUid != null && bundleUid !== '') {
         recordRecentCardView(bundleUid, {
           id: newCard.id,
@@ -576,14 +577,30 @@ export function CreateCardPage() {
         })
       }
 
+      let audioUploadError: string | null = null
+      if (pendingAudioFile != null) {
+        try {
+          await uploadUserCardAudio(newCard.id, pendingAudioFile)
+          await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
+        } catch (e) {
+          audioUploadError =
+            e instanceof ApiError ? formatApiDetail(e.detail) : 'Карточка создана, но не удалось загрузить аудио'
+        }
+      }
+
       const unlocked = newCard.newly_unlocked_achievements ?? []
       if (unlocked.length > 0) {
         setUnlockedAchievements(unlocked)
       }
 
       const returnToRaw = searchParams.get('returnTo')
+      if (audioUploadError != null) {
+        setSubmitError(audioUploadError)
+        void navigate(`/cards/${newCard.id}`, { replace: true })
+        return
+      }
       if (returnToRaw === 'feed') {
-        void navigate('/', { replace: true, state: { restoreFeedScroll: true } })
+        void navigate('/', { replace: true, state: { restoreFeedScroll: true, feedRefresh: true } })
       } else if (returnToRaw != null && returnToRaw !== '') {
         const returnPath = sanitizeReturnTo(returnToRaw)
         if (returnPath !== '/') {
@@ -614,6 +631,7 @@ export function CreateCardPage() {
     searchParams,
     selectedShelfId,
     watchNote,
+    pendingAudioFile,
   ])
 
   const goBack = useCallback(() => {
@@ -850,6 +868,8 @@ export function CreateCardPage() {
                   setSubmitError(null)
                 }}
                 viewerUserId={viewerUserId}
+                pendingAudioFile={pendingAudioFile}
+                onPendingAudioFileChange={setPendingAudioFile}
               />
             </div>
           </section>

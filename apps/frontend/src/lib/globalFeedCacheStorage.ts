@@ -14,8 +14,8 @@ export type GlobalFeedCacheBlob = {
   payload: InfiniteData<FeedMovieCardPage, string | null>
 }
 
-function cacheKey(userId: string, kind: GlobalFeedKind): string {
-  return `${KEY_PREFIX}${userId}:${kind}`
+function cacheKey(userId: string, kind: GlobalFeedKind, excludeNews = false): string {
+  return `${KEY_PREFIX}${userId}:${kind}:${excludeNews ? '1' : '0'}`
 }
 
 function isValidBlob(value: unknown): value is GlobalFeedCacheBlob {
@@ -53,17 +53,18 @@ function firstPageOnly(
 export async function readCachedGlobalFeedPage(
   userId: string,
   kind: GlobalFeedKind,
+  excludeNews = false,
 ): Promise<GlobalFeedCacheBlob | null> {
   if (userId === '') {
     return null
   }
   try {
-    const raw = await get<unknown>(cacheKey(userId, kind))
+    const raw = await get<unknown>(cacheKey(userId, kind, excludeNews))
     if (!isValidBlob(raw)) {
       return null
     }
     if (Date.now() - raw.storedAt > GLOBAL_FEED_CACHE_MAX_AGE_MS) {
-      await del(cacheKey(userId, kind))
+      await del(cacheKey(userId, kind, excludeNews))
       return null
     }
     return {
@@ -79,6 +80,7 @@ export async function writeCachedGlobalFeedPage(
   userId: string,
   kind: GlobalFeedKind,
   data: InfiniteData<FeedMovieCardPage, string | null>,
+  excludeNews = false,
 ): Promise<void> {
   if (userId === '' || data.pages[0] == null) {
     return
@@ -88,7 +90,7 @@ export async function writeCachedGlobalFeedPage(
       storedAt: Date.now(),
       payload: firstPageOnly(data),
     }
-    await set(cacheKey(userId, kind), blob)
+    await set(cacheKey(userId, kind, excludeNews), blob)
   } catch {
     /* quota / private mode */
   }

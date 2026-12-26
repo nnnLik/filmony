@@ -61,7 +61,7 @@ func (d *Deps) handleUploadCardAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cardID, _ := strconv.Atoi(chi.URLParam(r, "card_id"))
-	url, err := d.storeUpload(r, "card-audio/"+profile.ID.String())
+	url, err := d.storeUpload(r, "user_media/movie_card_audio/"+profile.ID.String())
 	if err != nil {
 		apijson.DetailError(w, statusForStore(err), err.Error())
 		return

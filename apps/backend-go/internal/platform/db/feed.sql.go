@@ -221,6 +221,147 @@ func (q *Queries) ListGlobalFeedAllEntriesBeforeCursorExcludeViewer(ctx context.
 	return items, nil
 }
 
+const listGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNews = `-- name: ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL AND uc.user_id != $5
+    AND (
+      date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') < $2
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $2 AND 0 < $3)
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $2 AND 0 = $3 AND uc.id < $4)
+    )
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+  WHERE fp.user_id != $5
+    AND (
+      date_trunc('second', fp.created_at AT TIME ZONE 'UTC') < $2
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $2 AND 1 < $3)
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $2 AND 1 = $3 AND fp.id < $4)
+    )
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsParams struct {
+	Limit       int32
+	CompletedAt pgtype.Timestamptz
+	Column3     interface{}
+	ID          int32
+	UserID      pgtype.UUID
+}
+
+type ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNews(ctx context.Context, arg ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsParams) ([]ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNews,
+		arg.Limit,
+		arg.CompletedAt,
+		arg.Column3,
+		arg.ID,
+		arg.UserID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGlobalFeedAllEntriesBeforeCursorNoNews = `-- name: ListGlobalFeedAllEntriesBeforeCursorNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL
+    AND (
+      date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') < $2
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $2 AND 0 < $3)
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $2 AND 0 = $3 AND uc.id < $4)
+    )
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+  WHERE (
+      date_trunc('second', fp.created_at AT TIME ZONE 'UTC') < $2
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $2 AND 1 < $3)
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $2 AND 1 = $3 AND fp.id < $4)
+    )
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedAllEntriesBeforeCursorNoNewsParams struct {
+	Limit       int32
+	CompletedAt pgtype.Timestamptz
+	Column3     interface{}
+	ID          int32
+}
+
+type ListGlobalFeedAllEntriesBeforeCursorNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedAllEntriesBeforeCursorNoNews(ctx context.Context, arg ListGlobalFeedAllEntriesBeforeCursorNoNewsParams) ([]ListGlobalFeedAllEntriesBeforeCursorNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedAllEntriesBeforeCursorNoNews,
+		arg.Limit,
+		arg.CompletedAt,
+		arg.Column3,
+		arg.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedAllEntriesBeforeCursorNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedAllEntriesBeforeCursorNoNewsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGlobalFeedAllEntriesExcludeViewer = `-- name: ListGlobalFeedAllEntriesExcludeViewer :many
 SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
@@ -262,6 +403,106 @@ func (q *Queries) ListGlobalFeedAllEntriesExcludeViewer(ctx context.Context, arg
 	items := []ListGlobalFeedAllEntriesExcludeViewerRow{}
 	for rows.Next() {
 		var i ListGlobalFeedAllEntriesExcludeViewerRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGlobalFeedAllEntriesExcludeViewerNoNews = `-- name: ListGlobalFeedAllEntriesExcludeViewerNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL AND uc.user_id != $2
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+  WHERE fp.user_id != $2
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedAllEntriesExcludeViewerNoNewsParams struct {
+	Limit  int32
+	UserID pgtype.UUID
+}
+
+type ListGlobalFeedAllEntriesExcludeViewerNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedAllEntriesExcludeViewerNoNews(ctx context.Context, arg ListGlobalFeedAllEntriesExcludeViewerNoNewsParams) ([]ListGlobalFeedAllEntriesExcludeViewerNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedAllEntriesExcludeViewerNoNews, arg.Limit, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedAllEntriesExcludeViewerNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedAllEntriesExcludeViewerNoNewsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGlobalFeedAllEntriesNoNews = `-- name: ListGlobalFeedAllEntriesNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedAllEntriesNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedAllEntriesNoNews(ctx context.Context, limit int32) ([]ListGlobalFeedAllEntriesNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedAllEntriesNoNews, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedAllEntriesNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedAllEntriesNoNewsRow
 		if err := rows.Scan(
 			&i.Kind,
 			&i.KindRank,
@@ -744,6 +985,173 @@ func (q *Queries) ListGlobalFeedNotSeenEntriesBeforeCursor(ctx context.Context, 
 	items := []ListGlobalFeedNotSeenEntriesBeforeCursorRow{}
 	for rows.Next() {
 		var i ListGlobalFeedNotSeenEntriesBeforeCursorRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGlobalFeedNotSeenEntriesBeforeCursorNoNews = `-- name: ListGlobalFeedNotSeenEntriesBeforeCursorNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL
+    AND (uc.film_id IS NOT NULL OR uc.catalog_item_id IS NOT NULL)
+    AND NOT EXISTS (
+      SELECT 1 FROM user_card v
+      WHERE v.user_id = $2 AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
+        AND (
+          (uc.film_id IS NOT NULL AND v.film_id = uc.film_id)
+          OR (uc.film_id IS NULL AND uc.catalog_item_id IS NOT NULL AND v.catalog_item_id = uc.catalog_item_id)
+        )
+    )
+    AND (
+      date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') < $3
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $3 AND 0 < $4)
+      OR (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC') = $3 AND 0 = $4 AND uc.id < $5)
+    )
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+  WHERE fp.referenced_card_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM user_card ref WHERE ref.id = fp.referenced_card_id
+        AND (ref.film_id IS NOT NULL OR ref.catalog_item_id IS NOT NULL)
+        AND NOT EXISTS (
+          SELECT 1 FROM user_card v
+          WHERE v.user_id = $2 AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
+            AND (
+              (ref.film_id IS NOT NULL AND v.film_id = ref.film_id)
+              OR (ref.film_id IS NULL AND ref.catalog_item_id IS NOT NULL AND v.catalog_item_id = ref.catalog_item_id)
+            )
+        )
+    )
+    AND (
+      date_trunc('second', fp.created_at AT TIME ZONE 'UTC') < $3
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $3 AND 1 < $4)
+      OR (date_trunc('second', fp.created_at AT TIME ZONE 'UTC') = $3 AND 1 = $4 AND fp.id < $5)
+    )
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsParams struct {
+	Limit       int32
+	UserID      pgtype.UUID
+	CompletedAt pgtype.Timestamptz
+	Column4     interface{}
+	ID          int32
+}
+
+type ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedNotSeenEntriesBeforeCursorNoNews(ctx context.Context, arg ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsParams) ([]ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedNotSeenEntriesBeforeCursorNoNews,
+		arg.Limit,
+		arg.UserID,
+		arg.CompletedAt,
+		arg.Column4,
+		arg.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.KindRank,
+			&i.Eid,
+			&i.SortAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGlobalFeedNotSeenEntriesNoNews = `-- name: ListGlobalFeedNotSeenEntriesNoNews :many
+SELECT kind, kind_rank, eid, sort_at FROM (
+  SELECT 'card'::text AS kind, 0 AS kind_rank, uc.id AS eid,
+         (date_trunc('second', uc.completed_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM user_card uc
+  WHERE uc.is_planned IS FALSE AND uc.completed_at IS NOT NULL
+    AND (uc.film_id IS NOT NULL OR uc.catalog_item_id IS NOT NULL)
+    AND NOT EXISTS (
+      SELECT 1 FROM user_card v
+      WHERE v.user_id = $2 AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
+        AND (
+          (uc.film_id IS NOT NULL AND v.film_id = uc.film_id)
+          OR (uc.film_id IS NULL AND uc.catalog_item_id IS NOT NULL AND v.catalog_item_id = uc.catalog_item_id)
+        )
+    )
+  UNION ALL
+  SELECT 'post'::text AS kind, 1 AS kind_rank, fp.id AS eid,
+         (date_trunc('second', fp.created_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
+  FROM feed_post fp
+  WHERE fp.referenced_card_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM user_card ref WHERE ref.id = fp.referenced_card_id
+        AND (ref.film_id IS NOT NULL OR ref.catalog_item_id IS NOT NULL)
+        AND NOT EXISTS (
+          SELECT 1 FROM user_card v
+          WHERE v.user_id = $2 AND v.is_planned IS FALSE AND v.completed_at IS NOT NULL
+            AND (
+              (ref.film_id IS NOT NULL AND v.film_id = ref.film_id)
+              OR (ref.film_id IS NULL AND ref.catalog_item_id IS NOT NULL AND v.catalog_item_id = ref.catalog_item_id)
+            )
+        )
+    )
+) AS all_entries
+ORDER BY sort_at DESC, kind_rank DESC, eid DESC
+LIMIT $1
+`
+
+type ListGlobalFeedNotSeenEntriesNoNewsParams struct {
+	Limit  int32
+	UserID pgtype.UUID
+}
+
+type ListGlobalFeedNotSeenEntriesNoNewsRow struct {
+	Kind     string
+	KindRank int32
+	Eid      int32
+	SortAt   pgtype.Timestamptz
+}
+
+func (q *Queries) ListGlobalFeedNotSeenEntriesNoNews(ctx context.Context, arg ListGlobalFeedNotSeenEntriesNoNewsParams) ([]ListGlobalFeedNotSeenEntriesNoNewsRow, error) {
+	rows, err := q.db.Query(ctx, listGlobalFeedNotSeenEntriesNoNews, arg.Limit, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGlobalFeedNotSeenEntriesNoNewsRow{}
+	for rows.Next() {
+		var i ListGlobalFeedNotSeenEntriesNoNewsRow
 		if err := rows.Scan(
 			&i.Kind,
 			&i.KindRank,

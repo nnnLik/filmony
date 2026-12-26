@@ -72,13 +72,13 @@ describe('globalFeedCacheStorage', () => {
     expect(allBlob).not.toBeNull()
     expect(notSeenBlob).not.toBeNull()
     expect(newsBlob).not.toBeNull()
-    expect(store.has('filmony.globalFeed.v2:user-1:all')).toBe(true)
-    expect(store.has('filmony.globalFeed.v2:user-1:news')).toBe(true)
+    expect(store.has('filmony.globalFeed.v2:user-1:all:0')).toBe(true)
+    expect(store.has('filmony.globalFeed.v2:user-1:news:0')).toBe(true)
   })
 
   it('expires stale blobs', async () => {
     await writeCachedGlobalFeedPage('user-1', 'all', sampleFeedData())
-    const key = 'filmony.globalFeed.v2:user-1:all'
+    const key = 'filmony.globalFeed.v2:user-1:all:0'
     const raw = store.get(key) as { storedAt: number }
     raw.storedAt = Date.now() - GLOBAL_FEED_CACHE_MAX_AGE_MS - 1
     store.set(key, raw)

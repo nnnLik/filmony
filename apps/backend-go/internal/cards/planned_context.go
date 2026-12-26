@@ -265,13 +265,16 @@ func loadAwardBadgesByFilmIDs(ctx context.Context, queries *db.Queries, filmIDs 
 
 // ObjectKeyFromAudioURL extracts a RustFS object key from a stored card audio URL.
 func ObjectKeyFromAudioURL(raw string) (string, bool) {
-	idx := strings.Index(raw, audioPrefix)
-	if idx < 0 {
-		return "", false
+	for _, prefix := range []string{audioPrefix, legacyAudioPrefix} {
+		idx := strings.Index(raw, prefix)
+		if idx < 0 {
+			continue
+		}
+		key := strings.TrimSpace(raw[idx:])
+		if !IsSafeMediaKey(key) {
+			return "", false
+		}
+		return strings.TrimLeft(key, "/"), true
 	}
-	key := strings.TrimSpace(raw[idx:])
-	if !IsSafeMediaKey(key) {
-		return "", false
-	}
-	return strings.TrimLeft(key, "/"), true
+	return "", false
 }

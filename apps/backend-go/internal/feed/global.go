@@ -33,6 +33,7 @@ func ListGlobal(
 	cursor *string,
 	limit int,
 	excludeOwn bool,
+	excludeNews bool,
 	feedHeadVersion int,
 ) (cards.FeedPage, error) {
 	if limit < 1 {
@@ -44,7 +45,7 @@ func ListGlobal(
 	if kind == "" {
 		kind = KindAll
 	}
-	entries, err := fetchGlobalEntries(ctx, pool, viewerID, kind, excludeOwn, limit+1, cursor)
+	entries, err := fetchGlobalEntries(ctx, pool, viewerID, kind, excludeOwn, excludeNews, limit+1, cursor)
 	if err != nil {
 		return cards.FeedPage{}, err
 	}

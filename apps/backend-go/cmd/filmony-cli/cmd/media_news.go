@@ -7,9 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
 	"github.com/filmony/filmony/backend-go/internal/medianews"
 	"github.com/filmony/filmony/backend-go/internal/platform/config"
 	"github.com/filmony/filmony/backend-go/internal/platform/postgres"
+	platformredis "github.com/filmony/filmony/backend-go/internal/platform/redis"
 )
 
 var mediaNewsCmd = &cobra.Command{
@@ -34,8 +36,19 @@ var mediaNewsPollCmd = &cobra.Command{
 			exitErr(err)
 		}
 		defer pool.Close()
-		if err := medianews.PollAllSources(context.Background(), pool.Pool); err != nil {
+		ctx := context.Background()
+		changed, err := medianews.PollAllSources(ctx, pool.Pool)
+		if err != nil {
 			exitErr(err)
+		}
+		if changed {
+			redisClient, rerr := platformredis.NewOptional(ctx, cfg.RedisURL)
+			if rerr != nil {
+				fmt.Fprintf(os.Stderr, "feed head bump skipped: %v\n", rerr)
+			} else if redisClient != nil {
+				defer redisClient.Close()
+				globalhead.New(redisClient).Bump(ctx)
+			}
 		}
 		fmt.Println("media news poll finished")
 	},

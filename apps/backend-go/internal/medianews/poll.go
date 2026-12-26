@@ -29,25 +29,29 @@ type rssSource struct {
 }
 
 // PollAllSources fetches enabled RSS sources in id order and stores new items.
-func PollAllSources(ctx context.Context, pool *pgxpool.Pool) error {
+// The bool is true when at least one item was newly inserted (not duplicate guid).
+func PollAllSources(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	sources, err := loadEnabledSources(ctx, pool)
 	if err != nil {
-		return err
+		return false, err
 	}
+	var changed bool
 	for i, src := range sources {
 		if err := ctx.Err(); err != nil {
-			return err
+			return false, err
 		}
-		if err := pollSource(ctx, pool, src); err != nil {
-			return err
+		srcChanged, err := pollSource(ctx, pool, src)
+		if err != nil {
+			return false, err
 		}
+		changed = changed || srcChanged
 		if i < len(sources)-1 {
 			if err := sleepBetweenSources(ctx); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
-	return nil
+	return changed, nil
 }
 
 func loadEnabledSources(ctx context.Context, pool *pgxpool.Pool) ([]rssSource, error) {
@@ -70,47 +74,49 @@ func loadEnabledSources(ctx context.Context, pool *pgxpool.Pool) ([]rssSource, e
 	return out, nil
 }
 
-func pollSource(ctx context.Context, pool *pgxpool.Pool, src rssSource) error {
+func pollSource(ctx context.Context, pool *pgxpool.Pool, src rssSource) (bool, error) {
 	now := time.Now().UTC()
 	if !src.Enabled {
-		return nil
+		return false, nil
 	}
 	if src.BackoffUntil != nil && now.Before(*src.BackoffUntil) {
-		return nil
+		return false, nil
 	}
 
 	etag := deref(src.ETag)
 	lastMod := deref(src.LastModified)
 	res, err := fetchFeed(ctx, src.FeedURL, etag, lastMod)
 	if err != nil {
-		return markSourceError(ctx, pool, src.ID, err.Error(), false)
+		return false, markSourceError(ctx, pool, src.ID, err.Error(), false)
 	}
 
 	switch res.Status {
 	case http.StatusNotModified:
-		return db.New(pool).TouchMediaRSSSourceLastPolled(ctx, int32(src.ID))
+		return false, db.New(pool).TouchMediaRSSSourceLastPolled(ctx, int32(src.ID))
 	case http.StatusOK:
 		return ingestOK(ctx, pool, src.ID, res)
 	case http.StatusForbidden, http.StatusTooManyRequests:
-		return markSourceError(ctx, pool, src.ID, fmt.Sprintf("http %d", res.Status), true)
+		return false, markSourceError(ctx, pool, src.ID, fmt.Sprintf("http %d", res.Status), true)
 	default:
-		return markSourceError(ctx, pool, src.ID, fmt.Sprintf("http %d", res.Status), false)
+		return false, markSourceError(ctx, pool, src.ID, fmt.Sprintf("http %d", res.Status), false)
 	}
 }
 
-func ingestOK(ctx context.Context, pool *pgxpool.Pool, sourceID int, res fetchResult) error {
+func ingestOK(ctx context.Context, pool *pgxpool.Pool, sourceID int, res fetchResult) (bool, error) {
 	items, err := parseFeed(res.Body)
 	if err != nil {
-		return markSourceError(ctx, pool, sourceID, err.Error(), false)
+		return false, markSourceError(ctx, pool, sourceID, err.Error(), false)
 	}
+	var changed bool
 	for _, parsed := range items {
 		itemID, inserted, err := upsertItem(ctx, pool, sourceID, parsed)
 		if err != nil {
-			return markSourceError(ctx, pool, sourceID, err.Error(), false)
+			return false, markSourceError(ctx, pool, sourceID, err.Error(), false)
 		}
 		if !inserted {
 			continue
 		}
+		changed = true
 		if err := clusterNewItem(ctx, pool, newsItem{
 			ID:          itemID,
 			SourceID:    sourceID,
@@ -119,10 +125,10 @@ func ingestOK(ctx context.Context, pool *pgxpool.Pool, sourceID int, res fetchRe
 			ImageURL:    parsed.ImageURL,
 			PublishedAt: parsed.PublishedAt,
 		}); err != nil {
-			return markSourceError(ctx, pool, sourceID, err.Error(), false)
+			return false, markSourceError(ctx, pool, sourceID, err.Error(), false)
 		}
 	}
-	return db.New(pool).UpdateMediaRSSSourceAfterSuccessfulPoll(ctx, db.UpdateMediaRSSSourceAfterSuccessfulPollParams{
+	return changed, db.New(pool).UpdateMediaRSSSourceAfterSuccessfulPoll(ctx, db.UpdateMediaRSSSourceAfterSuccessfulPollParams{
 		ID:           int32(sourceID),
 		Etag:         optionalText(res.ETag),
 		LastModified: optionalText(res.LastModified),

@@ -1,6 +1,6 @@
-import { Button, Section } from '@telegram-apps/telegram-ui'
+import { Button } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { getMovieCardById, updateMovieCard, uploadUserCardAudio, deleteUserCardAudio } from '../api/cardApi'
@@ -14,12 +14,18 @@ import type {
   MyMovieCardTagStatItem,
   MyUserCardCategory,
 } from '../api/profileTypes'
+import { CardVibeAudioSection } from '../components/cards/CardVibeAudioSection'
 import { CardFormFields } from '../components/create/CardFormFields'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { invalidateProfileAggregates } from '../lib/invalidateProfileAggregates'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { myCardCategoriesQueryKey, myMovieCardTagStatsQueryKey, userMovieCardTagStatsQueryKey } from '../feed/feedQueryKeys'
+import {
+  globalFeedQueryRootKey,
+  myCardCategoriesQueryKey,
+  myMovieCardTagStatsQueryKey,
+  userMovieCardTagStatsQueryKey,
+} from '../feed/feedQueryKeys'
 import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
 
@@ -43,7 +49,6 @@ export function EditMovieCardPage() {
   const [watchNote, setWatchNote] = useState('')
   /** Полка после загрузки списка категорий; в PATCH уходит только при успешной загрузке списка. */
   const [draftCategoryId, setDraftCategoryId] = useState<number | null>(null)
-  const audioFileInputRef = useRef<HTMLInputElement>(null)
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [audioBusy, setAudioBusy] = useState(false)
@@ -197,16 +202,15 @@ export function EditMovieCardPage() {
     setCustomTags((prev) => prev.filter((item) => item !== tag))
   }
 
-  const handleAudioFileChange = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0]
-      event.target.value = ''
-      if (file == null || parsedCardId == null) return
+  const handlePickAudioFile = useCallback(
+    async (file: File) => {
+      if (parsedCardId == null) return
       setAudioBusy(true)
       setError(null)
       try {
         const { url } = await uploadUserCardAudio(parsedCardId, file)
         setAudioUrl(url)
+        await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
       } catch (e) {
         if (e instanceof ApiError) {
           setError(formatApiDetail(e.detail))
@@ -217,7 +221,7 @@ export function EditMovieCardPage() {
         setAudioBusy(false)
       }
     },
-    [parsedCardId],
+    [parsedCardId, queryClient],
   )
 
   const handleRemoveAudio = useCallback(async () => {
@@ -227,6 +231,7 @@ export function EditMovieCardPage() {
     try {
       await deleteUserCardAudio(parsedCardId)
       setAudioUrl(null)
+      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
     } catch (e) {
       if (e instanceof ApiError) {
         setError(formatApiDetail(e.detail))
@@ -236,7 +241,7 @@ export function EditMovieCardPage() {
     } finally {
       setAudioBusy(false)
     }
-  }, [parsedCardId, audioBusy])
+  }, [parsedCardId, audioBusy, queryClient])
 
   async function handleSave() {
     if (parsedCardId == null || saving) return
@@ -263,6 +268,7 @@ export function EditMovieCardPage() {
       void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
       clearMyProfileBundleCache()
       invalidateProfileAggregates(queryClient)
+      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
       void navigate(-1)
     } catch (e) {
       if (e instanceof ApiError) {
@@ -402,38 +408,25 @@ export function EditMovieCardPage() {
               }}
             />
 
-            <Section header="Атмосфера (звук)">
-              <div className="space-y-3 p-3">
-                <p className="text-xs text-(--tgui--hint_color)">
-                  MP3, M4A, OGG, WAV или WebM, до ~50 МБ. Файл сохраняется сразу после выбора.
-                </p>
-                <p className="text-xs text-(--tgui--text_color)">
-                  {audioUrl != null && audioUrl.trim() !== '' ? 'Аудио прикреплено.' : 'Пока без звука.'}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    mode="gray"
-                    size="s"
-                    disabled={saving || audioBusy}
-                    onClick={() => audioFileInputRef.current?.click()}
-                  >
-                    {audioBusy ? 'Загрузка...' : audioUrl != null && audioUrl.trim() !== '' ? 'Заменить файл' : 'Загрузить аудио'}
-                  </Button>
-                  {audioUrl != null && audioUrl.trim() !== '' ? (
-                    <Button mode="gray" size="s" disabled={saving || audioBusy} onClick={() => void handleRemoveAudio()}>
-                      Удалить аудио
-                    </Button>
-                  ) : null}
-                </div>
-                <input
-                  ref={audioFileInputRef}
-                  type="file"
-                  accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav,.webm"
-                  className="hidden"
-                  onChange={(e) => void handleAudioFileChange(e)}
+            <section className="overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
+              <div className="border-b border-(--tgui--divider_color) px-4 py-3">
+                <h2 className="text-[15px] font-semibold tracking-tight text-(--tgui--text_color)">
+                  Атмосфера (звук)
+                </h2>
+              </div>
+              <div className="p-4">
+                <CardVibeAudioSection
+                  mode="edit"
+                  cardId={parsedCardId}
+                  audioUrl={audioUrl}
+                  pendingFile={null}
+                  busy={audioBusy}
+                  disabled={saving}
+                  onPickFile={(file) => void handlePickAudioFile(file)}
+                  onRemove={() => void handleRemoveAudio()}
                 />
               </div>
-            </Section>
+            </section>
 
             <Button stretched disabled={saving} onClick={() => void handleSave()}>
               {saving ? 'Сохраняем...' : 'Сохранить'}

@@ -16,6 +16,7 @@ func fetchGlobalEntries(
 	viewerID uuid.UUID,
 	kind GlobalKind,
 	excludeOwn bool,
+	excludeNews bool,
 	limit int,
 	cursor *string,
 ) ([]globalEntry, error) {
@@ -24,7 +25,7 @@ func fetchGlobalEntries(
 	uid := pgconv.UUID(viewerID)
 	lim := int32(limit)
 
-	rows, err := listGlobalFeedRows(ctx, q, kind, excludeOwn, cur, lim, uid)
+	rows, err := listGlobalFeedRows(ctx, q, kind, excludeOwn, excludeNews, cur, lim, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -57,6 +58,7 @@ func listGlobalFeedRows(
 	q *db.Queries,
 	kind GlobalKind,
 	excludeOwn bool,
+	excludeNews bool,
 	cur *globalEntry,
 	limit int32,
 	uid pgtype.UUID,
@@ -70,9 +72,9 @@ func listGlobalFeedRows(
 	case KindNews:
 		return listNewsFeedRows(ctx, q, hasCur, cur, limit)
 	case KindNotSeen:
-		return listNotSeenFeedRows(ctx, q, hasCur, cur, limit, uid)
+		return listNotSeenFeedRows(ctx, q, excludeNews, hasCur, cur, limit, uid)
 	default:
-		return listAllFeedRows(ctx, q, excludeOwn, hasCur, cur, limit, uid)
+		return listAllFeedRows(ctx, q, excludeOwn, excludeNews, hasCur, cur, limit, uid)
 	}
 }
 
@@ -129,7 +131,17 @@ func listNewsFeedRows(ctx context.Context, q *db.Queries, hasCur bool, cur *glob
 	return mapNews(rows), err
 }
 
-func listNotSeenFeedRows(ctx context.Context, q *db.Queries, hasCur bool, cur *globalEntry, limit int32, uid pgtype.UUID) ([]feedRow, error) {
+func listNotSeenFeedRows(ctx context.Context, q *db.Queries, excludeNews, hasCur bool, cur *globalEntry, limit int32, uid pgtype.UUID) ([]feedRow, error) {
+	if excludeNews {
+		if hasCur {
+			rows, err := q.ListGlobalFeedNotSeenEntriesBeforeCursorNoNews(ctx, db.ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsParams{
+				Limit: limit, UserID: uid, CompletedAt: curTS(cur), Column4: int32(cur.rank), ID: int32(cur.id),
+			})
+			return mapNotSeenBeforeNoNews(rows), err
+		}
+		rows, err := q.ListGlobalFeedNotSeenEntriesNoNews(ctx, db.ListGlobalFeedNotSeenEntriesNoNewsParams{Limit: limit, UserID: uid})
+		return mapNotSeenNoNews(rows), err
+	}
 	if hasCur {
 		rows, err := q.ListGlobalFeedNotSeenEntriesBeforeCursor(ctx, db.ListGlobalFeedNotSeenEntriesBeforeCursorParams{
 			Limit: limit, UserID: uid, CompletedAt: curTS(cur), Column4: int32(cur.rank), ID: int32(cur.id),
@@ -140,7 +152,27 @@ func listNotSeenFeedRows(ctx context.Context, q *db.Queries, hasCur bool, cur *g
 	return mapNotSeen(rows), err
 }
 
-func listAllFeedRows(ctx context.Context, q *db.Queries, excludeOwn, hasCur bool, cur *globalEntry, limit int32, uid pgtype.UUID) ([]feedRow, error) {
+func listAllFeedRows(ctx context.Context, q *db.Queries, excludeOwn, excludeNews, hasCur bool, cur *globalEntry, limit int32, uid pgtype.UUID) ([]feedRow, error) {
+	if excludeNews {
+		switch {
+		case hasCur && excludeOwn:
+			rows, err := q.ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNews(ctx, db.ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsParams{
+				Limit: limit, CompletedAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id), UserID: uid,
+			})
+			return mapUnionBeforeExclNoNews(rows), err
+		case hasCur:
+			rows, err := q.ListGlobalFeedAllEntriesBeforeCursorNoNews(ctx, db.ListGlobalFeedAllEntriesBeforeCursorNoNewsParams{
+				Limit: limit, CompletedAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id),
+			})
+			return mapUnionBeforeNoNews(rows), err
+		case excludeOwn:
+			rows, err := q.ListGlobalFeedAllEntriesExcludeViewerNoNews(ctx, db.ListGlobalFeedAllEntriesExcludeViewerNoNewsParams{Limit: limit, UserID: uid})
+			return mapUnionExclNoNews(rows), err
+		default:
+			rows, err := q.ListGlobalFeedAllEntriesNoNews(ctx, limit)
+			return mapUnionNoNews(rows), err
+		}
+	}
 	switch {
 	case hasCur && excludeOwn:
 		rows, err := q.ListGlobalFeedAllEntriesBeforeCursorExcludeViewer(ctx, db.ListGlobalFeedAllEntriesBeforeCursorExcludeViewerParams{
@@ -286,6 +318,54 @@ func mapNotSeen(rows []db.ListGlobalFeedNotSeenEntriesRow) []feedRow {
 }
 
 func mapNotSeenBefore(rows []db.ListGlobalFeedNotSeenEntriesBeforeCursorRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapUnionNoNews(rows []db.ListGlobalFeedAllEntriesNoNewsRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapUnionExclNoNews(rows []db.ListGlobalFeedAllEntriesExcludeViewerNoNewsRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapUnionBeforeNoNews(rows []db.ListGlobalFeedAllEntriesBeforeCursorNoNewsRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapUnionBeforeExclNoNews(rows []db.ListGlobalFeedAllEntriesBeforeCursorExcludeViewerNoNewsRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapNotSeenNoNews(rows []db.ListGlobalFeedNotSeenEntriesNoNewsRow) []feedRow {
+	out := make([]feedRow, len(rows))
+	for i, r := range rows {
+		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)
+	}
+	return out
+}
+
+func mapNotSeenBeforeNoNews(rows []db.ListGlobalFeedNotSeenEntriesBeforeCursorNoNewsRow) []feedRow {
 	out := make([]feedRow, len(rows))
 	for i, r := range rows {
 		out[i] = feedRowFrom(r.Kind, r.KindRank, r.Eid, r.SortAt)

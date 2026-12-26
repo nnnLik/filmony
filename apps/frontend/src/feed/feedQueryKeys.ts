@@ -3,7 +3,8 @@ import type { GlobalFeedKind } from '../api/profileTypes'
 /** Корень ключа бесконечной ленты — частичная инвалидация после создания карточки/поста. */
 export const globalFeedQueryRootKey = ['globalFeed'] as const
 
-export const globalFeedQueryKey = (kind: GlobalFeedKind) => ['globalFeed', kind] as const
+export const globalFeedQueryKey = (kind: GlobalFeedKind, excludeNews = false) =>
+  ['globalFeed', kind, excludeNews] as const
 
 /** Теги с моих карточек (автодополнение при создании карточки). */
 export const myMovieCardTagStatsQueryKey = () => ['myMovieCardTagStats'] as const

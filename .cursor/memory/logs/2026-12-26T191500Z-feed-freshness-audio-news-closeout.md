@@ -1,0 +1,30 @@
+# 2026-12-26T191500Z — feed-freshness-audio-news closeout
+
+- Timestamp: 2026-12-26T19:15:00Z
+- Feature slug: `feed-freshness-audio-news`
+- Action type: closeout
+- Summary: Feed scroll-top debounced refetch on SSE head; create/post await global feed invalidation + `feedRefresh` nav state; medianews poll bumps `FeedHead` when new clusters insert; card vibe audio upload prefix `user_media/movie_card_audio/{userId}/` with legacy proxy; `CardVibeAudioSection` on create/edit; `exclude_news` API + UI toggle on **Все**/**Не видел** with cache keys including `excludeNews`.
+- Files:
+  - `apps/backend-go/db/queries/feed.sql`
+  - `apps/backend-go/internal/feed/global.go`
+  - `apps/backend-go/internal/feed/global_fetch.go`
+  - `apps/backend-go/internal/medianews/poll.go`
+  - `apps/backend-go/internal/cards/media_key.go`
+  - `apps/backend-go/internal/transport/http/api/handlers_feed.go`
+  - `apps/backend-go/tests/integration/get_feed_global_media_news_test.go`
+  - `apps/backend-go/tests/integration/get_card_media_audio_test.go`
+  - `apps/frontend/src/pages/FeedPage.tsx`
+  - `apps/frontend/src/hooks/useGlobalFeed.ts`
+  - `apps/frontend/src/components/cards/CardVibeAudioSection.tsx`
+  - `apps/frontend/src/lib/globalFeedExcludeNews.ts`
+  - `docs/features/feed-freshness-audio-news.md`
+  - `.cursor/active/feed-freshness-audio-news/result.md`
+- Verification:
+  - `make backend-lint` / `make backend-build` — pass
+  - Unit `media_key_test` — pass
+  - Integration `TestFeedGlobalMediaNews` (includes `exclude_news`) — pass
+  - Integration card media audio — pass
+  - `cd apps/frontend && npm run lint && npm run build` — pass (pre-existing `FeedVirtualizedList` warning)
+  - `globalFeedCacheStorage` tests — 4/4 pass
+- Notes:
+  - Not promoted to HOT (cap 2 `in_progress`); BACKLOG row moved to Shipped.

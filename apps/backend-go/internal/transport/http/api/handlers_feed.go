@@ -31,11 +31,13 @@ func (d *Deps) handleGlobalFeed(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := feed.GlobalKind(r.URL.Query().Get("kind"))
 	excludeOwn := strings.EqualFold(r.URL.Query().Get("exclude_own"), "true")
+	excludeNewsParam := strings.TrimSpace(r.URL.Query().Get("exclude_news"))
+	excludeNews := strings.EqualFold(excludeNewsParam, "true") || excludeNewsParam == "1"
 	headVer := 0
 	if d.FeedHead != nil {
 		headVer = d.FeedHead.Current(r.Context())
 	}
-	page, err := feed.ListGlobal(r.Context(), d.DB.Pool, id, kind, cur, limit, excludeOwn, headVer)
+	page, err := feed.ListGlobal(r.Context(), d.DB.Pool, id, kind, cur, limit, excludeOwn, excludeNews, headVer)
 	if err != nil {
 		d.Logger.Error("global feed", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

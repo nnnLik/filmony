@@ -5,7 +5,7 @@ import {
   type InfiniteData,
   type UseInfiniteQueryResult,
 } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { getGlobalFeedPage } from '../api/cardApi'
 import { ApiError, formatApiDetail } from '../api/client'
@@ -30,9 +30,16 @@ import {
 } from '../lib/globalFeedCacheHydration'
 import { consumeGlobalFeedHeadSse } from '../lib/globalFeedSse'
 import {
+  readGlobalFeedExcludeNews,
+  writeGlobalFeedExcludeNews,
+} from '../lib/globalFeedExcludeNews'
+import {
   readMyProfileBundleCache,
 } from '../lib/myProfileBundleCache'
 import { useInfiniteScrollLoadMore } from './useInfiniteScrollLoadMore'
+
+const SCROLL_NEAR_TOP_PX = 12
+const AT_TOP_AUTO_REFETCH_MS = 300
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -41,8 +48,15 @@ const readViewerUserIdFromCache = (): string | null => {
   const bundle: unknown = readMyProfileBundleCache()
   if (!isRecord(bundle)) return null
   const profile = bundle.profile
-  if (!isRecord(profile) || typeof profile.id !== 'number') return null
-  return String(profile.id)
+  if (!isRecord(profile)) return null
+  const id = profile.id
+  if (typeof id === 'string' && id.trim() !== '') return id.trim()
+  if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+  return null
+}
+
+function readWindowScrollY(): number {
+  return window.scrollY || document.documentElement.scrollTop || 0
 }
 
 export type UseGlobalFeedOptions = {
@@ -54,6 +68,8 @@ export type UseGlobalFeedOptions = {
 export type UseGlobalFeedResult = {
   feedKind: GlobalFeedKind
   setFeedKind: (kind: GlobalFeedKind) => void
+  excludeNews: boolean
+  setExcludeNews: (exclude: boolean) => void
   isNotSeenFeed: boolean
   isNewsFeed: boolean
   items: FeedMovieCardPage['items']
@@ -93,13 +109,32 @@ export function useGlobalFeed({
   const queryClient = useQueryClient()
 
   const [feedKind, setFeedKind] = useState<GlobalFeedKind>(initialFeedKind ?? 'all')
+  const [excludeNewsPref, setExcludeNewsPref] = useState(() =>
+    readGlobalFeedExcludeNews(viewerUserIdString),
+  )
   const isNotSeenFeed = feedKind === 'not_seen'
   const isNewsFeed = feedKind === 'news'
+  const effectiveExcludeNews = excludeNewsPref && !isNewsFeed
+
   const [liveHeadVersion, setLiveHeadVersion] = useState(0)
   const [ackHeadVersion, setAckHeadVersion] = useState(0)
   const [offlineCacheStoredAt, setOfflineCacheStoredAt] = useState<number | null>(null)
+  const [skipPlaceholder, setSkipPlaceholder] = useState(false)
+
+  const liveHeadRef = useRef(liveHeadVersion)
+  const ackHeadRef = useRef(ackHeadVersion)
+  const authKindRef = useRef(auth.kind)
+
+  const atTopAutoRefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const atTopAutoRefetchInFlightRef = useRef(false)
 
   const resolvedViewerId = viewerUserIdString ?? readViewerUserIdFromCache()
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setExcludeNewsPref(readGlobalFeedExcludeNews(viewerUserIdString))
+    })
+  }, [viewerUserIdString])
 
   const hydratedBlob = useSyncExternalStore(
     subscribeGlobalFeedCacheHydration,
@@ -107,7 +142,7 @@ export function useGlobalFeed({
       if (resolvedViewerId == null) {
         return undefined
       }
-      return peekHydratedGlobalFeed(resolvedViewerId, feedKind)
+      return peekHydratedGlobalFeed(resolvedViewerId, feedKind, effectiveExcludeNews)
     },
     () => undefined,
   )
@@ -124,12 +159,16 @@ export function useGlobalFeed({
       return
     }
     let cancelled = false
-    void readCachedGlobalFeedPage(viewerUserIdString, feedKind).then((blob) => {
+    void readCachedGlobalFeedPage(
+      viewerUserIdString,
+      feedKind,
+      effectiveExcludeNews,
+    ).then((blob) => {
       if (cancelled || blob == null) {
         return
       }
       queryClient.setQueryData<InfiniteData<FeedMovieCardPage, string | null>>(
-        globalFeedQueryKey(feedKind),
+        globalFeedQueryKey(feedKind, effectiveExcludeNews),
         blob.payload,
       )
       queueMicrotask(() => {
@@ -139,7 +178,7 @@ export function useGlobalFeed({
     return () => {
       cancelled = true
     }
-  }, [viewerUserIdString, feedKind, queryClient])
+  }, [viewerUserIdString, feedKind, effectiveExcludeNews, queryClient])
 
   const feedQuery = useInfiniteQuery<
     FeedMovieCardPage,
@@ -148,12 +187,13 @@ export function useGlobalFeed({
     ReturnType<typeof globalFeedQueryKey>,
     string | null
   >({
-    queryKey: globalFeedQueryKey(feedKind),
+    queryKey: globalFeedQueryKey(feedKind, effectiveExcludeNews),
     initialPageParam: null,
     queryFn: async ({ pageParam }) => {
       return getGlobalFeedPage({
         limit: 20,
         kind: feedKind,
+        excludeNews: effectiveExcludeNews,
         ...(pageParam != null && pageParam !== '' ? { cursor: pageParam } : {}),
       })
     },
@@ -161,7 +201,7 @@ export function useGlobalFeed({
     enabled: feedQueryEnabled,
     staleTime: 2 * 60_000,
     gcTime: 60 * 60_000,
-    placeholderData: keepPreviousData,
+    placeholderData: skipPlaceholder ? undefined : keepPreviousData,
     initialData: hydratedBlob?.payload,
     initialDataUpdatedAt: hydratedBlob?.storedAt,
   })
@@ -177,11 +217,22 @@ export function useGlobalFeed({
     queueMicrotask(() => {
       setOfflineCacheStoredAt(null)
     })
-    void writeCachedGlobalFeedPage(viewerUserIdString, feedKind, feedQuery.data)
-    rememberHydratedGlobalFeed(viewerUserIdString, feedKind, feedQuery.data)
+    void writeCachedGlobalFeedPage(
+      viewerUserIdString,
+      feedKind,
+      feedQuery.data,
+      effectiveExcludeNews,
+    )
+    rememberHydratedGlobalFeed(
+      viewerUserIdString,
+      feedKind,
+      feedQuery.data,
+      effectiveExcludeNews,
+    )
   }, [
     viewerUserIdString,
     feedKind,
+    effectiveExcludeNews,
     feedQuery.isSuccess,
     feedQuery.data,
     feedQuery.dataUpdatedAt,
@@ -198,6 +249,12 @@ export function useGlobalFeed({
   }, [feedQuery.data?.pages, feedQuery.dataUpdatedAt])
 
   useEffect(() => {
+    liveHeadRef.current = liveHeadVersion
+    ackHeadRef.current = ackHeadVersion
+    authKindRef.current = auth.kind
+  }, [liveHeadVersion, ackHeadVersion, auth.kind])
+
+  useEffect(() => {
     if (auth.kind !== 'ready') return
     const ac = new AbortController()
     void consumeGlobalFeedHeadSse(ac.signal, (v) => {
@@ -205,6 +262,58 @@ export function useGlobalFeed({
     }).catch(() => {})
     return () => ac.abort()
   }, [auth.kind])
+
+  const performHeadRefetch = useCallback(async () => {
+    setSkipPlaceholder(true)
+    try {
+      await feedQuery.refetch()
+    } finally {
+      queueMicrotask(() => {
+        setSkipPlaceholder(false)
+      })
+    }
+  }, [feedQuery])
+
+  const scheduleAtTopAutoRefetch = useCallback(() => {
+    if (auth.kind !== 'ready') return
+    if (liveHeadRef.current <= ackHeadRef.current) return
+    if (readWindowScrollY() > SCROLL_NEAR_TOP_PX) return
+    if (atTopAutoRefetchInFlightRef.current) return
+
+    if (atTopAutoRefetchTimerRef.current != null) {
+      clearTimeout(atTopAutoRefetchTimerRef.current)
+    }
+    atTopAutoRefetchTimerRef.current = setTimeout(() => {
+      atTopAutoRefetchTimerRef.current = null
+      if (authKindRef.current !== 'ready') return
+      if (liveHeadRef.current <= ackHeadRef.current) return
+      if (readWindowScrollY() > SCROLL_NEAR_TOP_PX) return
+      if (atTopAutoRefetchInFlightRef.current) return
+      atTopAutoRefetchInFlightRef.current = true
+      void performHeadRefetch().finally(() => {
+        atTopAutoRefetchInFlightRef.current = false
+      })
+    }, AT_TOP_AUTO_REFETCH_MS)
+  }, [auth.kind, performHeadRefetch])
+
+  useEffect(() => {
+    const onScroll = () => {
+      scheduleAtTopAutoRefetch()
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (atTopAutoRefetchTimerRef.current != null) {
+        clearTimeout(atTopAutoRefetchTimerRef.current)
+        atTopAutoRefetchTimerRef.current = null
+      }
+    }
+  }, [scheduleAtTopAutoRefetch])
+
+  useEffect(() => {
+    scheduleAtTopAutoRefetch()
+  }, [liveHeadVersion, scheduleAtTopAutoRefetch])
 
   const items = useMemo<FeedMovieCardPage['items']>(
     () => feedQuery.data?.pages.flatMap((p) => p.items) ?? [],
@@ -247,17 +356,44 @@ export function useGlobalFeed({
         old: InfiniteData<FeedMovieCardPage, string | null>,
       ) => InfiniteData<FeedMovieCardPage, string | null>,
     ) => {
-      const key = globalFeedQueryKey(feedKind)
+      const key = globalFeedQueryKey(feedKind, effectiveExcludeNews)
       queryClient.setQueryData<InfiniteData<FeedMovieCardPage, string | null>>(key, (old) => {
         if (old == null) return old
         const next = updater(old)
         if (viewerUserIdString != null) {
-          void writeCachedGlobalFeedPage(viewerUserIdString, feedKind, next)
+          void writeCachedGlobalFeedPage(
+            viewerUserIdString,
+            feedKind,
+            next,
+            effectiveExcludeNews,
+          )
         }
         return next
       })
     },
-    [queryClient, feedKind, viewerUserIdString],
+    [queryClient, feedKind, effectiveExcludeNews, viewerUserIdString],
+  )
+
+  const setExcludeNews = useCallback(
+    (exclude: boolean) => {
+      if (exclude === excludeNewsPref) {
+        return
+      }
+      const previousEffective = excludeNewsPref && feedKind !== 'news'
+      writeGlobalFeedExcludeNews(viewerUserIdString, exclude)
+      setExcludeNewsPref(exclude)
+      if (feedKind === 'news') {
+        return
+      }
+      const nextEffective = exclude
+      void queryClient.refetchQueries({
+        queryKey: globalFeedQueryKey(feedKind, previousEffective),
+      })
+      void queryClient.refetchQueries({
+        queryKey: globalFeedQueryKey(feedKind, nextEffective),
+      })
+    },
+    [excludeNewsPref, feedKind, queryClient, viewerUserIdString],
   )
 
   const onCommentsState = useCallback(
@@ -334,12 +470,14 @@ export function useGlobalFeed({
   )
 
   const onRefetchFeed = useCallback(async () => {
-    await feedQuery.refetch()
-  }, [feedQuery])
+    await performHeadRefetch()
+  }, [performHeadRefetch])
 
   return {
     feedKind,
     setFeedKind,
+    excludeNews: excludeNewsPref,
+    setExcludeNews,
     isNotSeenFeed,
     isNewsFeed,
     items,

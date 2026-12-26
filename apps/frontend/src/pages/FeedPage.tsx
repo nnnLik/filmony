@@ -1,4 +1,5 @@
-import { Button } from '@telegram-apps/telegram-ui'
+import { Button, IconButton } from '@telegram-apps/telegram-ui'
+import { Newspaper } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
@@ -158,7 +159,11 @@ export function FeedPage() {
     onMediaNewsCommentsState,
     onFeedPostDeleted,
     onRefetchFeed,
+    excludeNews,
+    setExcludeNews,
   } = useGlobalFeed({ auth, viewerUserIdString })
+
+  const feedRefreshConsumedRef = useRef(false)
 
   useLayoutEffect(() => {
     if (feedRestoreBootstrappedRef.current) {
@@ -241,6 +246,16 @@ export function FeedPage() {
       state: null,
     })
   }, [location.pathname, location.search, location.state, navigate])
+
+  useEffect(() => {
+    const wantsRefresh =
+      (location.state as FeedReturnLocationState | null)?.feedRefresh === true
+    if (!wantsRefresh || feedRefreshConsumedRef.current) {
+      return
+    }
+    feedRefreshConsumedRef.current = true
+    void onRefetchFeed()
+  }, [location.state, onRefetchFeed])
 
   useEffect(() => {
     if (auth.kind !== 'ready') {
@@ -385,9 +400,24 @@ export function FeedPage() {
           pepeClassName="feed-page__title-pepe"
           actions={
             auth.kind === 'ready' ? (
-              <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
-                Создать
-              </Button>
+              <div className="flex items-center gap-1">
+                {!isNewsFeed ? (
+                  <IconButton
+                    type="button"
+                    size="s"
+                    mode={excludeNews ? 'bezeled' : 'gray'}
+                    aria-label={excludeNews ? 'Показывать новости' : 'Скрыть новости'}
+                    aria-pressed={excludeNews}
+                    title={excludeNews ? 'Новости скрыты' : 'Скрыть новости из ленты'}
+                    onClick={() => setExcludeNews(!excludeNews)}
+                  >
+                    <Newspaper className="relative z-1 block size-[18px]" strokeWidth={2} aria-hidden />
+                  </IconButton>
+                ) : null}
+                <Button mode="gray" size="s" onClick={() => setCreateSheetOpen(true)}>
+                  Создать
+                </Button>
+              </div>
             ) : null
           }
           tabs={
@@ -406,8 +436,12 @@ export function FeedPage() {
               {isNewsFeed
                 ? 'Кинопоиск, Film.ru и КГ-Портал — без дублей.'
                 : isNotSeenFeed
-                  ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости вперемешку по времени.'
-                  : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
+                  ? excludeNews
+                    ? 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости скрыты.'
+                    : 'Оценки друзей по фильмам, где у тебя ещё нет своей карточки. Новости вперемешку по времени.'
+                  : excludeNews
+                    ? 'Посты и оценки друзей — по времени. Новости скрыты.'
+                    : 'Посты и оценки друзей — по времени, когда поставили или опубликовали.'}
             </p>
           }
         />

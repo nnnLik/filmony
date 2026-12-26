@@ -20,6 +20,7 @@ import {
   pinnedSlugsFromAchievements,
   sortedAchievements,
 } from '../../lib/achievementDisplay'
+import { globalFeedQueryRootKey } from '../../feed/feedQueryKeys'
 import { formatQueryError } from '../../lib/formatQueryError'
 import { ListErrorState } from '../ui/ListErrorState'
 
@@ -143,7 +144,10 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
     mutationFn: shareAchievement,
     onSuccess: async () => {
       setShareMessage('Ачивка опубликована в ленте')
-      await queryClient.invalidateQueries({ queryKey: ['feed'] })
+      await queryClient.invalidateQueries({
+        queryKey: globalFeedQueryRootKey,
+        refetchType: 'active',
+      })
     },
     onError: (error: Error) => {
       setShareMessage(
