@@ -65,23 +65,16 @@ function feedPost(
 }
 
 describe('collectFeedPrimaryAuthorIds', () => {
-  it('returns empty arrays for empty feed', () => {
-    expect(collectFeedPrimaryAuthorIds([], VIEWER_ID)).toEqual({
-      tasteQuizOwnerIds: [],
-      streakUserIds: [],
-    })
+  it('returns empty array for empty feed', () => {
+    expect(collectFeedPrimaryAuthorIds([], VIEWER_ID)).toEqual([])
   })
 
-  it('includes movie card author in streaks and taste quiz when not viewer', () => {
-    const result = collectFeedPrimaryAuthorIds([movieCard(OTHER_ID)], VIEWER_ID)
-    expect(result.streakUserIds).toEqual([OTHER_ID])
-    expect(result.tasteQuizOwnerIds).toEqual([OTHER_ID])
+  it('includes movie card author in streaks when not viewer', () => {
+    expect(collectFeedPrimaryAuthorIds([movieCard(OTHER_ID)], VIEWER_ID)).toEqual([OTHER_ID])
   })
 
-  it('excludes own movie card author from taste quiz but keeps streak', () => {
-    const result = collectFeedPrimaryAuthorIds([movieCard(VIEWER_ID)], VIEWER_ID)
-    expect(result.streakUserIds).toEqual([VIEWER_ID])
-    expect(result.tasteQuizOwnerIds).toEqual([])
+  it('includes own movie card author in streaks', () => {
+    expect(collectFeedPrimaryAuthorIds([movieCard(VIEWER_ID)], VIEWER_ID)).toEqual([VIEWER_ID])
   })
 
   it('includes feed post author and source comment author in streaks', () => {
@@ -89,17 +82,16 @@ describe('collectFeedPrimaryAuthorIds', () => {
       [feedPost(OTHER_ID, { sourceCommentAuthorId: SOURCE_AUTHOR_ID })],
       VIEWER_ID,
     )
-    expect(result.streakUserIds).toEqual([OTHER_ID, SOURCE_AUTHOR_ID])
-    expect(result.tasteQuizOwnerIds).toEqual([OTHER_ID, SOURCE_AUTHOR_ID])
+    expect(result).toEqual([OTHER_ID, SOURCE_AUTHOR_ID])
   })
 
-  it('excludes viewer from taste quiz for own post and own source quote', () => {
-    const result = collectFeedPrimaryAuthorIds(
-      [feedPost(VIEWER_ID, { sourceCommentAuthorId: VIEWER_ID })],
-      VIEWER_ID,
-    )
-    expect(result.streakUserIds).toEqual([VIEWER_ID])
-    expect(result.tasteQuizOwnerIds).toEqual([])
+  it('includes viewer in streaks for own post', () => {
+    expect(
+      collectFeedPrimaryAuthorIds(
+        [feedPost(VIEWER_ID, { sourceCommentAuthorId: VIEWER_ID })],
+        VIEWER_ID,
+      ),
+    ).toEqual([VIEWER_ID])
   })
 
   it('dedupes ids across items and filters empty strings', () => {
@@ -109,8 +101,6 @@ describe('collectFeedPrimaryAuthorIds', () => {
       feedPost(OTHER_ID, { id: 3 }),
       movieCard('  ', 4),
     ]
-    const result = collectFeedPrimaryAuthorIds(items, null)
-    expect(result.streakUserIds).toEqual([OTHER_ID])
-    expect(result.tasteQuizOwnerIds).toEqual([OTHER_ID])
+    expect(collectFeedPrimaryAuthorIds(items, null)).toEqual([OTHER_ID])
   })
 })

@@ -183,6 +183,52 @@ func (q *Queries) ListAchievementIDs(ctx context.Context) ([]int32, error) {
 	return items, nil
 }
 
+const listAchievementsBySlugs = `-- name: ListAchievementsBySlugs :many
+SELECT slug, kind, family_slug, tier, target_value, title, description, icon_key
+FROM achievement
+WHERE slug = ANY($1::text[])
+`
+
+type ListAchievementsBySlugsRow struct {
+	Slug        string
+	Kind        string
+	FamilySlug  pgtype.Text
+	Tier        pgtype.Int2
+	TargetValue pgtype.Int4
+	Title       string
+	Description pgtype.Text
+	IconKey     pgtype.Text
+}
+
+func (q *Queries) ListAchievementsBySlugs(ctx context.Context, dollar_1 []string) ([]ListAchievementsBySlugsRow, error) {
+	rows, err := q.db.Query(ctx, listAchievementsBySlugs, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAchievementsBySlugsRow{}
+	for rows.Next() {
+		var i ListAchievementsBySlugsRow
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Kind,
+			&i.FamilySlug,
+			&i.Tier,
+			&i.TargetValue,
+			&i.Title,
+			&i.Description,
+			&i.IconKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAchievementsCatalogForUser = `-- name: ListAchievementsCatalogForUser :many
 SELECT id, slug, kind, family_slug, tier, target_value, progress_metric, sort_order,
        collection_slug, title, description, icon_key, holders_count, eligible_users_count,
@@ -277,52 +323,6 @@ func (q *Queries) ListAchievementsForEvaluate(ctx context.Context) ([]ListAchiev
 			&i.ProgressMetric,
 			&i.TargetValue,
 			&i.CollectionSlug,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listAchievementsBySlugs = `-- name: ListAchievementsBySlugs :many
-SELECT slug, kind, family_slug, tier, target_value, title, description, icon_key
-FROM achievement
-WHERE slug = ANY($1::text[])
-`
-
-type ListAchievementsBySlugsRow struct {
-	Slug        string
-	Kind        string
-	FamilySlug  pgtype.Text
-	Tier        pgtype.Int2
-	TargetValue pgtype.Int4
-	Title       string
-	Description pgtype.Text
-	IconKey     pgtype.Text
-}
-
-func (q *Queries) ListAchievementsBySlugs(ctx context.Context, slugs []string) ([]ListAchievementsBySlugsRow, error) {
-	rows, err := q.db.Query(ctx, listAchievementsBySlugs, slugs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAchievementsBySlugsRow{}
-	for rows.Next() {
-		var i ListAchievementsBySlugsRow
-		if err := rows.Scan(
-			&i.Slug,
-			&i.Kind,
-			&i.FamilySlug,
-			&i.Tier,
-			&i.TargetValue,
-			&i.Title,
-			&i.Description,
-			&i.IconKey,
 		); err != nil {
 			return nil, err
 		}

@@ -56,6 +56,16 @@ func (q *Queries) CountCardCommentsByCardIDs(ctx context.Context, dollar_1 []int
 	return items, nil
 }
 
+const deleteCardTagsByCardID = `-- name: DeleteCardTagsByCardID :exec
+DELETE FROM card_tag
+WHERE card_id = $1
+`
+
+func (q *Queries) DeleteCardTagsByCardID(ctx context.Context, cardID int32) error {
+	_, err := q.db.Exec(ctx, deleteCardTagsByCardID, cardID)
+	return err
+}
+
 const getCardCommentByID = `-- name: GetCardCommentByID :one
 SELECT cc.id, cc.card_id, cc.parent_comment_id, COALESCE(cc.text, ''), cc.image_url, cc.created_at,
        u.id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
@@ -168,6 +178,21 @@ func (q *Queries) GetUserCardTitleAnchorByID(ctx context.Context, id int32) (Get
 	var i GetUserCardTitleAnchorByIDRow
 	err := row.Scan(&i.FilmID, &i.CatalogItemID)
 	return i, err
+}
+
+const insertCardTag = `-- name: InsertCardTag :exec
+INSERT INTO card_tag (card_id, tag)
+VALUES ($1, $2)
+`
+
+type InsertCardTagParams struct {
+	CardID int32
+	Tag    string
+}
+
+func (q *Queries) InsertCardTag(ctx context.Context, arg InsertCardTagParams) error {
+	_, err := q.db.Exec(ctx, insertCardTag, arg.CardID, arg.Tag)
+	return err
 }
 
 const listCardCommentsFlat = `-- name: ListCardCommentsFlat :many
@@ -600,31 +625,6 @@ func (q *Queries) ListCardTagsByCardIDsOrdered(ctx context.Context, dollar_1 []i
 		return nil, err
 	}
 	return items, nil
-}
-
-const deleteCardTagsByCardID = `-- name: DeleteCardTagsByCardID :exec
-DELETE FROM card_tag
-WHERE card_id = $1
-`
-
-func (q *Queries) DeleteCardTagsByCardID(ctx context.Context, cardID int32) error {
-	_, err := q.db.Exec(ctx, deleteCardTagsByCardID, cardID)
-	return err
-}
-
-const insertCardTag = `-- name: InsertCardTag :exec
-INSERT INTO card_tag (card_id, tag)
-VALUES ($1, $2)
-`
-
-type InsertCardTagParams struct {
-	CardID int32
-	Tag    string
-}
-
-func (q *Queries) InsertCardTag(ctx context.Context, arg InsertCardTagParams) error {
-	_, err := q.db.Exec(ctx, insertCardTag, arg.CardID, arg.Tag)
-	return err
 }
 
 const listFollowingRatingsByCatalogItemID = `-- name: ListFollowingRatingsByCatalogItemID :many

@@ -64,11 +64,6 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.Get("/year-recap/music/{kinopoisk_id}", d.handleYearRecapMusic)
 
-	r.With(require).Get("/taste-quiz/can-play", d.handleTasteQuizCanPlay)
-	r.With(require).Get("/taste-quiz/sessions/{session_id}", d.handleTasteQuizSession)
-	r.With(require).Get("/taste-quiz/knowledge", d.handleTasteQuizKnowledge)
-	r.With(require).Get("/taste-quiz/invites/{token}", d.handleTasteQuizInvite)
-
 	r.Get("/feed-posts/media/*", d.handleFeedPostMedia)
 	r.With(require).Get("/feed-posts/{post_id}/comments/{comment_id}/replies", d.handleFeedPostCommentReplies)
 	r.With(require).Get("/feed-posts/{post_id}/comments", d.handleFeedPostComments)
@@ -95,8 +90,6 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/users/{user_id}/stats", d.handleUserCardStats)
 	r.With(require).Get("/users/{user_id}/subscriptions", d.handleUserSubscriptions)
 	r.With(require).Get("/users/{user_id}", d.handlePublicUserByID)
-
-	r.With(require).Get("/profiles/{user_id}/collections", d.handleProfilePinnedCollections)
 
 	r.With(require).Get("/me/achievements", d.handleMyAchievements)
 	r.With(require).Get("/me/gamification", d.handleMyGamification)

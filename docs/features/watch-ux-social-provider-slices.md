@@ -35,11 +35,10 @@ On KP/film `MovieCardDetailPage`: compact `FollowingRatingsPanel` above the note
 
 ## P2 — «Оба хотите» + «Вечер на двoих»
 
-- Profile overlap block title **«Оба хотите посмотреть»** (`WatchlistOverlapSection`).
-- `GET /api/me/watchlist/evening-for-two?partner_user_id=` picks one shared watchlist film neither user has rated.
-- UI: `EveningForTwoSection.tsx` on profile watchlist panel.
+- `GET /api/me/watchlist/overlaps` и `GET /api/me/watchlist/evening-for-two?partner_user_id=` (evening picks one shared watchlist film neither user has rated).
+- **UI:** баннер пересечения «Позже» на страницах фильма/карточки (`WatchlistOverlapAnchorBanner`). Секции на вкладке «Позже» профиля сняты ([profile-feed-ui-trim](profile-feed-ui-trim.md)).
 
-Tests: `backend/src/tests/integration/api/test_evening_for_two_routes.py`.
+Tests: evening-for-two and overlaps covered in `apps/backend-go` integration suite.
 
 ## P2 — «Сейчас смотрят» vitrine
 

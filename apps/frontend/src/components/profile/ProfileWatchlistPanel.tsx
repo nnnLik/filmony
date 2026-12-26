@@ -3,8 +3,6 @@ import type { RefObject } from 'react'
 import { Link } from 'react-router'
 
 import type { WatchlistEntryItem } from '../../api/profileTypes'
-import { EveningForTwoSection } from '../watchlist/EveningForTwoSection'
-import { WatchlistOverlapSection } from '../watchlist/WatchlistOverlapSection'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
 import { WatchlistPosterGrid } from './WatchlistPosterGrid'
 
@@ -15,7 +13,6 @@ type ProfileWatchlistPanelProps = {
   canLoadMore: boolean
   isFetchingNextPage: boolean
   loadMoreRef: RefObject<HTMLDivElement | null>
-  showOverlapSection?: boolean
   /** Own profile only: shows the «+ Добавить» entry point above the grid. */
   showAdd?: boolean
   errorClassName?: string
@@ -31,7 +28,6 @@ export function ProfileWatchlistPanel({
   canLoadMore,
   isFetchingNextPage,
   loadMoreRef,
-  showOverlapSection = false,
   showAdd = false,
   errorClassName = 'filmony-text-panel mb-2 text-center text-sm text-(--tgui--destructive_text_color)',
   emptyClassName,
@@ -42,12 +38,6 @@ export function ProfileWatchlistPanel({
 
   return (
     <>
-      {showOverlapSection ? (
-        <>
-          <EveningForTwoSection enabled={!loading} />
-          <WatchlistOverlapSection enabled={!loading} title="Оба хотите посмотреть" />
-        </>
-      ) : null}
       {error != null ? <p className={errorClassName}>{error}</p> : null}
       {loading ? <ProfileTabSkeleton /> : null}
       {!loading && showAdd && !isEmpty ? (

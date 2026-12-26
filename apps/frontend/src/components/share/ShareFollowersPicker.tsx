@@ -15,7 +15,6 @@ function toPublicFromSubscription(row: SubscriptionListItem): PublicProfile {
     last_name: row.last_name,
     photo_url: row.photo_url,
     display_name: row.display_name,
-    bio: null,
     cards_count: 0,
     favorites_count: 0,
     watchlist_count: 0,

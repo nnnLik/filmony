@@ -16,7 +16,6 @@ type PublicProfile struct {
 	LastName           *string             `json:"last_name"`
 	PhotoURL           *string             `json:"photo_url"`
 	DisplayName        *string             `json:"display_name"`
-	Bio                *string             `json:"bio"`
 	CardsCount         int                 `json:"cards_count"`
 	FavoritesCount     int                 `json:"favorites_count"`
 	WatchlistCount     int                 `json:"watchlist_count"`

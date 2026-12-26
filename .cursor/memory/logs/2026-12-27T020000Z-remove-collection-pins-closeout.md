@@ -1,0 +1,23 @@
+# 2026-12-27T020000Z — remove-collection-pins closeout
+
+- Timestamp: 2026-12-27T02:00:00+03:00
+- Feature slug: `remove-collection-pins`
+- Action type: closeout
+- Summary: Removed profile collection pinning (frontend tab/panel/pin UI, `/api/profiles/{id}/collections`, `/api/me/collection-pins/*`, `internal/profile/pinned_collections.go`, collection `is_pinned` in summaries, goose drop `user_collection_pin`). Kept `/collections` catalog, progress, `FilmCollectionsStrip`, achievement pins.
+- Files:
+  - `apps/backend-go/db/migrations/20261227030000_drop_user_collection_pin.sql`
+  - `apps/backend-go/db/schema.sql`, `db/queries/collections.sql`, `db/queries/profile.sql`
+  - `apps/backend-go/internal/profile/pinned_collections.go` (deleted)
+  - `apps/backend-go/internal/collections/*.go`, `internal/transport/http/api/register.go`, `register_writes.go`, `handlers_writes.go`, `routes_manifest_test.go`
+  - `apps/frontend/src/pages/ProfilePage.tsx`, `PublicProfilePage.tsx`, `ProfileMainTabs.tsx`
+  - `apps/frontend/src/components/profile/ProfileCollectionsPanel.tsx`, `ProfilePinnedCollectionRow.tsx` (deleted)
+  - `apps/frontend/src/components/collections/PinCollectionButton.tsx` (deleted)
+  - `apps/frontend/src/api/collectionsApi.ts`, `collectionsTypes.ts`, hooks, `collectionQueryKeys.ts`
+  - `docs/features/remove-collection-pins.md`
+  - `.cursor/active/remove-collection-pins/result.md`
+- Verification:
+  - `make backend-build` / `make backend-lint` — pass
+  - `make backend-test-one target=./tests/integration/get_collections_gate_watchlist_test.go` — pass (106 tests; `TestCollectionsListAndDetail`, `TestCollectionFilmsPage`)
+  - `cd apps/frontend && npm run lint && npm run build && npm test` — pass
+  - Grep `apps/` — `user_collection_pin` only migration; achievement `is_pinned` retained
+- Notes: BACKLOG → Shipped; HOT unchanged.

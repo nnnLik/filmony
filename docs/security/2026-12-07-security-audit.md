@@ -929,7 +929,7 @@ npm update wrangler @cloudflare/vite-plugin
   - обработка платежей (если есть);
   - хранение/ротация токена.
 - [ ] **Полная матрица авторизации 135 эндпоинтов** (OpenAPI). Двухучётный sweep (user A vs user B) на каждый `{id}`:
-  - cards, card comments, feed posts/comments, watchlist entries, watch parties (join/leave/kick/end/playback/messages/typing/invite), taste quiz sessions/invites, users/*/subscriptions, achievements pins, collections pins.
+  - cards, card comments, feed posts/comments, watchlist entries, watch parties (join/leave/kick/end/playback/messages/typing/invite), taste quiz sessions/invites (removed 2026-12), users/*/subscriptions, achievements pins (profile collection pins removed 2026-12 — `docs/features/remove-collection-pins.md`).
   - Автоматизировать: два тестовых аккаунта + pytest/httpx, ожидать 403/404, а не 200.
 - [ ] **Race conditions**:
   - одновременное создание watchlist entry/card/comment/reaction (unique constraints, `IntegrityError`), двойные приглашения/уведомления;

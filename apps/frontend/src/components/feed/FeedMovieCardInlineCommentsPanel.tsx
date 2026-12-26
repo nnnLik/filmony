@@ -35,7 +35,6 @@ export type FeedMovieCardInlineCommentsPanelProps = {
   /** Latest count from feed card chrome (optimistic bumps). */
   commentsCount?: number
   viewerUserId: string | null
-  isOwnCard: boolean
   onCommentsState: (
     cardId: number,
     next: { comments_count: number; comments_preview: MovieCardComment[] },
@@ -50,7 +49,6 @@ export function FeedMovieCardInlineCommentsPanel({
   card,
   commentsCount = card.comments_count,
   viewerUserId,
-  isOwnCard,
   onCommentsState,
   onPanelCommentsChange,
   cardHref,
@@ -126,9 +124,8 @@ export function FeedMovieCardInlineCommentsPanel({
     [panelComments],
   )
 
-  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
+  const { streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `movie_card:${card.id}`,
-    tasteQuizOwnerIds: isOwnCard ? [] : [card.user_id],
     streakUserIds: [card.user_id],
     panelCommentAuthorIds,
   })
@@ -277,7 +274,6 @@ export function FeedMovieCardInlineCommentsPanel({
       detailHref={cardHref}
       detailLinkState={{ fromFeed: true }}
       viewerUserId={viewerUserId}
-      knowledgeByAuthor={knowledgeByOwnerId}
       streakByUserId={streakByUserId}
       previewReactions={previewReactions}
       onPreviewReactionChange={(commentId, next) =>

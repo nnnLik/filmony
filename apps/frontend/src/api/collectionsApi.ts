@@ -1,16 +1,9 @@
-import { ApiError, apiFetch, apiJson, readErrorDetail } from './client'
+import { apiJson } from './client'
 import type {
   CollectionFilmsPage,
   CollectionListResponse,
   CollectionSummary,
-  ProfilePinnedCollectionsResponse,
 } from './collectionsTypes'
-
-async function assertActionOk(res: Response): Promise<void> {
-  if (!res.ok) {
-    throw new ApiError(res.status, await readErrorDetail(res))
-  }
-}
 
 export async function listCollections(
   params: { kind?: 'evergreen' | 'seasonal' | 'director' } = {},
@@ -51,23 +44,3 @@ export async function getCollectionFilmsPage(
 
 /** @deprecated Prefer getCollectionFilmsPage */
 export const listCollectionFilmsPage = getCollectionFilmsPage
-
-export async function getProfilePinnedCollections(userId: string): Promise<ProfilePinnedCollectionsResponse> {
-  return apiJson<ProfilePinnedCollectionsResponse>(
-    `/api/profiles/${encodeURIComponent(userId.trim())}/collections`,
-  )
-}
-
-export async function pinCollection(slug: string): Promise<void> {
-  const res = await apiFetch(`/api/me/collection-pins/${encodeURIComponent(slug.trim())}`, {
-    method: 'POST',
-  })
-  await assertActionOk(res)
-}
-
-export async function unpinCollection(slug: string): Promise<void> {
-  const res = await apiFetch(`/api/me/collection-pins/${encodeURIComponent(slug.trim())}`, {
-    method: 'DELETE',
-  })
-  await assertActionOk(res)
-}

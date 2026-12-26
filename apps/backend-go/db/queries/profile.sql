@@ -6,7 +6,12 @@ SELECT
   (SELECT COUNT(*)::int FROM "user" u);
 
 -- name: GetUserProfileRowByID :one
-SELECT id, profile_slug, username, first_name, last_name, photo_url, display_name, bio
+SELECT id, profile_slug, username, first_name, last_name, photo_url, display_name
+FROM "user"
+WHERE id = $1;
+
+-- name: UserExistsByID :one
+SELECT 1::integer AS ok
 FROM "user"
 WHERE id = $1;
 
@@ -90,16 +95,6 @@ WHERE fp.user_id = $1
   AND (fp.created_at < $2 OR (fp.created_at = $2 AND fp.id < $3))
 ORDER BY fp.created_at DESC, fp.id DESC
 LIMIT $4;
-
--- name: ListPinnedCollectionsForUser :many
-SELECT c.slug, c.kind, c.title, c.description, c.season_year, c.film_count, c.content_updated_at,
-       c.cover_url, c.director_kinopoisk_id,
-       p.rated_count, p.total_count, p.completed_at
-FROM user_collection_pin pin
-JOIN collection c ON c.id = pin.collection_id
-LEFT JOIN user_collection_progress p ON p.collection_id = c.id AND p.user_id = pin.user_id
-WHERE pin.user_id = $1 AND c.is_active IS TRUE
-ORDER BY pin.sort_order ASC, pin.id ASC;
 
 -- name: ListExportUserCardsByUser :many
 SELECT uc.id, uc.provider, uc.external_id, uc.film_id, f.kinopoisk_id, f.genres,

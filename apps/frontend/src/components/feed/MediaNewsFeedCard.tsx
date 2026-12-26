@@ -235,9 +235,8 @@ function MediaNewsFeedCardComponent({
     () => item.comments_preview.map((c) => c.author.id),
     [item.comments_preview],
   )
-  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
+  const { streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `media_news:${id}`,
-    tasteQuizOwnerIds: previewAuthorIds.concat(panelCommentAuthorIds),
     streakUserIds: previewAuthorIds.concat(panelCommentAuthorIds),
     panelCommentAuthorIds,
   })
@@ -469,7 +468,6 @@ function MediaNewsFeedCardComponent({
       detailHref={detailHref}
       detailLinkState={{ fromFeed: true }}
       viewerUserId={viewerUserId}
-      knowledgeByAuthor={knowledgeByOwnerId}
       streakByUserId={streakByUserId}
       previewReactions={previewReactions}
       onPreviewReactionChange={(commentId, next) =>

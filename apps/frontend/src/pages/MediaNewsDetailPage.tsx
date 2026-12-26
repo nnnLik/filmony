@@ -33,7 +33,6 @@ import { peekPrefetchedMediaNews, storePrefetchedMediaNews } from '../lib/detail
 import { markGlobalFeedMediaNewsDetailOpened } from '../lib/globalFeedViewedIds'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { safeHapticSuccess } from '../lib/safeHaptic'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useCommentScrollHighlight } from '../hooks/useCommentScrollHighlight'
 import { usePaginatedComments } from '../hooks/usePaginatedComments'
@@ -155,7 +154,7 @@ export function MediaNewsDetailPage() {
     disabled: submitBusy,
   })
 
-  const tasteQuizOwnerIds = useMemo(() => {
+  const streakUserIds = useMemo(() => {
     const ids = new Set<string>()
     for (const comment of comments) {
       ids.add(comment.author.id)
@@ -166,11 +165,6 @@ export function MediaNewsDetailPage() {
     return [...ids]
   }, [comments, item?.comments_preview])
 
-  const streakUserIds = useMemo(() => [...tasteQuizOwnerIds], [tasteQuizOwnerIds])
-
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: tasteQuizOwnerIds.length > 0,
-  })
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
@@ -464,7 +458,6 @@ export function MediaNewsDetailPage() {
               commentShortcodeCatalogPending={commentShortcodeCatalogPending}
               onPickCommentShortcode={pickCommentShortcode}
               onDismissCommentShortcode={dismissCommentShortcode}
-              tasteQuizKnowledgeByAuthor={knowledgeByOwnerId}
               streakByUserId={streakByUserId}
               editingCommentId={editingCommentId}
               editText={editText}

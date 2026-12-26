@@ -26,7 +26,6 @@ import { FranchiseChip } from '../components/films/FranchiseChip'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { formatRating } from '../components/feed/feedCardUtils'
@@ -77,10 +76,6 @@ export function FilmDetailPage() {
   const communityAuthorIds = useMemo(
     () => community.map((row) => row.author.id),
     [community],
-  )
-  const { knowledgeByOwnerId: tasteQuizKnowledgeByAuthor } = useTasteQuizKnowledgeOfUsers(
-    communityAuthorIds,
-    { enabled: auth.kind === 'ready' && communityAuthorIds.length > 0 },
   )
   const { streakByUserId } = useRatingStreaksOfUsers(communityAuthorIds, {
     enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
@@ -472,8 +467,6 @@ export function FilmDetailPage() {
           error={communityErr}
           nextCursor={communityNext}
           moreBusy={communityMoreBusy}
-          viewerId={viewerId}
-          tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
           onLoadMore={() => void loadMoreCommunity()}
         />

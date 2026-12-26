@@ -164,36 +164,6 @@ func (q *Queries) GetLatestPersonalDigestWeekPeriodKey(ctx context.Context, user
 	return period_key, err
 }
 
-const getLatestTasteQuizInviteTokenForOwner = `-- name: GetLatestTasteQuizInviteTokenForOwner :one
-SELECT token
-FROM taste_quiz_invite
-WHERE owner_user_id = $1
-ORDER BY created_at DESC
-LIMIT 1
-`
-
-func (q *Queries) GetLatestTasteQuizInviteTokenForOwner(ctx context.Context, ownerUserID pgtype.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, getLatestTasteQuizInviteTokenForOwner, ownerUserID)
-	var token string
-	err := row.Scan(&token)
-	return token, err
-}
-
-const getLatestTasteQuizSessionIDForUser = `-- name: GetLatestTasteQuizSessionIDForUser :one
-SELECT id
-FROM taste_quiz_session
-WHERE owner_user_id = $1 OR guesser_user_id = $1
-ORDER BY created_at DESC
-LIMIT 1
-`
-
-func (q *Queries) GetLatestTasteQuizSessionIDForUser(ctx context.Context, ownerUserID pgtype.UUID) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, getLatestTasteQuizSessionIDForUser, ownerUserID)
-	var id pgtype.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
 const getLatestUserCardCommentIDForUser = `-- name: GetLatestUserCardCommentIDForUser :one
 SELECT c.id
 FROM card_comment c

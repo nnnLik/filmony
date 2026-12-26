@@ -26,6 +26,9 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 | `feed-created-sort` | Sort by `completed_at` |
 | `collections-core` | Collections in prod (slices); epic retired — not tracked |
 | `feed-freshness-audio-news` | Feed SSE scroll-top refetch, card vibe audio prefix + UI, `exclude_news` toggle. Docs: `docs/features/feed-freshness-audio-news.md` |
+| `profile-feed-ui-trim` | Profile/feed UI trim: no bio (UI/API/DB), no own-profile invite CTA, no feed tab subtitles, no evening/overlap blocks on «Позже». Docs: `docs/features/profile-feed-ui-trim.md` |
+| `remove-taste-quiz` | Full removal of taste quiz (UI, API, worker, 4 DB tables, `startapp=tq…`). Taste match / taste peers kept. Docs: `docs/features/remove-taste-quiz.md` |
+| `remove-collection-pins` | Profile collection pinning removed (tab, pin API, `user_collection_pin`, `is_pinned` in collection summaries). Catalog/progress/achievement pins kept. Docs: `docs/features/remove-collection-pins.md` |
 
 **Python → Go:** cutover **завершён**, отдельные slug’и (`backend-go-rewrite`, `backend-go-get-endpoints`, parity и т.д.) **не ведём** — API = `apps/backend-go` only.
 

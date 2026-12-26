@@ -32,7 +32,6 @@ export type MyProfile = {
   language_code: string | null
   profile_slug: string
   display_name: string | null
-  bio: string | null
   cards_count: number
   favorites_count: number
   watchlist_count: number
@@ -49,7 +48,6 @@ export type PublicProfile = {
   last_name: string | null
   photo_url: string | null
   display_name: string | null
-  bio: string | null
   cards_count: number
   favorites_count: number
   watchlist_count: number
@@ -144,14 +142,6 @@ export type WatchlistOverlapItem = {
 
 export type WatchlistOverlapListResponse = {
   items: WatchlistOverlapItem[]
-}
-
-export type EveningForTwoPick = {
-  entry_id: number
-  film_id: number
-  title: string
-  poster_url: string | null
-  partner: WatchlistOverlapPartner
 }
 
 export type PlannedUserCard = {

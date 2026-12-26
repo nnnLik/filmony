@@ -52,7 +52,7 @@ func (q *Queries) GetProfileCountsByUserID(ctx context.Context, userID pgtype.UU
 }
 
 const getUserProfileRowByID = `-- name: GetUserProfileRowByID :one
-SELECT id, profile_slug, username, first_name, last_name, photo_url, display_name, bio
+SELECT id, profile_slug, username, first_name, last_name, photo_url, display_name
 FROM "user"
 WHERE id = $1
 `
@@ -65,7 +65,6 @@ type GetUserProfileRowByIDRow struct {
 	LastName    pgtype.Text
 	PhotoUrl    pgtype.Text
 	DisplayName pgtype.Text
-	Bio         pgtype.Text
 }
 
 func (q *Queries) GetUserProfileRowByID(ctx context.Context, id pgtype.UUID) (GetUserProfileRowByIDRow, error) {
@@ -79,7 +78,6 @@ func (q *Queries) GetUserProfileRowByID(ctx context.Context, id pgtype.UUID) (Ge
 		&i.LastName,
 		&i.PhotoUrl,
 		&i.DisplayName,
-		&i.Bio,
 	)
 	return i, err
 }
@@ -117,6 +115,30 @@ func (q *Queries) GetWatchlistEntryByUserAndID(ctx context.Context, arg GetWatch
 		&i.WatchWithUserIds,
 		&i.CreatedAt,
 	)
+	return i, err
+}
+
+const insertUserCardCategory = `-- name: InsertUserCardCategory :one
+INSERT INTO user_card_category (user_id, name)
+VALUES ($1, $2)
+RETURNING id, name, created_at
+`
+
+type InsertUserCardCategoryParams struct {
+	UserID pgtype.UUID
+	Name   string
+}
+
+type InsertUserCardCategoryRow struct {
+	ID        int32
+	Name      string
+	CreatedAt pgtype.Timestamp
+}
+
+func (q *Queries) InsertUserCardCategory(ctx context.Context, arg InsertUserCardCategoryParams) (InsertUserCardCategoryRow, error) {
+	row := q.db.QueryRow(ctx, insertUserCardCategory, arg.UserID, arg.Name)
+	var i InsertUserCardCategoryRow
+	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }
 
@@ -343,65 +365,6 @@ func (q *Queries) ListMovieCardTagStatsByUser(ctx context.Context, arg ListMovie
 	return items, nil
 }
 
-const listPinnedCollectionsForUser = `-- name: ListPinnedCollectionsForUser :many
-SELECT c.slug, c.kind, c.title, c.description, c.season_year, c.film_count, c.content_updated_at,
-       c.cover_url, c.director_kinopoisk_id,
-       p.rated_count, p.total_count, p.completed_at
-FROM user_collection_pin pin
-JOIN collection c ON c.id = pin.collection_id
-LEFT JOIN user_collection_progress p ON p.collection_id = c.id AND p.user_id = pin.user_id
-WHERE pin.user_id = $1 AND c.is_active IS TRUE
-ORDER BY pin.sort_order ASC, pin.id ASC
-`
-
-type ListPinnedCollectionsForUserRow struct {
-	Slug                string
-	Kind                string
-	Title               string
-	Description         pgtype.Text
-	SeasonYear          pgtype.Int4
-	FilmCount           int32
-	ContentUpdatedAt    pgtype.Timestamptz
-	CoverUrl            pgtype.Text
-	DirectorKinopoiskID pgtype.Int4
-	RatedCount          pgtype.Int4
-	TotalCount          pgtype.Int4
-	CompletedAt         pgtype.Timestamptz
-}
-
-func (q *Queries) ListPinnedCollectionsForUser(ctx context.Context, userID pgtype.UUID) ([]ListPinnedCollectionsForUserRow, error) {
-	rows, err := q.db.Query(ctx, listPinnedCollectionsForUser, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListPinnedCollectionsForUserRow{}
-	for rows.Next() {
-		var i ListPinnedCollectionsForUserRow
-		if err := rows.Scan(
-			&i.Slug,
-			&i.Kind,
-			&i.Title,
-			&i.Description,
-			&i.SeasonYear,
-			&i.FilmCount,
-			&i.ContentUpdatedAt,
-			&i.CoverUrl,
-			&i.DirectorKinopoiskID,
-			&i.RatedCount,
-			&i.TotalCount,
-			&i.CompletedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listProfileFeedPostsByUser = `-- name: ListProfileFeedPostsByUser :many
 SELECT fp.id, fp.user_id, fp.body, fp.image_url, fp.referenced_card_id, fp.source_comment_id, fp.created_at,
        fp.achievement_id, u.profile_slug, u.username, u.first_name, u.last_name, u.photo_url, u.display_name
@@ -613,30 +576,6 @@ func (q *Queries) ListUserCardCategoriesByUser(ctx context.Context, userID pgtyp
 		return nil, err
 	}
 	return items, nil
-}
-
-const insertUserCardCategory = `-- name: InsertUserCardCategory :one
-INSERT INTO user_card_category (user_id, name)
-VALUES ($1, $2)
-RETURNING id, name, created_at
-`
-
-type InsertUserCardCategoryParams struct {
-	UserID pgtype.UUID
-	Name   string
-}
-
-type InsertUserCardCategoryRow struct {
-	ID        int32
-	Name      string
-	CreatedAt pgtype.Timestamp
-}
-
-func (q *Queries) InsertUserCardCategory(ctx context.Context, arg InsertUserCardCategoryParams) (InsertUserCardCategoryRow, error) {
-	row := q.db.QueryRow(ctx, insertUserCardCategory, arg.UserID, arg.Name)
-	var i InsertUserCardCategoryRow
-	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
-	return i, err
 }
 
 const listUsersExceptForSubscriptions = `-- name: ListUsersExceptForSubscriptions :many
@@ -887,4 +826,17 @@ func (q *Queries) UserCardCategoryOwnedByUser(ctx context.Context, arg UserCardC
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const userExistsByID = `-- name: UserExistsByID :one
+SELECT 1::integer AS ok
+FROM "user"
+WHERE id = $1
+`
+
+func (q *Queries) UserExistsByID(ctx context.Context, id pgtype.UUID) (int32, error) {
+	row := q.db.QueryRow(ctx, userExistsByID, id)
+	var ok int32
+	err := row.Scan(&ok)
+	return ok, err
 }

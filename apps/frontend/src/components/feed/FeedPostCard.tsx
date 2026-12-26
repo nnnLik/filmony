@@ -48,7 +48,6 @@ import { safeHapticSuccess } from '../../lib/safeHaptic'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
 import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
-import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
 import { CommentDraftMultiline } from '../comments/CommentDraftMirrorField'
@@ -637,16 +636,6 @@ function FeedPostCardComponent({
     () => panelComments.map((comment) => comment.author.id),
     [panelComments],
   )
-  const primaryTasteQuizOwnerIds = useMemo(() => {
-    const ids: string[] = []
-    if (!isOwn) {
-      ids.push(user_id)
-    }
-    if (sourceCommentQuote != null) {
-      ids.push(sourceCommentQuote.author.id)
-    }
-    return ids
-  }, [isOwn, sourceCommentQuote, user_id])
   const primaryStreakUserIds = useMemo(() => {
     const ids = [user_id]
     if (sourceCommentQuote != null) {
@@ -654,9 +643,8 @@ function FeedPostCardComponent({
     }
     return ids
   }, [sourceCommentQuote, user_id])
-  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
+  const { streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `feed_post:${id}`,
-    tasteQuizOwnerIds: primaryTasteQuizOwnerIds,
     streakUserIds: primaryStreakUserIds,
     panelCommentAuthorIds,
   })
@@ -706,7 +694,6 @@ function FeedPostCardComponent({
       detailHref={postHref}
       detailLinkState={{ fromFeed: true }}
       viewerUserId={viewerUserId}
-      knowledgeByAuthor={knowledgeByOwnerId}
       streakByUserId={streakByUserId}
       previewReactions={previewReactions}
       onPreviewReactionChange={(commentId, next) =>
@@ -799,11 +786,6 @@ function FeedPostCardComponent({
                 >
                   {name}
                 </Link>
-                <TasteQuizCommentAuthorBadge
-                  knowledgeByAuthor={knowledgeByOwnerId}
-                  authorId={user_id}
-                  viewerId={viewerUserId}
-                />
                 <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={user_id} />
                 <span className="shrink-0 text-[11px] text-(--tgui--hint_color)">{formatCommentTime(created_at)}</span>
               </div>
@@ -842,11 +824,6 @@ function FeedPostCardComponent({
                 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 truncate text-xs font-medium text-(--tgui--link_color) no-underline"
               >
                 {displayNameFromAuthorFields(sourceCommentQuote.author)}
-                <TasteQuizCommentAuthorBadge
-                  knowledgeByAuthor={knowledgeByOwnerId}
-                  authorId={sourceCommentQuote.author.id}
-                  viewerId={viewerUserId}
-                />
                 <RatingStreakAuthorBadge
                   streakByUserId={streakByUserId}
                   authorId={sourceCommentQuote.author.id}

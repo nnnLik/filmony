@@ -8,7 +8,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 )
 
-// ListActive returns active global collections with optional viewer progress and pin state.
+// ListActive returns active global collections with optional viewer progress.
 func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID *uuid.UUID) (ListResponse, error) {
 	var collections []collectionMeta
 	if kind != nil && *kind != "" {
@@ -38,10 +38,9 @@ func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID
 	}
 
 	progressByID := map[int]UserCollectionProgress{}
-	pinned := map[int]bool{}
 	if viewerID != nil {
 		var err error
-		progressByID, pinned, err = loadViewerExtras(ctx, queries, *viewerID, ids)
+		progressByID, err = loadViewerExtras(ctx, queries, *viewerID, ids)
 		if err != nil {
 			return ListResponse{}, err
 		}
@@ -50,17 +49,14 @@ func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID
 	items := make([]Summary, 0, len(collections))
 	for _, c := range collections {
 		var progress *UserCollectionProgress
-		var isPinnedPtr *bool
 		if viewerID != nil {
-			ip := pinned[c.id]
-			isPinnedPtr = &ip
 			if p, ok := progressByID[c.id]; ok {
 				progress = &p
 			} else {
 				progress = &UserCollectionProgress{RatedCount: 0, TotalCount: c.filmCount}
 			}
 		}
-		items = append(items, summaryFromMeta(c, progress, isPinnedPtr))
+		items = append(items, summaryFromMeta(c, progress))
 	}
 	return ListResponse{Items: items}, nil
 }

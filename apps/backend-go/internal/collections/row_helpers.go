@@ -83,7 +83,7 @@ func metaFromSlugRow(r db.GetActiveCollectionBySlugRow) collectionMeta {
 	}
 }
 
-func summaryFromMeta(c collectionMeta, progress *UserCollectionProgress, isPinnedPtr *bool) Summary {
+func summaryFromMeta(c collectionMeta, progress *UserCollectionProgress) Summary {
 	return Summary{
 		Slug:                c.slug,
 		Kind:                c.kind,
@@ -95,7 +95,6 @@ func summaryFromMeta(c collectionMeta, progress *UserCollectionProgress, isPinne
 		CoverURL:            c.coverURL,
 		DirectorKinopoiskID: c.directorKinopoiskID,
 		ViewerProgress:      progress,
-		IsPinned:            isPinnedPtr,
 	}
 }
 
@@ -104,11 +103,10 @@ func loadViewerExtras(
 	queries *db.Queries,
 	userID uuid.UUID,
 	ids []int32,
-) (progressByID map[int]UserCollectionProgress, pinned map[int]bool, err error) {
+) (progressByID map[int]UserCollectionProgress, err error) {
 	progressByID = map[int]UserCollectionProgress{}
-	pinned = map[int]bool{}
 	if len(ids) == 0 {
-		return progressByID, pinned, nil
+		return progressByID, nil
 	}
 	uid := pgconv.UUID(userID)
 	prows, err := queries.ListUserCollectionProgressForCollections(ctx, db.ListUserCollectionProgressForCollectionsParams{
@@ -116,7 +114,7 @@ func loadViewerExtras(
 		Column2: ids,
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	for _, row := range prows {
 		progressByID[int(row.CollectionID)] = UserCollectionProgress{
@@ -125,15 +123,5 @@ func loadViewerExtras(
 			CompletedAt: pgconv.TimestamptzPtr(row.CompletedAt),
 		}
 	}
-	pinIDs, err := queries.ListPinnedCollectionIDsForUser(ctx, db.ListPinnedCollectionIDsForUserParams{
-		UserID:  uid,
-		Column2: ids,
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, cid := range pinIDs {
-		pinned[int(cid)] = true
-	}
-	return progressByID, pinned, nil
+	return progressByID, nil
 }

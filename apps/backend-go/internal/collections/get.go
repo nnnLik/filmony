@@ -14,7 +14,7 @@ import (
 // ErrNotFound when collection slug is missing or inactive.
 var ErrNotFound = errors.New("collection not found")
 
-// GetBySlug returns collection header metadata with optional viewer progress and pin state.
+// GetBySlug returns collection header metadata with optional viewer progress.
 func GetBySlug(ctx context.Context, queries *db.Queries, slug string, viewerID *uuid.UUID) (Summary, error) {
 	row, err := queries.GetActiveCollectionBySlug(ctx, slug)
 	if err != nil {
@@ -26,7 +26,6 @@ func GetBySlug(ctx context.Context, queries *db.Queries, slug string, viewerID *
 	c := metaFromSlugRow(row)
 
 	var progress *UserCollectionProgress
-	var isPinnedPtr *bool
 	if viewerID != nil {
 		uid := pgconv.UUID(*viewerID)
 		p, err := queries.GetUserCollectionProgressByUserAndCollection(ctx, db.GetUserCollectionProgressByUserAndCollectionParams{
@@ -45,13 +44,7 @@ func GetBySlug(ctx context.Context, queries *db.Queries, slug string, viewerID *
 				CompletedAt: pgconv.TimestamptzPtr(p.CompletedAt),
 			}
 		}
-		_, err = queries.GetUserCollectionPinIDByUserAndCollection(ctx, db.GetUserCollectionPinIDByUserAndCollectionParams{
-			UserID:       uid,
-			CollectionID: int32(c.id),
-		})
-		isPinned := err == nil
-		isPinnedPtr = &isPinned
 	}
 
-	return summaryFromMeta(c, progress, isPinnedPtr), nil
+	return summaryFromMeta(c, progress), nil
 }

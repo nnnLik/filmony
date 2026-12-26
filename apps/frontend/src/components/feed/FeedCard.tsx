@@ -22,7 +22,6 @@ import { EngagementCommentsChrome } from './EngagementCommentsRow'
 import { FeedMovieCardInlineCommentsPanel } from './FeedMovieCardInlineCommentsPanel'
 import { hasMeaningfulCardRating } from '../../lib/ratingDisplay'
 import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
-import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { FilmGenreChips } from '../films/FilmGenreChips'
 import { DirectorChip } from '../films/DirectorChip'
@@ -160,9 +159,8 @@ function FeedCardComponent({
         : [],
     [commentsPreviewOpen, panelMentionComments],
   )
-  const { knowledgeByOwnerId, streakByUserId } = useFeedCardAuthorBadges({
+  const { streakByUserId } = useFeedCardAuthorBadges({
     scopeKey: `movie_card:${card.id}`,
-    tasteQuizOwnerIds: isOwnCard ? [] : [card.user_id],
     streakUserIds: [card.user_id],
     panelCommentAuthorIds,
   })
@@ -352,11 +350,6 @@ function FeedCardComponent({
                 acronym={(name.slice(0, 1) || '?').toUpperCase()}
               />
             </Link>
-            <TasteQuizCommentAuthorBadge
-              knowledgeByAuthor={knowledgeByOwnerId}
-              authorId={card.user_id}
-              viewerId={viewerUserId}
-            />
             <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={card.user_id} />
             {card.film_primary_director_kinopoisk_id != null &&
             card.film_primary_director_name != null &&
@@ -438,7 +431,6 @@ function FeedCardComponent({
               card={card}
               commentsCount={displayCommentsCount}
               viewerUserId={viewerUserId}
-              isOwnCard={isOwnCard}
               onCommentsState={handleCommentsState}
               onPanelCommentsChange={setPanelMentionComments}
               cardHref={cardHref}

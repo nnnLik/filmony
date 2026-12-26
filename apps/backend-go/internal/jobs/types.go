@@ -16,7 +16,6 @@ const (
 	TypeTelegramNotifyFeedPostCommentReply     = "tasks.telegram_engagement.notify_feed_post_comment_reply"
 	TypeTelegramNotifyReactionAdded            = "tasks.telegram_engagement.notify_reaction_added"
 	TypeTelegramDeliverSharedMovieCard         = "tasks.telegram_engagement.deliver_shared_movie_card"
-	TypeTelegramDeliverTasteQuizComplete       = "tasks.telegram_engagement.deliver_taste_quiz_complete_notification"
 	TypeTelegramNotifyFollowersNewUserCard     = "tasks.telegram_engagement.notify_followers_new_user_card"
 	TypeTelegramNotifyFollowersNewFeedPost     = "tasks.telegram_engagement.notify_followers_new_feed_post"
 	TypeTelegramNotifyFeedPostMentions         = "tasks.telegram_engagement.notify_feed_post_mentions"

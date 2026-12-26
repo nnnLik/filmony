@@ -104,22 +104,6 @@ func (q *Queries) GetActiveCollectionIDBySlug(ctx context.Context, slug string) 
 	return id, err
 }
 
-const getUserCollectionPinIDByUserAndCollection = `-- name: GetUserCollectionPinIDByUserAndCollection :one
-SELECT id FROM user_collection_pin WHERE user_id = $1 AND collection_id = $2
-`
-
-type GetUserCollectionPinIDByUserAndCollectionParams struct {
-	UserID       pgtype.UUID
-	CollectionID int32
-}
-
-func (q *Queries) GetUserCollectionPinIDByUserAndCollection(ctx context.Context, arg GetUserCollectionPinIDByUserAndCollectionParams) (int32, error) {
-	row := q.db.QueryRow(ctx, getUserCollectionPinIDByUserAndCollection, arg.UserID, arg.CollectionID)
-	var id int32
-	err := row.Scan(&id)
-	return id, err
-}
-
 const getUserCollectionProgressByUserAndCollection = `-- name: GetUserCollectionProgressByUserAndCollection :one
 SELECT rated_count, total_count, completed_at
 FROM user_collection_progress
@@ -401,36 +385,6 @@ func (q *Queries) ListFilmAwardBadgesByFilmIDs(ctx context.Context, dollar_1 []i
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listPinnedCollectionIDsForUser = `-- name: ListPinnedCollectionIDsForUser :many
-SELECT collection_id FROM user_collection_pin
-WHERE user_id = $1 AND collection_id = ANY($2::int[])
-`
-
-type ListPinnedCollectionIDsForUserParams struct {
-	UserID  pgtype.UUID
-	Column2 []int32
-}
-
-func (q *Queries) ListPinnedCollectionIDsForUser(ctx context.Context, arg ListPinnedCollectionIDsForUserParams) ([]int32, error) {
-	rows, err := q.db.Query(ctx, listPinnedCollectionIDsForUser, arg.UserID, arg.Column2)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []int32{}
-	for rows.Next() {
-		var collection_id int32
-		if err := rows.Scan(&collection_id); err != nil {
-			return nil, err
-		}
-		items = append(items, collection_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

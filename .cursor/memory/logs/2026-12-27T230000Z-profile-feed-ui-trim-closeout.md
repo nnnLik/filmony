@@ -1,0 +1,32 @@
+# 2026-12-27T230000Z — profile-feed-ui-trim closeout
+
+- Timestamp: 2026-12-27T23:00:00Z
+- Feature slug: `profile-feed-ui-trim`
+- Action type: closeout
+- Summary: Trimmed profile/feed UI: removed own-profile taste-quiz invite CTA, bio (UI/API/DB via `20261227010000_drop_user_bio.sql`), feed tab subtitles, and «Позже» evening-for-two/overlap sections; deleted `EveningForTwoSection` + `eveningForTwoApi`; kept taste-quiz routes, overlap/evening APIs, and film-detail overlap banners.
+- Files:
+  - `apps/frontend/src/pages/ProfilePage.tsx`
+  - `apps/frontend/src/pages/ProfileEditPage.tsx`
+  - `apps/frontend/src/pages/PublicProfilePage.tsx`
+  - `apps/frontend/src/pages/FeedPage.tsx`
+  - `apps/frontend/src/pages/TasteQuizStatsPage.tsx`
+  - `apps/frontend/src/components/profile/ProfileWatchlistPanel.tsx`
+  - `apps/frontend/src/api/profileTypes.ts`
+  - `apps/frontend/src/api/profileApi.ts`
+  - `apps/frontend/src/components/watchlist/EveningForTwoSection.tsx` (deleted)
+  - `apps/frontend/src/api/eveningForTwoApi.ts` (deleted)
+  - `apps/backend-go/db/migrations/20261227010000_drop_user_bio.sql`
+  - `apps/backend-go/db/queries/profile.sql`
+  - `apps/backend-go/db/schema.sql`
+  - `apps/backend-go/internal/profile/my_profile.go`
+  - `apps/backend-go/internal/profile/public.go`
+  - `apps/backend-go/internal/transport/http/api/handlers_writes.go`
+  - `apps/backend-go/tests/integration/get_me_profile_no_bio_test.go`
+  - `docs/features/profile-feed-ui-trim.md`
+  - `.cursor/active/profile-feed-ui-trim/result.md`
+- Verification:
+  - `make backend-build` / `make backend-lint` — pass
+  - `TestMeProfileResponseHasNoBioKey`, `TestPatchMeProfileIgnoresLegacyBioField` — pass
+  - `cd apps/frontend && npm run lint && npm run build` — pass
+- Notes:
+  - BACKLOG → Shipped; HOT unchanged (queued via BACKLOG only).

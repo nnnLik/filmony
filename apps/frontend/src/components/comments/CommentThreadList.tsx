@@ -1,4 +1,3 @@
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import type { ReactionSummary } from '../../api/profileTypes'
 import type { ThreadComment } from '../../lib/commentThreadTypes'
@@ -14,7 +13,6 @@ export type CommentThreadListProps<T extends ThreadComment> = {
   onJumpToParent?: (parentCommentId: number) => void
   onReply?: (comment: T) => void
   viewerId?: string | null
-  knowledgeByAuthor?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
   editingCommentId?: number | null
   editText?: string
@@ -46,7 +44,6 @@ export function CommentThreadList<T extends ThreadComment>({
   onJumpToParent,
   onReply,
   viewerId = null,
-  knowledgeByAuthor,
   streakByUserId,
   editingCommentId = null,
   editText = '',
@@ -92,7 +89,6 @@ export function CommentThreadList<T extends ThreadComment>({
             onJumpToParent={onJumpToParent}
             onReply={() => onReply?.(comment)}
             viewerId={viewerId}
-            knowledgeByAuthor={knowledgeByAuthor}
             streakByUserId={streakByUserId}
             editingCommentId={editingCommentId}
             editText={editText}

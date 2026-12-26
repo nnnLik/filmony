@@ -451,44 +451,6 @@ func ratingLine(value float64) string {
 	return strings.Replace(fmt.Sprintf("%.1f", value), ".", ",", 1)
 }
 
-// RunDeliverTasteQuizCompleteNotification handles deliver_taste_quiz_complete_notification.
-func RunDeliverTasteQuizCompleteNotification(ctx context.Context, e Env, payload []byte) error {
-	var p struct {
-		SessionID     string `json:"session_id"`
-		OwnerUserID   string `json:"owner_user_id"`
-		GuesserUserID string `json:"guesser_user_id"`
-		RoundPoints   string `json:"round_points"`
-	}
-	_ = p.SessionID
-	if err := json.Unmarshal(payload, &p); err != nil {
-		return err
-	}
-	ownerID, err := uuid.Parse(p.OwnerUserID)
-	if err != nil {
-		return nil
-	}
-	guesserID, err := uuid.Parse(p.GuesserUserID)
-	if err != nil {
-		return nil
-	}
-	owner, err := loadUser(ctx, e, ownerID)
-	if err != nil || owner.TelegramID == nil {
-		return err
-	}
-	guesser, err := loadUser(ctx, e, guesserID)
-	if err != nil {
-		return err
-	}
-	var points float64
-	_, _ = fmt.Sscan(p.RoundPoints, &points)
-	pointsS := ratingLine(points)
-	body := fmt.Sprintf(
-		"🎯 <b>%s</b> завершил(а) «Угадай вкус»\n\nОчки за сессию: <b>%s</b> / 10\n\n%s",
-		actorHTML(guesser), html.EscapeString(pointsS), tg.HTMLAppDeepLinkBlock(e.BotUsername, "Открыть Filmony"),
-	)
-	return tg.SendHTML(ctx, e.BotToken, *owner.TelegramID, body)
-}
-
 func runForRecipientsJSON(ctx context.Context, e Env, actorID uuid.UUID, idsJSON string, fn func(context.Context, Env, uuid.UUID, uuid.UUID) error) error {
 	var raw []string
 	if err := json.Unmarshal([]byte(idsJSON), &raw); err != nil {

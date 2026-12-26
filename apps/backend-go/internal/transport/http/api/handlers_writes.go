@@ -734,15 +734,14 @@ func (d *Deps) handlePatchProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		DisplayName *string `json:"display_name"`
-		Bio         *string `json:"bio"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
 	_, err := d.DB.Exec(r.Context(), `
-UPDATE "user" SET display_name = COALESCE($2, display_name), bio = COALESCE($3, bio), updated_at = now()
-WHERE id = $1`, profile.ID, body.DisplayName, body.Bio)
+UPDATE "user" SET display_name = COALESCE($2, display_name), updated_at = now()
+WHERE id = $1`, profile.ID, body.DisplayName)
 	if err != nil {
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 		return
@@ -817,34 +816,6 @@ func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	apijson.Write(w, http.StatusOK, item)
-}
-
-func (d *Deps) handlePinCollection(w http.ResponseWriter, r *http.Request) {
-	d.setCollectionPin(w, r, true)
-}
-
-func (d *Deps) handleUnpinCollection(w http.ResponseWriter, r *http.Request) {
-	d.setCollectionPin(w, r, false)
-}
-
-func (d *Deps) setCollectionPin(w http.ResponseWriter, r *http.Request, pin bool) {
-	profile, ok := d.loadCurrentUser(w, r)
-	if !ok {
-		return
-	}
-	slug := chi.URLParam(r, "slug")
-	if pin {
-		_, err := d.DB.Exec(r.Context(), `
-INSERT INTO user_collection_pin (user_id, collection_slug) VALUES ($1,$2)
-ON CONFLICT DO NOTHING`, profile.ID, slug)
-		if err != nil {
-			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid collection")
-			return
-		}
-	} else {
-		_, _ = d.DB.Exec(r.Context(), `DELETE FROM user_collection_pin WHERE user_id = $1 AND collection_slug = $2`, profile.ID, slug)
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (d *Deps) handleYearRecapVisibility(w http.ResponseWriter, r *http.Request) {

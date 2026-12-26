@@ -1,9 +1,7 @@
 import type { CollectionSummary } from '../../api/collectionsTypes'
-import { useAuthStatus } from '../../auth/useAuthStatus'
 import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
 
 import { CollectionProgressBar } from './CollectionProgressBar'
-import { PinCollectionButton } from './PinCollectionButton'
 
 function coverSrc(url: string | null): string | undefined {
   if (url == null || url.trim() === '') {
@@ -22,8 +20,6 @@ type CollectionDetailHeaderProps = {
 }
 
 export function CollectionDetailHeader({ collection, className }: CollectionDetailHeaderProps) {
-  const auth = useAuthStatus()
-  const showPinButton = auth.kind === 'ready'
   const isDirector = collection.kind === 'director'
   const cover = isDirector ? coverSrc(collection.cover_url) : undefined
   const description = collection.description?.trim() ?? ''
@@ -57,13 +53,6 @@ export function CollectionDetailHeader({ collection, className }: CollectionDeta
         </div>
       </div>
       <CollectionProgressBar progress={collection.viewer_progress} className="mt-4" />
-      {showPinButton ? (
-        <PinCollectionButton
-          slug={collection.slug}
-          isPinned={collection.is_pinned === true}
-          className="mt-4"
-        />
-      ) : null}
     </div>
   )
 }

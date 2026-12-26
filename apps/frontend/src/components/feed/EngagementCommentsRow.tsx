@@ -13,7 +13,6 @@ import { ReactionStrip } from '../reactions/ReactionStrip'
 import { IconChevronDown } from './FeedCardIcons'
 import { CommentThreadList } from '../comments/CommentThreadList'
 import { CommentComposeBar } from '../comments/CommentComposeBar'
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import type { WatchedInlinePickerItem } from '../../api/watchedInlinePickerTypes'
 import { captureFeedScrollForDetailReturn } from '../../lib/feedScrollRestore'
@@ -120,7 +119,6 @@ export type EngagementCommentsExpandedPanelProps<T extends ThreadComment> = {
   detailHref: string
   detailLinkState?: unknown
   viewerUserId?: string | null
-  knowledgeByAuthor?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
   previewReactions?: Record<number, ReactionSummary>
   onPreviewReactionChange?: (commentId: number, next: ReactionSummary) => void
@@ -167,7 +165,6 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
   detailHref,
   detailLinkState,
   viewerUserId = null,
-  knowledgeByAuthor,
   streakByUserId,
   previewReactions,
   onPreviewReactionChange,
@@ -259,7 +256,6 @@ export function EngagementCommentsExpandedPanel<T extends ThreadComment>({
               onJumpToParent={onJumpToParent}
               onReply={onReply}
               viewerId={viewerUserId}
-              knowledgeByAuthor={knowledgeByAuthor}
               streakByUserId={streakByUserId}
               reactionTargetKind={commentReactionTargetKind}
               previewReactions={previewReactions}
@@ -325,7 +321,6 @@ export type EngagementCommentsRowProps<T extends ThreadComment> = {
   detailHref: string
   detailLinkState?: unknown
   viewerUserId?: string | null
-  knowledgeByAuthor?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
   previewReactions?: Record<number, ReactionSummary>
   onPreviewReactionChange?: (commentId: number, next: ReactionSummary) => void
@@ -379,7 +374,6 @@ export function EngagementCommentsRow<T extends ThreadComment>({
   detailHref,
   detailLinkState,
   viewerUserId = null,
-  knowledgeByAuthor,
   streakByUserId,
   previewReactions,
   onPreviewReactionChange,
@@ -447,7 +441,6 @@ export function EngagementCommentsRow<T extends ThreadComment>({
           detailHref={detailHref}
           detailLinkState={detailLinkState}
           viewerUserId={viewerUserId}
-          knowledgeByAuthor={knowledgeByAuthor}
           streakByUserId={streakByUserId}
           previewReactions={previewReactions}
           onPreviewReactionChange={onPreviewReactionChange}

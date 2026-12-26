@@ -21,7 +21,6 @@ type Summary struct {
 	CoverURL            *string                 `json:"cover_url"`
 	DirectorKinopoiskID *int                    `json:"director_kinopoisk_id"`
 	ViewerProgress      *UserCollectionProgress `json:"viewer_progress"`
-	IsPinned            *bool                   `json:"is_pinned"`
 }
 
 // ListResponse matches CollectionListResponse.

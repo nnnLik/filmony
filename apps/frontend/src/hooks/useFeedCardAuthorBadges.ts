@@ -5,19 +5,15 @@ import {
   FeedAuthorBadgesRegistrationContext,
 } from '../context/feedAuthorBadgesContext'
 import type { StreakBatchItem } from '../api/streaksTypes'
-import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
 import { useRatingStreaksOfUsers } from './useRatingStreaksOfUsers'
-import { useTasteQuizKnowledgeOfUsers } from './useTasteQuizKnowledgeOfUsers'
 
 type UseFeedCardAuthorBadgesArgs = {
   scopeKey: string
-  tasteQuizOwnerIds: readonly string[]
   streakUserIds: readonly string[]
   panelCommentAuthorIds: readonly string[]
 }
 
 type FeedCardAuthorBadgesResult = {
-  knowledgeByOwnerId: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
 }
 
@@ -27,7 +23,6 @@ type FeedCardAuthorBadgesResult = {
  */
 export function useFeedCardAuthorBadges({
   scopeKey,
-  tasteQuizOwnerIds,
   streakUserIds,
   panelCommentAuthorIds,
 }: UseFeedCardAuthorBadgesArgs): FeedCardAuthorBadgesResult {
@@ -35,19 +30,11 @@ export function useFeedCardAuthorBadges({
   const providerRegistration = useContext(FeedAuthorBadgesRegistrationContext)
   const hasProvider = providerData != null && providerRegistration != null
 
-  const localTasteQuizOwnerIds = useMemo(
-    () => [...new Set([...tasteQuizOwnerIds, ...panelCommentAuthorIds].filter((id) => id.trim() !== ''))].sort(),
-    [panelCommentAuthorIds, tasteQuizOwnerIds],
-  )
   const localStreakUserIds = useMemo(
     () => [...new Set([...streakUserIds, ...panelCommentAuthorIds].filter((id) => id.trim() !== ''))].sort(),
     [panelCommentAuthorIds, streakUserIds],
   )
 
-  const { knowledgeByOwnerId: localKnowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(
-    localTasteQuizOwnerIds,
-    { enabled: !hasProvider && localTasteQuizOwnerIds.length > 0 },
-  )
   const { streakByUserId: localStreakByUserId } = useRatingStreaksOfUsers(localStreakUserIds, {
     enabled: !hasProvider && localStreakUserIds.length > 0,
   })
@@ -64,13 +51,11 @@ export function useFeedCardAuthorBadges({
 
   if (hasProvider && providerData != null) {
     return {
-      knowledgeByOwnerId: providerData.knowledgeByOwnerId,
       streakByUserId: providerData.streakByUserId,
     }
   }
 
   return {
-    knowledgeByOwnerId: localKnowledgeByOwnerId,
     streakByUserId: localStreakByUserId,
   }
 }

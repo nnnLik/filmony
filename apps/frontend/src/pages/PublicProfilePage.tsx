@@ -9,7 +9,6 @@ import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
 import { ratedCardsQueryKey } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { readAccessToken } from '../lib/filmonySession'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
@@ -18,7 +17,6 @@ import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
-import { ProfileCollectionsPanel } from '../components/profile/ProfileCollectionsPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
 import { PublicProfilePinnedAchievements } from '../components/profile/PublicProfilePinnedAchievements'
@@ -197,17 +195,10 @@ export function PublicProfilePage() {
     disabled: resolvedUserId === '',
   })
 
-  const tasteQuizOwnerIds = useMemo(() => {
-    if (profile == null || myUserId == null || profile.id === myUserId) return []
-    return [profile.id]
-  }, [profile, myUserId])
   const streakUserIds = useMemo(() => {
     if (profile == null) return []
     return [profile.id]
   }, [profile])
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: tasteQuizOwnerIds.length > 0,
-  })
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
@@ -265,8 +256,6 @@ export function PublicProfilePage() {
         <ProfileHeader
           profile={profile}
           subtitle=""
-          viewerId={myUserId}
-          knowledgeByOwnerId={knowledgeByOwnerId}
           streakByUserId={streakByUserId}
           metrics={{
             cards_count: profile.cards_count,
@@ -278,11 +267,6 @@ export function PublicProfilePage() {
           }}
           className="mb-3"
         />
-
-
-        {profile.bio ? (
-          <p className="filmony-text-panel mb-4 text-left text-sm leading-relaxed text-(--tgui--hint_color)">{profile.bio}</p>
-        ) : null}
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
 
@@ -363,13 +347,6 @@ export function PublicProfilePage() {
           />
         ) : null}
 
-        {mainTab === 'collections' ? (
-          <ProfileCollectionsPanel
-            userId={profile.id}
-            isOwnProfile={isOwnPublicProfile}
-            className="mt-2"
-          />
-        ) : null}
       </div>
     </div>
   )

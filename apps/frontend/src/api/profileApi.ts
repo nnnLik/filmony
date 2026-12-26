@@ -151,7 +151,6 @@ export async function getMyMovieCardTagStats(): Promise<MyMovieCardTagStatsRespo
 
 export async function patchMyProfile(body: {
   display_name?: string | null
-  bio?: string | null
 }): Promise<MyProfile> {
   return apiJson<MyProfile>('/api/me/profile', {
     method: 'PATCH',

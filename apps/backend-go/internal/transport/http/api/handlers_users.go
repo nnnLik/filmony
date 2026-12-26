@@ -453,28 +453,3 @@ func (d *Deps) handleUserSubscriptions(w http.ResponseWriter, r *http.Request) {
 	}
 	apijson.Write(w, http.StatusOK, body)
 }
-
-func (d *Deps) handleProfilePinnedCollections(w http.ResponseWriter, r *http.Request) {
-	if _, ok := d.loadCurrentUser(w, r); !ok {
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	userID, err := uuid.Parse(chi.URLParam(r, "user_id"))
-	if err != nil {
-		apijson.DetailError(w, http.StatusNotFound, "user not found")
-		return
-	}
-	items, err := profile.ListPinnedCollections(r.Context(), d.DB.Pool, userID)
-	if errors.Is(err, profile.ErrNotFound) {
-		apijson.DetailError(w, http.StatusNotFound, "user not found")
-		return
-	}
-	if err != nil {
-		d.Logger.Error("profile collections", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	apijson.Write(w, http.StatusOK, map[string]any{"items": items})
-}

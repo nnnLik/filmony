@@ -20,7 +20,6 @@ import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { useAuthStatus } from '../auth/useAuthStatus'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { readMyProfileBundleCache, clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { watchlistBindingFromCatalogItemId } from '../lib/watchlistBinding'
@@ -62,10 +61,6 @@ export function CatalogDetailPage() {
   const communityAuthorIds = useMemo(
     () => community.map((row) => row.author.id),
     [community],
-  )
-  const { knowledgeByOwnerId: tasteQuizKnowledgeByAuthor } = useTasteQuizKnowledgeOfUsers(
-    communityAuthorIds,
-    { enabled: auth.kind === 'ready' && communityAuthorIds.length > 0 },
   )
   const { streakByUserId } = useRatingStreaksOfUsers(communityAuthorIds, {
     enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
@@ -395,8 +390,6 @@ export function CatalogDetailPage() {
           error={communityErr}
           nextCursor={communityNext}
           moreBusy={communityMoreBusy}
-          viewerId={viewerId}
-          tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
           streakByUserId={streakByUserId}
           onLoadMore={() => void loadMoreCommunity()}
         />

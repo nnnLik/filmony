@@ -46,11 +46,8 @@ import { displayNameFromProfile, profileInitials } from '../lib/profileDisplay'
 import { formatRating, hasMeaningfulCardRating, ratingPalette } from '../lib/ratingDisplay'
 import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { safeHapticSuccess } from '../lib/safeHaptic'
-import { TasteQuizCommentAuthorBadge } from '../components/tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
-import type { TasteQuizKnowledgeBatchItem } from '../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../api/streaksTypes'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { MentionProfileLookupProvider } from '../context/MentionProfileLookupProvider'
 import { COMMENT_BODY_MAX_LEN } from '../lib/commentReactionTokens'
@@ -313,16 +310,6 @@ export function MovieCardDetailPage() {
     disabled: submitBusy || commentImageUploadBusy,
   })
 
-  const tasteQuizOwnerIds = useMemo(() => {
-    const ids = new Set<string>()
-    if (card?.user_id != null && card.user_id !== viewerId) {
-      ids.add(card.user_id)
-    }
-    for (const comment of comments) {
-      ids.add(comment.author.id)
-    }
-    return [...ids]
-  }, [card, viewerId, comments])
   const streakUserIds = useMemo(() => {
     const ids = new Set<string>()
     if (card?.user_id != null) {
@@ -333,9 +320,6 @@ export function MovieCardDetailPage() {
     }
     return [...ids]
   }, [card, comments])
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: tasteQuizOwnerIds.length > 0,
-  })
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
@@ -815,7 +799,6 @@ export function MovieCardDetailPage() {
             onCancelEditComment={handleCancelEdit}
             onSaveEditComment={handleSaveEdit}
             onDeleteComment={handleDeleteComment}
-            tasteQuizKnowledgeByAuthor={knowledgeByOwnerId}
             streakByUserId={streakByUserId}
           />
           </MentionProfileLookupProvider>
@@ -910,7 +893,6 @@ type MovieCardDetailLoadedBodyProps = {
   onCancelEditComment: () => void
   onSaveEditComment: (commentId: number, imageUrl: string | null) => Promise<void>
   onDeleteComment: (commentId: number) => void
-  tasteQuizKnowledgeByAuthor: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
 }
 
@@ -981,7 +963,6 @@ function MovieCardDetailLoadedBody({
   onCancelEditComment,
   onSaveEditComment,
   onDeleteComment,
-  tasteQuizKnowledgeByAuthor,
   streakByUserId,
 }: MovieCardDetailLoadedBodyProps) {
   const auth = useAuthStatus()
@@ -1306,11 +1287,6 @@ function MovieCardDetailLoadedBody({
                       {detailCardAuthor != null ? (
                         <>
                           <CardAuthorAvatarLink author={detailCardAuthor} />
-                          <TasteQuizCommentAuthorBadge
-                            knowledgeByAuthor={tasteQuizKnowledgeByAuthor}
-                            authorId={detailCardAuthor.id}
-                            viewerId={viewerId}
-                          />
                           <RatingStreakAuthorBadge
                             streakByUserId={streakByUserId}
                             authorId={detailCardAuthor.id}
@@ -1593,7 +1569,6 @@ function MovieCardDetailLoadedBody({
               commentShortcodeCatalogPending={commentShortcodeCatalogPending}
               onPickCommentShortcode={onPickCommentShortcode}
               onDismissCommentShortcode={onDismissCommentShortcode}
-              tasteQuizKnowledgeByAuthor={tasteQuizKnowledgeByAuthor}
               streakByUserId={streakByUserId}
               editingCommentId={editingCommentId}
               editText={editText}

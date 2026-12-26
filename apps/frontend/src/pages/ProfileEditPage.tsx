@@ -29,7 +29,6 @@ function toPublicShape(p: MyProfile): PublicProfile {
     last_name: p.last_name,
     photo_url: p.photo_url,
     display_name: p.display_name,
-    bio: p.bio,
     cards_count: p.cards_count,
     favorites_count: p.favorites_count,
     watchlist_count: p.watchlist_count,
@@ -50,7 +49,6 @@ export function ProfileEditPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const [displayName, setDisplayName] = useState(() => cached?.profile.display_name ?? '')
-  const [bio, setBio] = useState(() => cached?.profile.bio ?? '')
 
   const [pingBusy, setPingBusy] = useState(false)
   const [pingOk, setPingOk] = useState<string | null>(null)
@@ -73,7 +71,6 @@ export function ProfileEditPage() {
         }
         setProfile(p)
         setDisplayName(p.display_name ?? '')
-        setBio(p.bio ?? '')
         setLoadError(null)
       } catch (e) {
         if (!alive) {
@@ -100,7 +97,6 @@ export function ProfileEditPage() {
     try {
       const next = await patchMyProfile({
         display_name: displayName.trim() || null,
-        bio: bio.trim() || null,
       })
       setProfile(next)
       const bundle = readMyProfileBundleCache()
@@ -205,18 +201,6 @@ export function ProfileEditPage() {
               value={displayName}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setDisplayName(e.target.value)}
             />
-            <div className="flex flex-col gap-1">
-              <span className="px-3 text-xs font-medium tracking-wide text-(--tgui--hint_color) uppercase">
-                О себе
-              </span>
-              <textarea
-                className="min-h-22 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--tertiary_bg_color) px-3 py-2 text-(--tgui--text_color) outline-none"
-                maxLength={500}
-                placeholder="Коротко о вкусе"
-                value={bio}
-                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setBio(e.target.value)}
-              />
-            </div>
           </div>
           {saveError != null ? (
             <p className="filmony-text-panel text-sm text-(--tgui--destructive_text_color)">{saveError}</p>

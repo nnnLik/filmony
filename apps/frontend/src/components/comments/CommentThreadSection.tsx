@@ -2,7 +2,6 @@ import type { ChangeEvent, Dispatch, KeyboardEventHandler, RefObject, SetStateAc
 
 import type { WatchedInlinePickerItem } from '../../api/watchedInlinePickerTypes'
 import type { ReactionCatalogItem, SubscriptionListItem } from '../../api/profileTypes'
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import type { ThreadComment, ReplyToState } from '../../lib/commentThreadTypes'
 import type { ActiveMentionQuery } from '../../lib/feedMentionCompose'
@@ -57,7 +56,6 @@ export type CommentThreadSectionProps<T extends ThreadComment> = {
   commentShortcodeCatalogPending?: boolean
   onPickCommentShortcode?: (item: ReactionCatalogItem) => void
   onDismissCommentShortcode?: () => void
-  tasteQuizKnowledgeByAuthor: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
   editingCommentId: number | null
   editText: string
@@ -126,7 +124,6 @@ export function CommentThreadSection<T extends ThreadComment>({
   commentShortcodeCatalogPending = false,
   onPickCommentShortcode,
   onDismissCommentShortcode,
-  tasteQuizKnowledgeByAuthor,
   streakByUserId,
   editingCommentId,
   editText,
@@ -239,7 +236,6 @@ export function CommentThreadSection<T extends ThreadComment>({
               setReplyTo({ id: comment.id, label: commentAuthorLabel(comment.author) })
             }
             viewerId={viewerId}
-            knowledgeByAuthor={tasteQuizKnowledgeByAuthor}
             streakByUserId={streakByUserId}
             editingCommentId={editingCommentId}
             editText={editText}

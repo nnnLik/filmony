@@ -72,22 +72,6 @@ const EditPlannedWatchlistPage = lazy(async () => {
   const m = await import('./pages/CreateWatchlistPage')
   return { default: m.EditPlannedWatchlistPage }
 })
-const TasteQuizPlayPage = lazy(async () => {
-  const m = await import('./pages/TasteQuizPlayPage')
-  return { default: m.TasteQuizPlayPage }
-})
-const TasteQuizInvitePage = lazy(async () => {
-  const m = await import('./pages/TasteQuizInvitePage')
-  return { default: m.TasteQuizInvitePage }
-})
-const TasteQuizInviteLandingPage = lazy(async () => {
-  const m = await import('./pages/TasteQuizInviteLandingPage')
-  return { default: m.TasteQuizInviteLandingPage }
-})
-const TasteQuizStatsPage = lazy(async () => {
-  const m = await import('./pages/TasteQuizStatsPage')
-  return { default: m.TasteQuizStatsPage }
-})
 const MonthlyRecapPage = lazy(async () => {
   const m = await import('./pages/MonthlyRecapPage')
   return { default: m.MonthlyRecapPage }
@@ -298,46 +282,6 @@ export function AppRoutes() {
         element={
           <LazyRoute>
             <EditPlannedWatchlistPage />
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/taste-quiz/play/:ownerId"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <TasteQuizPlayPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/taste-quiz/invite/:inviteToken"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <TasteQuizInviteLandingPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/taste-quiz/invite"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <TasteQuizInvitePage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/taste-quiz/stats"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <TasteQuizStatsPage />
-            </RequireAuth>
           </LazyRoute>
         }
       />

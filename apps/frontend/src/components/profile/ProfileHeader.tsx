@@ -2,21 +2,16 @@ import { Avatar, Title } from '@telegram-apps/telegram-ui'
 
 import type { PublicProfile } from '../../api/profileTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import { displayNameFromProfile, profileInitials } from '../../lib/profileDisplay'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
-import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { OwnProfileAvatar } from './OwnProfileAvatar'
 import { ProfileCompactMetrics, type ProfileCompactMetricsProps } from './ProfileCompactMetrics'
 
 type ProfileHeaderProps = {
   profile: PublicProfile
   subtitle?: string
-  viewerId?: string | null
-  knowledgeByOwnerId?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
-  showTasteQuizBadge?: boolean
   metrics?: ProfileCompactMetricsProps
   avatarSize?: number
   avatarEditable?: boolean
@@ -26,10 +21,7 @@ type ProfileHeaderProps = {
 export function ProfileHeader({
   profile,
   subtitle,
-  viewerId = null,
-  knowledgeByOwnerId = {},
   streakByUserId = {},
-  showTasteQuizBadge = true,
   metrics,
   avatarSize = 76,
   avatarEditable = false,
@@ -59,13 +51,6 @@ export function ProfileHeader({
           <Title level="2" weight="2">
             {name}
           </Title>
-          {showTasteQuizBadge ? (
-            <TasteQuizCommentAuthorBadge
-              knowledgeByAuthor={knowledgeByOwnerId}
-              authorId={profile.id}
-              viewerId={viewerId}
-            />
-          ) : null}
           <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={profile.id} />
         </div>
         {subtitle != null && subtitle !== '' ? (

@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import type { FeedPageItem } from '../api/feedListPageTypes'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { collectFeedPrimaryAuthorIds } from '../lib/feedVisibleAuthorIds'
 
 import {
@@ -72,7 +71,7 @@ export function FeedAuthorBadgesProvider({
     [registerCommentAuthors],
   )
 
-  const primaryAuthorIds = useMemo(
+  const primaryStreakUserIds = useMemo(
     () => collectFeedPrimaryAuthorIds(items, viewerUserId),
     [items, viewerUserId],
   )
@@ -89,21 +88,10 @@ export function FeedAuthorBadgesProvider({
     return [...merged].sort()
   }, [commentAuthorsByScope])
 
-  const tasteQuizOwnerIds = useMemo(
-    () => mergeUserIds(primaryAuthorIds.tasteQuizOwnerIds, registeredCommentAuthorIds),
-    [primaryAuthorIds.tasteQuizOwnerIds, registeredCommentAuthorIds],
-  )
-
   const streakUserIds = useMemo(
-    () => mergeUserIds(primaryAuthorIds.streakUserIds, registeredCommentAuthorIds),
-    [primaryAuthorIds.streakUserIds, registeredCommentAuthorIds],
+    () => mergeUserIds(primaryStreakUserIds, registeredCommentAuthorIds),
+    [primaryStreakUserIds, registeredCommentAuthorIds],
   )
-
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: tasteQuizOwnerIds.length > 0,
-    staleTime: FEED_BADGE_STALE_TIME_MS,
-    gcTime: FEED_BADGE_GC_TIME_MS,
-  })
 
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
@@ -113,10 +101,9 @@ export function FeedAuthorBadgesProvider({
 
   const dataValue = useMemo<FeedAuthorBadgesDataValue>(
     () => ({
-      knowledgeByOwnerId,
       streakByUserId,
     }),
-    [knowledgeByOwnerId, streakByUserId],
+    [streakByUserId],
   )
 
   return (

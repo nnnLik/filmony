@@ -47,10 +47,8 @@ describe('resolveStartParamToPath', () => {
     })
   })
 
-  it('resolves taste quiz deeplinks', () => {
-    expect(resolveStartParamToPath('tqabc-token_1')).toEqual({
-      path: '/taste-quiz/invite/abc-token_1',
-    })
+  it('does not resolve legacy taste quiz start params', () => {
+    expect(resolveStartParamToPath('tqabc-token_1')).toBeNull()
   })
 
   it('resolves recap deeplinks', () => {

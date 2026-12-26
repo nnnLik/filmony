@@ -502,25 +502,6 @@ func (q *Queries) GetRatedUserCardMarkerBySourceURL(ctx context.Context, arg Get
 	return marker, err
 }
 
-const getWatchlistEntryIDByUserAndCardID = `-- name: GetWatchlistEntryIDByUserAndCardID :one
-SELECT id
-FROM watchlist_entry
-WHERE user_id = $1 AND card_id = $2
-LIMIT 1
-`
-
-type GetWatchlistEntryIDByUserAndCardIDParams struct {
-	UserID pgtype.UUID
-	CardID string
-}
-
-func (q *Queries) GetWatchlistEntryIDByUserAndCardID(ctx context.Context, arg GetWatchlistEntryIDByUserAndCardIDParams) (int32, error) {
-	row := q.db.QueryRow(ctx, getWatchlistEntryIDByUserAndCardID, arg.UserID, arg.CardID)
-	var id int32
-	err := row.Scan(&id)
-	return id, err
-}
-
 const getWatchlistEntryByUserAndCardID = `-- name: GetWatchlistEntryByUserAndCardID :one
 SELECT id, watch_with_user_ids
 FROM watchlist_entry
@@ -543,6 +524,25 @@ func (q *Queries) GetWatchlistEntryByUserAndCardID(ctx context.Context, arg GetW
 	var i GetWatchlistEntryByUserAndCardIDRow
 	err := row.Scan(&i.ID, &i.WatchWithUserIds)
 	return i, err
+}
+
+const getWatchlistEntryIDByUserAndCardID = `-- name: GetWatchlistEntryIDByUserAndCardID :one
+SELECT id
+FROM watchlist_entry
+WHERE user_id = $1 AND card_id = $2
+LIMIT 1
+`
+
+type GetWatchlistEntryIDByUserAndCardIDParams struct {
+	UserID pgtype.UUID
+	CardID string
+}
+
+func (q *Queries) GetWatchlistEntryIDByUserAndCardID(ctx context.Context, arg GetWatchlistEntryIDByUserAndCardIDParams) (int32, error) {
+	row := q.db.QueryRow(ctx, getWatchlistEntryIDByUserAndCardID, arg.UserID, arg.CardID)
+	var id int32
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertDefaultUserCardCategory = `-- name: InsertDefaultUserCardCategory :one

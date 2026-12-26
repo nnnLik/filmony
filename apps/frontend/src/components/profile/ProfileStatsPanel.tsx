@@ -1,6 +1,6 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../../api/client'
@@ -48,10 +48,7 @@ import {
   TastePolarityChart,
 } from './ProfileStatsCharts'
 import { ProfileStatsMetricStrip, ProfileStatsSectionCard } from './ProfileStatsSummaryCard'
-import { TasteQuizKnowledgeList } from '../tasteQuiz/TasteQuizKnowledgeList'
 import { TabEmptyState } from '../ui/TabEmptyState'
-import { listTasteQuizKnowledge } from '../../api/tasteQuizApi'
-import type { TasteQuizKnowledgeItem } from '../../api/tasteQuizTypes'
 import { publicProfileCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { profileStatsFilteredRankingsQueryKey } from '../../lib/profileQueryKeys'
 import { useUserMovieCardStatsQuery } from '../../hooks/useUserMovieCardStatsQuery'
@@ -73,8 +70,6 @@ type ProfileStatsPanelProps = {
   onCardsQueryChange: (next: RatedCardsListQuery) => void
   /** После действия из статистики — перейти к списку оценённых карточек (вкладка родителя). */
   onDrillToRatedCards?: () => void
-  /** Блок «Угадай вкус» на вкладке «Сообщество» (только свой профиль). */
-  showTasteQuizTeaser?: boolean
   /** Показывать коллекцию штампов (свой профиль — полная, чужой — только открытые). */
   /** Управление достижениями и закреплениями (только свой профиль). */
   showAchievements?: boolean
@@ -564,12 +559,9 @@ export function ProfileStatsPanel({
   cardsQuery,
   onCardsQueryChange,
   onDrillToRatedCards,
-  showTasteQuizTeaser = false,
   showAchievements = false,
 }: ProfileStatsPanelProps) {
   const [statsSubTab, setStatsSubTab] = useState<StatsSubTab>('overview')
-  const [tasteQuizTeaserItems, setTasteQuizTeaserItems] = useState<TasteQuizKnowledgeItem[]>([])
-  const [tasteQuizTeaserLoading, setTasteQuizTeaserLoading] = useState(false)
 
   const statsQuery = useUserMovieCardStatsQuery(userId, null, {
     enabled: userId !== '',
@@ -589,35 +581,6 @@ export function ProfileStatsPanel({
     enabled: userId !== '' && statsSubTab === 'taste',
     staleTime: 15 * 60_000,
   })
-
-  useEffect(() => {
-    if (!showTasteQuizTeaser || statsSubTab !== 'community') {
-      return
-    }
-    let alive = true
-    void (async () => {
-      setTasteQuizTeaserLoading(true)
-      try {
-        const page = await listTasteQuizKnowledge('to_them', null, 5)
-        if (!alive) return
-        queueMicrotask(() => {
-          if (!alive) return
-          setTasteQuizTeaserItems(page.items)
-        })
-      } catch {
-        if (!alive) return
-        queueMicrotask(() => {
-          if (!alive) return
-          setTasteQuizTeaserItems([])
-        })
-      } finally {
-        if (alive) setTasteQuizTeaserLoading(false)
-      }
-    })()
-    return () => {
-      alive = false
-    }
-  }, [showTasteQuizTeaser, statsSubTab])
 
   const needsFilteredRankings = !isDefaultRatedCardsQuery(cardsQuery)
   const rankingsKey = ratedCardsQueryKey(cardsQuery)
@@ -1084,22 +1047,6 @@ export function ProfileStatsPanel({
 
       {statsSubTab === 'community' ? (
         <>
-          {showTasteQuizTeaser ? (
-            <ProfileStatsSectionCard title="Угадай вкус">
-              <TasteQuizKnowledgeList
-                items={tasteQuizTeaserItems}
-                emptyCopy="Вы ещё ни с кем не играли. Подпишитесь на друзей и нажмите «Угадать вкус» в их профиле."
-                loading={tasteQuizTeaserLoading}
-              />
-              <Link
-                to="/taste-quiz/stats"
-                className="mt-3 block text-center text-sm text-(--tgui--link_color) no-underline"
-              >
-                Вся статистика угадывания
-              </Link>
-            </ProfileStatsSectionCard>
-          ) : null}
-
           <ProfileStatsSectionCard title="Сообщество">
             <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-2">
               <p className="text-[10px] text-(--tgui--hint_color)">Других участников Filmony</p>

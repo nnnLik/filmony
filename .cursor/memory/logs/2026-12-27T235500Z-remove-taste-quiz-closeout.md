@@ -1,0 +1,21 @@
+# 2026-12-27T235500Z — remove-taste-quiz closeout
+
+- Timestamp: 2026-12-27T23:55:00Z
+- Feature slug: `remove-taste-quiz`
+- Action type: closeout
+- Summary: Removed taste quiz end-to-end (frontend routes/UI/knowledge badges, `/api/taste-quiz/*`, `internal/tastequiz`, sqlc, worker complete DM, goose drop 4 tables). Kept profile taste match / `taste_peers` and `SocialTastePeers` UI.
+- Files:
+  - `apps/backend-go/db/migrations/20261227020000_drop_taste_quiz.sql`
+  - `apps/backend-go/db/schema.sql`
+  - `apps/backend-go/internal/tastequiz/` (deleted)
+  - `apps/backend-go/internal/transport/http/api/register.go`
+  - `apps/frontend/src/routes.tsx`
+  - `apps/frontend/src/components/tasteQuiz/` (deleted)
+  - `docs/features/remove-taste-quiz.md`
+  - `.cursor/active/remove-taste-quiz/result.md`
+- Verification:
+  - `make backend-build` / `make backend-lint` — pass
+  - `make backend-test-one target=./tests/integration/get_yearrecap_taste_feed_test.go` — pass (full integration package)
+  - `cd apps/frontend && npm run lint && npm run build && npm test` — pass
+  - Grep `apps/` taste-quiz — only migration file
+- Notes: BACKLOG → Shipped; HOT unchanged.

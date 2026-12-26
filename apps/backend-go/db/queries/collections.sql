@@ -34,16 +34,9 @@ SELECT rated_count, total_count, completed_at
 FROM user_collection_progress
 WHERE user_id = $1 AND collection_id = $2;
 
--- name: GetUserCollectionPinIDByUserAndCollection :one
-SELECT id FROM user_collection_pin WHERE user_id = $1 AND collection_id = $2;
-
 -- name: ListUserCollectionProgressForCollections :many
 SELECT collection_id, rated_count, total_count, completed_at
 FROM user_collection_progress
-WHERE user_id = $1 AND collection_id = ANY($2::int[]);
-
--- name: ListPinnedCollectionIDsForUser :many
-SELECT collection_id FROM user_collection_pin
 WHERE user_id = $1 AND collection_id = ANY($2::int[]);
 
 -- name: CountCollectionFilmsByCollectionID :one

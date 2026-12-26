@@ -17,7 +17,6 @@ import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
-import { ProfileCollectionsPanel } from '../components/profile/ProfileCollectionsPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -57,7 +56,6 @@ function toPublicShape(p: MyProfile): PublicProfile {
     last_name: p.last_name,
     photo_url: p.photo_url,
     display_name: p.display_name,
-    bio: p.bio,
     cards_count: p.cards_count,
     favorites_count: p.favorites_count,
     watchlist_count: p.watchlist_count,
@@ -351,7 +349,6 @@ export function ProfilePage() {
         <ProfileHeader
           profile={pub}
           avatarEditable
-          showTasteQuizBadge={false}
           streakByUserId={streakByUserId}
           metrics={{
             cards_count: profile.cards_count,
@@ -363,12 +360,6 @@ export function ProfilePage() {
           }}
           className="mb-3"
         />
-
-        {profile.bio ? (
-          <p className="filmony-text-panel mt-3 text-left text-sm leading-relaxed text-(--tgui--hint_color)">
-            {profile.bio}
-          </p>
-        ) : null}
 
         {recapBanner != null ? (
           <div className="mx-auto mt-4 max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 text-left">
@@ -400,12 +391,6 @@ export function ProfilePage() {
             </div>
           </div>
         ) : null}
-
-        <div className="mt-3">
-          <Button size="s" mode="gray" onClick={() => void navigate('/taste-quiz/invite')}>
-            Пригласить угадать
-          </Button>
-        </div>
 
         {exportOk != null ? (
           <p className="filmony-text-panel mt-4 text-center text-sm text-[color-mix(in_srgb,var(--tgui--hint_color)_92%,var(--tgui--link_color)_8%)]">
@@ -491,7 +476,6 @@ export function ProfilePage() {
                 canLoadMore={canLoadMoreWatchlist}
                 isFetchingNextPage={watchlistQuery.isFetchingNextPage}
                 loadMoreRef={watchlistLoadMoreRef}
-                showOverlapSection
                 showAdd
               />
             )}
@@ -504,15 +488,11 @@ export function ProfilePage() {
             userId={profile.id}
             cardsQuery={ratedQuery}
             onCardsQueryChange={setRatedQuery}
-            showTasteQuizTeaser
             showAchievements
             onDrillToRatedCards={drillToRatedCards}
           />
         ) : null}
 
-        {mainTab === 'collections' ? (
-          <ProfileCollectionsPanel userId={profile.id} isOwnProfile className="mt-6" />
-        ) : null}
       </main>
 
     </div>

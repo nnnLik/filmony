@@ -3,9 +3,7 @@ import { Link } from 'react-router'
 
 import type { FilmCommunityCardItem } from '../../api/profileTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import { CommentBodyWithReactionTokens } from '../comments/CommentBodyWithReactionTokens'
-import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import {
   COMPANY_SHORT,
@@ -36,8 +34,6 @@ type CommunityRatingsListProps = {
   error: string | null
   nextCursor: string | null
   moreBusy: boolean
-  viewerId: string | null
-  tasteQuizKnowledgeByAuthor: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId: Record<string, StreakBatchItem>
   onLoadMore: () => void
 }
@@ -48,8 +44,6 @@ export function CommunityRatingsList({
   error,
   nextCursor,
   moreBusy,
-  viewerId,
-  tasteQuizKnowledgeByAuthor,
   streakByUserId,
   onLoadMore,
 }: CommunityRatingsListProps) {
@@ -96,11 +90,6 @@ export function CommunityRatingsList({
                       >
                         {name}
                       </Link>
-                      <TasteQuizCommentAuthorBadge
-                        knowledgeByAuthor={tasteQuizKnowledgeByAuthor}
-                        authorId={row.author.id}
-                        viewerId={viewerId}
-                      />
                       <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={row.author.id} />
                       <Link
                         to={`/cards/${encodeURIComponent(String(row.id))}`}

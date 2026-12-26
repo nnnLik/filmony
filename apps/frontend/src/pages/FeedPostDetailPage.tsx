@@ -33,7 +33,6 @@ import { peekPrefetchedFeedPost, storePrefetchedFeedPost } from '../lib/detailRe
 import { markGlobalFeedPostDetailOpened } from '../lib/globalFeedViewedIds'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { safeHapticSuccess } from '../lib/safeHaptic'
-import { useTasteQuizKnowledgeOfUsers } from '../hooks/useTasteQuizKnowledgeOfUsers'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useCommentScrollHighlight } from '../hooks/useCommentScrollHighlight'
 import { usePaginatedComments } from '../hooks/usePaginatedComments'
@@ -155,16 +154,6 @@ export function FeedPostDetailPage() {
     disabled: submitBusy,
   })
 
-  const tasteQuizOwnerIds = useMemo(() => {
-    const ids = new Set<string>()
-    if (post != null && viewerId != null && post.user_id !== viewerId) {
-      ids.add(post.user_id)
-    }
-    for (const comment of comments) {
-      ids.add(comment.author.id)
-    }
-    return [...ids]
-  }, [comments, post, viewerId])
   const streakUserIds = useMemo(() => {
     const ids = new Set<string>()
     if (post != null) {
@@ -175,9 +164,6 @@ export function FeedPostDetailPage() {
     }
     return [...ids]
   }, [comments, post])
-  const { knowledgeByOwnerId } = useTasteQuizKnowledgeOfUsers(tasteQuizOwnerIds, {
-    enabled: tasteQuizOwnerIds.length > 0,
-  })
   const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
     enabled: streakUserIds.length > 0,
   })
@@ -481,7 +467,6 @@ export function FeedPostDetailPage() {
               commentShortcodeCatalogPending={commentShortcodeCatalogPending}
               onPickCommentShortcode={pickCommentShortcode}
               onDismissCommentShortcode={dismissCommentShortcode}
-              tasteQuizKnowledgeByAuthor={knowledgeByOwnerId}
               streakByUserId={streakByUserId}
               editingCommentId={editingCommentId}
               editText={editText}

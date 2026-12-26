@@ -21,7 +21,6 @@ type MyProfile struct {
 	LanguageCode   *string   `json:"language_code"`
 	ProfileSlug    string    `json:"profile_slug"`
 	DisplayName    *string   `json:"display_name"`
-	Bio            *string   `json:"bio"`
 	CardsCount     int       `json:"cards_count"`
 	FavoritesCount int       `json:"favorites_count"`
 	WatchlistCount int       `json:"watchlist_count"`
@@ -55,7 +54,6 @@ func GetMyProfile(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (My
 		LanguageCode:   lang,
 		ProfileSlug:    u.ProfileSlug,
 		DisplayName:    u.DisplayName,
-		Bio:            u.Bio,
 		CardsCount:     counts.MovieCards,
 		FavoritesCount: counts.Favorites,
 		WatchlistCount: counts.WatchlistFilms,

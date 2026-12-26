@@ -2,19 +2,15 @@ import { Avatar } from '@telegram-apps/telegram-ui'
 import { Link } from 'react-router'
 import type { ReactNode } from 'react'
 
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import { commentAuthorLabel, formatCommentTime } from '../../lib/commentDisplay'
 import type { ThreadCommentAuthor } from '../../lib/commentThreadTypes'
-import { TasteQuizCommentAuthorBadge } from '../tasteQuiz/TasteQuizCommentAuthorBadge'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 
 export type CommentAuthorRowProps = {
   author: ThreadCommentAuthor
   createdAt: string
-  viewerId?: string | null
-  knowledgeByAuthor?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
   avatarSize?: 24 | 28
   nameAsLink?: boolean
@@ -25,8 +21,6 @@ export type CommentAuthorRowProps = {
 export function CommentAuthorRow({
   author,
   createdAt,
-  viewerId = null,
-  knowledgeByAuthor,
   streakByUserId,
   avatarSize = 28,
   nameAsLink = true,
@@ -70,13 +64,6 @@ export function CommentAuthorRow({
             ) : (
               <span className={nameClass}>{label}</span>
             )}
-            {knowledgeByAuthor != null ? (
-              <TasteQuizCommentAuthorBadge
-                knowledgeByAuthor={knowledgeByAuthor}
-                authorId={author.id}
-                viewerId={viewerId}
-              />
-            ) : null}
             {streakByUserId != null ? (
               <RatingStreakAuthorBadge streakByUserId={streakByUserId} authorId={author.id} />
             ) : null}

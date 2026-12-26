@@ -7,7 +7,6 @@ Hand-written SQL for [sqlc](https://sqlc.dev). Regenerate Go: **`make backend-sq
 | File | Domain | Migration status |
 |------|--------|------------------|
 | `health.sql` | Platform ping | complete |
-| `taste_quiz.sql` | Taste quiz sessions, invites, knowledge | complete |
 | `auth.sql` | Telegram auth, gate access, user upsert | complete |
 | `reactions.sql` | Reaction catalog, actors, target summaries | complete |
 | `mentions.sql` | Profile slug → user id resolution | complete |

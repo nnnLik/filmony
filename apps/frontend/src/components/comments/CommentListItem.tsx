@@ -1,7 +1,6 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import type { MouseEventHandler, ReactNode } from 'react'
 
-import type { TasteQuizKnowledgeBatchItem } from '../../api/tasteQuizTypes'
 import type { StreakBatchItem } from '../../api/streaksTypes'
 import type { ReactionSummary } from '../../api/profileTypes'
 import { COMMENT_BODY_MAX_LEN } from '../../lib/commentReactionTokens'
@@ -31,7 +30,6 @@ export type CommentListItemProps = {
   onJumpToParent?: (parentCommentId: number) => void
   onReply?: () => void
   viewerId?: string | null
-  knowledgeByAuthor?: Record<string, TasteQuizKnowledgeBatchItem>
   streakByUserId?: Record<string, StreakBatchItem>
   editingCommentId?: number | null
   editText?: string
@@ -63,7 +61,6 @@ export function CommentListItem({
   onJumpToParent,
   onReply,
   viewerId = null,
-  knowledgeByAuthor,
   streakByUserId,
   editingCommentId = null,
   editText = '',
@@ -134,8 +131,6 @@ export function CommentListItem({
       <CommentAuthorRow
         author={comment.author}
         createdAt={comment.created_at}
-        viewerId={viewerId}
-        knowledgeByAuthor={knowledgeByAuthor}
         streakByUserId={streakByUserId}
         avatarSize={layout === 'feed' ? 24 : 28}
         nameAsLink={layout === 'detail'}

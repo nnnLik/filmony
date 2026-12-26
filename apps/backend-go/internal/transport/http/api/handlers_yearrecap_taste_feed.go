@@ -14,7 +14,6 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/developer"
 	"github.com/filmony/filmony/backend-go/internal/feedposts"
 	platforms3 "github.com/filmony/filmony/backend-go/internal/platform/s3"
-	"github.com/filmony/filmony/backend-go/internal/tastequiz"
 	"github.com/filmony/filmony/backend-go/internal/user"
 	"github.com/filmony/filmony/backend-go/internal/yearrecap"
 )
@@ -236,123 +235,6 @@ func (d *Deps) handleYearRecapMusic(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(result.Body)
-}
-
-func (d *Deps) handleTasteQuizCanPlay(w http.ResponseWriter, r *http.Request) {
-	guesserID, ok := auth.UserID(r)
-	if !ok {
-		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	ownerRaw := strings.TrimSpace(r.URL.Query().Get("owner_id"))
-	ownerID, err := uuid.Parse(ownerRaw)
-	if err != nil {
-		apijson.DetailError(w, http.StatusNotFound, "owner not found")
-		return
-	}
-	var inviteTok *string
-	if t := strings.TrimSpace(r.URL.Query().Get("invite_token")); t != "" {
-		inviteTok = &t
-	}
-	resp, err := tastequiz.CheckCanPlay(r.Context(), d.DB.Queries, guesserID, ownerID, inviteTok)
-	if err != nil {
-		if errors.Is(err, tastequiz.ErrSelfPlay) {
-			apijson.DetailError(w, http.StatusUnprocessableEntity, "cannot play against yourself")
-			return
-		}
-		if errors.Is(err, tastequiz.ErrOwnerNotFound) {
-			apijson.DetailError(w, http.StatusNotFound, "owner not found")
-			return
-		}
-		d.Logger.Error("taste quiz can play", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	apijson.Write(w, http.StatusOK, resp)
-}
-
-func (d *Deps) handleTasteQuizSession(w http.ResponseWriter, r *http.Request) {
-	guesserID, ok := auth.UserID(r)
-	if !ok {
-		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	sessionID, err := uuid.Parse(chi.URLParam(r, "session_id"))
-	if err != nil {
-		apijson.DetailError(w, http.StatusNotFound, "session not found")
-		return
-	}
-	resp, err := tastequiz.GetSession(r.Context(), d.DB.Queries, guesserID, sessionID)
-	if err != nil {
-		if errors.Is(err, tastequiz.ErrSessionNotFound) {
-			apijson.DetailError(w, http.StatusNotFound, "session not found")
-			return
-		}
-		if errors.Is(err, tastequiz.ErrForbidden) {
-			apijson.DetailError(w, http.StatusForbidden, "forbidden")
-			return
-		}
-		d.Logger.Error("taste quiz session", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	apijson.Write(w, http.StatusOK, resp)
-}
-
-func (d *Deps) handleTasteQuizKnowledge(w http.ResponseWriter, r *http.Request) {
-	viewerID, ok := auth.UserID(r)
-	if !ok {
-		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	direction := tastequiz.KnowledgeDirection(r.URL.Query().Get("direction"))
-	if direction != tastequiz.KnowledgeToThem && direction != tastequiz.KnowledgeToMe {
-		direction = tastequiz.KnowledgeToThem
-	}
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	var cursor *string
-	if c := strings.TrimSpace(r.URL.Query().Get("cursor")); c != "" {
-		cursor = &c
-	}
-	resp, err := tastequiz.ListKnowledge(r.Context(), d.DB.Queries, viewerID, direction, cursor, limit)
-	if err != nil {
-		d.Logger.Error("taste quiz knowledge", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	apijson.Write(w, http.StatusOK, resp)
-}
-
-func (d *Deps) handleTasteQuizInvite(w http.ResponseWriter, r *http.Request) {
-	guesserID, ok := auth.UserID(r)
-	if !ok {
-		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	token := chi.URLParam(r, "token")
-	resp, err := tastequiz.ResolveInvite(r.Context(), d.DB.Queries, token, &guesserID)
-	if err != nil {
-		if errors.Is(err, tastequiz.ErrInviteNotFound) {
-			apijson.DetailError(w, http.StatusNotFound, "invite not found")
-			return
-		}
-		d.Logger.Error("taste quiz invite", "err", err)
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
-	}
-	apijson.Write(w, http.StatusOK, resp)
 }
 
 func (d *Deps) handleFeedPostByID(w http.ResponseWriter, r *http.Request) {

@@ -43,7 +43,6 @@ func registerTelegramTasks(mux *asynq.ServeMux, logger *slog.Logger, env engagem
 	mux.HandleFunc(jobs.TypeTelegramNotifyFeedPostCommentReply, wrap("notify_feed_post_comment_reply", engagement.RunNotifyFeedPostCommentReply))
 	mux.HandleFunc(jobs.TypeTelegramNotifyReactionAdded, wrap("notify_reaction_added", engagement.RunNotifyReactionAdded))
 	mux.HandleFunc(jobs.TypeTelegramDeliverSharedMovieCard, wrap("deliver_shared_movie_card", engagement.RunDeliverSharedMovieCard))
-	mux.HandleFunc(jobs.TypeTelegramDeliverTasteQuizComplete, wrap("deliver_taste_quiz_complete", engagement.RunDeliverTasteQuizCompleteNotification))
 	mux.HandleFunc(jobs.TypeTelegramNotifyFollowersNewUserCard, wrap("notify_followers_new_user_card", engagement.RunNotifyFollowersNewUserCard))
 	mux.HandleFunc(jobs.TypeTelegramNotifyFollowersNewFeedPost, wrap("notify_followers_new_feed_post", engagement.RunNotifyFollowersNewFeedPost))
 	mux.HandleFunc(jobs.TypeTelegramNotifyFeedPostMentions, wrap("notify_feed_post_mentions", engagement.RunNotifyFeedPostMentions))

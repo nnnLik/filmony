@@ -19,7 +19,6 @@ export type CollectionSummary = {
   content_updated_at: string
   cover_url: string | null
   viewer_progress: UserCollectionProgress | null
-  is_pinned: boolean | null
 }
 
 export type CollectionListResponse = {
@@ -43,8 +42,4 @@ export type CollectionFilmsPage = {
   items: CollectionFilmItem[]
   next_cursor: string | null
   total_count: number
-}
-
-export type ProfilePinnedCollectionsResponse = {
-  items: CollectionSummary[]
 }

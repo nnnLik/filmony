@@ -931,78 +931,6 @@ ALTER SEQUENCE public.subscribed_activity_digest_state_id_seq OWNED BY public.su
 
 
 --
--- Name: taste_quiz_invite; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.taste_quiz_invite (
-    id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    owner_user_id uuid NOT NULL,
-    token character varying(64) NOT NULL,
-    expires_at timestamp with time zone NOT NULL
-);
-
-
---
--- Name: taste_quiz_pair_progress; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.taste_quiz_pair_progress (
-    id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    guesser_user_id uuid NOT NULL,
-    owner_user_id uuid NOT NULL,
-    points_sum double precision DEFAULT '0'::double precision NOT NULL,
-    attempts integer DEFAULT 0 NOT NULL,
-    played_card_ids json DEFAULT '[]'::json NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ck_taste_quiz_attempts_nonneg CHECK ((attempts >= 0)),
-    CONSTRAINT ck_taste_quiz_no_self_pair CHECK ((guesser_user_id <> owner_user_id)),
-    CONSTRAINT ck_taste_quiz_points_nonneg CHECK ((points_sum >= (0)::double precision))
-);
-
-
---
--- Name: taste_quiz_session; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.taste_quiz_session (
-    id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    guesser_user_id uuid NOT NULL,
-    owner_user_id uuid NOT NULL,
-    status character varying(16) DEFAULT 'active'::character varying NOT NULL,
-    round_points double precision DEFAULT '0'::double precision NOT NULL,
-    started_at timestamp with time zone DEFAULT now() NOT NULL,
-    finished_at timestamp with time zone
-);
-
-
---
--- Name: taste_quiz_session_card; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.taste_quiz_session_card (
-    id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    session_id uuid NOT NULL,
-    card_id integer NOT NULL,
-    order_index integer NOT NULL,
-    snapshot_title character varying(255) NOT NULL,
-    snapshot_poster_url character varying(2048),
-    snapshot_company character varying(32) NOT NULL,
-    snapshot_mood_before character varying(32) NOT NULL,
-    snapshot_owner_rating double precision NOT NULL,
-    snapshot_mood_after character varying(32) NOT NULL,
-    snapshot_watch_note text DEFAULT ''::text NOT NULL,
-    guess_rating double precision,
-    points double precision,
-    verdict_key character varying(16),
-    answered_at timestamp with time zone
-);
-
-
---
 -- Name: user; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1015,7 +943,6 @@ CREATE TABLE public."user" (
     photo_url character varying(2048),
     profile_slug character varying(32) NOT NULL,
     display_name character varying(120),
-    bio character varying(500),
     language_code character varying(32),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp without time zone DEFAULT now() NOT NULL
@@ -1120,40 +1047,6 @@ CREATE SEQUENCE public.user_card_category_id_seq
 --
 
 ALTER SEQUENCE public.user_card_category_id_seq OWNED BY public.user_card_category.id;
-
-
---
--- Name: user_collection_pin; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_collection_pin (
-    user_id uuid NOT NULL,
-    collection_id integer NOT NULL,
-    sort_order integer DEFAULT 0 NOT NULL,
-    pinned_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    id integer NOT NULL
-);
-
-
---
--- Name: user_collection_pin_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.user_collection_pin_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: user_collection_pin_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.user_collection_pin_id_seq OWNED BY public.user_collection_pin.id;
 
 
 --
@@ -1616,13 +1509,6 @@ ALTER TABLE ONLY public.user_card_category ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
--- Name: user_collection_pin id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_collection_pin ALTER COLUMN id SET DEFAULT nextval('public.user_collection_pin_id_seq'::regclass);
-
-
---
 -- Name: user_collection_progress id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1912,46 +1798,6 @@ ALTER TABLE ONLY public.subscribed_activity_digest_state
 
 
 --
--- Name: taste_quiz_invite taste_quiz_invite_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_invite
-    ADD CONSTRAINT taste_quiz_invite_pkey PRIMARY KEY (id);
-
-
---
--- Name: taste_quiz_invite taste_quiz_invite_token_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_invite
-    ADD CONSTRAINT taste_quiz_invite_token_key UNIQUE (token);
-
-
---
--- Name: taste_quiz_pair_progress taste_quiz_pair_progress_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_pair_progress
-    ADD CONSTRAINT taste_quiz_pair_progress_pkey PRIMARY KEY (id);
-
-
---
--- Name: taste_quiz_session_card taste_quiz_session_card_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session_card
-    ADD CONSTRAINT taste_quiz_session_card_pkey PRIMARY KEY (id);
-
-
---
--- Name: taste_quiz_session taste_quiz_session_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session
-    ADD CONSTRAINT taste_quiz_session_pkey PRIMARY KEY (id);
-
-
---
 -- Name: achievement uq_achievement_slug; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2064,14 +1910,6 @@ ALTER TABLE ONLY public.subscribed_activity_digest_state
 
 
 --
--- Name: taste_quiz_pair_progress uq_taste_quiz_pair_progress; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_pair_progress
-    ADD CONSTRAINT uq_taste_quiz_pair_progress UNIQUE (guesser_user_id, owner_user_id);
-
-
---
 -- Name: user_achievement_pin uq_user_achievement_pin_user_achievement; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2101,14 +1939,6 @@ ALTER TABLE ONLY public.user_achievement
 
 ALTER TABLE ONLY public.user_card_category
     ADD CONSTRAINT uq_user_card_category_user_name UNIQUE (user_id, name);
-
-
---
--- Name: user_collection_pin uq_user_collection_pin_user_collection; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_collection_pin
-    ADD CONSTRAINT uq_user_collection_pin_user_collection UNIQUE (user_id, collection_id);
 
 
 --
@@ -2189,14 +2019,6 @@ ALTER TABLE ONLY public.user_achievement
 
 ALTER TABLE ONLY public.user_card_category
     ADD CONSTRAINT user_card_category_pkey PRIMARY KEY (id);
-
-
---
--- Name: user_collection_pin user_collection_pin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_collection_pin
-    ADD CONSTRAINT user_collection_pin_pkey PRIMARY KEY (id);
 
 
 --
@@ -2589,76 +2411,6 @@ CREATE INDEX ix_subscribed_activity_digest_state_recipient_user_id ON public.sub
 
 
 --
--- Name: ix_taste_quiz_invite_owner_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_invite_owner_user_id ON public.taste_quiz_invite USING btree (owner_user_id);
-
-
---
--- Name: ix_taste_quiz_invite_token; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ix_taste_quiz_invite_token ON public.taste_quiz_invite USING btree (token);
-
-
---
--- Name: ix_taste_quiz_pair_progress_guesser_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_pair_progress_guesser_user_id ON public.taste_quiz_pair_progress USING btree (guesser_user_id);
-
-
---
--- Name: ix_taste_quiz_pair_progress_owner_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_pair_progress_owner_user_id ON public.taste_quiz_pair_progress USING btree (owner_user_id);
-
-
---
--- Name: ix_taste_quiz_session_active_pair; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_active_pair ON public.taste_quiz_session USING btree (guesser_user_id, owner_user_id, status);
-
-
---
--- Name: ix_taste_quiz_session_card_card_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_card_card_id ON public.taste_quiz_session_card USING btree (card_id);
-
-
---
--- Name: ix_taste_quiz_session_card_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_card_session_id ON public.taste_quiz_session_card USING btree (session_id);
-
-
---
--- Name: ix_taste_quiz_session_guesser_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_guesser_user_id ON public.taste_quiz_session USING btree (guesser_user_id);
-
-
---
--- Name: ix_taste_quiz_session_owner_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_owner_user_id ON public.taste_quiz_session USING btree (owner_user_id);
-
-
---
--- Name: ix_taste_quiz_session_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_taste_quiz_session_status ON public.taste_quiz_session USING btree (status);
-
-
---
 -- Name: ix_user_achievement_pin_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2754,20 +2506,6 @@ CREATE INDEX ix_user_card_user_id_created_at_id ON public.user_card USING btree 
 --
 
 CREATE INDEX ix_user_card_user_rated_films ON public.user_card USING btree (user_id, film_id) WHERE ((is_planned IS FALSE) AND (rating >= (1)::double precision) AND (film_id IS NOT NULL));
-
-
---
--- Name: ix_user_collection_pin_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_user_collection_pin_user_id ON public.user_collection_pin USING btree (user_id);
-
-
---
--- Name: ix_user_collection_pin_user_id_sort_order; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_user_collection_pin_user_id_sort_order ON public.user_collection_pin USING btree (user_id, sort_order);
 
 
 --
@@ -3166,22 +2904,6 @@ ALTER TABLE ONLY public.user_card
 
 
 --
--- Name: user_collection_pin fk_user_collection_pin_collection_id_collection; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_collection_pin
-    ADD CONSTRAINT fk_user_collection_pin_collection_id_collection FOREIGN KEY (collection_id) REFERENCES public.collection(id) ON DELETE CASCADE;
-
-
---
--- Name: user_collection_pin fk_user_collection_pin_user_id_user; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_collection_pin
-    ADD CONSTRAINT fk_user_collection_pin_user_id_user FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
 -- Name: user_collection_progress fk_user_collection_progress_collection_id_collection; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3347,62 +3069,6 @@ ALTER TABLE ONLY public.personal_digest_delivery_state
 
 ALTER TABLE ONLY public.subscribed_activity_digest_state
     ADD CONSTRAINT subscribed_activity_digest_state_recipient_user_id_fkey FOREIGN KEY (recipient_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_invite taste_quiz_invite_owner_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_invite
-    ADD CONSTRAINT taste_quiz_invite_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_pair_progress taste_quiz_pair_progress_guesser_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_pair_progress
-    ADD CONSTRAINT taste_quiz_pair_progress_guesser_user_id_fkey FOREIGN KEY (guesser_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_pair_progress taste_quiz_pair_progress_owner_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_pair_progress
-    ADD CONSTRAINT taste_quiz_pair_progress_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_session_card taste_quiz_session_card_card_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session_card
-    ADD CONSTRAINT taste_quiz_session_card_card_id_fkey FOREIGN KEY (card_id) REFERENCES public.user_card(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_session_card taste_quiz_session_card_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session_card
-    ADD CONSTRAINT taste_quiz_session_card_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.taste_quiz_session(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_session taste_quiz_session_guesser_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session
-    ADD CONSTRAINT taste_quiz_session_guesser_user_id_fkey FOREIGN KEY (guesser_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: taste_quiz_session taste_quiz_session_owner_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.taste_quiz_session
-    ADD CONSTRAINT taste_quiz_session_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --

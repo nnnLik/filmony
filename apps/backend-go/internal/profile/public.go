@@ -20,7 +20,6 @@ type userRow struct {
 	LastName    *string
 	PhotoURL    *string
 	DisplayName *string
-	Bio         *string
 }
 
 // UserExists returns whether the user id is present.
@@ -48,7 +47,6 @@ func loadUserRow(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (use
 		LastName:    pgconv.TextPtr(row.LastName),
 		PhotoURL:    pgconv.TextPtr(row.PhotoUrl),
 		DisplayName: pgconv.TextPtr(row.DisplayName),
-		Bio:         pgconv.TextPtr(row.Bio),
 	}, nil
 }
 
@@ -78,7 +76,6 @@ func GetPublicProfile(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 		LastName:           u.LastName,
 		PhotoURL:           u.PhotoURL,
 		DisplayName:        u.DisplayName,
-		Bio:                u.Bio,
 		CardsCount:         counts.MovieCards,
 		FavoritesCount:     counts.Favorites,
 		WatchlistCount:     counts.WatchlistFilms,

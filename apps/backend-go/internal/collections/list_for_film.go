@@ -36,7 +36,7 @@ func ListForFilm(ctx context.Context, queries *db.Queries, filmID int, viewerID 
 		return ListResponse{}, err
 	}
 
-	progressByID, pinned, err := loadViewerExtras(ctx, queries, viewerID, ids)
+	progressByID, err := loadViewerExtras(ctx, queries, viewerID, ids)
 	if err != nil {
 		return ListResponse{}, err
 	}
@@ -49,9 +49,7 @@ func ListForFilm(ctx context.Context, queries *db.Queries, filmID int, viewerID 
 		} else {
 			progress = &UserCollectionProgress{RatedCount: 0, TotalCount: c.filmCount}
 		}
-		isPinned := pinned[c.id]
-		isPinnedPtr := &isPinned
-		items = append(items, summaryFromMeta(c, progress, isPinnedPtr))
+		items = append(items, summaryFromMeta(c, progress))
 	}
 	return ListResponse{Items: items}, nil
 }

@@ -47,20 +47,6 @@ WHERE user_id = $1 AND period = 'week'
 ORDER BY period_key DESC
 LIMIT 1;
 
--- name: GetLatestTasteQuizSessionIDForUser :one
-SELECT id
-FROM taste_quiz_session
-WHERE owner_user_id = $1 OR guesser_user_id = $1
-ORDER BY created_at DESC
-LIMIT 1;
-
--- name: GetLatestTasteQuizInviteTokenForOwner :one
-SELECT token
-FROM taste_quiz_invite
-WHERE owner_user_id = $1
-ORDER BY created_at DESC
-LIMIT 1;
-
 -- name: GetLatestUserCardCommentIDForUser :one
 SELECT c.id
 FROM card_comment c

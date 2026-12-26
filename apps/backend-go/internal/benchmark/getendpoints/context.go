@@ -94,14 +94,6 @@ func LoadParamContext(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 		vals["period_key"] = pk
 	}
 
-	if sessionID, err := q.GetLatestTasteQuizSessionIDForUser(ctx, uid); err == nil {
-		vals["session_id"] = pgconv.FromUUID(sessionID).String()
-	}
-
-	if tok, err := q.GetLatestTasteQuizInviteTokenForOwner(ctx, uid); err == nil {
-		vals["token"] = tok
-	}
-
 	if commentID, err := q.GetLatestUserCardCommentIDForUser(ctx, uid); err == nil {
 		vals["comment_id"] = fmt.Sprintf("%d", commentID)
 	}

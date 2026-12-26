@@ -299,55 +299,6 @@ type SubscribedActivityDigestState struct {
 	UpdatedAt                pgtype.Timestamptz
 }
 
-type TasteQuizInvite struct {
-	ID          pgtype.UUID
-	CreatedAt   pgtype.Timestamptz
-	OwnerUserID pgtype.UUID
-	Token       string
-	ExpiresAt   pgtype.Timestamptz
-}
-
-type TasteQuizPairProgress struct {
-	ID            pgtype.UUID
-	CreatedAt     pgtype.Timestamptz
-	GuesserUserID pgtype.UUID
-	OwnerUserID   pgtype.UUID
-	PointsSum     float64
-	Attempts      int32
-	PlayedCardIds []byte
-	UpdatedAt     pgtype.Timestamptz
-}
-
-type TasteQuizSession struct {
-	ID            pgtype.UUID
-	CreatedAt     pgtype.Timestamptz
-	GuesserUserID pgtype.UUID
-	OwnerUserID   pgtype.UUID
-	Status        string
-	RoundPoints   float64
-	StartedAt     pgtype.Timestamptz
-	FinishedAt    pgtype.Timestamptz
-}
-
-type TasteQuizSessionCard struct {
-	ID                  pgtype.UUID
-	CreatedAt           pgtype.Timestamptz
-	SessionID           pgtype.UUID
-	CardID              int32
-	OrderIndex          int32
-	SnapshotTitle       string
-	SnapshotPosterUrl   pgtype.Text
-	SnapshotCompany     string
-	SnapshotMoodBefore  string
-	SnapshotOwnerRating float64
-	SnapshotMoodAfter   string
-	SnapshotWatchNote   string
-	GuessRating         pgtype.Float8
-	Points              pgtype.Float8
-	VerdictKey          pgtype.Text
-	AnsweredAt          pgtype.Timestamptz
-}
-
 type User struct {
 	ID             pgtype.UUID
 	TelegramUserID int64
@@ -357,7 +308,6 @@ type User struct {
 	PhotoUrl       pgtype.Text
 	ProfileSlug    string
 	DisplayName    pgtype.Text
-	Bio            pgtype.Text
 	LanguageCode   pgtype.Text
 	UpdatedAt      pgtype.Timestamptz
 	CreatedAt      pgtype.Timestamp
@@ -412,15 +362,6 @@ type UserCardCategory struct {
 	CreatedAt pgtype.Timestamp
 	UserID    pgtype.UUID
 	Name      string
-}
-
-type UserCollectionPin struct {
-	UserID       pgtype.UUID
-	CollectionID int32
-	SortOrder    int32
-	PinnedAt     pgtype.Timestamptz
-	CreatedAt    pgtype.Timestamptz
-	ID           int32
 }
 
 type UserCollectionProgress struct {
