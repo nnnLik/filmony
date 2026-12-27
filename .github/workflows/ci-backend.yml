@@ -31,7 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:18-alpine
+        # Docker Hub name: GitHub-hosted runners cache common service images; ECR public mirror can hit data limits.
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: filmony
           POSTGRES_PASSWORD: filmony
@@ -44,7 +45,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       redis:
-        image: public.ecr.aws/docker/library/redis:8-alpine
+        image: redis:8-alpine
         ports:
           - 6379:6379
         options: >-
