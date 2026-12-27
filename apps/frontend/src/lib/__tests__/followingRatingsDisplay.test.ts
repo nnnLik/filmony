@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   buildFollowingRatingDisplayRows,
   followingRowDisplayName,
+  formatRatingDelta,
+  friendsAverageRating,
+  ratingDelta,
 } from '../followingRatingsDisplay'
 
 const viewerRow = {
@@ -44,5 +47,24 @@ describe('buildFollowingRatingDisplayRows', () => {
     })
     expect(rows).toHaveLength(1)
     expect(followingRowDisplayName(rows[0])).toBe('B')
+  })
+})
+
+describe('friendsAverageRating and ratingDelta', () => {
+  it('averages friend ratings and computes delta to viewer', () => {
+    const rows = buildFollowingRatingDisplayRows(viewerRow, [
+      friendRow,
+      { ...friendRow, user_id: 'f2', rating: 7, first_name: 'C' },
+    ])
+    expect(friendsAverageRating(rows)).toBe(8)
+    expect(ratingDelta(8, 8)).toBe(0)
+    expect(formatRatingDelta(0)).toBe('0')
+    expect(formatRatingDelta(1.2)).toBe('+1.2')
+    expect(formatRatingDelta(-0.5)).toBe('-0.5')
+  })
+
+  it('returns null when no friend ratings', () => {
+    expect(friendsAverageRating([])).toBeNull()
+    expect(ratingDelta(null, 8)).toBeNull()
   })
 })

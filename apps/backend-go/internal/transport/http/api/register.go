@@ -31,6 +31,8 @@ func Mount(r chi.Router, d *Deps) {
 	r.Get("/hello", d.handleHello)
 	r.With(optional).Get("/collections", d.handleCollectionsList)
 	r.With(optional).Get("/collections/{slug}/films", d.handleCollectionFilms)
+	r.With(optional).Get("/collections/{slug}/next-film", d.handleCollectionNextFilm)
+	r.With(optional).Get("/collections/{slug}/next-films", d.handleCollectionNextFilms)
 	r.With(optional).Get("/collections/{slug}", d.handleCollectionBySlug)
 
 	r.Get("/gate/status", d.handleGateStatus)

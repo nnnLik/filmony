@@ -9,14 +9,14 @@ function shownCount(value: number | undefined): string {
   return typeof value === 'number' ? String(value) : '0'
 }
 
-const METRIC_TEXT_BUTTON_CLASS =
-  'inline-flex min-h-8 items-center rounded-md px-0.5 py-1 text-left outline-none transition-opacity active:opacity-70 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color)'
+const TILE_CLASS =
+  'flex min-h-[4.25rem] flex-col items-start justify-center rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_90%,transparent)] px-3 py-2.5 text-left outline-none transition-opacity active:opacity-80 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) disabled:cursor-default'
 
-function MetricTextItem({ item }: { item: MetricItem }) {
-  const content = (
+function MetricTile({ item }: { item: MetricItem }) {
+  const body = (
     <>
-      <span className="font-semibold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
-      <span className="text-(--tgui--hint_color)"> {item.label}</span>
+      <span className="text-lg font-bold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
+      <span className="mt-0.5 text-[11px] font-medium text-(--tgui--hint_color)">{item.label}</span>
     </>
   )
 
@@ -24,31 +24,18 @@ function MetricTextItem({ item }: { item: MetricItem }) {
     return (
       <button
         type="button"
-        className={METRIC_TEXT_BUTTON_CLASS}
+        className={TILE_CLASS}
         onClick={item.onClick}
         aria-label={`${item.label}: ${shownCount(item.value)}`}
       >
-        {content}
+        {body}
       </button>
     )
   }
 
   return (
-    <span className="inline-flex min-h-8 items-center py-1" aria-label={`${item.label}: ${shownCount(item.value)}`}>
-      {content}
-    </span>
-  )
-}
-
-function MetricTextRow({ items }: { items: MetricItem[] }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px] leading-snug">
-      {items.map((item, index) => (
-        <span key={item.key} className="inline-flex items-center gap-x-1">
-          {index > 0 ? <span className="text-(--tgui--hint_color) select-none">·</span> : null}
-          <MetricTextItem item={item} />
-        </span>
-      ))}
+    <div className={TILE_CLASS} aria-label={`${item.label}: ${shownCount(item.value)}`}>
+      {body}
     </div>
   )
 }
@@ -71,16 +58,18 @@ export function ProfileCompactMetrics({
   onFavoritesClick,
 }: ProfileCompactMetricsProps) {
   const libraryItems: MetricItem[] = [
-    { key: 'rated', value: cards_count, label: 'оценено', onClick: onRatedClick },
-    { key: 'later', value: watchlist_count, label: 'позже', onClick: onWatchlistClick },
-    { key: 'favorites', value: favorites_count, label: 'любимые', onClick: onFavoritesClick },
+    { key: 'rated', value: cards_count, label: 'Оценено', onClick: onRatedClick },
+    { key: 'later', value: watchlist_count, label: 'Позже', onClick: onWatchlistClick },
+    { key: 'favorites', value: favorites_count, label: 'Любимые', onClick: onFavoritesClick },
   ]
 
   return (
-    <div className="mt-2" role="list" aria-label="Сводка профиля">
-      <div role="listitem">
-        <MetricTextRow items={libraryItems} />
-      </div>
+    <div className="mt-3 grid grid-cols-3 gap-2" role="list" aria-label="Сводка профиля">
+      {libraryItems.map((item) => (
+        <div key={item.key} role="listitem">
+          <MetricTile item={item} />
+        </div>
+      ))}
     </div>
   )
 }

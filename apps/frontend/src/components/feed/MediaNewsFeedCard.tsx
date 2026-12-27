@@ -1,5 +1,4 @@
-import { Button, Title } from '@telegram-apps/telegram-ui'
-import { ExternalLink } from 'lucide-react'
+import { Title } from '@telegram-apps/telegram-ui'
 import {
   memo,
   useCallback,
@@ -40,13 +39,15 @@ import { useFeedCardAuthorBadges } from '../../hooks/useFeedCardAuthorBadges'
 import { useFeedInlineCommentsPanel } from '../../hooks/useFeedInlineCommentsPanel'
 import { useCommentScrollHighlight } from '../../hooks/useCommentScrollHighlight'
 import { fromFeedNavigationState } from '../../lib/feedScrollRestore'
-import { openExternalUrl } from '../../lib/openExternalUrl'
 import {
   clearInlineCommentDraft,
   readInlineCommentDraft,
   writeInlineCommentDraft,
 } from '../../lib/inlineCommentDraftStorage'
 import { EngagementCommentsRow } from './EngagementCommentsRow'
+import { resolveFeedReasonLines } from '../../lib/feedNewsActions'
+import { FeedReasonBanner } from './FeedReasonBanner'
+import { MediaNewsFeedActions } from './MediaNewsFeedActions'
 import { MediaNewsTagRow } from './MediaNewsTagRow'
 
 export type MediaNewsFeedCardProps = {
@@ -73,9 +74,11 @@ function MediaNewsFeedCardBody({
   const [hasMore, setHasMore] = useState(false)
   const trimmed = summary.trim()
 
+  const clampWhenCollapsed = linkToDetail ? 'line-clamp-3' : 'line-clamp-4'
+
   useEffect(() => {
     let alive = true
-    if (!linkToDetail || expanded || trimmed === '') {
+    if (expanded || trimmed === '') {
       const id = requestAnimationFrame(() => {
         if (alive) setHasMore(false)
       })
@@ -94,7 +97,7 @@ function MediaNewsFeedCardBody({
       cancelAnimationFrame(id)
       alive = false
     }
-  }, [expanded, linkToDetail, trimmed])
+  }, [expanded, trimmed])
 
   if (trimmed === '') return null
 
@@ -103,12 +106,12 @@ function MediaNewsFeedCardBody({
       <p
         ref={clampRef}
         className={`text-[13px] leading-relaxed text-(--tgui--text_color) ${
-          linkToDetail && !expanded ? 'line-clamp-3' : ''
+          !expanded ? clampWhenCollapsed : ''
         }`}
       >
         {summary}
       </p>
-      {linkToDetail && hasMore && !expanded ? (
+      {hasMore && !expanded ? (
         <button
           type="button"
           className="mt-1 text-xs font-medium text-(--tgui--link_color)"
@@ -117,7 +120,19 @@ function MediaNewsFeedCardBody({
             setExpanded(true)
           }}
         >
-          Ещё
+          {linkToDetail ? 'Ещё' : 'Развернуть'}
+        </button>
+      ) : null}
+      {!linkToDetail && expanded ? (
+        <button
+          type="button"
+          className="mt-1 text-xs font-medium text-(--tgui--link_color)"
+          onClick={(e) => {
+            e.stopPropagation()
+            setExpanded(false)
+          }}
+        >
+          Свернуть
         </button>
       ) : null}
     </div>
@@ -133,7 +148,12 @@ function MediaNewsFeedCardComponent({
   onItemUpdated,
 }: MediaNewsFeedCardProps) {
   const navigate = useNavigate()
-  const { id, title, summary, image_url, link, source_slug } = item
+  const { id, title, summary, image_url, link, source_slug, source_label } = item
+  const authenticated = viewerUserId != null && viewerUserId.trim() !== ''
+  const reasonLines =
+    authenticated && linkToDetail === false
+      ? resolveFeedReasonLines(item.feed_reason_lines)
+      : []
   const detailHref = `/media-news/${id}`
 
   const warmDetail = useCallback(() => {
@@ -249,14 +269,6 @@ function MediaNewsFeedCardComponent({
   const stopNavClick: MouseEventHandler = (e) => {
     e.stopPropagation()
   }
-
-  const openSource = useCallback(
-    (e?: { stopPropagation?: () => void }) => {
-      e?.stopPropagation?.()
-      openExternalUrl(link)
-    },
-    [link],
-  )
 
   const applyDraftShortcodePick = useCallback((nextValue: string, caret: number) => {
     setDraft(nextValue)
@@ -518,24 +530,10 @@ function MediaNewsFeedCardComponent({
         }`}
         {...surfaceProps}
       >
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <MediaNewsTagRow sourceSlug={source_slug} title={title} />
-          <Button
-            size="s"
-            mode="gray"
-            className="shrink-0"
-            onMouseDown={linkToDetail ? stopNav : undefined}
-            onClick={(e) => {
-              if (linkToDetail) stopNavClick(e)
-              openSource(e)
-            }}
-          >
-            <span className="inline-flex items-center gap-1">
-              <ExternalLink className="block size-3.5" aria-hidden />
-              Источник
-            </span>
-          </Button>
+        <div className="px-0.5">
+          <MediaNewsTagRow sourceSlug={source_slug} title={title} sourceLabel={source_label} />
         </div>
+        {reasonLines.length > 0 ? <FeedReasonBanner lines={reasonLines} className="mx-0.5" /> : null}
         {hasImage ? (
           <div className="overflow-hidden rounded-xl bg-(--tgui--divider_color)">
             <img src={imageUrl} alt="" className="block max-h-48 w-full object-cover" />
@@ -545,6 +543,16 @@ function MediaNewsFeedCardComponent({
           {title}
         </Title>
         <MediaNewsFeedCardBody summary={summary} linkToDetail={linkToDetail} />
+        {linkToDetail === false ? (
+          <MediaNewsFeedActions
+            newsId={id}
+            sourceSlug={source_slug}
+            externalLink={link}
+            filmId={item.film_id}
+            authenticated={authenticated}
+            viewerUserId={viewerUserId}
+          />
+        ) : null}
         <div
           onMouseDown={linkToDetail ? stopNavKeepFocus : undefined}
           onClick={linkToDetail ? stopNavClick : undefined}

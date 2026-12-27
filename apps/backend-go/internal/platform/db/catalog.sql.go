@@ -201,6 +201,55 @@ func (q *Queries) ListCardTagsByCardIDs(ctx context.Context, dollar_1 []int32) (
 	return items, nil
 }
 
+const listFollowingRatersPreviewByFilmIDs = `-- name: ListFollowingRatersPreviewByFilmIDs :many
+SELECT uc.film_id, u.id AS user_id, u.photo_url, uc.rating
+FROM user_card uc
+JOIN "user" u ON u.id = uc.user_id
+JOIN user_subscription us ON us.following_user_id = u.id AND us.follower_user_id = $1
+WHERE uc.film_id = ANY($2::int[])
+  AND uc.user_id != $1
+  AND uc.is_planned IS FALSE
+  AND uc.rating >= 1
+ORDER BY uc.film_id ASC, uc.rating DESC, uc.id DESC
+`
+
+type ListFollowingRatersPreviewByFilmIDsParams struct {
+	FollowerUserID pgtype.UUID
+	Column2        []int32
+}
+
+type ListFollowingRatersPreviewByFilmIDsRow struct {
+	FilmID   pgtype.Int4
+	UserID   pgtype.UUID
+	PhotoUrl pgtype.Text
+	Rating   float64
+}
+
+func (q *Queries) ListFollowingRatersPreviewByFilmIDs(ctx context.Context, arg ListFollowingRatersPreviewByFilmIDsParams) ([]ListFollowingRatersPreviewByFilmIDsRow, error) {
+	rows, err := q.db.Query(ctx, listFollowingRatersPreviewByFilmIDs, arg.FollowerUserID, arg.Column2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFollowingRatersPreviewByFilmIDsRow{}
+	for rows.Next() {
+		var i ListFollowingRatersPreviewByFilmIDsRow
+		if err := rows.Scan(
+			&i.FilmID,
+			&i.UserID,
+			&i.PhotoUrl,
+			&i.Rating,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLocalFilmsByTitlePattern = `-- name: ListLocalFilmsByTitlePattern :many
 SELECT f.id, f.kinopoisk_id, f.title, f.year, f.poster_url, f.short_description,
        ci.id AS catalog_item_id

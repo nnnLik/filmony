@@ -95,9 +95,10 @@ export function ProfileEditPage() {
     setSaveError(null)
     setSaving(true)
     try {
-      const next = await patchMyProfile({
+      await patchMyProfile({
         display_name: displayName.trim() || null,
       })
+      const next = await getMyProfile()
       setProfile(next)
       const bundle = readMyProfileBundleCache()
       writeMyProfileBundleCache(next, bundle?.cards ?? null)

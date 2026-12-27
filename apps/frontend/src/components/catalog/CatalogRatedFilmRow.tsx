@@ -1,11 +1,22 @@
+import { Avatar } from '@telegram-apps/telegram-ui'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
+import type { CatalogFollowingRaterPreview } from '../../api/catalogApi'
 import { formatRating } from '../feed/feedCardUtils'
 import { OscarReleaseYearLabel } from '../films/OscarReleaseYearLabel'
 import { FilmGenreChips } from '../films/FilmGenreChips'
 import { formatRatingsCount } from '../../lib/formatRuPlural'
 import { primaryFilmAwardBadge, releaseYearLabel } from '../../lib/filmAwardBadgeDisplay'
 import type { FilmAwardBadge } from '../../api/profileTypes'
+import { profileInitials } from '../../lib/profileDisplay'
+import { userPhotoSrc } from '../../lib/userPhotoSrc'
+import { useWatchlistQuickAdd } from '../../hooks/useWatchlistQuickAdd'
+import { watchlistBindingFromFilmId } from '../../lib/watchlistBinding'
+
+import { CatalogWatchlistQuickSheet } from './CatalogWatchlistQuickSheet'
+
+const LONG_PRESS_MS = 500
 
 export type CatalogRatedFilm = {
   film_id: number
@@ -16,20 +27,89 @@ export type CatalogRatedFilm = {
   community_avg_rating: number | null
   ratings_count: number
   award_badges?: FilmAwardBadge[]
+  following_raters_preview?: CatalogFollowingRaterPreview[]
 }
 
 type CatalogRatedFilmRowProps = {
   film: CatalogRatedFilm
+  enableWatchlistLongPress?: boolean
 }
 
-export function CatalogRatedFilmRow({ film }: CatalogRatedFilmRowProps) {
+function FollowingRatersAvatars({ items }: { items: CatalogFollowingRaterPreview[] }) {
+  const preview = items.slice(0, 3)
+  if (preview.length === 0) {
+    return null
+  }
+  return (
+    <ul className="mt-1.5 flex list-none items-center -space-x-2 p-0" aria-label="Друзья оценили">
+      {preview.map((rater) => (
+        <li key={rater.user_id} className="ring-2 ring-(--tgui--bg_color)">
+          <Avatar
+            size={22}
+            src={userPhotoSrc(rater.photo_url)}
+            acronym={profileInitials({ username: null, first_name: null, display_name: null })}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function CatalogRatedFilmRow({ film, enableWatchlistLongPress = false }: CatalogRatedFilmRowProps) {
   const oscarBadge = primaryFilmAwardBadge(film.award_badges)
+  const quickAdd = useWatchlistQuickAdd()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetErr, setSheetErr] = useState<string | null>(null)
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const longPressFired = useRef(false)
+
+  const clearPressTimer = useCallback(() => {
+    if (pressTimer.current != null) {
+      clearTimeout(pressTimer.current)
+      pressTimer.current = null
+    }
+  }, [])
+
+  const onPointerDown = useCallback(() => {
+    if (!enableWatchlistLongPress) return
+    longPressFired.current = false
+    clearPressTimer()
+    pressTimer.current = setTimeout(() => {
+      longPressFired.current = true
+      setSheetOpen(true)
+      setSheetErr(null)
+    }, LONG_PRESS_MS)
+  }, [clearPressTimer, enableWatchlistLongPress])
+
+  const onPointerUp = useCallback(() => {
+    clearPressTimer()
+  }, [clearPressTimer])
+
+  const onConfirmWatchlist = useCallback(async () => {
+    setSheetErr(null)
+    const result = await quickAdd.add(await watchlistBindingFromFilmId(film.film_id))
+    if (!result.ok) {
+      setSheetErr(result.error)
+      return
+    }
+    setSheetOpen(false)
+  }, [film.film_id, quickAdd])
 
   return (
     <li>
       <Link
         to={`/films/${film.film_id}`}
         className="flex gap-3 p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
+        onClick={(e) => {
+          if (longPressFired.current) {
+            e.preventDefault()
+            longPressFired.current = false
+          }
+        }}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
           {film.poster_url ? (
@@ -64,8 +144,22 @@ export function CatalogRatedFilmRow({ film }: CatalogRatedFilmRowProps) {
             ) : null}
             {formatRatingsCount(film.ratings_count)}
           </p>
+          <FollowingRatersAvatars items={film.following_raters_preview ?? []} />
         </div>
       </Link>
+      {sheetOpen ? (
+        <>
+          <CatalogWatchlistQuickSheet
+            title={film.title}
+            busy={quickAdd.busy}
+            onClose={() => setSheetOpen(false)}
+            onConfirm={() => void onConfirmWatchlist()}
+          />
+          {sheetErr != null ? (
+            <p className="px-3 text-xs text-(--tgui--destructive_text_color)">{sheetErr}</p>
+          ) : null}
+        </>
+      ) : null}
     </li>
   )
 }

@@ -16,7 +16,7 @@ import { CatalogFilmsSection } from '../components/catalog/CatalogFilmsSection'
 import type { CatalogRatedFilm } from '../components/catalog/CatalogRatedFilmRow'
 import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { SegmentedControl } from '../components/ui/SegmentedControl'
+import { FilterChipRow } from '../components/ui/FilterChipRow'
 import { TabEmptyState } from '../components/ui/TabEmptyState'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useCursorInfiniteList } from '../hooks/useCursorInfiniteList'
@@ -25,35 +25,25 @@ import { CATALOG_SEARCH_DEBOUNCE_MS } from '../lib/catalogSearchTiming'
 import { formatQueryError } from '../lib/formatQueryError'
 import { getMyProfile } from '../api/profileApi'
 import { profileInitials } from '../lib/profileDisplay'
-import { PROFILE_RATED_FILTERS_NATIVE_CONTROL_CLASS } from '../lib/profileRatedCardsFilterOptions'
+import {
+  applyCatalogSearchFiltersToSearchParams,
+  parseCatalogSearchFilters,
+  type CatalogSearchFiltersState,
+} from '../lib/catalogSearchFilters'
 import { scheduleDeferredPepeDancingPrewarm, useHeaderPepeGifSrc } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
 import './SearchPage.css'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
 
-type SearchTab = 'cards' | 'people'
+const PERIOD_LABELS: Record<CatalogFilmsPeriod, string> = {
+  all_time: 'За всё время',
+  month: 'За месяц',
+}
 
-const SELECT_CLASS = PROFILE_RATED_FILTERS_NATIVE_CONTROL_CLASS
-
-const TAB_SEGMENTS: Array<{ value: SearchTab; label: string }> = [
-  { value: 'cards', label: 'Карточки' },
-  { value: 'people', label: 'Люди' },
-]
-
-const PERIOD_SEGMENTS: Array<{ value: CatalogFilmsPeriod; label: string }> = [
-  { value: 'all_time', label: 'За всё время' },
-  { value: 'month', label: 'За месяц' },
-]
-
-const SORT_OPTIONS: Array<{ value: CatalogFilmsSort; label: string }> = [
-  { value: 'popularity', label: 'Популярные' },
-  { value: 'avg_rating', label: 'Высший средний' },
-]
-
-function tabFromSearch(searchParams: URLSearchParams): SearchTab {
-  const tab = searchParams.get('tab')
-  return tab === 'people' ? 'people' : 'cards'
+const SORT_LABELS: Record<CatalogFilmsSort, string> = {
+  popularity: 'Популярные',
+  avg_rating: 'Высший средний',
 }
 
 function userListLabel(u: SearchUserItem): string {
@@ -75,6 +65,7 @@ function toCatalogRatedFilm(item: CatalogFilmItem): CatalogRatedFilm {
     genres: item.genres,
     community_avg_rating: item.community_avg_rating,
     ratings_count: item.ratings_count,
+    following_raters_preview: item.following_raters_preview,
   }
 }
 
@@ -162,30 +153,36 @@ function SearchField({
 }
 
 function SearchCardsPanel({
-  sort,
-  period,
-  cardsQuery,
-  debouncedCardsQuery,
-  onSortChange,
-  onPeriodChange,
-  onCardsQueryChange,
+  filters,
+  debouncedQ,
   viewerId,
 }: {
-  sort: CatalogFilmsSort
-  period: CatalogFilmsPeriod
-  cardsQuery: string
-  debouncedCardsQuery: string
-  onSortChange: (sort: CatalogFilmsSort) => void
-  onPeriodChange: (period: CatalogFilmsPeriod) => void
-  onCardsQueryChange: (query: string) => void
+  filters: CatalogSearchFiltersState
+  debouncedQ: string
   viewerId: string | null
 }) {
-  const catalogQ = debouncedCardsQuery.length >= 2 ? debouncedCardsQuery : undefined
+  const catalogQ = debouncedQ.length >= 2 ? debouncedQ : undefined
+  const emptyBrowse = catalogQ == null
 
   const filmsQuery = useCursorInfiniteList({
-    queryKey: ['catalog-films', sort, period, catalogQ ?? ''] as const,
+    queryKey: [
+      'catalog-films',
+      filters.sort,
+      filters.period,
+      catalogQ ?? '',
+      filters.minFollowingRating ?? '',
+      filters.inViewerCollections ? '1' : '0',
+    ] as const,
     queryFn: ({ cursor, limit }) =>
-      listCatalogFilms({ sort, period, q: catalogQ, cursor, limit }),
+      listCatalogFilms({
+        sort: filters.sort,
+        period: filters.period,
+        q: catalogQ,
+        cursor,
+        limit,
+        minFollowingRating: filters.minFollowingRating,
+        inViewerCollections: filters.inViewerCollections,
+      }),
     enabled: true,
     limit: 20,
   })
@@ -201,40 +198,7 @@ function SearchCardsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        value={period}
-        onChange={onPeriodChange}
-        segments={PERIOD_SEGMENTS}
-        ariaLabel="Период каталога"
-        layout="grid"
-        gridColsClassName="grid-cols-2"
-        size="sm"
-      />
-
-      <label className="block text-xs font-medium text-(--tgui--hint_color)">
-        Сортировка
-        <select
-          className={`${SELECT_CLASS} mt-1`}
-          value={sort}
-          onChange={(e) => onSortChange(e.currentTarget.value as CatalogFilmsSort)}
-          aria-label="Сортировка каталога"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <SearchField
-        id="search-cards-input"
-        placeholder="Название фильма…"
-        value={cardsQuery}
-        onChange={onCardsQueryChange}
-      />
-
-      {cardsQuery.trim().length > 0 && cardsQuery.trim().length < 2 ? (
+      {filters.q.trim().length > 0 && filters.q.trim().length < 2 ? (
         <p className="px-0.5 text-[12px] text-(--tgui--hint_color)">Ещё один символ — и покажем результаты.</p>
       ) : null}
 
@@ -260,8 +224,10 @@ function SearchCardsPanel({
           films={films}
           isPending={filmsQuery.isPending}
           emptyMessage="Пока нет оценённых фильмов в каталоге"
+          sectionHeader={emptyBrowse ? 'Популярно у друзей' : 'Результаты поиска'}
           hasNextPage={filmsQuery.hasNextPage}
           isFetchingNextPage={filmsQuery.isFetchingNextPage}
+          enableWatchlistLongPress
           onLoadMore={() => {
             void filmsQuery.fetchNextPage()
           }}
@@ -271,9 +237,14 @@ function SearchCardsPanel({
   )
 }
 
-function SearchPeoplePanel({ communityHub }: { communityHub?: boolean }) {
+function SearchPeoplePanel({
+  communityHub,
+  peopleFilter = '',
+}: {
+  communityHub?: boolean
+  peopleFilter?: string
+}) {
   const auth = useAuthStatus()
-  const [peopleFilter, setPeopleFilter] = useState('')
   const membersQuery = useQuery({
     queryKey: ['community-members'],
     queryFn: listCommunityMembers,
@@ -331,14 +302,6 @@ function SearchPeoplePanel({ communityHub }: { communityHub?: boolean }) {
           </p>
         </section>
       ) : null}
-      {communityHub ? (
-        <SearchField
-          id="search-people-filter"
-          placeholder="Имя или @ник…"
-          value={peopleFilter}
-          onChange={setPeopleFilter}
-        />
-      ) : null}
       {filteredUsers.length === 0 ? (
         <p className="text-sm text-(--tgui--hint_color)">Никого не нашли по этому запросу.</p>
       ) : (
@@ -352,7 +315,8 @@ export function SearchPage() {
   const auth = useAuthStatus()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const tab = tabFromSearch(searchParams)
+  const filters = useMemo(() => parseCatalogSearchFilters(searchParams), [searchParams])
+  const tab = filters.tab
   const communityHub = searchParams.get('hub') === 'community'
   const queryClient = useQueryClient()
 
@@ -364,11 +328,27 @@ export function SearchPage() {
       ? (location.state as { cardsQuery: string }).cardsQuery.trim()
       : ''
 
-  const [cardsQuery, setCardsQuery] = useState(initialCardsQuery)
+  const [cardsQuery, setCardsQuery] = useState(() =>
+    initialCardsQuery !== '' ? initialCardsQuery : filters.q,
+  )
   const [debouncedCardsQuery, setDebouncedCardsQuery] = useState('')
-  const [sort, setSort] = useState<CatalogFilmsSort>('popularity')
-  const [period, setPeriod] = useState<CatalogFilmsPeriod>('all_time')
+  const [peopleFilter, setPeopleFilter] = useState('')
   const [viewerId, setViewerId] = useState<string | null>(() => readMyProfileBundleCache()?.profile.id ?? null)
+
+  const patchFilters = useCallback(
+    (patch: Partial<CatalogSearchFiltersState>) => {
+      setSearchParams(
+        (prev) =>
+          applyCatalogSearchFiltersToSearchParams(prev, {
+            ...parseCatalogSearchFilters(prev),
+            ...patch,
+            q: patch.q ?? cardsQuery,
+          }),
+        { replace: true },
+      )
+    },
+    [cardsQuery, setSearchParams],
+  )
 
   useEffect(() => {
     if (viewerId != null) return
@@ -396,15 +376,69 @@ export function SearchPage() {
     return () => window.clearTimeout(id)
   }, [cardsQuery])
 
-  const setTab = (next: SearchTab) => {
-    const nextParams = new URLSearchParams(searchParams)
-    if (next === 'cards') {
-      nextParams.delete('tab')
-    } else {
-      nextParams.set('tab', next)
-    }
-    setSearchParams(nextParams, { replace: true })
-  }
+  const modeChips = useMemo(
+    () => [
+      {
+        id: 'tab-cards',
+        label: 'Карточки',
+        selected: tab === 'cards',
+        onClick: () => patchFilters({ tab: 'cards' }),
+      },
+      {
+        id: 'tab-people',
+        label: 'Люди',
+        selected: tab === 'people',
+        onClick: () => patchFilters({ tab: 'people' }),
+      },
+    ],
+    [patchFilters, tab],
+  )
+
+  const catalogFilterChips = useMemo(
+    () => [
+      ...modeChips,
+      {
+        id: 'sort-popularity',
+        label: SORT_LABELS.popularity,
+        selected: filters.sort === 'popularity',
+        onClick: () => patchFilters({ sort: 'popularity' }),
+      },
+      {
+        id: 'sort-avg',
+        label: SORT_LABELS.avg_rating,
+        selected: filters.sort === 'avg_rating',
+        onClick: () => patchFilters({ sort: 'avg_rating' }),
+      },
+      {
+        id: 'period-all',
+        label: PERIOD_LABELS.all_time,
+        selected: filters.period === 'all_time',
+        onClick: () => patchFilters({ period: 'all_time' }),
+      },
+      {
+        id: 'period-month',
+        label: PERIOD_LABELS.month,
+        selected: filters.period === 'month',
+        onClick: () => patchFilters({ period: 'month' }),
+      },
+      {
+        id: 'min-following-8',
+        label: '8+ у друзей',
+        selected: filters.minFollowingRating === 8,
+        onClick: () =>
+          patchFilters({
+            minFollowingRating: filters.minFollowingRating === 8 ? null : 8,
+          }),
+      },
+      {
+        id: 'in-collections',
+        label: 'В моих списках',
+        selected: filters.inViewerCollections,
+        onClick: () => patchFilters({ inViewerCollections: !filters.inViewerCollections }),
+      },
+    ],
+    [filters.inViewerCollections, filters.minFollowingRating, filters.period, filters.sort, modeChips, patchFilters],
+  )
 
   const headerSubtitle =
     tab === 'cards'
@@ -461,28 +495,37 @@ export function SearchPage() {
           </p>
         ) : null}
         <div className="flex flex-col gap-5">
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            segments={TAB_SEGMENTS}
-            ariaLabel="Раздел поиска"
-            layout="grid"
-            gridColsClassName="grid-cols-2"
-          />
-
           {tab === 'cards' ? (
-            <SearchCardsPanel
-              sort={sort}
-              period={period}
-              cardsQuery={cardsQuery}
-              debouncedCardsQuery={debouncedCardsQuery}
-              onSortChange={setSort}
-              onPeriodChange={setPeriod}
-              onCardsQueryChange={setCardsQuery}
-              viewerId={viewerId}
-            />
+            <>
+              <SearchField
+                id="search-cards-input"
+                placeholder="Название фильма…"
+                value={cardsQuery}
+                onChange={(q) => {
+                  setCardsQuery(q)
+                  patchFilters({ q })
+                }}
+              />
+              <FilterChipRow ariaLabel="Поиск и фильтры каталога" chips={catalogFilterChips} />
+              <SearchCardsPanel
+                filters={{ ...filters, q: cardsQuery }}
+                debouncedQ={debouncedCardsQuery}
+                viewerId={viewerId}
+              />
+            </>
           ) : (
-            <SearchPeoplePanel communityHub={communityHub} />
+            <>
+              {communityHub ? (
+                <SearchField
+                  id="search-people-filter"
+                  placeholder="Имя или @ник…"
+                  value={peopleFilter}
+                  onChange={setPeopleFilter}
+                />
+              ) : null}
+              <FilterChipRow ariaLabel="Режим поиска" chips={modeChips} />
+              <SearchPeoplePanel communityHub={communityHub} peopleFilter={peopleFilter} />
+            </>
           )}
         </div>
       </main>

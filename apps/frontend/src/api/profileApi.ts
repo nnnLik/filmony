@@ -149,10 +149,15 @@ export async function getMyMovieCardTagStats(): Promise<MyMovieCardTagStatsRespo
   return apiJson<MyMovieCardTagStatsResponse>('/api/me/movie-card-tags')
 }
 
+export type PatchMyProfileResponse = {
+  status: 'ok'
+}
+
 export async function patchMyProfile(body: {
   display_name?: string | null
-}): Promise<MyProfile> {
-  return apiJson<MyProfile>('/api/me/profile', {
+  showcase_film_ids?: number[]
+}): Promise<PatchMyProfileResponse> {
+  return apiJson<PatchMyProfileResponse>('/api/me/profile', {
     method: 'PATCH',
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json' },

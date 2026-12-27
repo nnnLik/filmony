@@ -85,3 +85,16 @@ GROUP BY film_id;
 SELECT film_id, kind, ceremony_year FROM film_award_badge
 WHERE film_id = ANY($1::int[])
 ORDER BY ceremony_year, kind;
+
+-- name: ListNextUnratedFilmsInCollection :many
+SELECT cf.film_id, cf.sort_order, f.title, f.year, f.poster_url
+FROM collection_film cf
+JOIN film f ON f.id = cf.film_id
+WHERE cf.collection_id = $1
+  AND NOT EXISTS (
+    SELECT 1 FROM user_card uc
+    WHERE uc.user_id = $2 AND uc.film_id = cf.film_id
+      AND uc.is_planned IS FALSE AND uc.rating >= 1
+  )
+ORDER BY cf.sort_order ASC, cf.film_id ASC
+LIMIT $3;

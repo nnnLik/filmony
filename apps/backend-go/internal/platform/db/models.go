@@ -380,6 +380,25 @@ type UserDeveloperMode struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type UserFeedDismissal struct {
+	UserID     pgtype.UUID
+	TargetType string
+	TargetID   int32
+	CreatedAt  pgtype.Timestamptz
+}
+
+type UserHiddenFeedSource struct {
+	UserID     pgtype.UUID
+	SourceSlug string
+	CreatedAt  pgtype.Timestamptz
+}
+
+type UserProfileShowcase struct {
+	UserID    pgtype.UUID
+	FilmID    int32
+	SortOrder int32
+}
+
 type UserReaction struct {
 	UserID         pgtype.UUID
 	ReactionTypeID int32
@@ -394,6 +413,12 @@ type UserSubscription struct {
 	FollowerUserID  pgtype.UUID
 	FollowingUserID pgtype.UUID
 	CreatedAt       pgtype.Timestamp
+}
+
+type UserTrailerReminder struct {
+	UserID    pgtype.UUID
+	FilmID    int32
+	CreatedAt pgtype.Timestamptz
 }
 
 type WatchParty struct {

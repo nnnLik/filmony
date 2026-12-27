@@ -84,6 +84,15 @@ LIMIT $1;
 SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
        (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
 FROM media_news_cluster c
+JOIN media_rss_source s ON s.id = c.primary_source_id
+WHERE NOT EXISTS (
+  SELECT 1 FROM user_hidden_feed_source h
+  WHERE h.user_id = $2 AND h.source_slug = s.slug
+)
+AND NOT EXISTS (
+  SELECT 1 FROM user_feed_dismissal d
+  WHERE d.user_id = $2 AND d.target_type = 'media_news' AND d.target_id = c.id
+)
 ORDER BY sort_at DESC, kind_rank DESC, eid DESC
 LIMIT $1;
 
@@ -91,7 +100,16 @@ LIMIT $1;
 SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
        (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
 FROM media_news_cluster c
-WHERE (
+JOIN media_rss_source s ON s.id = c.primary_source_id
+WHERE NOT EXISTS (
+  SELECT 1 FROM user_hidden_feed_source h
+  WHERE h.user_id = $5 AND h.source_slug = s.slug
+)
+AND NOT EXISTS (
+  SELECT 1 FROM user_feed_dismissal d
+  WHERE d.user_id = $5 AND d.target_type = 'media_news' AND d.target_id = c.id
+)
+  AND (
     date_trunc('second', c.sort_at AT TIME ZONE 'UTC') < $2
     OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 < $3)
     OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 = $3 AND c.id < $4)
@@ -113,6 +131,15 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $2 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $2 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
 ) AS all_entries
 ORDER BY sort_at DESC, kind_rank DESC, eid DESC
 LIMIT $1;
@@ -132,6 +159,15 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $2 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $2 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
 ) AS all_entries
 ORDER BY sort_at DESC, kind_rank DESC, eid DESC
 LIMIT $1;
@@ -160,7 +196,16 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
-  WHERE (
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $5 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $5 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
+  AND (
       date_trunc('second', c.sort_at AT TIME ZONE 'UTC') < $2
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 < $3)
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 = $3 AND c.id < $4)
@@ -194,7 +239,16 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
-  WHERE (
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $5 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $5 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
+  AND (
       date_trunc('second', c.sort_at AT TIME ZONE 'UTC') < $2
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 < $3)
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $2 AND 2 = $3 AND c.id < $4)
@@ -239,6 +293,15 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $2 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $2 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
 ) AS all_entries
 ORDER BY sort_at DESC, kind_rank DESC, eid DESC
 LIMIT $1;
@@ -289,7 +352,16 @@ SELECT kind, kind_rank, eid, sort_at FROM (
   SELECT 'news'::text AS kind, 2 AS kind_rank, c.id AS eid,
          (date_trunc('second', c.sort_at AT TIME ZONE 'UTC'))::timestamptz AS sort_at
   FROM media_news_cluster c
-  WHERE (
+  JOIN media_rss_source s ON s.id = c.primary_source_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM user_hidden_feed_source h
+    WHERE h.user_id = $2 AND h.source_slug = s.slug
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM user_feed_dismissal d
+    WHERE d.user_id = $2 AND d.target_type = 'media_news' AND d.target_id = c.id
+  )
+  AND (
       date_trunc('second', c.sort_at AT TIME ZONE 'UTC') < $3
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $3 AND 2 < $4)
       OR (date_trunc('second', c.sort_at AT TIME ZONE 'UTC') = $3 AND 2 = $4 AND c.id < $5)

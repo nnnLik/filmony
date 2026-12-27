@@ -3280,6 +3280,155 @@ CREATE TABLE public.user_developer_mode (
 ALTER TABLE ONLY public.user_developer_mode
     ADD CONSTRAINT user_developer_mode_pkey PRIMARY KEY (user_id);
 
+
+--
+-- Name: user_hidden_feed_source; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_hidden_feed_source (
+    user_id uuid NOT NULL,
+    source_slug character varying NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: user_feed_dismissal; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_feed_dismissal (
+    user_id uuid NOT NULL,
+    target_type character varying NOT NULL,
+    target_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT user_feed_dismissal_target_type_check CHECK ((target_type = 'media_news'::character varying))
+);
+
+
+--
+-- Name: user_trailer_reminder; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_trailer_reminder (
+    user_id uuid NOT NULL,
+    film_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: user_profile_showcase; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_profile_showcase (
+    user_id uuid NOT NULL,
+    film_id integer NOT NULL,
+    sort_order integer NOT NULL
+);
+
+
+--
+-- Name: user_hidden_feed_source user_hidden_feed_source_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_hidden_feed_source
+    ADD CONSTRAINT user_hidden_feed_source_pkey PRIMARY KEY (user_id, source_slug);
+
+
+--
+-- Name: user_feed_dismissal user_feed_dismissal_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_feed_dismissal
+    ADD CONSTRAINT user_feed_dismissal_pkey PRIMARY KEY (user_id, target_type, target_id);
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_pkey PRIMARY KEY (user_id, film_id);
+
+
+--
+-- Name: user_profile_showcase user_profile_showcase_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_profile_showcase
+    ADD CONSTRAINT user_profile_showcase_pkey PRIMARY KEY (user_id, sort_order);
+
+
+--
+-- Name: user_profile_showcase user_profile_showcase_user_id_film_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_profile_showcase
+    ADD CONSTRAINT user_profile_showcase_user_id_film_id_key UNIQUE (user_id, film_id);
+
+
+--
+-- Name: user_hidden_feed_source user_hidden_feed_source_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_hidden_feed_source
+    ADD CONSTRAINT user_hidden_feed_source_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_feed_dismissal user_feed_dismissal_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_feed_dismissal
+    ADD CONSTRAINT user_feed_dismissal_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_profile_showcase user_profile_showcase_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_profile_showcase
+    ADD CONSTRAINT user_profile_showcase_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_profile_showcase user_profile_showcase_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_profile_showcase
+    ADD CONSTRAINT user_profile_showcase_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ix_user_feed_dismissal_user_target; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_user_feed_dismissal_user_target ON public.user_feed_dismissal USING btree (user_id, target_type, target_id);
+
+
+--
+-- Name: ix_user_trailer_reminder_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_user_trailer_reminder_user_id ON public.user_trailer_reminder USING btree (user_id);
+
+
 --
 -- PostgreSQL database dump complete
 --

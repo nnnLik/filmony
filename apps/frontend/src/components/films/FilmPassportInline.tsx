@@ -1,4 +1,4 @@
-import { IconButton } from '@telegram-apps/telegram-ui'
+import { Button, IconButton } from '@telegram-apps/telegram-ui'
 import { Play } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -45,6 +45,9 @@ export type FilmPassportInlineProps = {
   ratingImdb?: number | null
   trailerYoutubeUrl?: string | null
   showTrailerPlaceholder?: boolean
+  onTrailerReminder?: () => void
+  trailerReminderBusy?: boolean
+  trailerReminderDone?: boolean
   size?: FilmCatalogMetadataSize
   variant?: FilmCatalogMetadataVariant
   className?: string
@@ -83,6 +86,9 @@ export function FilmPassportInline({
   ratingImdb,
   trailerYoutubeUrl,
   showTrailerPlaceholder = true,
+  onTrailerReminder,
+  trailerReminderBusy = false,
+  trailerReminderDone = false,
   size = 'md',
   variant: _variant = 'full',
   className = '',
@@ -148,9 +154,21 @@ export function FilmPassportInline({
           </a>
         </span>
       ) : showTrailerPlaceholder && (hasNeutral || hasRatings) ? (
-        <span className="inline-flex items-center gap-x-1.5">
+        <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
           {items.length > 0 ? <MetaSeparator /> : null}
           <span className="text-(--tgui--hint_color)">Трейлер пока недоступен</span>
+          {onTrailerReminder != null ? (
+            <Button
+              type="button"
+              size="s"
+              mode="plain"
+              disabled={trailerReminderBusy || trailerReminderDone}
+              onClick={() => onTrailerReminder()}
+              className="min-h-0! px-1! py-0! text-inherit!"
+            >
+              {trailerReminderDone ? 'Напомним' : trailerReminderBusy ? '…' : 'Напомнить'}
+            </Button>
+          ) : null}
         </span>
       ) : null}
     </p>

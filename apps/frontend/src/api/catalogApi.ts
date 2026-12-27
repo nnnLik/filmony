@@ -58,6 +58,12 @@ export type CatalogFilmsSort = 'popularity' | 'avg_rating'
 
 export type CatalogFilmsPeriod = 'all_time' | 'month'
 
+export type CatalogFollowingRaterPreview = {
+  user_id: string
+  photo_url: string | null
+  rating: number
+}
+
 export type CatalogFilmItem = {
   film_id: number
   title: string
@@ -67,6 +73,7 @@ export type CatalogFilmItem = {
   community_avg_rating: number | null
   ratings_count: number
   my_card_id: number | null
+  following_raters_preview?: CatalogFollowingRaterPreview[]
 }
 
 export type CatalogFilmsPage = {
@@ -81,6 +88,9 @@ export async function listCatalogFilms(params: {
   q?: string
   cursor?: string | null
   limit?: number
+  minFollowingRating?: number | null
+  inViewerCollections?: boolean
+  includeFollowingPreview?: boolean
 } = {}): Promise<CatalogFilmsPage> {
   const sp = new URLSearchParams()
   if (params.sort != null) {
@@ -98,6 +108,15 @@ export async function listCatalogFilms(params: {
   }
   if (params.limit != null) {
     sp.set('limit', String(params.limit))
+  }
+  if (params.minFollowingRating != null && params.minFollowingRating > 0) {
+    sp.set('min_following_rating', String(params.minFollowingRating))
+  }
+  if (params.inViewerCollections === true) {
+    sp.set('in_viewer_collections', '1')
+  }
+  if (params.includeFollowingPreview === false) {
+    sp.set('include_following_preview', '0')
   }
   const suffix = sp.toString() ? `?${sp.toString()}` : ''
   return apiJson<CatalogFilmsPage>(`/api/catalog/films${suffix}`)

@@ -68,6 +68,10 @@ func GetPublicProfile(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 	if err != nil {
 		return PublicProfile{}, err
 	}
+	showcase, err := ListShowcaseFilms(ctx, pool, userID)
+	if err != nil {
+		return PublicProfile{}, err
+	}
 	return PublicProfile{
 		ID:                 u.ID,
 		ProfileSlug:        u.ProfileSlug,
@@ -84,5 +88,6 @@ func GetPublicProfile(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 		FollowingCount:     counts.FollowingCount,
 		PinnedAchievements: pinned,
 		RarestAchievement:  rarest,
+		ShowcaseFilms:      showcase,
 	}, nil
 }

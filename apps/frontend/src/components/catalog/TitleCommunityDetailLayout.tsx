@@ -1,5 +1,5 @@
 import { Section, Title } from '@telegram-apps/telegram-ui'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 import { CatalogPageShell } from '../layout/CatalogPageShell'
 import { PageErrorState } from '../ui/PageErrorState'
@@ -27,6 +27,10 @@ export type TitleCommunityDetailLayoutProps = {
   watchlistActions?: ReactNode
   communityRatings: ReactNode
   ready?: boolean
+  /** Film hero: ref on poster container for sticky-bar scroll threshold. */
+  posterRef?: RefObject<HTMLDivElement | null>
+  /** Shown when scroll passes poster (film detail). */
+  stickyBar?: ReactNode
 }
 
 function posterSrc(url: string | null | undefined, resolveMedia: boolean): string | undefined {
@@ -97,12 +101,14 @@ function FilmHero({
   onToggleDescription,
   overlapBanner,
   watchlistActions,
+  posterRef,
 }: Pick<
   TitleCommunityDetailLayoutProps,
   | 'title'
   | 'posterUrl'
   | 'posterAlt'
   | 'titleMeta'
+  | 'posterRef'
   | 'shortDescription'
   | 'longDescription'
   | 'descExpanded'
@@ -115,7 +121,10 @@ function FilmHero({
   return (
     <div className="p-3">
       <div className="filmony-text-panel flex gap-3">
-        <div className="h-40 w-28 shrink-0 overflow-hidden rounded-xl bg-(--tgui--secondary_bg_color)">
+        <div
+          ref={posterRef}
+          className="h-40 w-28 shrink-0 overflow-hidden rounded-xl bg-(--tgui--secondary_bg_color)"
+        >
           {src != null ? (
             <img src={src} alt={posterAlt ?? title} className="size-full object-cover" />
           ) : null}
@@ -232,6 +241,8 @@ export function TitleCommunityDetailLayout({
   watchlistActions,
   communityRatings,
   ready = true,
+  posterRef,
+  stickyBar,
 }: TitleCommunityDetailLayoutProps) {
   const showContent = !loading && error == null && ready
 
@@ -247,6 +258,7 @@ export function TitleCommunityDetailLayout({
       {showContent ? (
         <>
           {overlapPlacement === 'above-section' && overlapBanner != null ? overlapBanner : null}
+          {heroVariant === 'film' && stickyBar != null ? stickyBar : null}
 
           <Section header={sectionHeader}>
             {heroVariant === 'film' ? (
@@ -255,6 +267,7 @@ export function TitleCommunityDetailLayout({
                 posterUrl={posterUrl}
                 posterAlt={posterAlt}
                 titleMeta={titleMeta}
+                posterRef={posterRef}
                 shortDescription={shortDescription}
                 longDescription={longDescription}
                 descExpanded={descExpanded}

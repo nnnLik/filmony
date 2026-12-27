@@ -21,6 +21,7 @@ type Summary struct {
 	CoverURL            *string                 `json:"cover_url"`
 	DirectorKinopoiskID *int                    `json:"director_kinopoisk_id"`
 	ViewerProgress      *UserCollectionProgress `json:"viewer_progress"`
+	NextFilmsPreview    []FilmRef               `json:"next_films_preview,omitempty"`
 }
 
 // ListResponse matches CollectionListResponse.

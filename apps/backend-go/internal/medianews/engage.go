@@ -56,6 +56,10 @@ func enrichFeedItems(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID, 
 			it["reactions"] = reactions.Summary{Counts: []reactions.Count{}, MyReactionTypeIDs: []int{}}
 		}
 		it["comments_preview"] = emptyPreview(previews.byCluster[cid])
+		if slug, ok := it["source_slug"].(string); ok {
+			title, _ := it["title"].(string)
+			it["feed_reason_lines"] = FeedReasonLines(slug, title)
+		}
 	}
 	return nil
 }

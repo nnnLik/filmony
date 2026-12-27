@@ -392,6 +392,60 @@ func (q *Queries) ListFilmAwardBadgesByFilmIDs(ctx context.Context, dollar_1 []i
 	return items, nil
 }
 
+const listNextUnratedFilmsInCollection = `-- name: ListNextUnratedFilmsInCollection :many
+SELECT cf.film_id, cf.sort_order, f.title, f.year, f.poster_url
+FROM collection_film cf
+JOIN film f ON f.id = cf.film_id
+WHERE cf.collection_id = $1
+  AND NOT EXISTS (
+    SELECT 1 FROM user_card uc
+    WHERE uc.user_id = $2 AND uc.film_id = cf.film_id
+      AND uc.is_planned IS FALSE AND uc.rating >= 1
+  )
+ORDER BY cf.sort_order ASC, cf.film_id ASC
+LIMIT $3
+`
+
+type ListNextUnratedFilmsInCollectionParams struct {
+	CollectionID int32
+	UserID       pgtype.UUID
+	Limit        int32
+}
+
+type ListNextUnratedFilmsInCollectionRow struct {
+	FilmID    int32
+	SortOrder int32
+	Title     string
+	Year      pgtype.Int4
+	PosterUrl pgtype.Text
+}
+
+func (q *Queries) ListNextUnratedFilmsInCollection(ctx context.Context, arg ListNextUnratedFilmsInCollectionParams) ([]ListNextUnratedFilmsInCollectionRow, error) {
+	rows, err := q.db.Query(ctx, listNextUnratedFilmsInCollection, arg.CollectionID, arg.UserID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNextUnratedFilmsInCollectionRow{}
+	for rows.Next() {
+		var i ListNextUnratedFilmsInCollectionRow
+		if err := rows.Scan(
+			&i.FilmID,
+			&i.SortOrder,
+			&i.Title,
+			&i.Year,
+			&i.PosterUrl,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUserCollectionProgressForCollections = `-- name: ListUserCollectionProgressForCollections :many
 SELECT collection_id, rated_count, total_count, completed_at
 FROM user_collection_progress

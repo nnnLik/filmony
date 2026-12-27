@@ -14,6 +14,7 @@ import type {
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
@@ -359,6 +360,15 @@ export function ProfilePage() {
             onFavoritesClick: drillToFavorites,
           }}
           className="mb-3"
+        />
+
+        <ProfileShowcaseSection
+          editable
+          showcaseFilmIds={profile.showcase_film_ids}
+          ratedCards={cards?.items ?? []}
+          onUpdated={() => {
+            void profileQuery.refetch()
+          }}
         />
 
         {recapBanner != null ? (

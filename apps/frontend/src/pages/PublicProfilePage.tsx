@@ -14,6 +14,7 @@ import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
@@ -267,6 +268,8 @@ export function PublicProfilePage() {
           }}
           className="mb-3"
         />
+
+        <ProfileShowcaseSection showcaseFilms={profile.showcase_films} />
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
 

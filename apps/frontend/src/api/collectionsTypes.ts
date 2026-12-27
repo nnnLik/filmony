@@ -8,6 +8,22 @@ export type UserCollectionProgress = {
   completed_at: string | null
 }
 
+export type CollectionFilmRef = {
+  film_id: number
+  title: string
+  year: number | null
+  poster_url: string | null
+}
+
+export type CollectionNextFilm = CollectionFilmRef & {
+  collection_slug: string
+  position: number
+}
+
+export type CollectionNextFilmsResponse = {
+  items: CollectionFilmRef[]
+}
+
 export type CollectionSummary = {
   slug: string
   kind: CollectionKind
@@ -19,6 +35,7 @@ export type CollectionSummary = {
   content_updated_at: string
   cover_url: string | null
   viewer_progress: UserCollectionProgress | null
+  next_films_preview?: CollectionFilmRef[]
 }
 
 export type CollectionListResponse = {

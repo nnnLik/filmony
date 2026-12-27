@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 
@@ -9,7 +10,7 @@ import (
 )
 
 // ListActive returns active global collections with optional viewer progress.
-func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID *uuid.UUID) (ListResponse, error) {
+func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID *uuid.UUID, includePreviews bool) (ListResponse, error) {
 	var collections []collectionMeta
 	if kind != nil && *kind != "" {
 		rows, err := queries.ListActiveCollectionsByKind(ctx, *kind)
@@ -56,7 +57,18 @@ func ListActive(ctx context.Context, queries *db.Queries, kind *string, viewerID
 				progress = &UserCollectionProgress{RatedCount: 0, TotalCount: c.filmCount}
 			}
 		}
-		items = append(items, summaryFromMeta(c, progress))
+		sum := summaryFromMeta(c, progress)
+		if includePreviews && viewerID != nil {
+			preview, err := ListNextUnratedFilms(ctx, queries, c.slug, viewerID, 3)
+			if err == nil {
+				sum.NextFilmsPreview = preview
+			} else if errors.Is(err, ErrNoNextFilm) {
+				sum.NextFilmsPreview = []FilmRef{}
+			} else if !errors.Is(err, ErrNotFound) {
+				return ListResponse{}, err
+			}
+		}
+		items = append(items, sum)
 	}
 	return ListResponse{Items: items}, nil
 }

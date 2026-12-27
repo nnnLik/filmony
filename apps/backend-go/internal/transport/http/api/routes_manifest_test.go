@@ -72,6 +72,8 @@ var nativeGETPaths = []string{
 	"/api/collections",
 	"/api/collections/test-slug",
 	"/api/collections/test-slug/films",
+	"/api/collections/test-slug/next-film",
+	"/api/collections/test-slug/next-films",
 	"/api/gate/status",
 	"/api/me/planned-card?film_id=1",
 	"/api/me/watchlist/overlaps",

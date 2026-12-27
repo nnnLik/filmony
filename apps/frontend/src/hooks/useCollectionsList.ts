@@ -11,7 +11,11 @@ export function useCollectionsList(kind?: CollectionKind) {
 
   return useQuery({
     queryKey: collectionsListQueryKey(kind),
-    queryFn: () => listCollections(kind != null ? { kind } : {}),
+    queryFn: () =>
+      listCollections({
+        ...(kind != null ? { kind } : {}),
+        includePreviews: true,
+      }),
     enabled: isAuthReady,
     staleTime: 60_000,
   })

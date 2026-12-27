@@ -88,10 +88,10 @@ func PatchEntry(ctx context.Context, pool *pgxpool.Pool, in PatchEntryInput) err
 	}
 	tag := strings.TrimSpace(in.WatchTag)
 	if err := queries.UpdateWatchlistEntrySocial(ctx, db.UpdateWatchlistEntrySocialParams{
-		ID:               entryID32,
-		UserID:           pgconv.UUID(in.UserID),
-		Column3:          tag,
-		WatchWithUserIds: watchJSON,
+		ID:      entryID32,
+		UserID:  pgconv.UUID(in.UserID),
+		Column3: tag,
+		Column4: watchJSON,
 	}); err != nil {
 		return err
 	}

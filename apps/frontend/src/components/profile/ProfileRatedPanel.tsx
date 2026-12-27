@@ -7,6 +7,7 @@ import { FavoriteMoviesStrip } from './FavoriteMoviesStrip'
 import { ProfileShelfPhysics } from './gamification/ProfileShelfPhysics'
 import { MoviePosterGrid } from './MoviePosterGrid'
 import { ProfileRatedCardsFilters } from './ProfileRatedCardsFilters'
+import { profileRatedCardsSortLabel } from '../../lib/profileRatedCardsFilterOptions'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
 import { ListErrorState } from '../ui/ListErrorState'
 import { TabEmptyState } from '../ui/TabEmptyState'
@@ -88,6 +89,15 @@ export function ProfileRatedPanel({
   return (
     <>
       <FavoriteMoviesStrip items={favoriteStripItems} />
+      <div className="mb-2 px-1">
+        <button
+          type="button"
+          className="rounded-full border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_40%,var(--tgui--divider_color))] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)] px-3 py-1.5 text-xs font-medium text-(--tgui--text_color)"
+          aria-label={`Сортировка: ${profileRatedCardsSortLabel(ratedQuery.sort)}`}
+        >
+          {profileRatedCardsSortLabel(ratedQuery.sort)}
+        </button>
+      </div>
       <div className={filtersClassName}>
         <ProfileRatedCardsFilters
           profileUserId={profileUserId}

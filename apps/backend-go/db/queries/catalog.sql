@@ -100,3 +100,14 @@ INSERT INTO catalog_item (provider, external_id, film_id, game_id)
 VALUES ('rawg', $1, NULL, $2)
 ON CONFLICT ON CONSTRAINT uq_catalog_item_provider_external DO UPDATE SET game_id = EXCLUDED.game_id
 RETURNING id;
+
+-- name: ListFollowingRatersPreviewByFilmIDs :many
+SELECT uc.film_id, u.id AS user_id, u.photo_url, uc.rating
+FROM user_card uc
+JOIN "user" u ON u.id = uc.user_id
+JOIN user_subscription us ON us.following_user_id = u.id AND us.follower_user_id = $1
+WHERE uc.film_id = ANY($2::int[])
+  AND uc.user_id != $1
+  AND uc.is_planned IS FALSE
+  AND uc.rating >= 1
+ORDER BY uc.film_id ASC, uc.rating DESC, uc.id DESC;

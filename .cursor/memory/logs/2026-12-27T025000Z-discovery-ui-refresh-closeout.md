@@ -1,0 +1,38 @@
+# 2026-12-27T025000Z — discovery-ui-refresh closeout
+
+- Timestamp: 2026-12-27T02:50:00Z
+- Feature slug: `discovery-ui-refresh`
+- Action type: closeout
+- Summary: Discovery UI refresh documented across feed (preferences, reason lines, news actions), film (sticky bar, next-in-collection, trailer remind PUT-only, spoiler filter), search (filter chips, following preview, long-press watchlist), collections (3-poster previews + next-film CTA, ETA v1 `ceil(remaining/7)`), profile (clickable stats, showcase). Backend migration/API/tests + frontend components/libs. Quality gate green (2026-12-27); merge pending user commit. HOT not updated (in_progress cap); slug stays in BACKLOG until merge.
+- Files:
+  - `apps/backend-go/db/migrations/20261227040000_discovery_ui_refresh.sql`
+  - `apps/backend-go/db/queries/feed_prefs.sql`
+  - `apps/backend-go/db/queries/collections.sql`
+  - `apps/backend-go/db/queries/catalog.sql`
+  - `apps/backend-go/db/queries/profile.sql`
+  - `apps/backend-go/internal/feedprefs/`
+  - `apps/backend-go/internal/collections/next_film.go`
+  - `apps/backend-go/internal/profile/showcase.go`
+  - `apps/backend-go/internal/medianews/engage.go`
+  - `apps/backend-go/internal/transport/http/api/handlers_discovery_ui_refresh.go`
+  - `apps/backend-go/internal/transport/http/api/register.go`
+  - `apps/backend-go/tests/integration/post_feed_preferences_hide_source_test.go`
+  - `apps/backend-go/tests/integration/post_feed_dismissal_test.go`
+  - `apps/backend-go/tests/integration/get_collection_next_film_test.go`
+  - `apps/backend-go/tests/integration/get_catalog_films_following_preview_test.go`
+  - `apps/backend-go/tests/integration/put_trailer_reminder_test.go`
+  - `apps/backend-go/tests/integration/patch_me_profile_showcase_test.go`
+  - `apps/frontend/src/components/feed/MediaNewsFeedCard.tsx`
+  - `apps/frontend/src/components/film/FilmDetailStickyBar.tsx`
+  - `apps/frontend/src/components/collections/CollectionListItem.tsx`
+  - `apps/frontend/src/components/profile/ProfileShowcaseSection.tsx`
+  - `apps/frontend/src/lib/collectionProgressCopy.ts`
+  - `docs/features/discovery-ui-refresh.md`
+  - `.cursor/active/discovery-ui-refresh/result.md`
+  - `docs/superpowers/specs/2026-12-27-discovery-ui-refresh-design.md` (acceptance checkboxes)
+- Verification:
+  - `make backend-test` — PASS (unit 67 passed, integration 112 passed, overall OK)
+  - `cd apps/frontend && npm run lint` — PASS (0 errors, 1 existing warning `FeedVirtualizedList.tsx`)
+  - `cd apps/frontend && npm run build` — PASS
+  - `cd apps/frontend && npm test` — PASS (51 files, 196 tests)
+- Notes: No bio/taste-quiz/pins. Trailer remind has no push job. ETA v1 = 7 films/month constant.

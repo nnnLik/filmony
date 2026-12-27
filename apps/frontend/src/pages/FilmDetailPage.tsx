@@ -1,6 +1,6 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { getFilmById, getFilmCommunityCardsPage } from '../api/cardApi'
@@ -33,6 +33,16 @@ import { filmRateCardPath } from '../lib/filmRateCardPath'
 import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
 import { peekPrefetchedFilm, storePrefetchedFilm } from '../lib/detailResourcePrefetch'
+import { getFilmCollections } from '../api/collectionsApi'
+import { FilmCollectionsStrip } from '../components/collections/FilmCollectionsStrip'
+import { filmCollectionsQueryKey } from '../lib/collectionQueryKeys'
+import { FilmDetailStickyBar } from '../components/film/FilmDetailStickyBar'
+import { FilmDetailActionBar } from '../components/film/FilmDetailActionBar'
+import { shouldShowStickyBar } from '../lib/filmDetailSticky'
+import { putTrailerReminder } from '../api/feedPreferencesApi'
+import { copyTextToClipboard } from '../lib/copyTextToClipboard'
+import { buildMiniAppFilmDeepLink } from '../lib/miniAppCardDeepLink'
+import { safeHapticSuccess } from '../lib/safeHaptic'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
@@ -81,6 +91,17 @@ export function FilmDetailPage() {
     enabled: auth.kind === 'ready' && communityAuthorIds.length > 0,
   })
   const [descExpanded, setDescExpanded] = useState(false)
+  const posterRef = useRef<HTMLDivElement>(null)
+  const [stickyVisible, setStickyVisible] = useState(false)
+  const [trailerReminderBusy, setTrailerReminderBusy] = useState(false)
+  const [trailerReminderDone, setTrailerReminderDone] = useState(false)
+
+  const filmCollectionsQuery = useQuery({
+    queryKey: filmCollectionsQueryKey(filmId),
+    queryFn: async () => (await getFilmCollections(filmId)).items,
+    enabled: auth.kind === 'ready' && filmId >= 1,
+    staleTime: 60_000,
+  })
 
   const controversyQuery = useQuery({
     queryKey: ['weeklyControversy'],
@@ -314,6 +335,39 @@ export function FilmDetailPage() {
     }
   }, [viewerId])
 
+  useEffect(() => {
+    const onScroll = () => {
+      const posterHeight = posterRef.current?.offsetHeight ?? 0
+      setStickyVisible(shouldShowStickyBar(window.scrollY, posterHeight))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [film?.poster_url])
+
+  const handleTrailerReminder = useCallback(async () => {
+    if (filmId < 1 || trailerReminderBusy || trailerReminderDone) return
+    setTrailerReminderBusy(true)
+    try {
+      await putTrailerReminder(filmId)
+      setTrailerReminderDone(true)
+      safeHapticSuccess()
+    } catch {
+      setWatchlistActionErr('Не удалось сохранить напоминание')
+    } finally {
+      setTrailerReminderBusy(false)
+    }
+  }, [filmId, trailerReminderBusy, trailerReminderDone])
+
+  const handleShareFilm = useCallback(() => {
+    if (filmId < 1) return
+    void (async () => {
+      const url = buildMiniAppFilmDeepLink(filmId) ?? window.location.href
+      const ok = await copyTextToClipboard(url)
+      if (ok) safeHapticSuccess()
+    })()
+  }, [filmId])
+
   const loadMoreCommunity = useCallback(async () => {
     if (filmId < 1 || communityNext == null) return
     setCommunityMoreBusy(true)
@@ -348,21 +402,6 @@ export function FilmDetailPage() {
         variant="inline"
         className="mt-1"
       />
-      {film.primary_director_kinopoisk_id != null &&
-      film.primary_director_name != null &&
-      film.primary_director_name.trim() !== '' ? (
-        <DirectorChip
-          kinopoiskId={film.primary_director_kinopoisk_id}
-          name={film.primary_director_name}
-          size="md"
-          className="mt-2"
-        />
-      ) : null}
-      {film.franchise_key != null && film.franchise_label != null && film.franchise_label.trim() !== '' ? (
-        <FranchiseChip franchiseKey={film.franchise_key} label={film.franchise_label} size="md" className="mt-2" />
-      ) : null}
-      <FilmGenreChips genres={film.genres} size="md" className="mt-2" />
-      <FilmCatalogMetadata film={film} size="md" className="mt-2" />
       {weeklyControversyForFilm != null ? (
         <span
           className="mt-2 inline-flex max-w-full items-center rounded-md border border-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_42%,transparent)] bg-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_12%,transparent)] px-2 py-1 text-[11px] font-semibold text-(--tgui--text_color)"
@@ -371,6 +410,41 @@ export function FilmDetailPage() {
           Разброс {formatRating(weeklyControversyForFilm.spread)} · {weeklyControversyForFilm.rater_count} друзей
         </span>
       ) : null}
+      <details className="group/meta mt-2 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_55%,transparent)] px-2.5 py-2">
+        <summary className="cursor-pointer text-xs font-semibold text-(--tgui--link_color) marker:content-none">
+          <span className="inline-flex items-center gap-1">
+            КП · IMDb · жанры · длительность
+            <span className="text-(--tgui--hint_color) group-open/meta:hidden">▼</span>
+            <span className="hidden text-(--tgui--hint_color) group-open/meta:inline">▲</span>
+          </span>
+        </summary>
+        <div className="mt-2 space-y-2 border-t border-(--tgui--divider_color) pt-2">
+          {film.primary_director_kinopoisk_id != null &&
+          film.primary_director_name != null &&
+          film.primary_director_name.trim() !== '' ? (
+            <DirectorChip
+              kinopoiskId={film.primary_director_kinopoisk_id}
+              name={film.primary_director_name}
+              size="md"
+            />
+          ) : null}
+          {film.franchise_key != null && film.franchise_label != null && film.franchise_label.trim() !== '' ? (
+            <FranchiseChip franchiseKey={film.franchise_key} label={film.franchise_label} size="md" />
+          ) : null}
+          <FilmGenreChips genres={film.genres} size="md" />
+          <FilmCatalogMetadata
+            film={film}
+            size="md"
+            onTrailerReminder={
+              auth.kind === 'ready' && (film.trailer_youtube_url?.trim() ?? '') === ''
+                ? () => void handleTrailerReminder()
+                : undefined
+            }
+            trailerReminderBusy={trailerReminderBusy}
+            trailerReminderDone={trailerReminderDone}
+          />
+        </div>
+      </details>
     </>
   ) : null
 
@@ -378,55 +452,61 @@ export function FilmDetailPage() {
     auth.kind === 'ready' && film != null ? (
       <>
         {hasMyRatedCard ? (
-          <>
-            <p className="text-sm text-(--tgui--hint_color)">Эта тема уже в ваших оценённых карточках.</p>
-            <Link to={`/cards/${encodeURIComponent(String(film.my_card_id))}`} className="no-underline">
-              <Button stretched>Открыть мою карточку</Button>
-            </Link>
-            <Link to={`/cards/${encodeURIComponent(String(film.my_card_id))}/edit`} className="no-underline">
-              <Button mode="gray" stretched>
-                Редактировать оценку
-              </Button>
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link
-              to={filmRateCardPath(film.id, {
-                myCardId: film.my_card_id,
-                plannedCardId: plannedUserCardId,
-                returnTo: collectionReturnTo,
-              })}
-              className="no-underline"
-            >
-              <Button stretched>Добавить карточку с оценкой</Button>
-            </Link>
-            {inWatchlist === false ? (
-              <Button mode="gray" stretched disabled={quickAdd.busy} onClick={() => void onAddToWatchlist()}>
-                {quickAdd.busy ? 'Добавляем…' : 'Посмотреть позже'}
-              </Button>
-            ) : null}
-            {inWatchlist === false && collectionReturnTo == null ? (
-              <Link to={`/watchlist/new?filmId=${encodeURIComponent(String(film.id))}`} className="no-underline">
-                <Button mode="plain" stretched>
-                  Добавить с деталями
-                </Button>
+          <p className="text-sm text-(--tgui--hint_color)">Эта тема уже в ваших оценённых карточках.</p>
+        ) : null}
+        <FilmDetailActionBar
+          primary={
+            hasMyRatedCard ? (
+              <Link to={`/cards/${encodeURIComponent(String(film.my_card_id))}/edit`} className="no-underline">
+                <Button stretched>Изменить оценку</Button>
               </Link>
-            ) : null}
-            {inWatchlist === true ? (
-              <>
-                {plannedUserCardId != null && plannedUserCardId > 0 ? (
-                  <Link to={`/cards/${encodeURIComponent(String(plannedUserCardId))}`} className="no-underline">
-                    <Button stretched>Открыть запланированную карточку</Button>
-                  </Link>
-                ) : null}
-                <Button mode="gray" stretched disabled={removeBusy} onClick={() => void onRemoveFromWatchlist()}>
-                  {removeBusy ? 'Убираем…' : 'Убрать из списка «Позже»'}
-                </Button>
-              </>
-            ) : null}
-          </>
-        )}
+            ) : (
+              <Link
+                to={filmRateCardPath(film.id, {
+                  myCardId: film.my_card_id,
+                  plannedCardId: plannedUserCardId,
+                  returnTo: collectionReturnTo,
+                })}
+                className="no-underline"
+              >
+                <Button stretched>Оценка и теги</Button>
+              </Link>
+            )
+          }
+          onWatchLater={
+            hasMyRatedCard
+              ? undefined
+              : inWatchlist === true
+                ? () => void onRemoveFromWatchlist()
+                : () => void onAddToWatchlist()
+          }
+          watchLaterLabel={
+            inWatchlist === true ? (removeBusy ? 'Убираем…' : 'Убрать из «Позже»') : quickAdd.busy ? 'Добавляем…' : 'В позже'
+          }
+          watchLaterDisabled={hasMyRatedCard || quickAdd.busy || removeBusy}
+          onShare={() => handleShareFilm()}
+        />
+        {!hasMyRatedCard && inWatchlist === false && collectionReturnTo == null ? (
+          <Link to={`/watchlist/new?filmId=${encodeURIComponent(String(film.id))}`} className="no-underline">
+            <Button mode="plain" stretched>
+              Добавить с деталями
+            </Button>
+          </Link>
+        ) : null}
+        {!hasMyRatedCard && inWatchlist === true && plannedUserCardId != null && plannedUserCardId > 0 ? (
+          <Link to={`/cards/${encodeURIComponent(String(plannedUserCardId))}`} className="no-underline">
+            <Button mode="plain" stretched>
+              Открыть запланированную карточку
+            </Button>
+          </Link>
+        ) : null}
+        {hasMyRatedCard ? (
+          <Link to={`/cards/${encodeURIComponent(String(film.my_card_id))}`} className="no-underline">
+            <Button mode="plain" stretched>
+              Открыть мою карточку
+            </Button>
+          </Link>
+        ) : null}
         {watchlistActionErr != null ? (
           <p className="text-sm text-(--tgui--destructive_text_color)">{watchlistActionErr}</p>
         ) : null}
@@ -438,6 +518,16 @@ export function FilmDetailPage() {
       <TitleCommunityDetailLayout
       headerLabel="Тема в каталоге"
       backHref={collectionReturnTo ?? undefined}
+      posterRef={posterRef}
+      stickyBar={
+        film != null ? (
+          <FilmDetailStickyBar
+            visible={stickyVisible}
+            title={film.title}
+            onShare={() => handleShareFilm()}
+          />
+        ) : null
+      }
       loading={loading}
       error={error}
       sectionHeader={film?.title}
@@ -473,6 +563,12 @@ export function FilmDetailPage() {
       }
       ready={film != null}
     />
+
+      {film != null ? (
+        <div className="mx-auto max-w-md px-4 pb-4">
+          <FilmCollectionsStrip items={filmCollectionsQuery.data ?? null} />
+        </div>
+      ) : null}
 
       <MicroFunToast
         message={watchlistToast}

@@ -202,9 +202,58 @@ export function CommentComposeBar({
     )
   }
 
+  const actionIconRow = (
+    <div className="flex shrink-0 flex-row flex-wrap items-center justify-start gap-1 sm:flex-col sm:items-center sm:justify-start sm:pt-1">
+      {onInsertReaction != null ? (
+        <CommentReactionTokenPicker
+          onPickReactionType={onInsertReaction}
+          disabled={controlsDisabled}
+          allowInsert={canInsert}
+        />
+      ) : null}
+      {onToggleSpoiler != null ? (
+        <CommentSpoilerToggleButton
+          onToggleSpoiler={onToggleSpoiler}
+          disabled={controlsDisabled}
+          allowInsert={canInsert}
+        />
+      ) : null}
+      {onInsertMovieCard != null ? (
+        <MovieCardInlinePickerButton
+          onPick={onInsertMovieCard}
+          disabled={controlsDisabled}
+          allowInsert={canInsert}
+        />
+      ) : null}
+      {onPickImage != null ? (
+        <>
+          <IconButton
+            mode="gray"
+            size="s"
+            disabled={controlsDisabled}
+            onClick={onPickImage}
+            aria-label="Добавить картинку"
+            title="Добавить картинку"
+          >
+            <Paperclip className="block size-[18px]" strokeWidth={2} />
+          </IconButton>
+          {imageFileInputRef != null ? (
+            <input
+              ref={imageFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={onImageFileChange}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  )
+
   return (
     <div className="mt-3" onMouseDown={onMouseDown}>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:gap-2">
         <div
           ref={(el) => {
             if (mentionAnchorRef != null) mentionAnchorRef.current = el
@@ -291,52 +340,7 @@ export function CommentComposeBar({
             : null}
           {shortcodePortal}
         </div>
-        <div className="flex shrink-0 flex-col items-center justify-start gap-1 pt-1">
-          {onInsertReaction != null ? (
-            <CommentReactionTokenPicker
-              onPickReactionType={onInsertReaction}
-              disabled={controlsDisabled}
-              allowInsert={canInsert}
-            />
-          ) : null}
-          {onToggleSpoiler != null ? (
-            <CommentSpoilerToggleButton
-              onToggleSpoiler={onToggleSpoiler}
-              disabled={controlsDisabled}
-              allowInsert={canInsert}
-            />
-          ) : null}
-          {onInsertMovieCard != null ? (
-            <MovieCardInlinePickerButton
-              onPick={onInsertMovieCard}
-              disabled={controlsDisabled}
-              allowInsert={canInsert}
-            />
-          ) : null}
-          {onPickImage != null ? (
-            <>
-              <IconButton
-                mode="gray"
-                size="s"
-                disabled={controlsDisabled}
-                onClick={onPickImage}
-                aria-label="Добавить картинку"
-                title="Добавить картинку"
-              >
-                <Paperclip className="block size-[18px]" strokeWidth={2} />
-              </IconButton>
-              {imageFileInputRef != null ? (
-                <input
-                  ref={imageFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={onImageFileChange}
-                />
-              ) : null}
-            </>
-          ) : null}
-        </div>
+        {actionIconRow}
       </div>
       {imageUrl != null && imageUrl.trim() !== '' && onClearImage != null ? (
         <div className="relative mt-2 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--card_bg_color)">

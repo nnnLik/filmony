@@ -1,28 +1,22 @@
 import { Link } from 'react-router'
 
-import type { CollectionSummary, UserCollectionProgress } from '../../api/collectionsTypes'
+import type { CollectionSummary } from '../../api/collectionsTypes'
 import { formatFilmsCount } from '../../lib/formatRuPlural'
-import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
+import {
+  collectionNextFilm,
+  collectionPercent,
+  collectionProgressCopy,
+  posterThumbSrc,
+} from './collectionListShared'
 
 import { CollectionProgressBar } from './CollectionProgressBar'
 
 function coverSrc(url: string | null): string | undefined {
-  if (url == null || url.trim() === '') {
-    return undefined
-  }
-  const trimmed = url.trim()
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed
-  }
-  return resolveApiMediaUrl(trimmed)
+  return posterThumbSrc(url)
 }
 
-function progressPercent(progress: UserCollectionProgress): number {
-  if (progress.total_count <= 0) {
-    return 0
-  }
-  return Math.min(100, Math.round((progress.rated_count / progress.total_count) * 100))
-}
+const CARD_SURFACE =
+  'rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-4 py-3.5'
 
 type DirectorCollectionListItemProps = {
   collection: CollectionSummary
@@ -30,15 +24,18 @@ type DirectorCollectionListItemProps = {
 
 export function DirectorCollectionListItem({ collection }: DirectorCollectionListItemProps) {
   const cover = coverSrc(collection.cover_url)
-  const percent =
-    collection.viewer_progress != null ? progressPercent(collection.viewer_progress) : null
+  const percent = collectionPercent(collection.viewer_progress)
+  const { remainingLabel, etaLabel } = collectionProgressCopy(collection)
+  const previews = collection.next_films_preview ?? []
+  const nextFilm = collectionNextFilm(previews)
   const initial = collection.title.trim().slice(0, 1).toUpperCase() || '?'
+  const collectionHref = `/collections/${encodeURIComponent(collection.slug)}`
 
   return (
-    <li>
+    <li className={CARD_SURFACE}>
       <Link
-        to={`/collections/${encodeURIComponent(collection.slug)}`}
-        className="block rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)] px-4 py-3.5 no-underline transition-[background-color,border-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]"
+        to={collectionHref}
+        className="block no-underline outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-95"
       >
         <div className="flex items-start gap-3">
           <div className="size-12 shrink-0 overflow-hidden rounded-full bg-(--tgui--secondary_bg_color)">
@@ -64,6 +61,12 @@ export function DirectorCollectionListItem({ collection }: DirectorCollectionLis
               <p className="mt-1.5 text-xs text-(--tgui--hint_color)">
                 {formatFilmsCount(collection.film_count)}
               </p>
+              {remainingLabel != null ? (
+                <p className="mt-1 text-xs font-medium text-(--tgui--text_color)">{remainingLabel}</p>
+              ) : null}
+              {etaLabel != null ? (
+                <p className="mt-0.5 text-[11px] text-(--tgui--hint_color)">{etaLabel}</p>
+              ) : null}
             </div>
             {percent != null ? (
               <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_16%,transparent)] px-2 py-0.5 text-xs font-semibold text-(--filmony-mint,#5eead4) tabular-nums">
@@ -75,7 +78,32 @@ export function DirectorCollectionListItem({ collection }: DirectorCollectionLis
         {collection.viewer_progress != null ? (
           <CollectionProgressBar progress={collection.viewer_progress} className="mt-3" />
         ) : null}
+        {previews.length > 0 ? (
+          <div className="mt-3 flex gap-1.5" aria-hidden>
+            {previews.slice(0, 3).map((film) => {
+              const src = posterThumbSrc(film.poster_url)
+              return (
+                <div
+                  key={film.film_id}
+                  className="h-16 w-11 shrink-0 overflow-hidden rounded-md bg-(--tgui--secondary_bg_color)"
+                >
+                  {src != null ? (
+                    <img src={src} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
       </Link>
+      {nextFilm != null ? (
+        <Link
+          to={`/films/${encodeURIComponent(String(nextFilm.film_id))}`}
+          className="mt-3 inline-flex rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)] px-3 py-1.5 text-xs font-semibold text-(--tgui--link_color) no-underline active:opacity-80"
+        >
+          Следующий в списке
+        </Link>
+      ) : null}
     </li>
   )
 }

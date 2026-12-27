@@ -58,7 +58,8 @@ func (d *Deps) handleCollectionsList(w http.ResponseWriter, r *http.Request) {
 	if k := r.URL.Query().Get("kind"); k != "" {
 		kind = &k
 	}
-	list, err := collections.ListActive(r.Context(), d.DB.Queries, kind, d.optionalViewerID(r))
+	includePreviews := r.URL.Query().Get("include_previews") == "1"
+	list, err := collections.ListActive(r.Context(), d.DB.Queries, kind, d.optionalViewerID(r), includePreviews)
 	if err != nil {
 		d.Logger.Error("list collections", "err", err)
 		apijson.DetailError(w, http.StatusInternalServerError, "internal error")

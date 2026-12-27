@@ -17,6 +17,8 @@ export type MediaNewsInFeed = {
   link: string
   source_slug: string
   source_label: string
+  film_id?: number | null
+  feed_reason_lines?: string[]
   reactions?: ReactionSummary
   comments_count: number
   comments_preview: MediaNewsComment[]

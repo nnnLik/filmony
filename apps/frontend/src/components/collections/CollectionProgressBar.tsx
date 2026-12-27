@@ -21,11 +21,8 @@ export function CollectionProgressBar({ progress, className }: CollectionProgres
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between gap-2 text-xs text-(--tgui--hint_color)">
-        <span className="tabular-nums">
-          {rated} / {total}
-        </span>
-        <span className="font-medium text-(--tgui--text_color) tabular-nums">{percent}%</span>
+      <div className="text-xs text-(--tgui--hint_color) tabular-nums">
+        {rated} / {total}
       </div>
       <div
         className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-(--tgui--secondary_bg_color)"

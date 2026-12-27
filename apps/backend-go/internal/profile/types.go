@@ -24,6 +24,7 @@ type PublicProfile struct {
 	FollowingCount     int                 `json:"following_count"`
 	PinnedAchievements []PinnedAchievement `json:"pinned_achievements"`
 	RarestAchievement  *RarestAchievement  `json:"rarest_achievement"`
+	ShowcaseFilms      []ShowcaseFilm      `json:"showcase_films,omitempty"`
 }
 
 type PinnedAchievement struct {

@@ -962,10 +962,10 @@ WHERE id = $1 AND user_id = $2
 `
 
 type UpdateWatchlistEntrySocialParams struct {
-	ID               int32
-	UserID           pgtype.UUID
-	Column3          string
-	WatchWithUserIds []byte
+	ID      int32
+	UserID  pgtype.UUID
+	Column3 interface{}
+	Column4 []byte
 }
 
 func (q *Queries) UpdateWatchlistEntrySocial(ctx context.Context, arg UpdateWatchlistEntrySocialParams) error {
@@ -973,7 +973,7 @@ func (q *Queries) UpdateWatchlistEntrySocial(ctx context.Context, arg UpdateWatc
 		arg.ID,
 		arg.UserID,
 		arg.Column3,
-		arg.WatchWithUserIds,
+		arg.Column4,
 	)
 	return err
 }

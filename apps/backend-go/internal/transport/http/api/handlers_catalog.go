@@ -179,7 +179,8 @@ func (d *Deps) handleCatalogFilms(w http.ResponseWriter, r *http.Request) {
 	}
 	titleQ := q.Get("q")
 	vid := profile.ID
-	page, err := catalog.ListFilms(r.Context(), d.DB.Pool, cursor, limit, sort, period, titleQ, &vid)
+	opts := parseCatalogFilmsOptions(r, true)
+	page, err := catalog.ListFilms(r.Context(), d.DB.Pool, cursor, limit, sort, period, titleQ, &vid, opts)
 	if err != nil {
 		if errors.Is(err, catalog.ErrInvalidCursor) {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid cursor")

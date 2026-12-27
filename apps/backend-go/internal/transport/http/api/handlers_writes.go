@@ -733,18 +733,54 @@ func (d *Deps) handlePatchProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		DisplayName *string `json:"display_name"`
+		DisplayName        *string `json:"display_name"`
+		ShowcaseFilmIDs    []int   `json:"showcase_film_ids"`
+		HasShowcaseFilmIDs bool    `json:"-"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	var raw map[string]json.RawMessage
+	if err := dec.Decode(&raw); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
-	_, err := d.DB.Exec(r.Context(), `
+	if v, ok := raw["display_name"]; ok {
+		var dn *string
+		if err := json.Unmarshal(v, &dn); err != nil {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid display_name")
+			return
+		}
+		body.DisplayName = dn
+	}
+	if v, ok := raw["showcase_film_ids"]; ok {
+		body.HasShowcaseFilmIDs = true
+		if err := json.Unmarshal(v, &body.ShowcaseFilmIDs); err != nil {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid showcase_film_ids")
+			return
+		}
+		if body.ShowcaseFilmIDs == nil {
+			body.ShowcaseFilmIDs = []int{}
+		}
+	}
+	if body.DisplayName != nil {
+		_, err := d.DB.Exec(r.Context(), `
 UPDATE "user" SET display_name = COALESCE($2, display_name), updated_at = now()
 WHERE id = $1`, profile.ID, body.DisplayName)
-	if err != nil {
-		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-		return
+		if err != nil {
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+	}
+	if body.HasShowcaseFilmIDs {
+		if err := profiledomain.ReplaceShowcase(r.Context(), d.DB.Pool, profile.ID, body.ShowcaseFilmIDs); err != nil {
+			if errors.Is(err, profiledomain.ErrInvalidShowcase) {
+				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid showcase_film_ids")
+				return
+			}
+			d.Logger.Error("patch profile showcase", "err", err)
+			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
 	}
 	apijson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
 }

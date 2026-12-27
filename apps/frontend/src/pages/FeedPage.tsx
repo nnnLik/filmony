@@ -334,6 +334,7 @@ export function FeedPage() {
             <MediaNewsFeedCard
               item={entry}
               viewerUserId={viewerUserIdString}
+              linkToDetail={!isNewsFeed}
               onCommentsState={onMediaNewsCommentsState}
             />
           </div>
@@ -369,6 +370,7 @@ export function FeedPage() {
       onFeedPostCommentsState,
       onMediaNewsCommentsState,
       onFeedPostDeleted,
+      isNewsFeed,
       viewerUserIdString,
     ],
   )

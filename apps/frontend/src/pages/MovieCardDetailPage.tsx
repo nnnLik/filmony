@@ -95,6 +95,11 @@ import { OscarReleaseYearLabel } from '../components/films/OscarReleaseYearLabel
 import { primaryFilmAwardBadge } from '../lib/filmAwardBadgeDisplay'
 import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
 import { FilmCollectionsStrip } from '../components/collections/FilmCollectionsStrip'
+import { FilmDetailStickyBar } from '../components/film/FilmDetailStickyBar'
+import { FilmDetailActionBar } from '../components/film/FilmDetailActionBar'
+import { putTrailerReminder } from '../api/feedPreferencesApi'
+import { filterCommentsWithoutSpoilerTokens } from '../lib/commentSpoilerFilter'
+import { shouldShowStickyBar } from '../lib/filmDetailSticky'
 import { getFilmCollections } from '../api/collectionsApi'
 import type { CollectionSummary } from '../api/collectionsTypes'
 import { filmCollectionsQueryKey } from '../lib/collectionQueryKeys'
@@ -988,6 +993,26 @@ function MovieCardDetailLoadedBody({
   const showCardRating = hasMeaningfulCardRating(card)
   const hasCardAudio = card.audio_url != null && card.audio_url.trim() !== ''
   const cardAudioUrlTrimmed = (card.audio_url ?? '').trim()
+  const posterRef = useRef<HTMLDivElement>(null)
+  const [stickyVisible, setStickyVisible] = useState(false)
+  const [hideCommentSpoilers, setHideCommentSpoilers] = useState(false)
+  const [trailerReminderBusy, setTrailerReminderBusy] = useState(false)
+  const [trailerReminderDone, setTrailerReminderDone] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const posterHeight = posterRef.current?.offsetHeight ?? 0
+      setStickyVisible(shouldShowStickyBar(window.scrollY, posterHeight))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [primaryPoster])
+
+  const visibleComments = useMemo(
+    () => (hideCommentSpoilers ? filterCommentsWithoutSpoilerTokens(comments) : comments),
+    [comments, hideCommentSpoilers],
+  )
 
   const filmIdForCollections =
     card.film_id != null && card.film_id > 0 ? card.film_id : null
@@ -1138,6 +1163,25 @@ function MovieCardDetailLoadedBody({
     }
   }, [watchlistCardId])
 
+  const handleTrailerReminder = useCallback(async () => {
+    if (filmIdForCollections == null || trailerReminderBusy || trailerReminderDone) return
+    setTrailerReminderBusy(true)
+    try {
+      await putTrailerReminder(filmIdForCollections)
+      setTrailerReminderDone(true)
+      safeHapticSuccess()
+    } catch {
+      setSaveToast('Не удалось сохранить напоминание')
+      setSaveToastActions(undefined)
+    } finally {
+      setTrailerReminderBusy(false)
+    }
+  }, [filmIdForCollections, trailerReminderBusy, trailerReminderDone])
+
+  const primaryRateHref = isOwner
+    ? `/cards/${card.id}/${isPlannedCard ? 'edit-planned' : 'edit'}`
+    : null
+
   const posterFs = useFullscreenImageActivator({
     enabled: Boolean(primaryPoster),
     imageSrc: primaryPoster ?? '',
@@ -1183,6 +1227,20 @@ function MovieCardDetailLoadedBody({
         actions={saveToastActions}
       />
 
+      <FilmDetailStickyBar
+        visible={stickyVisible}
+        title={primaryTitle}
+        rating={showCardRating ? card.rating : null}
+        onShare={
+          cardDeepLinkUrl != null
+            ? () => {
+                void navigate(`/cards/${card.id}/share`, {
+                  state: { shareOpenedFromCardDetail: true },
+                })
+              }
+            : undefined
+        }
+      />
       <div className="space-y-3">
             <div className="filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint]">
               {isPlannedCard ? (
@@ -1190,7 +1248,7 @@ function MovieCardDetailLoadedBody({
                   <PlannedCardBadge variant="ribbon" />
                 </div>
               ) : null}
-              <div className="relative w-full overflow-hidden bg-(--tgui--bg_color)">
+              <div ref={posterRef} className="relative w-full overflow-hidden bg-(--tgui--bg_color)">
                 <div
                   {...posterFs.bindings}
                   aria-hidden
@@ -1300,36 +1358,50 @@ function MovieCardDetailLoadedBody({
                         variant="inline"
                       />
                       <CardCategoryChip category={card.category} />
-                      {card.film_primary_director_kinopoisk_id != null &&
-                      card.film_primary_director_name != null &&
-                      card.film_primary_director_name.trim() !== '' ? (
-                        <DirectorChip
-                          kinopoiskId={card.film_primary_director_kinopoisk_id}
-                          name={card.film_primary_director_name}
-                          size="sm"
-                          className="max-w-[min(100%,12rem)] min-w-0"
-                        />
-                      ) : null}
-                      {card.film_franchise_key != null &&
-                      card.film_franchise_label != null &&
-                      card.film_franchise_label.trim() !== '' ? (
-                        <FranchiseChip
-                          franchiseKey={card.film_franchise_key}
-                          label={card.film_franchise_label}
-                          size="sm"
-                          className="max-w-[min(100%,12rem)] min-w-0"
-                        />
-                      ) : null}
                     </div>
-                    <FilmGenreChips genres={card.film_genres} size="sm" className="mt-1.5" />
-                    {filmPassport ? (
-                      <FilmCatalogMetadata
-                        film={filmPassport}
-                        size="sm"
-                        variant="compact"
-                        className="mt-1.5"
-                      />
-                    ) : null}
+                    <details className="group/meta mt-2 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_55%,transparent)] px-2.5 py-2">
+                      <summary className="cursor-pointer text-[11px] font-semibold text-(--tgui--link_color) marker:content-none">
+                        КП · жанры · паспорт фильма
+                      </summary>
+                      <div className="mt-2 space-y-2 border-t border-(--tgui--divider_color) pt-2">
+                        {card.film_primary_director_kinopoisk_id != null &&
+                        card.film_primary_director_name != null &&
+                        card.film_primary_director_name.trim() !== '' ? (
+                          <DirectorChip
+                            kinopoiskId={card.film_primary_director_kinopoisk_id}
+                            name={card.film_primary_director_name}
+                            size="sm"
+                            className="max-w-full min-w-0"
+                          />
+                        ) : null}
+                        {card.film_franchise_key != null &&
+                        card.film_franchise_label != null &&
+                        card.film_franchise_label.trim() !== '' ? (
+                          <FranchiseChip
+                            franchiseKey={card.film_franchise_key}
+                            label={card.film_franchise_label}
+                            size="sm"
+                            className="max-w-full min-w-0"
+                          />
+                        ) : null}
+                        <FilmGenreChips genres={card.film_genres} size="sm" />
+                        {filmPassport ? (
+                          <FilmCatalogMetadata
+                            film={filmPassport}
+                            size="sm"
+                            variant="compact"
+                            onTrailerReminder={
+                              filmIdForCollections != null &&
+                              (filmPassport.trailer_youtube_url?.trim() ?? '') === ''
+                                ? () => void handleTrailerReminder()
+                                : undefined
+                            }
+                            trailerReminderBusy={trailerReminderBusy}
+                            trailerReminderDone={trailerReminderDone}
+                          />
+                        ) : null}
+                      </div>
+                    </details>
                     <FilmSynopsisBlock
                       shortDescription={synopsisShort}
                       description={card.film_description ?? null}
@@ -1415,6 +1487,53 @@ function MovieCardDetailLoadedBody({
                     ) : null}
                   </div>
                 </div>
+                {auth.kind === 'ready' ? (
+                <div className="mt-3">
+                  <FilmDetailActionBar
+                    primary={
+                      isOwner && primaryRateHref != null ? (
+                        <Link to={primaryRateHref} className="no-underline">
+                          <Button stretched>
+                            {showCardRating && !isPlannedCard ? 'Изменить оценку' : 'Оценка и теги'}
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Button stretched onClick={() => setSaveSheetOpen(true)}>
+                          Оценка и теги
+                        </Button>
+                      )
+                    }
+                    onWatchLater={
+                      auth.kind === 'ready' && watchlistCardId != null && !isPlannedCard
+                        ? inWatchlist
+                          ? () => void handleRemoveFromWatchlist()
+                          : () => void handleWatchLater()
+                        : auth.kind === 'ready' && !isOwner
+                          ? () => setSaveSheetOpen(true)
+                          : undefined
+                    }
+                    watchLaterLabel={
+                      inWatchlist
+                        ? saveBusy
+                          ? 'Убираем…'
+                          : 'Убрать из «Позже»'
+                        : quickAdd.busy
+                          ? 'Добавляем…'
+                          : 'В позже'
+                    }
+                    watchLaterDisabled={quickAdd.busy || saveBusy}
+                    onShare={
+                      cardDeepLinkUrl != null
+                        ? () => {
+                            void navigate(`/cards/${card.id}/share`, {
+                              state: { shareOpenedFromCardDetail: true },
+                            })
+                          }
+                        : undefined
+                    }
+                  />
+                </div>
+                ) : null}
                 {card.user_id != null ? (
                   <div className="mt-3 min-w-0 border-t border-[color-mix(in_srgb,var(--tgui--divider_color)_55%,transparent)] pt-2.5">
                     <ReactionStrip
@@ -1437,6 +1556,7 @@ function MovieCardDetailLoadedBody({
                 compact
                 className="filmony-card-detail-panel-enter filmony-card-detail-panel-enter--delay-1"
                 rows={followingRatings}
+                viewerRating={isOwner && showCardRating ? card.rating : undefined}
                 communityLink={
                   card.provider === 'rawg' && card.catalog_item_id != null && card.catalog_item_id > 0
                     ? {
@@ -1524,8 +1644,25 @@ function MovieCardDetailLoadedBody({
               />
             ) : null}
 
+            <p className="mt-3 flex items-center justify-between gap-2 px-0.5">
+              <span className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
+                Комментарии
+              </span>
+              <button
+                type="button"
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                  hideCommentSpoilers
+                    ? 'border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_45%,var(--tgui--divider_color))] bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_12%,transparent)] text-(--tgui--text_color)'
+                    : 'border-(--tgui--divider_color) text-(--tgui--hint_color)'
+                }`}
+                aria-pressed={hideCommentSpoilers}
+                onClick={() => setHideCommentSpoilers((v) => !v)}
+              >
+                Без спойлеров
+              </button>
+            </p>
             <CommentThreadSection
-              comments={comments}
+              comments={visibleComments}
               commentsById={commentsById}
               commentsLoading={commentsLoading}
               commentsError={commentsError}

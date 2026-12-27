@@ -70,7 +70,7 @@ func listGlobalFeedRows(
 	case KindPosts:
 		return listPostFeedRows(ctx, q, excludeOwn, hasCur, cur, limit, uid)
 	case KindNews:
-		return listNewsFeedRows(ctx, q, hasCur, cur, limit)
+		return listNewsFeedRows(ctx, q, hasCur, cur, limit, uid)
 	case KindNotSeen:
 		return listNotSeenFeedRows(ctx, q, excludeNews, hasCur, cur, limit, uid)
 	default:
@@ -120,14 +120,14 @@ func listPostFeedRows(ctx context.Context, q *db.Queries, excludeOwn, hasCur boo
 	}
 }
 
-func listNewsFeedRows(ctx context.Context, q *db.Queries, hasCur bool, cur *globalEntry, limit int32) ([]feedRow, error) {
+func listNewsFeedRows(ctx context.Context, q *db.Queries, hasCur bool, cur *globalEntry, limit int32, uid pgtype.UUID) ([]feedRow, error) {
 	if hasCur {
 		rows, err := q.ListGlobalFeedNewsEntriesBeforeCursor(ctx, db.ListGlobalFeedNewsEntriesBeforeCursorParams{
-			Limit: limit, SortAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id),
+			Limit: limit, SortAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id), UserID: uid,
 		})
 		return mapNewsBefore(rows), err
 	}
-	rows, err := q.ListGlobalFeedNewsEntries(ctx, limit)
+	rows, err := q.ListGlobalFeedNewsEntries(ctx, db.ListGlobalFeedNewsEntriesParams{Limit: limit, UserID: uid})
 	return mapNews(rows), err
 }
 
@@ -181,14 +181,14 @@ func listAllFeedRows(ctx context.Context, q *db.Queries, excludeOwn, excludeNews
 		return mapUnionBeforeExcl(rows), err
 	case hasCur:
 		rows, err := q.ListGlobalFeedAllEntriesBeforeCursor(ctx, db.ListGlobalFeedAllEntriesBeforeCursorParams{
-			Limit: limit, CompletedAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id),
+			Limit: limit, CompletedAt: curTS(cur), Column3: int32(cur.rank), ID: int32(cur.id), UserID: uid,
 		})
 		return mapUnionBefore(rows), err
 	case excludeOwn:
 		rows, err := q.ListGlobalFeedAllEntriesExcludeViewer(ctx, db.ListGlobalFeedAllEntriesExcludeViewerParams{Limit: limit, UserID: uid})
 		return mapUnionExcl(rows), err
 	default:
-		rows, err := q.ListGlobalFeedAllEntries(ctx, limit)
+		rows, err := q.ListGlobalFeedAllEntries(ctx, db.ListGlobalFeedAllEntriesParams{Limit: limit, UserID: uid})
 		return mapUnion(rows), err
 	}
 }

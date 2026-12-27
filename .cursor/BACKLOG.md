@@ -32,7 +32,13 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 
 **Python → Go:** cutover **завершён**, отдельные slug’и (`backend-go-rewrite`, `backend-go-get-endpoints`, parity и т.д.) **не ведём** — API = `apps/backend-go` only.
 
+## In flight (backend-first)
+| Slug | Notes |
+|------|--------|
+| `discovery-ui-refresh` | UX «сейчас→после» — **implemented** (backend + frontend in tree); **quality gate green** (2026-12-27); merge pending user commit. Docs: `docs/features/discovery-ui-refresh.md`, plan: `.cursor/active/discovery-ui-refresh/plan.md`. HOT not updated (in_progress cap). |
+
 ## Spec-only / future (feature.md in `.cursor/features/`)
+
 Grep `features/` only when the user names a slug.
 
 ## Archived completed work

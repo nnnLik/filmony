@@ -2,15 +2,20 @@ import { apiJson } from './client'
 import type {
   CollectionFilmsPage,
   CollectionListResponse,
+  CollectionNextFilm,
+  CollectionNextFilmsResponse,
   CollectionSummary,
 } from './collectionsTypes'
 
 export async function listCollections(
-  params: { kind?: 'evergreen' | 'seasonal' | 'director' } = {},
+  params: { kind?: 'evergreen' | 'seasonal' | 'director'; includePreviews?: boolean } = {},
 ): Promise<CollectionListResponse> {
   const q = new URLSearchParams()
   if (params.kind != null) {
     q.set('kind', params.kind)
+  }
+  if (params.includePreviews === true) {
+    q.set('include_previews', '1')
   }
   const suffix = q.toString() ? `?${q.toString()}` : ''
   return apiJson<CollectionListResponse>(`/api/collections${suffix}`)
@@ -44,3 +49,23 @@ export async function getCollectionFilmsPage(
 
 /** @deprecated Prefer getCollectionFilmsPage */
 export const listCollectionFilmsPage = getCollectionFilmsPage
+
+export async function getCollectionNextFilm(slug: string): Promise<CollectionNextFilm> {
+  return apiJson<CollectionNextFilm>(
+    `/api/collections/${encodeURIComponent(slug.trim())}/next-film`,
+  )
+}
+
+export async function getCollectionNextFilms(
+  slug: string,
+  params: { limit?: number } = {},
+): Promise<CollectionNextFilmsResponse> {
+  const q = new URLSearchParams()
+  if (params.limit != null) {
+    q.set('limit', String(params.limit))
+  }
+  const suffix = q.toString() ? `?${q.toString()}` : ''
+  return apiJson<CollectionNextFilmsResponse>(
+    `/api/collections/${encodeURIComponent(slug.trim())}/next-films${suffix}`,
+  )
+}

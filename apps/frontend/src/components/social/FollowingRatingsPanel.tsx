@@ -6,6 +6,10 @@ import {
   followingRowDisplayName,
   followingRowInitials,
   followingRowShowsPlannedLabel,
+  formatFriendsAverageRating,
+  formatRatingDelta,
+  friendsAverageRating,
+  ratingDelta,
   type FollowingRatingRow,
 } from '../../lib/followingRatingsDisplay'
 
@@ -44,6 +48,8 @@ export type FollowingRatingsPanelProps = {
   communityLink?: { to: string; label?: string } | null
   /** Tighter layout for embedded surfaces (e.g. card detail above tags). */
   compact?: boolean
+  /** When the viewer row is omitted from `rows`, pass their numeric rating for delta copy. */
+  viewerRating?: number | null
   className?: string
 }
 
@@ -51,8 +57,15 @@ export function FollowingRatingsPanel({
   rows,
   communityLink = null,
   compact = false,
+  viewerRating: viewerRatingOverride,
   className = '',
 }: FollowingRatingsPanelProps) {
+  const friendsAvg = rows != null ? friendsAverageRating(rows) : null
+  const viewerFromRows = rows?.find((row) => row.is_viewer)?.rating ?? null
+  const viewerRating =
+    viewerRatingOverride !== undefined ? viewerRatingOverride : viewerFromRows
+  const delta = ratingDelta(viewerRating, friendsAvg)
+
   return (
     <section
       className={`rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] ${compact ? 'p-3 sm:p-3.5' : 'p-3.5 sm:p-4'} shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${className}`.trim()}
@@ -68,6 +81,23 @@ export function FollowingRatingsPanel({
           >
             Друзья оценили
           </p>
+          {friendsAvg != null ? (
+            <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
+              Среднее друзей{' '}
+              <span className="font-semibold text-(--tgui--text_color)">
+                {formatFriendsAverageRating(friendsAvg)}
+              </span>
+              {delta != null ? (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className="font-semibold text-(--tgui--text_color)">
+                    {formatRatingDelta(delta)}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         {communityLink != null ? (
           <Link

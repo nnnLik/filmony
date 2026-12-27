@@ -38,14 +38,29 @@ const minRatingsForAvgSort = 3
 
 // FilmListItem matches CatalogFilmItemResponse.
 type FilmListItem struct {
-	FilmID             int      `json:"film_id"`
-	Title              string   `json:"title"`
-	Year               *int     `json:"year"`
-	PosterURL          *string  `json:"poster_url"`
-	Genres             []string `json:"genres"`
-	CommunityAvgRating *float64 `json:"community_avg_rating"`
-	RatingsCount       int      `json:"ratings_count"`
-	MyCardID           *int     `json:"my_card_id"`
+	FilmID                 int                     `json:"film_id"`
+	Title                  string                  `json:"title"`
+	Year                   *int                    `json:"year"`
+	PosterURL              *string                 `json:"poster_url"`
+	Genres                 []string                `json:"genres"`
+	CommunityAvgRating     *float64                `json:"community_avg_rating"`
+	RatingsCount           int                     `json:"ratings_count"`
+	MyCardID               *int                    `json:"my_card_id"`
+	FollowingRatersPreview []FollowingRaterPreview `json:"following_raters_preview,omitempty"`
+}
+
+// FollowingRaterPreview is a compact friend rating for catalog rows.
+type FollowingRaterPreview struct {
+	UserID   uuid.UUID `json:"user_id"`
+	PhotoURL *string   `json:"photo_url"`
+	Rating   float64   `json:"rating"`
+}
+
+// FilmsListOptions optional catalog filters and enrichments.
+type FilmsListOptions struct {
+	IncludeFollowingPreview bool
+	MinFollowingRating      *int
+	InViewerCollections     bool
 }
 
 // FilmsPage matches CatalogFilmsPageResponse.
@@ -64,6 +79,7 @@ func ListFilms(
 	period FilmsPeriod,
 	q string,
 	viewerID *uuid.UUID,
+	opts FilmsListOptions,
 ) (FilmsPage, error) {
 	if limit < 1 {
 		limit = 20
@@ -99,6 +115,30 @@ func ListFilms(
 		titleSQL = fmt.Sprintf(" AND f.title ILIKE $%d", argn)
 		args = append(args, "%"+titleQ+"%")
 		argn++
+	}
+
+	filterSQL := ""
+	if opts.InViewerCollections && viewerID != nil {
+		filterSQL += fmt.Sprintf(` AND EXISTS (
+  SELECT 1 FROM collection_film cf
+  JOIN collection c ON c.id = cf.collection_id AND c.is_active IS TRUE
+  WHERE cf.film_id = f.id
+) AND NOT EXISTS (
+  SELECT 1 FROM user_card uc
+  WHERE uc.user_id = $%d AND uc.film_id = f.id
+    AND uc.is_planned IS FALSE AND uc.rating >= 1
+)`, argn)
+		args = append(args, *viewerID)
+		argn++
+	}
+	if opts.MinFollowingRating != nil && viewerID != nil {
+		filterSQL += fmt.Sprintf(` AND EXISTS (
+  SELECT 1 FROM user_card fr
+  JOIN user_subscription us ON us.following_user_id = fr.user_id AND us.follower_user_id = $%d
+  WHERE fr.film_id = f.id AND fr.is_planned IS FALSE AND fr.rating >= $%d
+)`, argn, argn+1)
+		args = append(args, *viewerID, *opts.MinFollowingRating)
+		argn += 2
 	}
 
 	cursorSQL := ""
@@ -142,9 +182,9 @@ WITH ratings AS (
 SELECT f.id, f.title, f.year, f.poster_url, f.genres, r.ratings_count, r.community_avg_rating
 FROM film f
 JOIN ratings r ON r.film_id = f.id
-WHERE TRUE%s%s%s
+WHERE TRUE%s%s%s%s
 %s
-LIMIT $%d`, periodFilter, avgMinSQL, titleSQL, cursorSQL, orderSQL, limitArg)
+LIMIT $%d`, periodFilter, avgMinSQL, titleSQL, filterSQL, cursorSQL, orderSQL, limitArg)
 
 	rows, err := pool.Query(ctx, query, args...)
 	if err != nil {
@@ -224,6 +264,12 @@ LIMIT $%d`, periodFilter, avgMinSQL, titleSQL, cursorSQL, orderSQL, limitArg)
 			RatingsCount:       r.ratingsCount,
 			MyCardID:           myID,
 		})
+	}
+
+	if opts.IncludeFollowingPreview && viewerID != nil && len(items) > 0 {
+		if err := attachFollowingPreviews(ctx, pool, *viewerID, items); err != nil {
+			return FilmsPage{}, err
+		}
 	}
 
 	var next *string

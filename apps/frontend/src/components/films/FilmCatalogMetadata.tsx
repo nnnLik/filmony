@@ -127,6 +127,9 @@ export type FilmCatalogMetadataProps = {
   showProviders?: boolean
   showSlogan?: boolean
   showTrailerPlaceholder?: boolean
+  onTrailerReminder?: () => void
+  trailerReminderBusy?: boolean
+  trailerReminderDone?: boolean
   className?: string
 }
 
@@ -138,6 +141,9 @@ export function FilmCatalogMetadata({
   showProviders = true,
   showSlogan = true,
   showTrailerPlaceholder = true,
+  onTrailerReminder,
+  trailerReminderBusy = false,
+  trailerReminderDone = false,
   className = '',
 }: FilmCatalogMetadataProps) {
   const isCompact = variant === 'compact'
@@ -165,6 +171,9 @@ export function FilmCatalogMetadata({
           ratingImdb={film.rating_imdb}
           trailerYoutubeUrl={film.trailer_youtube_url}
           showTrailerPlaceholder={showTrailerPlaceholder}
+          onTrailerReminder={onTrailerReminder}
+          trailerReminderBusy={trailerReminderBusy}
+          trailerReminderDone={trailerReminderDone}
           size={size}
           variant={variant}
         />
