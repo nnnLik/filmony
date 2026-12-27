@@ -37,10 +37,36 @@ jobs:
               per_page: 100,
             });
             const runs = data.workflow_runs;
+            let backendImageTag = sha;
             const backend = runs.find((r) => r.name === 'CI Backend');
-            if (!backend || backend.status !== 'completed' || backend.conclusion !== 'success') {
-              core.info('CI Backend not yet successful for ' + sha);
-              return;
+            if (backend) {
+              if (backend.status !== 'completed' || backend.conclusion !== 'success') {
+                core.info('CI Backend not yet successful for ' + sha);
+                return;
+              }
+            } else {
+              core.info('No CI Backend run for ' + sha + ' (frontend-only push); reuse latest green backend image');
+              const { data: workflows } = await github.rest.actions.listRepoWorkflows({ owner, repo });
+              const backendWf = workflows.workflows.find((w) => w.name === 'CI Backend');
+              if (!backendWf) {
+                core.info('CI Backend workflow not found');
+                return;
+              }
+              const { data: backendRuns } = await github.rest.actions.listWorkflowRuns({
+                owner,
+                repo,
+                workflow_id: backendWf.id,
+                branch: 'master',
+                status: 'completed',
+                per_page: 15,
+              });
+              const latestOk = backendRuns.workflow_runs.find((r) => r.conclusion === 'success');
+              if (!latestOk) {
+                core.info('No successful CI Backend on master to pin backend image');
+                return;
+              }
+              backendImageTag = latestOk.head_sha;
+              core.info('Backend image tag: ' + backendImageTag);
             }
             const frontend = runs.find((r) => r.name === 'CI Frontend');
             if (frontend) {
@@ -55,6 +81,7 @@ jobs:
             }
             core.setOutput('deploy', 'yes');
             core.setOutput('sha', sha);
+            core.setOutput('backend_image_tag', backendImageTag);
 
       - name: Trigger Deploy workflow
         if: steps.gate.outputs.deploy == 'yes'
@@ -64,11 +91,12 @@ jobs:
         run: |
           set -euo pipefail
           SHA="${{ steps.gate.outputs.sha }}"
+          BACKEND_TAG="${{ steps.gate.outputs.backend_image_tag }}"
           # No checkout in this job; GH_REPO / --repo required for gh to resolve the repository.
           if gh run list --repo "$GH_REPO" --workflow=Deploy --branch=master --limit=20 --json headSha,status,conclusion \
             | jq -e --arg sha "$SHA" '.[] | select(.headSha == $sha and .status != "completed")' >/dev/null; then
             echo "Deploy already in progress for $SHA"
             exit 0
           fi
-          gh workflow run Deploy --repo "$GH_REPO" --ref master -f "backend_image_tag=$SHA"
-          echo "Triggered Deploy for $SHA"
+          gh workflow run Deploy --repo "$GH_REPO" --ref master -f "backend_image_tag=$BACKEND_TAG"
+          echo "Triggered Deploy for frontend commit $SHA (backend image $BACKEND_TAG)"
