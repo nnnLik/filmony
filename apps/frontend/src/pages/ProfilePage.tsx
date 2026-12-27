@@ -16,7 +16,6 @@ import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActi
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileCompactMetrics } from '../components/profile/ProfileCompactMetrics'
 import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
-import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
@@ -364,15 +363,6 @@ export function ProfilePage() {
           onRatedClick={drillToRatedSegment}
           onWatchlistClick={drillToWatchlist}
           onFavoritesClick={drillToFavorites}
-        />
-
-        <ProfileShowcaseSection
-          editable
-          showcaseFilmIds={profile.showcase_film_ids}
-          ratedCards={cards?.items ?? []}
-          onUpdated={() => {
-            void profileQuery.refetch()
-          }}
         />
 
         {recapBanner != null ? (

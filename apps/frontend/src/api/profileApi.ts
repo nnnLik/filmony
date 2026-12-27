@@ -155,7 +155,6 @@ export type PatchMyProfileResponse = {
 
 export async function patchMyProfile(body: {
   display_name?: string | null
-  showcase_film_ids?: number[]
 }): Promise<PatchMyProfileResponse> {
   return apiJson<PatchMyProfileResponse>('/api/me/profile', {
     method: 'PATCH',

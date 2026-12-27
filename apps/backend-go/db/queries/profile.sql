@@ -139,31 +139,3 @@ LIMIT $4;
 SELECT we.id, we.card_id, we.provider_meta, we.watch_tag, we.watch_with_user_id, we.watch_with_user_ids, we.created_at
 FROM watchlist_entry we
 WHERE we.user_id = $1 AND we.id = $2;
-
--- name: ListProfileShowcaseFilmIDs :many
-SELECT film_id FROM user_profile_showcase
-WHERE user_id = $1
-ORDER BY sort_order ASC;
-
--- name: DeleteProfileShowcaseForUser :exec
-DELETE FROM user_profile_showcase WHERE user_id = $1;
-
--- name: InsertProfileShowcaseFilm :exec
-INSERT INTO user_profile_showcase (user_id, film_id, sort_order)
-VALUES ($1, $2, $3);
-
--- name: CountViewerRatedFilmsAmongIDs :one
-SELECT COUNT(DISTINCT film_id)::int
-FROM user_card
-WHERE user_id = $1
-  AND film_id = ANY($2::int[])
-  AND is_planned IS FALSE
-  AND rating >= 1
-  AND film_id IS NOT NULL;
-
--- name: ListShowcaseFilmsByUserID :many
-SELECT s.sort_order, f.id, f.title, f.year, f.poster_url
-FROM user_profile_showcase s
-JOIN film f ON f.id = s.film_id
-WHERE s.user_id = $1
-ORDER BY s.sort_order ASC;

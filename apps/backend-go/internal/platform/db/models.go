@@ -393,12 +393,6 @@ type UserHiddenFeedSource struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
-type UserProfileShowcase struct {
-	UserID    pgtype.UUID
-	FilmID    int32
-	SortOrder int32
-}
-
 type UserReaction struct {
 	UserID         pgtype.UUID
 	ReactionTypeID int32

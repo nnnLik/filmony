@@ -16,7 +16,7 @@ UX refresh across feed, film detail, search/catalog, collections list, and profi
 | **Film** | Sticky action bar, collection «следующий в списке», trailer remind (PUT only), comment spoiler filter |
 | **Search** | Single chip filter row, «8+ у друзей» / in-collection filters, following preview on rows, long-press → watchlist |
 | **Collections** | Three mini-posters + «Следующий в списке» CTA aligned with `next-film`; progress copy with remaining count |
-| **Profile** | Clickable stat tiles → rated drill-down; editable 3-poster showcase; no extra main tab row for collections |
+| **Profile** | Clickable stat tiles → rated drill-down; no extra main tab row for collections |
 
 ## API
 
@@ -27,7 +27,6 @@ UX refresh across feed, film detail, search/catalog, collections list, and profi
 | GET | `/api/collections/{slug}/next-film` | Next unrated film for viewer in collection |
 | GET | `/api/collections/{slug}/next-films?limit=` | Up to N next unrated (default 3 for list previews) |
 | PUT | `/api/me/trailer-reminders` | Body `{ film_id }`; 204 — **persistence only; no push/notification worker** |
-| PATCH | `/api/me/profile` | `showcase_film_ids` — exactly 0 or 3 film IDs |
 | GET | `/api/catalog/films` | Query: `include_following_preview`, `min_following_rating`, `in_viewer_collections` |
 | GET | `/api/collections` | `include_previews=1` → `next_films_preview` on items |
 | Feed payloads | media_news items | Optional `feed_reason_lines: string[]` |
@@ -40,7 +39,7 @@ Path param for hide-source is **`source_slug`** (spec §4.2 `sourceKey` alias).
 - **Film:** `FilmDetailStickyBar`, `filmDetailSticky`, trailer remind wiring, `FilmCollectionsStrip` / collection CTAs, `commentSpoilerFilter` on detail pages
 - **Search:** `SearchPage` + `FilterChipRow`, `catalogSearchFilters`, `CatalogFilmsSection` / `CatalogRatedFilmRow` (500ms long-press), `CatalogWatchlistQuickSheet`
 - **Collections:** `CollectionListItem`, `DirectorCollectionListItem`, `collectionProgressCopy` (remaining + ETA string)
-- **Profile:** `ProfileCompactMetrics`, `ProfileShowcaseSection`, `profileStatLinks`
+- **Profile:** `ProfileCompactMetrics`, `profileStatLinks`
 
 ## Tests
 
@@ -51,7 +50,6 @@ Path param for hide-source is **`source_slug`** (spec §4.2 `sourceKey` alias).
 - `tests/integration/get_collection_next_film_test.go`
 - `tests/integration/get_catalog_films_following_preview_test.go`
 - `tests/integration/put_trailer_reminder_test.go`
-- `tests/integration/patch_me_profile_showcase_test.go`
 - `tests/unit/collections/next_film_test.go`, `tests/unit/feed/dismissal_test.go`
 - `internal/transport/http/api/routes_manifest_test.go` (new routes)
 
@@ -87,4 +85,4 @@ make backend-test
 cd apps/frontend && npm run lint && npm run build && npm test
 ```
 
-Manual smoke: feed news tab (why banner, hide source), film sticky bar + next-in-collection + trailer remind + spoiler filter, search chips + long-press watchlist, collections list previews/CTA, profile stats drill + showcase edit.
+Manual smoke: feed news tab (why banner, hide source), film sticky bar + next-in-collection + trailer remind + spoiler filter, search chips + long-press watchlist, collections list previews/CTA, profile stats drill-down.

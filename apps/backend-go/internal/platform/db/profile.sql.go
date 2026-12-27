@@ -24,37 +24,6 @@ func (q *Queries) CountUsersExcept(ctx context.Context, id pgtype.UUID) (int32, 
 	return column_1, err
 }
 
-const countViewerRatedFilmsAmongIDs = `-- name: CountViewerRatedFilmsAmongIDs :one
-SELECT COUNT(DISTINCT film_id)::int
-FROM user_card
-WHERE user_id = $1
-  AND film_id = ANY($2::int[])
-  AND is_planned IS FALSE
-  AND rating >= 1
-  AND film_id IS NOT NULL
-`
-
-type CountViewerRatedFilmsAmongIDsParams struct {
-	UserID  pgtype.UUID
-	Column2 []int32
-}
-
-func (q *Queries) CountViewerRatedFilmsAmongIDs(ctx context.Context, arg CountViewerRatedFilmsAmongIDsParams) (int32, error) {
-	row := q.db.QueryRow(ctx, countViewerRatedFilmsAmongIDs, arg.UserID, arg.Column2)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
-const deleteProfileShowcaseForUser = `-- name: DeleteProfileShowcaseForUser :exec
-DELETE FROM user_profile_showcase WHERE user_id = $1
-`
-
-func (q *Queries) DeleteProfileShowcaseForUser(ctx context.Context, userID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteProfileShowcaseForUser, userID)
-	return err
-}
-
 const getProfileCountsByUserID = `-- name: GetProfileCountsByUserID :one
 SELECT
   (SELECT COUNT(*)::int FROM user_card uc WHERE uc.user_id = $1 AND uc.is_planned IS FALSE),
@@ -147,22 +116,6 @@ func (q *Queries) GetWatchlistEntryByUserAndID(ctx context.Context, arg GetWatch
 		&i.CreatedAt,
 	)
 	return i, err
-}
-
-const insertProfileShowcaseFilm = `-- name: InsertProfileShowcaseFilm :exec
-INSERT INTO user_profile_showcase (user_id, film_id, sort_order)
-VALUES ($1, $2, $3)
-`
-
-type InsertProfileShowcaseFilmParams struct {
-	UserID    pgtype.UUID
-	FilmID    int32
-	SortOrder int32
-}
-
-func (q *Queries) InsertProfileShowcaseFilm(ctx context.Context, arg InsertProfileShowcaseFilmParams) error {
-	_, err := q.db.Exec(ctx, insertProfileShowcaseFilm, arg.UserID, arg.FilmID, arg.SortOrder)
-	return err
 }
 
 const insertUserCardCategory = `-- name: InsertUserCardCategory :one
@@ -543,74 +496,6 @@ func (q *Queries) ListProfileFeedPostsByUserBeforeCursor(ctx context.Context, ar
 			&i.LastName,
 			&i.PhotoUrl,
 			&i.DisplayName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listProfileShowcaseFilmIDs = `-- name: ListProfileShowcaseFilmIDs :many
-SELECT film_id FROM user_profile_showcase
-WHERE user_id = $1
-ORDER BY sort_order ASC
-`
-
-func (q *Queries) ListProfileShowcaseFilmIDs(ctx context.Context, userID pgtype.UUID) ([]int32, error) {
-	rows, err := q.db.Query(ctx, listProfileShowcaseFilmIDs, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []int32{}
-	for rows.Next() {
-		var film_id int32
-		if err := rows.Scan(&film_id); err != nil {
-			return nil, err
-		}
-		items = append(items, film_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listShowcaseFilmsByUserID = `-- name: ListShowcaseFilmsByUserID :many
-SELECT s.sort_order, f.id, f.title, f.year, f.poster_url
-FROM user_profile_showcase s
-JOIN film f ON f.id = s.film_id
-WHERE s.user_id = $1
-ORDER BY s.sort_order ASC
-`
-
-type ListShowcaseFilmsByUserIDRow struct {
-	SortOrder int32
-	ID        int32
-	Title     string
-	Year      pgtype.Int4
-	PosterUrl pgtype.Text
-}
-
-func (q *Queries) ListShowcaseFilmsByUserID(ctx context.Context, userID pgtype.UUID) ([]ListShowcaseFilmsByUserIDRow, error) {
-	rows, err := q.db.Query(ctx, listShowcaseFilmsByUserID, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListShowcaseFilmsByUserIDRow{}
-	for rows.Next() {
-		var i ListShowcaseFilmsByUserIDRow
-		if err := rows.Scan(
-			&i.SortOrder,
-			&i.ID,
-			&i.Title,
-			&i.Year,
-			&i.PosterUrl,
 		); err != nil {
 			return nil, err
 		}

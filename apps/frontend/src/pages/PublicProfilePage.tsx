@@ -16,7 +16,6 @@ import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileCompactMetrics } from '../components/profile/ProfileCompactMetrics'
 import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
-import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
@@ -272,8 +271,6 @@ export function PublicProfilePage() {
           onWatchlistClick={drillToWatchlist}
           onFavoritesClick={drillToFavorites}
         />
-
-        <ProfileShowcaseSection showcaseFilms={profile.showcase_films} />
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
 

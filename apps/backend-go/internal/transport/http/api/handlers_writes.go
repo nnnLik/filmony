@@ -732,52 +732,24 @@ func (d *Deps) handlePatchProfile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var body struct {
-		DisplayName        *string `json:"display_name"`
-		ShowcaseFilmIDs    []int   `json:"showcase_film_ids"`
-		HasShowcaseFilmIDs bool    `json:"-"`
-	}
 	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
 	var raw map[string]json.RawMessage
 	if err := dec.Decode(&raw); err != nil {
 		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
 		return
 	}
+	var displayName *string
 	if v, ok := raw["display_name"]; ok {
-		var dn *string
-		if err := json.Unmarshal(v, &dn); err != nil {
+		if err := json.Unmarshal(v, &displayName); err != nil {
 			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid display_name")
 			return
 		}
-		body.DisplayName = dn
 	}
-	if v, ok := raw["showcase_film_ids"]; ok {
-		body.HasShowcaseFilmIDs = true
-		if err := json.Unmarshal(v, &body.ShowcaseFilmIDs); err != nil {
-			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid showcase_film_ids")
-			return
-		}
-		if body.ShowcaseFilmIDs == nil {
-			body.ShowcaseFilmIDs = []int{}
-		}
-	}
-	if body.DisplayName != nil {
+	if displayName != nil {
 		_, err := d.DB.Exec(r.Context(), `
 UPDATE "user" SET display_name = COALESCE($2, display_name), updated_at = now()
-WHERE id = $1`, profile.ID, body.DisplayName)
+WHERE id = $1`, profile.ID, displayName)
 		if err != nil {
-			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
-			return
-		}
-	}
-	if body.HasShowcaseFilmIDs {
-		if err := profiledomain.ReplaceShowcase(r.Context(), d.DB.Pool, profile.ID, body.ShowcaseFilmIDs); err != nil {
-			if errors.Is(err, profiledomain.ErrInvalidShowcase) {
-				apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid showcase_film_ids")
-				return
-			}
-			d.Logger.Error("patch profile showcase", "err", err)
 			apijson.DetailError(w, http.StatusInternalServerError, "internal error")
 			return
 		}

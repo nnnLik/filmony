@@ -22,13 +22,6 @@ export type MyMovieCardTagStatsResponse = {
   items: MyMovieCardTagStatItem[]
 }
 
-export type ProfileShowcaseFilm = {
-  film_id: number
-  title: string
-  year: number | null
-  poster_url: string | null
-}
-
 export type MyProfile = {
   id: string
   telegram_user_id: number
@@ -45,7 +38,6 @@ export type MyProfile = {
   friends_count: number
   followers_count: number
   following_count: number
-  showcase_film_ids?: number[]
 }
 
 export type PublicProfile = {
@@ -62,7 +54,6 @@ export type PublicProfile = {
   friends_count: number
   followers_count: number
   following_count: number
-  showcase_films?: ProfileShowcaseFilm[]
   pinned_achievements?: PinnedAchievement[]
   rarest_achievement?: RarestAchievement | null
 }

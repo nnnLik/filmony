@@ -3317,17 +3317,6 @@ CREATE TABLE public.user_trailer_reminder (
 
 
 --
--- Name: user_profile_showcase; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_profile_showcase (
-    user_id uuid NOT NULL,
-    film_id integer NOT NULL,
-    sort_order integer NOT NULL
-);
-
-
---
 -- Name: user_hidden_feed_source user_hidden_feed_source_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3349,22 +3338,6 @@ ALTER TABLE ONLY public.user_feed_dismissal
 
 ALTER TABLE ONLY public.user_trailer_reminder
     ADD CONSTRAINT user_trailer_reminder_pkey PRIMARY KEY (user_id, film_id);
-
-
---
--- Name: user_profile_showcase user_profile_showcase_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_profile_showcase
-    ADD CONSTRAINT user_profile_showcase_pkey PRIMARY KEY (user_id, sort_order);
-
-
---
--- Name: user_profile_showcase user_profile_showcase_user_id_film_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_profile_showcase
-    ADD CONSTRAINT user_profile_showcase_user_id_film_id_key UNIQUE (user_id, film_id);
 
 
 --
@@ -3397,22 +3370,6 @@ ALTER TABLE ONLY public.user_trailer_reminder
 
 ALTER TABLE ONLY public.user_trailer_reminder
     ADD CONSTRAINT user_trailer_reminder_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
-
-
---
--- Name: user_profile_showcase user_profile_showcase_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_profile_showcase
-    ADD CONSTRAINT user_profile_showcase_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: user_profile_showcase user_profile_showcase_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_profile_showcase
-    ADD CONSTRAINT user_profile_showcase_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
 
 
 --
