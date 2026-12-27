@@ -14,6 +14,8 @@ import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileCompactMetrics } from '../components/profile/ProfileCompactMetrics'
+import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
 import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
@@ -167,6 +169,11 @@ export function PublicProfilePage() {
   const drillToFavorites = useCallback(() => {
     setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
     drillToRatedSegment()
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById(PROFILE_FAVORITE_STRIP_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    })
   }, [drillToRatedSegment, setRatedQuery])
 
   const handleHeatmapDaySelect = useCallback(
@@ -254,19 +261,16 @@ export function PublicProfilePage() {
       </header>
 
       <div className="mx-auto max-w-md px-4 pt-4">
-        <ProfileHeader
-          profile={profile}
-          subtitle=""
-          streakByUserId={streakByUserId}
-          metrics={{
-            cards_count: profile.cards_count,
-            watchlist_count: profile.watchlist_count,
-            favorites_count: profile.favorites_count,
-            onRatedClick: drillToRatedSegment,
-            onWatchlistClick: drillToWatchlist,
-            onFavoritesClick: drillToFavorites,
-          }}
+        <ProfileHeader profile={profile} subtitle="" streakByUserId={streakByUserId} className="mb-3" />
+
+        <ProfileCompactMetrics
           className="mb-3"
+          cards_count={profile.cards_count}
+          watchlist_count={profile.watchlist_count}
+          favorites_count={profile.favorites_count}
+          onRatedClick={drillToRatedSegment}
+          onWatchlistClick={drillToWatchlist}
+          onFavoritesClick={drillToFavorites}
         />
 
         <ProfileShowcaseSection showcaseFilms={profile.showcase_films} />

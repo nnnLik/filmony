@@ -18,6 +18,7 @@ export type TitleCommunityDetailLayoutProps = {
   posterUrl?: string | null
   posterAlt?: string
   titleMeta?: ReactNode
+  passportSection?: ReactNode
   shortDescription?: string | null
   longDescription?: string | null
   descExpanded: boolean
@@ -95,6 +96,7 @@ function FilmHero({
   posterUrl,
   posterAlt,
   titleMeta,
+  passportSection,
   shortDescription,
   longDescription,
   descExpanded,
@@ -108,6 +110,7 @@ function FilmHero({
   | 'posterUrl'
   | 'posterAlt'
   | 'titleMeta'
+  | 'passportSection'
   | 'posterRef'
   | 'shortDescription'
   | 'longDescription'
@@ -119,8 +122,8 @@ function FilmHero({
   const src = posterSrc(posterUrl, false)
 
   return (
-    <div className="p-3">
-      <div className="filmony-text-panel flex gap-3">
+    <div className="space-y-3 p-3">
+      <div className="flex gap-3">
         <div
           ref={posterRef}
           className="h-40 w-28 shrink-0 overflow-hidden rounded-xl bg-(--tgui--secondary_bg_color)"
@@ -129,13 +132,15 @@ function FilmHero({
             <img src={src} alt={posterAlt ?? title} className="size-full object-cover" />
           ) : null}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <Title level="3" weight="2">
             {title}
           </Title>
           {titleMeta}
         </div>
       </div>
+
+      {passportSection}
 
       <DescriptionBlock
         shortDescription={shortDescription}
@@ -232,6 +237,7 @@ export function TitleCommunityDetailLayout({
   posterUrl,
   posterAlt,
   titleMeta,
+  passportSection,
   shortDescription,
   longDescription,
   descExpanded,
@@ -267,6 +273,7 @@ export function TitleCommunityDetailLayout({
                 posterUrl={posterUrl}
                 posterAlt={posterAlt}
                 titleMeta={titleMeta}
+                passportSection={passportSection}
                 posterRef={posterRef}
                 shortDescription={shortDescription}
                 longDescription={longDescription}

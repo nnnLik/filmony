@@ -4,6 +4,7 @@ import {
 } from './profileMoviesSegment'
 
 export const PROFILE_RATED_CARDS_PANEL_ID = 'profile-rated-cards-panel'
+export const PROFILE_FAVORITE_STRIP_ID = 'profile-favorite-strip'
 
 export type ProfileStatLinkTarget = {
   pathname: string

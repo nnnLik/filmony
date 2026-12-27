@@ -14,6 +14,8 @@ import type {
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileCompactMetrics } from '../components/profile/ProfileCompactMetrics'
+import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
 import { ProfileShowcaseSection } from '../components/profile/ProfileShowcaseSection'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
@@ -281,6 +283,11 @@ export function ProfilePage() {
   const drillToFavorites = useCallback(() => {
     setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
     drillToRatedSegment()
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById(PROFILE_FAVORITE_STRIP_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    })
   }, [drillToRatedSegment, setRatedQuery])
 
   const handlePullRefresh = useCallback(async () => {
@@ -347,19 +354,16 @@ export function ProfilePage() {
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
           </p>
         ) : null}
-        <ProfileHeader
-          profile={pub}
-          avatarEditable
-          streakByUserId={streakByUserId}
-          metrics={{
-            cards_count: profile.cards_count,
-            watchlist_count: profile.watchlist_count,
-            favorites_count: profile.favorites_count,
-            onRatedClick: drillToRatedSegment,
-            onWatchlistClick: drillToWatchlist,
-            onFavoritesClick: drillToFavorites,
-          }}
+        <ProfileHeader profile={pub} avatarEditable streakByUserId={streakByUserId} className="mb-3" />
+
+        <ProfileCompactMetrics
           className="mb-3"
+          cards_count={profile.cards_count}
+          watchlist_count={profile.watchlist_count}
+          favorites_count={profile.favorites_count}
+          onRatedClick={drillToRatedSegment}
+          onWatchlistClick={drillToWatchlist}
+          onFavoritesClick={drillToFavorites}
         />
 
         <ProfileShowcaseSection

@@ -9,14 +9,11 @@ function shownCount(value: number | undefined): string {
   return typeof value === 'number' ? String(value) : '0'
 }
 
-const TILE_CLASS =
-  'flex min-h-[4.25rem] flex-col items-start justify-center rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_90%,transparent)] px-3 py-2.5 text-left outline-none transition-opacity active:opacity-80 focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) disabled:cursor-default'
-
-function MetricTile({ item }: { item: MetricItem }) {
+function MetricCell({ item }: { item: MetricItem }) {
   const body = (
     <>
-      <span className="text-lg font-bold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
-      <span className="mt-0.5 text-[11px] font-medium text-(--tgui--hint_color)">{item.label}</span>
+      <span className="text-base font-bold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
+      <span className="text-[10px] text-(--tgui--hint_color)">{item.label}</span>
     </>
   )
 
@@ -24,7 +21,7 @@ function MetricTile({ item }: { item: MetricItem }) {
     return (
       <button
         type="button"
-        className={TILE_CLASS}
+        className="flex flex-col items-center justify-center gap-0.5 px-1 py-2.5 text-center transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:opacity-80"
         onClick={item.onClick}
         aria-label={`${item.label}: ${shownCount(item.value)}`}
       >
@@ -34,7 +31,10 @@ function MetricTile({ item }: { item: MetricItem }) {
   }
 
   return (
-    <div className={TILE_CLASS} aria-label={`${item.label}: ${shownCount(item.value)}`}>
+    <div
+      className="flex flex-col items-center justify-center gap-0.5 px-1 py-2.5 text-center"
+      aria-label={`${item.label}: ${shownCount(item.value)}`}
+    >
       {body}
     </div>
   )
@@ -47,6 +47,7 @@ export type ProfileCompactMetricsProps = {
   onRatedClick?: () => void
   onWatchlistClick?: () => void
   onFavoritesClick?: () => void
+  className?: string
 }
 
 export function ProfileCompactMetrics({
@@ -56,6 +57,7 @@ export function ProfileCompactMetrics({
   onRatedClick,
   onWatchlistClick,
   onFavoritesClick,
+  className = '',
 }: ProfileCompactMetricsProps) {
   const libraryItems: MetricItem[] = [
     { key: 'rated', value: cards_count, label: 'Оценено', onClick: onRatedClick },
@@ -64,10 +66,14 @@ export function ProfileCompactMetrics({
   ]
 
   return (
-    <div className="mt-3 grid grid-cols-3 gap-2" role="list" aria-label="Сводка профиля">
+    <div
+      className={`grid grid-cols-3 divide-x divide-(--tgui--divider_color) overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_90%,transparent)] ${className}`.trim()}
+      role="list"
+      aria-label="Сводка профиля"
+    >
       {libraryItems.map((item) => (
-        <div key={item.key} role="listitem">
-          <MetricTile item={item} />
+        <div key={item.key} role="listitem" className="min-w-0">
+          <MetricCell item={item} />
         </div>
       ))}
     </div>

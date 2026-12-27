@@ -17,12 +17,9 @@ import { useAuthStatus } from '../auth/useAuthStatus'
 import { CommunityRatingsList } from '../components/catalog/CommunityRatingsList'
 import { TitleCommunityDetailLayout } from '../components/catalog/TitleCommunityDetailLayout'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { FilmGenreChips } from '../components/films/FilmGenreChips'
-import { FilmCatalogMetadata } from '../components/films/FilmCatalogMetadata'
 import { OscarReleaseYearRow } from '../components/films/OscarReleaseYearLabel'
 import { releaseYearLabel } from '../lib/filmAwardBadgeDisplay'
-import { DirectorChip } from '../components/films/DirectorChip'
-import { FranchiseChip } from '../components/films/FranchiseChip'
+import { FilmDetailPassportSection } from '../components/film/FilmDetailPassportSection'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
@@ -410,43 +407,28 @@ export function FilmDetailPage() {
           Разброс {formatRating(weeklyControversyForFilm.spread)} · {weeklyControversyForFilm.rater_count} друзей
         </span>
       ) : null}
-      <details className="group/meta mt-2 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_55%,transparent)] px-2.5 py-2">
-        <summary className="cursor-pointer text-xs font-semibold text-(--tgui--link_color) marker:content-none">
-          <span className="inline-flex items-center gap-1">
-            КП · IMDb · жанры · длительность
-            <span className="text-(--tgui--hint_color) group-open/meta:hidden">▼</span>
-            <span className="hidden text-(--tgui--hint_color) group-open/meta:inline">▲</span>
-          </span>
-        </summary>
-        <div className="mt-2 space-y-2 border-t border-(--tgui--divider_color) pt-2">
-          {film.primary_director_kinopoisk_id != null &&
-          film.primary_director_name != null &&
-          film.primary_director_name.trim() !== '' ? (
-            <DirectorChip
-              kinopoiskId={film.primary_director_kinopoisk_id}
-              name={film.primary_director_name}
-              size="md"
-            />
-          ) : null}
-          {film.franchise_key != null && film.franchise_label != null && film.franchise_label.trim() !== '' ? (
-            <FranchiseChip franchiseKey={film.franchise_key} label={film.franchise_label} size="md" />
-          ) : null}
-          <FilmGenreChips genres={film.genres} size="md" />
-          <FilmCatalogMetadata
-            film={film}
-            size="md"
-            onTrailerReminder={
-              auth.kind === 'ready' && (film.trailer_youtube_url?.trim() ?? '') === ''
-                ? () => void handleTrailerReminder()
-                : undefined
-            }
-            trailerReminderBusy={trailerReminderBusy}
-            trailerReminderDone={trailerReminderDone}
-          />
-        </div>
-      </details>
     </>
   ) : null
+
+  const passportSection =
+    film != null ? (
+      <FilmDetailPassportSection
+        genres={film.genres}
+        directorKinopoiskId={film.primary_director_kinopoisk_id}
+        directorName={film.primary_director_name}
+        franchiseKey={film.franchise_key}
+        franchiseLabel={film.franchise_label}
+        film={film}
+        size="md"
+        onTrailerReminder={
+          auth.kind === 'ready' && (film.trailer_youtube_url?.trim() ?? '') === ''
+            ? () => void handleTrailerReminder()
+            : undefined
+        }
+        trailerReminderBusy={trailerReminderBusy}
+        trailerReminderDone={trailerReminderDone}
+      />
+    ) : null
 
   const watchlistActions =
     auth.kind === 'ready' && film != null ? (
@@ -536,6 +518,7 @@ export function FilmDetailPage() {
       posterUrl={film?.poster_url}
       posterAlt={film?.title}
       titleMeta={titleMeta}
+      passportSection={passportSection}
       shortDescription={film?.short_description}
       longDescription={film?.description}
       descExpanded={descExpanded}

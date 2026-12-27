@@ -1,5 +1,4 @@
-import { Avatar, Button, IconButton, Title } from '@telegram-apps/telegram-ui'
-import { BookmarkPlus, Link2, Share2 } from 'lucide-react'
+import { Avatar, Button, Title } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   useCallback,
@@ -44,7 +43,6 @@ import type {
 } from '../api/profileTypes'
 import { displayNameFromProfile, profileInitials } from '../lib/profileDisplay'
 import { formatRating, hasMeaningfulCardRating, ratingPalette } from '../lib/ratingDisplay'
-import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
 import type { StreakBatchItem } from '../api/streaksTypes'
@@ -61,13 +59,11 @@ import type { ActiveMentionQuery } from '../lib/feedMentionCompose'
 import type { ActiveShortcodeQuery } from '../lib/commentShortcodeCompose'
 import { buildMiniAppCardDeepLink } from '../lib/miniAppCardDeepLink'
 import {
-  movieCardHasKinopoiskLink,
   movieCardPrimaryPoster,
   movieCardPrimarySummary,
   movieCardPrimaryTitle,
   movieCardReleasePrimaryLabel,
 } from '../lib/movieCardDisplay'
-import { kinopoiskTitleUrlFromCard, openExternalUrl } from '../lib/openExternalUrl'
 import { markGlobalFeedCardDetailOpened } from '../lib/globalFeedViewedIds'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
@@ -86,11 +82,8 @@ import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistO
 import { MovieCardAudioPlayer } from '../components/cards/MovieCardAudioPlayer'
 import { MovieCardRatingAudioVisualizer } from '../components/cards/MovieCardRatingAudioVisualizer'
 import { CardCategoryChip } from '../components/cards/CardCategoryChip'
-import { FilmGenreChips } from '../components/films/FilmGenreChips'
-import { FilmCatalogMetadata } from '../components/films/FilmCatalogMetadata'
-import { FilmTrailerIconButton } from '../components/films/FilmPassportInline'
-import { DirectorChip } from '../components/films/DirectorChip'
-import { FranchiseChip } from '../components/films/FranchiseChip'
+import { FilmDetailPassportSection } from '../components/film/FilmDetailPassportSection'
+import { FilmDetailHeaderQuickActions } from '../components/film/FilmDetailHeaderQuickActions'
 import { OscarReleaseYearLabel } from '../components/films/OscarReleaseYearLabel'
 import { primaryFilmAwardBadge } from '../lib/filmAwardBadgeDisplay'
 import { FollowingRatingsPanel } from '../components/social/FollowingRatingsPanel'
@@ -980,7 +973,6 @@ function MovieCardDetailLoadedBody({
   const primaryTitle = movieCardPrimaryTitle(card)
   const primaryPoster = movieCardPrimaryPoster(card)
   const synopsisShort = movieCardPrimarySummary(card)
-  const showKinopoiskLink = movieCardHasKinopoiskLink(card)
   const detailCardAuthor = movieCardAuthorOrNull(card)
   const oscarBadge = useMemo(
     () => primaryFilmAwardBadge(card.award_badges),
@@ -1324,169 +1316,87 @@ function MovieCardDetailLoadedBody({
                 {posterFs.overlay}
               </div>
               <div className="px-3.5 pt-4 pb-3 sm:px-4">
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1 pr-1">
-                    <Title level="2" weight="2" className="text-[1.15rem]! leading-snug! sm:text-[1.2rem]!">
-                      {primaryTitle}
-                    </Title>
-                    {isPlannedCard ? (
-                      <p className="mt-1 text-sm leading-snug text-(--tgui--hint_color)">
-                        Ещё не посмотрел — в списке «Позже»
-                      </p>
-                    ) : null}
-                    <div className="mt-2">
-                      <WatchlistOverlapAnchorBanner
-                        anchor={cardOverlapAnchor}
-                        enabled={!showCardRating || isPlannedCard}
-                        inViewerWatchlist={isPlannedCard && isOwner ? true : false}
-                      />
-                    </div>
-                    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-                      {detailCardAuthor != null ? (
-                        <>
-                          <CardAuthorAvatarLink author={detailCardAuthor} />
-                          <RatingStreakAuthorBadge
-                            streakByUserId={streakByUserId}
-                            authorId={detailCardAuthor.id}
-                          />
-                        </>
-                      ) : null}
-                      <OscarReleaseYearLabel
-                        label={movieCardReleasePrimaryLabel(card)}
-                        badge={oscarBadge}
-                        releaseYear={card.release_year ?? card.film_year}
-                        variant="inline"
-                      />
-                      <CardCategoryChip category={card.category} />
-                    </div>
-                    <details className="group/meta mt-2 rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_55%,transparent)] px-2.5 py-2">
-                      <summary className="cursor-pointer text-[11px] font-semibold text-(--tgui--link_color) marker:content-none">
-                        КП · жанры · паспорт фильма
-                      </summary>
-                      <div className="mt-2 space-y-2 border-t border-(--tgui--divider_color) pt-2">
-                        {card.film_primary_director_kinopoisk_id != null &&
-                        card.film_primary_director_name != null &&
-                        card.film_primary_director_name.trim() !== '' ? (
-                          <DirectorChip
-                            kinopoiskId={card.film_primary_director_kinopoisk_id}
-                            name={card.film_primary_director_name}
-                            size="sm"
-                            className="max-w-full min-w-0"
-                          />
-                        ) : null}
-                        {card.film_franchise_key != null &&
-                        card.film_franchise_label != null &&
-                        card.film_franchise_label.trim() !== '' ? (
-                          <FranchiseChip
-                            franchiseKey={card.film_franchise_key}
-                            label={card.film_franchise_label}
-                            size="sm"
-                            className="max-w-full min-w-0"
-                          />
-                        ) : null}
-                        <FilmGenreChips genres={card.film_genres} size="sm" />
-                        {filmPassport ? (
-                          <FilmCatalogMetadata
-                            film={filmPassport}
-                            size="sm"
-                            variant="compact"
-                            onTrailerReminder={
-                              filmIdForCollections != null &&
-                              (filmPassport.trailer_youtube_url?.trim() ?? '') === ''
-                                ? () => void handleTrailerReminder()
-                                : undefined
-                            }
-                            trailerReminderBusy={trailerReminderBusy}
-                            trailerReminderDone={trailerReminderDone}
-                          />
-                        ) : null}
-                      </div>
-                    </details>
-                    <FilmSynopsisBlock
-                      shortDescription={synopsisShort}
-                      description={card.film_description ?? null}
-                      maxLines={2}
-                      className="mt-2"
-                    />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
-                    {filmPassport?.trailer_youtube_url ? (
-                      <FilmTrailerIconButton trailerYoutubeUrl={filmPassport.trailer_youtube_url} />
-                    ) : null}
-                    {showKinopoiskLink ? (
-                      <IconButton
-                        type="button"
-                        size="s"
-                        mode="gray"
-                        aria-label="Открыть страницу темы на Кинопоиске"
-                        onClick={() => {
-                          const url = kinopoiskTitleUrlFromCard(
-                            card.film_kinopoisk_id,
-                            card.provider,
-                            card.external_id,
-                          )
-                          if (url != null) openExternalUrl(url)
-                        }}
-                      >
-                        <span className="relative z-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] bg-[#ff6600] px-[3px] text-[8px] leading-none font-black tracking-tight text-white">
-                          КП
-                        </span>
-                      </IconButton>
-                    ) : null}
-                    {cardDeepLinkUrl != null ? (
-                      <IconButton
-                        type="button"
-                        size="s"
-                        mode="gray"
-                        aria-label="Скопировать ссылку на карточку"
-                        onClick={() => {
-                          void (async () => {
-                            const ok = await copyTextToClipboard(cardDeepLinkUrl)
-                            if (ok) {
-                              safeHapticSuccess()
-                            }
-                          })()
-                        }}
-                      >
-                        <Link2 className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
-                      </IconButton>
-                    ) : null}
-                    {isOwner ? (
-                      <FavoriteCardHeartButton
-                        cardId={card.id}
-                        isFavorite={card.is_favorite ?? false}
-                        onFavoriteChange={(next) =>
-                          setCard((prev) => (prev ? { ...prev, is_favorite: next } : prev))
-                        }
-                      />
-                    ) : null}
-                    {isOwner ? (
-                      <IconButton
-                        type="button"
-                        size="s"
-                        mode="gray"
-                        aria-label="Поделиться карточкой"
-                        onClick={() =>
-                          void navigate(`/cards/${card.id}/share`, {
-                            state: { shareOpenedFromCardDetail: true },
-                          })
-                        }
-                      >
-                        <Share2 className="relative z-1 block size-4.5" strokeWidth={1.75} aria-hidden />
-                      </IconButton>
-                    ) : viewerId != null ? (
-                      <IconButton
-                        type="button"
-                        size="s"
-                        mode="gray"
-                        aria-label="Оценить или сохранить в «Позже»"
-                        onClick={() => setSaveSheetOpen(true)}
-                      >
-                        <BookmarkPlus className="relative z-1 block size-4.5" strokeWidth={1.75} aria-hidden />
-                      </IconButton>
-                    ) : null}
-                  </div>
+                <div className="flex items-start justify-between gap-2">
+                  <Title
+                    level="2"
+                    weight="2"
+                    className="min-w-0 flex-1 text-[1.15rem]! leading-snug! sm:text-[1.2rem]!"
+                  >
+                    {primaryTitle}
+                  </Title>
+                  <FilmDetailHeaderQuickActions
+                    deepLinkUrl={cardDeepLinkUrl}
+                    isOwner={isOwner}
+                    favorite={
+                      isOwner ? (
+                        <FavoriteCardHeartButton
+                          cardId={card.id}
+                          isFavorite={card.is_favorite ?? false}
+                          onFavoriteChange={(next) =>
+                            setCard((prev) => (prev ? { ...prev, is_favorite: next } : prev))
+                          }
+                        />
+                      ) : undefined
+                    }
+                    onSaveSheet={!isOwner && viewerId != null ? () => setSaveSheetOpen(true) : undefined}
+                  />
                 </div>
+                {isPlannedCard ? (
+                  <p className="mt-1 text-sm leading-snug text-(--tgui--hint_color)">
+                    Ещё не посмотрел — в списке «Позже»
+                  </p>
+                ) : null}
+                <div className="mt-2">
+                  <WatchlistOverlapAnchorBanner
+                    anchor={cardOverlapAnchor}
+                    enabled={!showCardRating || isPlannedCard}
+                    inViewerWatchlist={isPlannedCard && isOwner ? true : false}
+                  />
+                </div>
+                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
+                  {detailCardAuthor != null ? (
+                    <>
+                      <CardAuthorAvatarLink author={detailCardAuthor} />
+                      <RatingStreakAuthorBadge
+                        streakByUserId={streakByUserId}
+                        authorId={detailCardAuthor.id}
+                      />
+                    </>
+                  ) : null}
+                  <OscarReleaseYearLabel
+                    label={movieCardReleasePrimaryLabel(card)}
+                    badge={oscarBadge}
+                    releaseYear={card.release_year ?? card.film_year}
+                    variant="inline"
+                  />
+                  <CardCategoryChip category={card.category} />
+                </div>
+                <FilmDetailPassportSection
+                  className="mt-2"
+                  genres={card.film_genres}
+                  directorKinopoiskId={card.film_primary_director_kinopoisk_id}
+                  directorName={card.film_primary_director_name}
+                  franchiseKey={card.film_franchise_key}
+                  franchiseLabel={card.film_franchise_label}
+                  film={filmPassport ?? {}}
+                  size="sm"
+                  catalogVariant="compact"
+                  onTrailerReminder={
+                    filmIdForCollections != null &&
+                    filmPassport != null &&
+                    (filmPassport.trailer_youtube_url?.trim() ?? '') === ''
+                      ? () => void handleTrailerReminder()
+                      : undefined
+                  }
+                  trailerReminderBusy={trailerReminderBusy}
+                  trailerReminderDone={trailerReminderDone}
+                />
+                <FilmSynopsisBlock
+                  shortDescription={synopsisShort}
+                  description={card.film_description ?? null}
+                  maxLines={2}
+                  className="mt-2 w-full"
+                />
                 {auth.kind === 'ready' ? (
                 <div className="mt-3">
                   <FilmDetailActionBar

@@ -268,31 +268,30 @@ export function ProfileRatedCardsFilters({
   ])
 
   return (
-    <div className="mb-3 overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
-      <div className="border-b border-[color-mix(in_srgb,var(--tgui--divider_color)_70%,transparent)] px-2.5 pt-2.5 pb-2">
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-(--tgui--hint_color)">Поиск по названию</span>
-          <span className="sr-only">Среди оценённых карточек этого профиля</span>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 block size-4 -translate-y-1/2 text-(--tgui--hint_color)"
-              strokeWidth={1.75}
-              aria-hidden
-            />
-            <input
-              type="search"
-              enterKeyHint="search"
-              maxLength={120}
-              placeholder="Например, матрица…"
-              value={ratedListTitleInputValue(cardsQuery)}
-              onChange={(e) => onChange({ ...cardsQuery, filmTitle: e.currentTarget.value })}
-              className={`${SELECT_CLASS} pl-9`}
-              autoComplete="off"
-              aria-label="Поиск карточек по названию темы"
-            />
-          </div>
-        </label>
-      </div>
+    <div className="mb-3">
+      <label className="mb-2 block">
+        <span className="mb-1 block text-xs font-medium text-(--tgui--hint_color)">Поиск по названию</span>
+        <span className="sr-only">Среди оценённых карточек этого профиля</span>
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 block size-4 -translate-y-1/2 text-(--tgui--hint_color)"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <input
+            type="search"
+            enterKeyHint="search"
+            maxLength={120}
+            placeholder="Например, матрица…"
+            value={ratedListTitleInputValue(cardsQuery)}
+            onChange={(e) => onChange({ ...cardsQuery, filmTitle: e.currentTarget.value })}
+            className={`${SELECT_CLASS} pl-9`}
+            autoComplete="off"
+            aria-label="Поиск карточек по названию темы"
+          />
+        </div>
+      </label>
+      <div className="overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
       <div className="flex items-stretch gap-2 p-2.5">
         <button
           type="button"
@@ -624,6 +623,7 @@ export function ProfileRatedCardsFilters({
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   )
 }

@@ -6,13 +6,11 @@ import { displayNameFromProfile, profileInitials } from '../../lib/profileDispla
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { RatingStreakAuthorBadge } from '../streaks/RatingStreakAuthorBadge'
 import { OwnProfileAvatar } from './OwnProfileAvatar'
-import { ProfileCompactMetrics, type ProfileCompactMetricsProps } from './ProfileCompactMetrics'
 
 type ProfileHeaderProps = {
   profile: PublicProfile
   subtitle?: string
   streakByUserId?: Record<string, StreakBatchItem>
-  metrics?: ProfileCompactMetricsProps
   avatarSize?: number
   avatarEditable?: boolean
   className?: string
@@ -22,7 +20,6 @@ export function ProfileHeader({
   profile,
   subtitle,
   streakByUserId = {},
-  metrics,
   avatarSize = 76,
   avatarEditable = false,
   className = '',
@@ -57,7 +54,6 @@ export function ProfileHeader({
           <p className="filmony-text-panel mt-1 max-w-full text-sm text-(--tgui--hint_color,#94a3b8)">{subtitle}</p>
         ) : null}
         <p className="mt-0.5 font-mono text-xs text-(--tgui--hint_color,#94a3b8)">@{profile.profile_slug}</p>
-        {metrics != null ? <ProfileCompactMetrics {...metrics} /> : null}
       </div>
     </div>
   )
