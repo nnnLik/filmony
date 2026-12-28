@@ -36,7 +36,7 @@ function CreateWatchlistShell({
   children: ReactNode
 }) {
   return (
-    <div className="min-h-full">
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-(--tgui--bg_color) text-(--tgui--text_color)">
       <header className="sticky top-0 z-20 border-b border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)] backdrop-blur-md">
         <div className="flex items-center justify-between px-4 py-3">
           <button
