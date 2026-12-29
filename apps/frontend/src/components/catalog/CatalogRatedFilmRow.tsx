@@ -17,6 +17,7 @@ import { profileInitials } from '../../lib/profileDisplay'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { useWatchlistQuickAdd } from '../../hooks/useWatchlistQuickAdd'
 import { filmPaletteWash, readFilmPalette } from '../../lib/filmPalette'
+import { PosterImage } from '../ui/PosterImage'
 import { watchlistBindingFromFilmId } from '../../lib/watchlistBinding'
 
 import { CatalogWatchlistQuickSheet } from './CatalogWatchlistQuickSheet'
@@ -123,6 +124,13 @@ export function CatalogRatedFilmRow({
     }
     return { background: filmPaletteWash(filmPalette) }
   }, [filmPalette])
+  const posterPalette = useMemo(
+    () =>
+      filmPalette != null
+        ? { dominant: filmPalette.dominant, muted: filmPalette.muted, primary: filmPalette.dominant }
+        : null,
+    [filmPalette],
+  )
 
   const motionEnter =
     motionEnterIndex != null
@@ -149,13 +157,12 @@ export function CatalogRatedFilmRow({
         onPointerCancel={onPointerUp}
       >
         {film.poster_url ? (
-          <img
+          <PosterImage
             src={film.poster_url}
             alt=""
-            aria-hidden
-            className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-40 blur-2xl"
-            loading="lazy"
-            decoding="async"
+            palette={posterPalette}
+            aspect="auto"
+            className="pointer-events-none absolute inset-0 size-full scale-110 opacity-40 blur-2xl"
           />
         ) : null}
         {paletteOverlayStyle != null ? (
@@ -168,13 +175,7 @@ export function CatalogRatedFilmRow({
         <div className="relative z-10 flex min-w-0 flex-1 gap-3">
           <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
             {film.poster_url ? (
-              <img
-                src={film.poster_url}
-                alt=""
-                className="size-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
+              <PosterImage src={film.poster_url} alt="" palette={posterPalette} className="size-full h-full" />
             ) : null}
           </div>
           <div className="min-w-0 flex-1">

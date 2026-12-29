@@ -42,5 +42,9 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 
 Grep `features/` only when the user names a slug.
 
+| Slug | Notes |
+|------|--------|
+| `monthly-recap-upgrade` | Queued 2026-12-29. Monthly recap module registry, rhythm, compare, surprises. Spec: `.cursor/features/monthly-recap-upgrade/feature.md`. Plan: `.cursor/features/monthly-recap-upgrade/plan.md`. Not in HOT (later). Owner decisions still open. |
+
 ## Archived completed work
 `.cursor/archive/active/<slug>/`. Product truth: `docs/features/<slug>.md` when it exists.

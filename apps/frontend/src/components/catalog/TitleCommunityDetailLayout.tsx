@@ -5,6 +5,7 @@ import { usePosterParallax } from '../../hooks/usePosterParallax'
 
 import { CatalogPageShell } from '../layout/CatalogPageShell'
 import { PageErrorState } from '../ui/PageErrorState'
+import { PosterImage } from '../ui/PosterImage'
 import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
 
 export type TitleCommunityHeroVariant = 'film' | 'catalog'
@@ -155,10 +156,10 @@ function FilmHero({
           style={posterContainerStyle}
         >
           {src != null ? (
-            <img
+            <PosterImage
               src={src}
               alt={posterAlt ?? title}
-              className="filmony-poster-parallax size-full object-cover"
+              className="filmony-poster-parallax size-full h-full"
               style={
                 posterViewTransitionName != null && posterViewTransitionName !== ''
                   ? { viewTransitionName: posterViewTransitionName }
@@ -221,7 +222,9 @@ function CatalogHero({
   return (
     <div className="flex flex-col gap-4 p-3">
       {src != null ? (
-        <img src={src} alt="" className="mx-auto max-h-72 w-auto max-w-full rounded-xl object-cover" />
+        <div className="mx-auto max-h-72 w-48 max-w-full">
+          <PosterImage src={src} alt="" className="size-full rounded-xl" />
+        </div>
       ) : null}
       <div>
         <Title level="2" weight="2">

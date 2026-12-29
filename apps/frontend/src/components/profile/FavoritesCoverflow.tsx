@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 
 import type { MovieCard } from '../../api/profileTypes'
 import { movieCardPrimaryPoster, movieCardPrimaryTitle } from '../../lib/movieCardDisplay'
+import { readFilmPalette } from '../../lib/filmPalette'
 import { formatRating } from '../../lib/ratingDisplay'
 import { filmPosterViewTransitionNameIfKnown } from '../../lib/viewTransitionNavigate'
+import { PosterImage } from '../ui/PosterImage'
 
 import './FavoritesCoverflow.css'
 
@@ -153,6 +155,11 @@ export function FavoritesCoverflow({ items }: FavoritesCoverflowProps) {
           const flipped = flippedIds.has(card.id)
           const note = shortWatchNote(card.watch_note)
           const posterTransitionName = filmPosterViewTransitionNameIfKnown(card.film_id)
+          const filmPalette = readFilmPalette(card)
+          const posterPalette =
+            filmPalette != null
+              ? { dominant: filmPalette.dominant, muted: filmPalette.muted, primary: filmPalette.dominant }
+              : null
           return (
             <div
               key={card.id}
@@ -170,9 +177,10 @@ export function FavoritesCoverflow({ items }: FavoritesCoverflowProps) {
               >
                 <span className="favorites-coverflow__face favorites-coverflow__face--front">
                   {poster != null ? (
-                    <img
+                    <PosterImage
                       src={poster}
                       alt=""
+                      palette={posterPalette}
                       className="favorites-coverflow__poster"
                       style={
                         posterTransitionName != null

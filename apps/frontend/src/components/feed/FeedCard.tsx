@@ -54,6 +54,7 @@ import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { prefetchFilmDetail, prefetchMovieCardDetail } from '../../lib/detailResourcePrefetch'
 import { fromFeedNavigationState } from '../../lib/feedScrollRestore'
 import { filmPaletteWash, readFilmPalette } from '../../lib/filmPalette'
+import { PosterImage } from '../ui/PosterImage'
 
 export type FeedCardProps = {
   card: FeedMovieCard
@@ -137,6 +138,13 @@ function FeedCardComponent({
         palette_muted: card.palette_muted,
       }),
     [card.palette_dominant, card.palette_accent, card.palette_muted],
+  )
+  const posterPalette = useMemo(
+    () =>
+      filmPalette != null
+        ? { dominant: filmPalette.dominant, muted: filmPalette.muted, primary: filmPalette.dominant }
+        : null,
+    [filmPalette],
   )
   const articleSurfaceStyle = useMemo((): CSSProperties | undefined => {
     if (filmPalette == null) {
@@ -284,14 +292,12 @@ function FeedCardComponent({
             className="relative w-full overflow-hidden rounded-xl bg-(--tgui--divider_color)"
           >
             {primaryPoster ? (
-              <img
+              <PosterImage
                 src={primaryPoster}
                 alt=""
-                loading={posterFetchPriority === 'high' ? 'eager' : 'lazy'}
-                fetchPriority={posterFetchPriority}
-                draggable={false}
-                decoding="async"
-                className="filmony-poster-parallax motion-safe:group-hover:scale-1.02 pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top"
+                palette={posterPalette}
+                priority={posterFetchPriority === 'high'}
+                className="filmony-poster-parallax motion-safe:group-hover:scale-1.02 pointer-events-none w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top"
               />
             ) : (
               <div className="flex min-h-40 w-full items-center justify-center px-4 py-8 text-center text-sm text-(--tgui--hint_color)">

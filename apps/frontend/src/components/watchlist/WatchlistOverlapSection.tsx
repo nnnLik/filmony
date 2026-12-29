@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, formatApiDetail } from '../../api/client'
 import { patchMyWatchlistEntry } from '../../api/profileApi'
 import type { CardCompany, WatchlistOverlapItem } from '../../api/profileTypes'
+import { PosterImage } from '../ui/PosterImage'
 import { getMyWatchlistOverlaps } from '../../api/watchlistApi'
 import { clearMyProfileBundleCache } from '../../lib/myProfileBundleCache'
 import { invalidateUserWatchlistQueries } from '../../lib/watchlistQueryCache'
@@ -78,7 +79,7 @@ function OverlapCard({
     <div className="w-34 shrink-0 overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)">
       <div className="relative aspect-2/3 w-full">
         {item.poster_url ? (
-          <img src={item.poster_url} alt={item.title} className="size-full object-cover" />
+          <PosterImage src={item.poster_url} alt={item.title} className="size-full h-full" />
         ) : (
           <div className="flex h-full min-h-26 items-center justify-center px-1 text-center text-[10px] text-(--tgui--hint_color)">
             Нет постера

@@ -9,6 +9,7 @@ import {
   posterThumbSrc,
 } from './collectionListShared'
 import { CollectionProgressBar } from './CollectionProgressBar'
+import { PosterImage } from '../ui/PosterImage'
 
 function descriptionSnippet(description: string | null, maxLen = 120): string | null {
   if (description == null || description.trim() === '') {
@@ -78,7 +79,7 @@ export function CollectionListItem({ collection, className, style }: CollectionL
                   className="h-16 w-11 shrink-0 overflow-hidden rounded-md bg-(--tgui--secondary_bg_color)"
                 >
                   {src != null ? (
-                    <img src={src} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+                    <PosterImage src={src} alt="" className="size-full h-full" />
                   ) : null}
                 </div>
               )

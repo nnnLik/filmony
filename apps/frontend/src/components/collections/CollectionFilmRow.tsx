@@ -7,6 +7,7 @@ import { primaryFilmAwardBadge, releaseYearLabel } from '../../lib/filmAwardBadg
 import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
 import { formatRating } from '../feed/feedCardUtils'
 import { OscarReleaseYearLabel } from '../films/OscarReleaseYearLabel'
+import { PosterImage } from '../ui/PosterImage'
 
 function posterSrc(url: string | null): string | undefined {
   if (url == null || url.trim() === '') {
@@ -78,13 +79,7 @@ export function CollectionFilmRow({ film, collectionSlug }: CollectionFilmRowPro
       >
         <div className="relative h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
           {poster != null ? (
-            <img
-              src={poster}
-              alt=""
-              className="size-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
+            <PosterImage src={poster} alt="" className="size-full h-full" />
           ) : null}
           {hasRatedState && rated ? (
             <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--tgui--bg_color)_88%,transparent)]">

@@ -6,6 +6,8 @@ import { getMoodRecommendations, type MoodRecommendationItem } from '../../api/m
 import { copy } from '../../lib/copy/ru'
 import type { MoodKey } from '../../lib/mood/moodGenres'
 import { EmptyState, LoadingState } from '../ui/states'
+import { PosterImage } from '../ui/PosterImage'
+import { readFilmPalette } from '../../lib/filmPalette'
 
 type MoodPickerProps = {
   mood: MoodKey | null
@@ -20,6 +22,15 @@ const MOODS: Array<{ key: MoodKey; label: string; className: string }> = [
 
 function enterStyle(index: number): CSSProperties {
   return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
+
+function moodItemPosterPalette(item: MoodRecommendationItem) {
+  const p = readFilmPalette({
+    palette_dominant: item.palette?.dominant,
+    palette_accent: item.palette?.accent,
+    palette_muted: item.palette?.muted,
+  })
+  return p != null ? { dominant: p.dominant, muted: p.muted, primary: p.dominant } : null
 }
 
 export function MoodPicker({ mood, onMoodChange }: MoodPickerProps) {
@@ -75,7 +86,12 @@ function MoodStrip({ items }: { items: MoodRecommendationItem[] }) {
         <li key={item.film_id} className="motion-enter" style={enterStyle(index)}>
           <Link to={`/films/${item.film_id}`} className="mood-picker__film">
             {item.poster_url != null ? (
-              <img src={item.poster_url} alt={item.title} className="mood-picker__poster" />
+              <PosterImage
+                src={item.poster_url}
+                alt={item.title}
+                palette={moodItemPosterPalette(item)}
+                className="mood-picker__poster"
+              />
             ) : (
               <div className="mood-picker__poster mood-picker__poster--empty" />
             )}

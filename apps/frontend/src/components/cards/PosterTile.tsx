@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 
 import { navigateWithViewTransition } from '../../lib/viewTransitionNavigate'
 
+import { PosterImage } from '../ui/PosterImage'
+
 export type PosterTileProps = {
   posterUrl: string | null
   title: string
@@ -42,7 +44,7 @@ export function PosterTile({
   const posterInner = (
     <div className={`relative aspect-2/3 w-full ${footer == null ? '' : ''}`}>
       {posterUrl ? (
-        <img src={posterUrl} alt={title} className="size-full object-cover" style={posterStyle} />
+        <PosterImage src={posterUrl} alt={title} className="size-full h-full" style={posterStyle} />
       ) : (
         <div className="flex size-full items-center justify-center text-[11px] text-(--tgui--hint_color)">
           Нет постера

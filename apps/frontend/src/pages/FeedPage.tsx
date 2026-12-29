@@ -406,7 +406,7 @@ export function FeedPage() {
             card={entry}
             viewerUserId={viewerUserIdString}
             onCommentsState={onCommentsState}
-            posterFetchPriority={index === 0 ? 'high' : 'auto'}
+            posterFetchPriority={index <= 1 ? 'high' : 'auto'}
           />
         </div>
       )

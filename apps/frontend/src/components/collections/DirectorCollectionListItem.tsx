@@ -11,6 +11,7 @@ import {
 } from './collectionListShared'
 
 import { CollectionProgressBar } from './CollectionProgressBar'
+import { PosterImage } from '../ui/PosterImage'
 
 function coverSrc(url: string | null): string | undefined {
   return posterThumbSrc(url)
@@ -95,7 +96,7 @@ export function DirectorCollectionListItem({
                   className="h-16 w-11 shrink-0 overflow-hidden rounded-md bg-(--tgui--secondary_bg_color)"
                 >
                   {src != null ? (
-                    <img src={src} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+                    <PosterImage src={src} alt="" className="size-full h-full" />
                   ) : null}
                 </div>
               )

@@ -15,6 +15,7 @@ export type PosterImageProps = {
   className?: string
   aspect?: string
   priority?: boolean
+  style?: CSSProperties
 }
 
 function paletteGradient(palette: PosterPalette | null | undefined): string {
@@ -36,18 +37,20 @@ export function PosterImage({
   className,
   aspect = '2/3',
   priority = false,
+  style,
 }: PosterImageProps) {
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   const showImage = src != null && src !== '' && !failed
 
-  const style = {
+  const mergedStyle = {
     aspectRatio: aspect,
     background: paletteGradient(palette),
+    ...style,
   } as CSSProperties
 
   return (
-    <div className={`poster-image ${className ?? ''}`} style={style}>
+    <div className={`poster-image ${className ?? ''}`} style={mergedStyle}>
       {showImage ? (
         <img
           src={src}

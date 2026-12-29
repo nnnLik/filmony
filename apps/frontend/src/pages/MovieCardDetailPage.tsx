@@ -72,6 +72,7 @@ import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
 import { DeleteConfirmSheet } from '../components/ui/DeleteConfirmSheet'
 import { ListErrorState } from '../components/ui/ListErrorState'
+import { PosterImage } from '../components/ui/PosterImage'
 import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { CommentBodyWithReactionTokens } from '../components/comments/CommentBodyWithReactionTokens'
 import { CommentThreadSection } from '../components/comments/CommentThreadSection'
@@ -1003,6 +1004,17 @@ function MovieCardDetailLoadedBody({
   const posterParallaxRef = useRef<HTMLDivElement>(null)
   usePosterParallax(posterParallaxRef, Boolean(primaryPoster))
   const filmPosterPalette = useMemo(() => readFilmPalette(card), [card])
+  const posterImagePalette = useMemo(
+    () =>
+      filmPosterPalette != null
+        ? {
+            dominant: filmPosterPalette.dominant,
+            muted: filmPosterPalette.muted,
+            primary: filmPosterPalette.dominant,
+          }
+        : null,
+    [filmPosterPalette],
+  )
   const heroPanelStyle = useMemo((): CSSProperties | undefined => {
     if (filmPosterPalette == null) return undefined
     const wash = filmPaletteWash(filmPosterPalette)
@@ -1309,10 +1321,11 @@ function MovieCardDetailLoadedBody({
                   className="relative isolate w-full outline-none!"
                 >
                 {primaryPoster ? (
-                  <img
+                  <PosterImage
                     src={primaryPoster}
                     alt={primaryTitle}
-                    className="filmony-detail-poster-img filmony-poster-parallax motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
+                    palette={posterImagePalette}
+                    className="filmony-detail-poster-img filmony-poster-parallax motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
                     style={
                       posterViewTransitionName != null
                         ? { viewTransitionName: posterViewTransitionName }
