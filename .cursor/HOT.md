@@ -1,5 +1,5 @@
 # HOT — Cursor session memory
-Updated: 2026-12-21T041500Z
+Updated: 2026-12-29T014100Z
 
 Read this file first. Do **not** glob `.cursor/active/` or `.cursor/memory/logs/`. Do **not** read `.cursor/archive/**` unless the user asks for history.
 
@@ -15,14 +15,15 @@ Deep-read `.cursor/active/{slug}/` only for slugs below or when the user names a
    - `docs/features/remove-watch-parties-playback.md`
 
 ## recent_completed (exactly 3)
-1. `collections-directors-tab` — closed 2026-12-21T010000Z
+1. `monthly-recap-deck` — closed 2026-12-29T014100Z
+   - `docs/features/monthly-recap-deck.md`
+   - `docs/features/monthly-recap.md`
+   - Artifacts: `.cursor/active/monthly-recap-deck/`
+2. `collections-directors-tab` — closed 2026-12-21T010000Z
    - `docs/features/collections-directors-tab.md` (if present)
    - Artifacts: `.cursor/active/collections-directors-tab/`
-2. `bottom-nav-scroll-hide` — closed 2026-12-20T232600Z
+3. `bottom-nav-scroll-hide` — closed 2026-12-20T232600Z
    - `.cursor/active/bottom-nav-scroll-hide/`
-3. `media-news-rss-feed` — closed 2026-12-21T012200Z
-   - `docs/features/media-news-rss-feed.md`
-   - `.cursor/active/media-news-rss-feed/`
 
 ## On closeout
 - Move slug from `in_progress` → top of `recent_completed` (by UTC closeout time, keep 3).

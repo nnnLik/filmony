@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { MonthlyRecap } from '../../api/profileTypes'
-import { monthlyRecapThemeVars } from '../../lib/monthlyRecapPalette'
 import {
   buildMonthlyRecapSlides,
   mosaicPosterUrls,
@@ -42,7 +41,6 @@ export function MonthlyRecapDeck({
   const touchStartX = useRef<number | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
-  const themeVars = useMemo(() => monthlyRecapThemeVars(recap.month), [recap.month])
   const reducedMotion = useMemo(() => prefersReducedMotion(), [])
   const deckPosters = useMemo(() => mosaicPosterUrls(recap), [recap])
 
@@ -144,10 +142,7 @@ export function MonthlyRecapDeck({
   }
 
   return (
-    <div
-      className="monthly-recap-deck relative flex min-h-dvh flex-col overflow-hidden bg-(--filmony-void) text-(--filmony-text)"
-      style={themeVars}
-    >
+    <div className="monthly-recap-deck relative flex h-full min-h-dvh flex-col overflow-hidden bg-(--filmony-void) text-(--filmony-text)">
       <MonthlyRecapBackground posterUrls={deckPosters} reducedMotion={reducedMotion} />
 
       <header className="relative z-10 flex items-center gap-2 px-3 pt-3">

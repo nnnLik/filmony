@@ -9,6 +9,8 @@ import {
 import type { MonthlyRecap } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { MonthlyRecapDeck } from '../components/monthlyRecap/MonthlyRecapDeck'
+import { MonthlyRecapPageShell } from '../components/monthlyRecap/MonthlyRecapPageShell'
+import { mosaicPosterUrls } from '../lib/monthlyRecapSlides'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
@@ -121,14 +123,16 @@ export function MonthlyRecapPage() {
   const shareUserId = myProfile.data?.id ?? null
 
   return (
-    <MonthlyRecapDeck
-      recap={recap}
-      shareUserId={shareUserId}
-      onExit={handleExit}
-      isOwner
-      isHidden={isHidden}
-      visibilityBusy={visibilityBusy}
-      onVisibilityChange={(hidden) => void handleVisibilityChange(hidden)}
-    />
+    <MonthlyRecapPageShell month={recap.month} deckPosters={mosaicPosterUrls(recap)}>
+      <MonthlyRecapDeck
+        recap={recap}
+        shareUserId={shareUserId}
+        onExit={handleExit}
+        isOwner
+        isHidden={isHidden}
+        visibilityBusy={visibilityBusy}
+        onVisibilityChange={(hidden) => void handleVisibilityChange(hidden)}
+      />
+    </MonthlyRecapPageShell>
   )
 }

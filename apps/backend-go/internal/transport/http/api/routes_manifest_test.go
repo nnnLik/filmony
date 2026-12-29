@@ -96,6 +96,7 @@ var nativeGETPaths = []string{
 	"/api/media-news/1",
 	"/api/media-news/1/comments",
 	"/api/media-news/1/comments/1/replies",
+	"/api/media/poster?src=https%3A%2F%2Fkinopoiskapiunofficial.tech%2Fimages%2Fposters%2Fkp%2F6034.jpg",
 	"/api/feed-posts/media/user_media/feed_posts/x/x.webp",
 	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/latest",
 	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/2026",
