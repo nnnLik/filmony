@@ -39,3 +39,37 @@ func (q *Queries) ListRatingStreakDaysByUser(ctx context.Context, userID pgtype.
 	}
 	return items, nil
 }
+
+const listRatingStreakDaysByUserTZ = `-- name: ListRatingStreakDaysByUserTZ :many
+SELECT DISTINCT (timezone($2::text, completed_at))::date AS streak_day
+FROM user_card
+WHERE user_id = $1
+  AND is_planned IS FALSE
+  AND rating >= 1
+  AND completed_at IS NOT NULL
+`
+
+type ListRatingStreakDaysByUserTZParams struct {
+	UserID  pgtype.UUID
+	Column2 string
+}
+
+func (q *Queries) ListRatingStreakDaysByUserTZ(ctx context.Context, arg ListRatingStreakDaysByUserTZParams) ([]pgtype.Date, error) {
+	rows, err := q.db.Query(ctx, listRatingStreakDaysByUserTZ, arg.UserID, arg.Column2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.Date{}
+	for rows.Next() {
+		var streak_day pgtype.Date
+		if err := rows.Scan(&streak_day); err != nil {
+			return nil, err
+		}
+		items = append(items, streak_day)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
