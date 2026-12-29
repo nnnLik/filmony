@@ -18,14 +18,38 @@ export type ProfileDiarySheetProps = {
   onDaySelect?: (isoDate: string) => void
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+function isIsoDate(value: string): boolean {
+  return ISO_DATE_RE.test(value.trim())
+}
+
+function utcYmNow(): { year: number; month: number } {
+  const now = new Date()
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 }
+}
+
 function parseYm(isoDate: string): { year: number; month: number } {
-  const [year, month] = isoDate.split('-').map(Number)
+  const trimmed = isoDate.trim()
+  if (!isIsoDate(trimmed)) {
+    return utcYmNow()
+  }
+  const [year, month] = trimmed.split('-').map(Number)
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return utcYmNow()
+  }
   return { year, month }
 }
 
 function monthRangeYm(year: number, month: number): { start: string; end: string } {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return monthRangeYm(utcYmNow().year, utcYmNow().month)
+  }
   const start = new Date(Date.UTC(year, month - 1, 1))
   const end = new Date(Date.UTC(year, month, 0))
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return monthRangeYm(utcYmNow().year, utcYmNow().month)
+  }
   const fmt = (d: Date) => d.toISOString().slice(0, 10)
   return { start: fmt(start), end: fmt(end) }
 }
@@ -50,6 +74,7 @@ export function ProfileDiarySheet({
   loading = false,
   onDaySelect,
 }: ProfileDiarySheetProps) {
+  const rangeReady = isIsoDate(activityStart) && isIsoDate(activityEnd)
   const endYm = parseYm(activityEnd)
   const [viewYm, setViewYm] = useState(endYm)
 
@@ -74,12 +99,15 @@ export function ProfileDiarySheet({
     (viewYm.year === globalEndYm.year && viewYm.month < globalEndYm.month)
 
   const windowRange = useMemo(() => {
+    if (!rangeReady) {
+      return null
+    }
     const month = monthRangeYm(viewYm.year, viewYm.month)
     return {
       start: clampDate(month.start, activityStart, activityEnd),
       end: clampDate(month.end, activityStart, activityEnd),
     }
-  }, [activityEnd, activityStart, viewYm.month, viewYm.year])
+  }, [activityEnd, activityStart, rangeReady, viewYm.month, viewYm.year])
 
   const monthTitle = `${monthlyRecapMonthLabel(viewYm.month)} ${viewYm.year}`
 
@@ -112,7 +140,7 @@ export function ProfileDiarySheet({
           <ChevronRight className="block size-5" aria-hidden />
         </IconButton>
       </div>
-      {loading ? (
+      {loading || !rangeReady || windowRange == null ? (
         <p className="text-sm text-(--tgui--hint_color)">{copy.profile.projector.diaryLoading}</p>
       ) : (
         <ProfileActivityHeatmap

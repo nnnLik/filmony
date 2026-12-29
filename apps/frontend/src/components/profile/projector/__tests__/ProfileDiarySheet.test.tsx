@@ -21,6 +21,22 @@ describe('ProfileDiarySheet', () => {
     cleanup()
   })
 
+  it('renders without throwing when activity range is empty (pre-heatmap)', () => {
+    expect(() =>
+      render(
+        <AppRoot appearance="dark">
+          <ProfileDiarySheet
+            open={false}
+            onClose={() => undefined}
+            activity={[]}
+            activityStart=""
+            activityEnd=""
+          />
+        </AppRoot>,
+      ),
+    ).not.toThrow()
+  })
+
   it('forwards day selection from heatmap', () => {
     const onDaySelect = vi.fn()
     render(
