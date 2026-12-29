@@ -38,6 +38,9 @@ import {
 import { scheduleDeferredPepeDancingPrewarm, useHeaderPepeGifSrc } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import { useNativeBackButton } from '../lib/telegram/nativeControls'
+import { MoodPicker } from '../components/mood/MoodPicker'
+import type { MoodKey } from '../lib/mood/moodGenres'
+import '../components/mood/MoodPicker.css'
 
 import './SearchPage.css'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
@@ -381,6 +384,7 @@ export function SearchPage() {
   const tab = filters.tab
   const communityHub = searchParams.get('hub') === 'community'
   const queryClient = useQueryClient()
+  const [mood, setMood] = useState<MoodKey | null>(null)
 
   const initialCardsQuery =
     typeof location.state === 'object' &&
@@ -559,6 +563,7 @@ export function SearchPage() {
         <div className="flex flex-col gap-5">
           {tab === 'cards' ? (
             <>
+              {cardsQuery.trim() === '' ? <MoodPicker mood={mood} onMoodChange={setMood} /> : null}
               <SearchField
                 id="search-cards-input"
                 placeholder="Название фильма…"
