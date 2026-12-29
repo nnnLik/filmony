@@ -1,6 +1,6 @@
 # Monthly recap deck
 
-Stories-style **6-slide** monthly recap replaces the long scrolling owner page. Strangers can open another user’s month when it is not hidden.
+Stories-style monthly recap replaces the long scrolling owner page. Strangers can open another user’s month when it is not hidden. Current module deck: [monthly recap upgrade](monthly-recap-upgrade.md).
 
 Full API and Telegram context: [monthly-recap.md](monthly-recap.md).
 
@@ -23,7 +23,7 @@ On the owner deck, toggle hide for the month (`PATCH /api/me/recap/{year}/{month
 
 ## Share
 
-Share slide builds a PNG in the browser (posters via `GET /api/media/poster?src=…`), copies `/u/{userId}/recap/{year}/{month}`, and uses Web Share or Telegram. No backend image generation.
+Finale **Поделиться** copies `/u/{userId}/recap/{year}/{month}`. PNG / Web Share helpers remain in `monthlyRecapShare.ts` but are not the primary button.
 
 ## Out of scope (v1)
 

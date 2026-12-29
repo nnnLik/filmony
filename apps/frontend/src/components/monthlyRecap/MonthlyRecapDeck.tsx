@@ -6,7 +6,8 @@ import {
   mosaicPosterUrls,
   type MonthlyRecapSlide,
 } from '../../lib/monthlyRecapSlides'
-import { copyMonthlyRecapPublicLink, shareMonthlyRecapCard } from '../../lib/monthlyRecapShare'
+import { monthlyRecapCopy } from '../../lib/copy/monthlyRecap'
+import { copyMonthlyRecapPublicLink } from '../../lib/monthlyRecapShare'
 import { safeHapticImpact } from '../../lib/safeHaptic'
 import { prefersReducedMotion } from '../../lib/yearRecapTheme'
 
@@ -34,7 +35,7 @@ export function MonthlyRecapDeck({
   onVisibilityChange,
   visibilityBusy = false,
 }: MonthlyRecapDeckProps) {
-  const slides = useMemo(() => buildMonthlyRecapSlides(recap), [recap])
+  const slides = useMemo(() => buildMonthlyRecapSlides(recap, shareUserId), [recap, shareUserId])
   const [index, setIndex] = useState(0)
   const [shareBusy, setShareBusy] = useState(false)
   const [shareToast, setShareToast] = useState<string | null>(null)
@@ -109,32 +110,16 @@ export function MonthlyRecapDeck({
   const slide: MonthlyRecapSlide | undefined = slides[activeIndex]
   const isLast = activeIndex === slides.length - 1
 
-  const handleShare = useCallback(async () => {
+  const handleCopyLink = useCallback(async () => {
     if (shareUserId == null) return
     setShareBusy(true)
     try {
-      const mode = await shareMonthlyRecapCard({
-        userId: shareUserId,
-        year: recap.year,
-        month: recap.month,
-        totalRated: recap.total_rated,
-        averageRating: recap.average_rating,
-        topFilms: recap.top_films,
-      })
-      const message =
-        mode === 'shared' ? 'Готово' : mode === 'telegram' ? 'Открыли Telegram или скачали карточку' : 'Сохранено'
-      setShareToast(message)
+      const ok = await copyMonthlyRecapPublicLink(shareUserId, recap.year, recap.month)
+      setShareToast(ok ? monthlyRecapCopy.copied : monthlyRecapCopy.copyFailed)
       window.setTimeout(() => setShareToast(null), 2400)
     } finally {
       setShareBusy(false)
     }
-  }, [recap, shareUserId])
-
-  const handleCopyLink = useCallback(async () => {
-    if (shareUserId == null) return
-    const ok = await copyMonthlyRecapPublicLink(shareUserId, recap.year, recap.month)
-    setShareToast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать')
-    window.setTimeout(() => setShareToast(null), 2400)
   }, [recap.month, recap.year, shareUserId])
 
   if (slides.length === 0) {
@@ -149,7 +134,7 @@ export function MonthlyRecapDeck({
         <button
           type="button"
           className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--filmony-mint)"
-          aria-label="Закрыть"
+          aria-label={monthlyRecapCopy.close}
           onClick={onExit}
         >
           ←
@@ -175,7 +160,7 @@ export function MonthlyRecapDeck({
             className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] text-(--filmony-muted) disabled:opacity-40"
             onClick={() => onVisibilityChange(!isHidden)}
           >
-            {isHidden ? 'Показать в профиле' : 'Скрыть'}
+            {isHidden ? monthlyRecapCopy.showInProfile : monthlyRecapCopy.hide}
           </button>
         ) : null}
       </header>
@@ -194,7 +179,8 @@ export function MonthlyRecapDeck({
             recap={recap}
             reducedMotion={reducedMotion}
             shareUserId={shareUserId}
-            onShare={() => void handleShare()}
+            seedUserId={shareUserId}
+            onShare={() => void handleCopyLink()}
             onCopyLink={() => void handleCopyLink()}
             shareBusy={shareBusy}
           />
@@ -214,7 +200,7 @@ export function MonthlyRecapDeck({
           disabled={activeIndex === 0}
           onClick={prev}
         >
-          Назад
+          {monthlyRecapCopy.back}
         </button>
         <button
           type="button"
@@ -222,7 +208,7 @@ export function MonthlyRecapDeck({
           style={{ color: 'var(--mr-accent)' }}
           onClick={next}
         >
-          {isLast ? 'Готово' : 'Далее'}
+          {isLast ? monthlyRecapCopy.done : monthlyRecapCopy.next}
         </button>
       </footer>
     </div>

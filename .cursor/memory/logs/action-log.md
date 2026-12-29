@@ -12,6 +12,7 @@
 - Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-29T085500Z-monthly-recap-upgrade-closeout.md`
 - `2026-12-29T030305Z-profile-transitions-closeout.md`
 - `2026-12-29T025614Z-profile-transitions-milestone.md`
 - `2026-12-29T025614Z-profile-credits-library-closeout.md`

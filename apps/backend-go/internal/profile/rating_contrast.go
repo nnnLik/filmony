@@ -1,6 +1,14 @@
 package profile
 
-import "math"
+import (
+	"math"
+
+	"github.com/filmony/filmony/backend-go/internal/ratingcontrast"
+)
+
+func round1(v float64) float64 {
+	return math.Round(v*10) / 10
+}
 
 type contrastRow struct {
 	userRating      float64
@@ -11,136 +19,57 @@ type contrastRow struct {
 	cardID          int
 }
 
-const (
-	contrastThreshold   = 1.0
-	agreementThreshold  = 1.0
-	contrarianThreshold = 4.0
-)
-
-func round1(v float64) float64 {
-	return math.Round(v*10) / 10
-}
-
 func computeRatingContrast(rows []contrastRow) RatingContrastInsights {
-	ins := RatingContrastInsights{}
-	kpCompared, kpHigher, kpLower, kpPos, kpNeg := analyzeSource(rows, func(r contrastRow) *float64 { return r.ratingKinopoisk })
-	imdbCompared, imdbHigher, imdbLower, imdbPos, imdbNeg := analyzeSource(rows, func(r contrastRow) *float64 { return r.ratingIMDB })
-	ins.KinopoiskComparedCount = kpCompared
-	ins.KinopoiskHigherCount = kpHigher
-	ins.KinopoiskLowerCount = kpLower
-	ins.KinopoiskBiggestPositive = outlierPtr(kpPos)
-	ins.KinopoiskBiggestNegative = outlierPtr(kpNeg)
-	ins.IMDBComparedCount = imdbCompared
-	ins.IMDBHigherCount = imdbHigher
-	ins.IMDBLowerCount = imdbLower
-	ins.IMDBBiggestPositive = outlierPtr(imdbPos)
-	ins.IMDBBiggestNegative = outlierPtr(imdbNeg)
-	ins.ComparedCount = kpCompared
-	if ins.ComparedCount == 0 {
-		ins.ComparedCount = imdbCompared
-	}
-	var kpDeltas, imdbDeltas []float64
+	in := make([]ratingcontrast.Row, 0, len(rows))
 	for _, row := range rows {
-		if row.ratingKinopoisk != nil {
-			kpDeltas = append(kpDeltas, round1(row.userRating-*row.ratingKinopoisk))
-		}
-		if row.ratingIMDB != nil {
-			imdbDeltas = append(imdbDeltas, round1(row.userRating-*row.ratingIMDB))
-		}
+		in = append(in, ratingcontrast.Row{
+			UserRating:      row.userRating,
+			RatingKinopoisk: row.ratingKinopoisk,
+			RatingIMDB:      row.ratingIMDB,
+			FilmID:          row.filmID,
+			FilmTitle:       row.filmTitle,
+			CardID:          row.cardID,
+		})
 	}
-	ins.AvgDeltaKinopoisk = averageDelta(kpDeltas)
-	ins.AvgDeltaIMDB = averageDelta(imdbDeltas)
-	ins.BiggestGap = biggestGap(rows)
-	ref := kpDeltas
-	if len(ref) == 0 {
-		ref = imdbDeltas
+	ins := ratingcontrast.Compute(in)
+	return RatingContrastInsights{
+		KinopoiskComparedCount:   ins.KinopoiskComparedCount,
+		KinopoiskHigherCount:     ins.KinopoiskHigherCount,
+		KinopoiskLowerCount:      ins.KinopoiskLowerCount,
+		KinopoiskBiggestPositive: mapOutlier(ins.KinopoiskBiggestPositive),
+		KinopoiskBiggestNegative: mapOutlier(ins.KinopoiskBiggestNegative),
+		IMDBComparedCount:        ins.IMDBComparedCount,
+		IMDBHigherCount:          ins.IMDBHigherCount,
+		IMDBLowerCount:           ins.IMDBLowerCount,
+		IMDBBiggestPositive:      mapOutlier(ins.IMDBBiggestPositive),
+		IMDBBiggestNegative:      mapOutlier(ins.IMDBBiggestNegative),
+		AvgDeltaKinopoisk:        ins.AvgDeltaKinopoisk,
+		AvgDeltaIMDB:             ins.AvgDeltaIMDB,
+		BiggestGap:               mapBiggestGap(ins.BiggestGap),
+		AgreementPercent:         ins.AgreementPercent,
+		ContrarianCount:          ins.ContrarianCount,
+		ComparedCount:            ins.ComparedCount,
 	}
-	if len(ref) > 0 {
-		agree := 0
-		contrarian := 0
-		for _, d := range ref {
-			if math.Abs(d) <= agreementThreshold {
-				agree++
-			}
-			if math.Abs(d) >= contrarianThreshold {
-				contrarian++
-			}
-		}
-		ins.AgreementPercent = round1(100 * float64(agree) / float64(len(ref)))
-		ins.ContrarianCount = contrarian
-	}
-	return ins
 }
 
-func analyzeSource(rows []contrastRow, get func(contrastRow) *float64) (compared, higher, lower int, pos, neg *RatingContrastOutlier) {
-	for _, row := range rows {
-		ext := get(row)
-		if ext == nil {
-			continue
-		}
-		compared++
-		delta := row.userRating - *ext
-		if delta >= contrastThreshold {
-			higher++
-		} else if delta <= -contrastThreshold {
-			lower++
-		}
-		out := RatingContrastOutlier{
-			CardID: row.cardID, FilmID: row.filmID, FilmTitle: row.filmTitle,
-			UserRating: row.userRating, ExternalRating: *ext, Delta: round1(delta),
-		}
-		if delta > 0 && (pos == nil || out.Delta > pos.Delta) {
-			copy := out
-			pos = &copy
-		}
-		if delta < 0 && (neg == nil || out.Delta < neg.Delta) {
-			copy := out
-			neg = &copy
-		}
-	}
-	return compared, higher, lower, pos, neg
-}
-
-func outlierPtr(o *RatingContrastOutlier) *RatingContrastOutlier {
+func mapOutlier(o *ratingcontrast.Outlier) *RatingContrastOutlier {
 	if o == nil {
 		return nil
 	}
-	return o
+	return &RatingContrastOutlier{
+		CardID: o.CardID, FilmID: o.FilmID, FilmTitle: o.FilmTitle,
+		UserRating: o.UserRating, ExternalRating: o.ExternalRating, Delta: o.Delta,
+	}
 }
 
-func averageDelta(deltas []float64) *float64 {
-	if len(deltas) == 0 {
+func mapBiggestGap(g *ratingcontrast.BiggestGap) *RatingContrastBiggestGap {
+	if g == nil {
 		return nil
 	}
-	sum := 0.0
-	for _, d := range deltas {
-		sum += d
+	return &RatingContrastBiggestGap{
+		FilmTitle: g.FilmTitle,
+		FilmID:    g.FilmID,
+		CardID:    g.CardID,
+		Gap:       g.Gap,
 	}
-	v := round1(sum / float64(len(deltas)))
-	return &v
-}
-
-func biggestGap(rows []contrastRow) *RatingContrastBiggestGap {
-	var best *RatingContrastBiggestGap
-	bestAbs := 0.0
-	for _, row := range rows {
-		for _, ext := range []*float64{row.ratingKinopoisk, row.ratingIMDB} {
-			if ext == nil {
-				continue
-			}
-			gap := round1(row.userRating - *ext)
-			abs := math.Abs(gap)
-			if abs > bestAbs {
-				bestAbs = abs
-				fid := row.filmID
-				best = &RatingContrastBiggestGap{
-					FilmTitle: row.filmTitle,
-					FilmID:    &fid,
-					CardID:    row.cardID,
-					Gap:       gap,
-				}
-			}
-		}
-	}
-	return best
 }

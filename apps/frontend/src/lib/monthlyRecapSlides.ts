@@ -1,10 +1,13 @@
 import type { MonthlyRecap, MonthlyRecapTopFilm } from '../api/profileTypes'
+import {
+  buildMonthlyRecapSlides as buildMonthlyRecapSlidesFromModules,
+  type MonthlyRecapSlide,
+  type MonthlyRecapSlideKind,
+} from './monthlyRecapModules'
 
-export type MonthlyRecapSlideKind = 'cover' | 'volume' | 'top' | 'taste' | 'people' | 'finale'
 
-export type MonthlyRecapSlide = {
-  kind: MonthlyRecapSlideKind
-}
+export type { MonthlyRecapSlide, MonthlyRecapSlideKind }
+export { buildMonthlyRecapSlidesFromModules as buildMonthlyRecapSlides }
 
 export type MonthCalendarCell = {
   day: number | null
@@ -83,45 +86,6 @@ export function buildMonthCalendarGrid(year: number, month: number, recap: Month
   return cells
 }
 
-function hasTasteSlide(recap: MonthlyRecap): boolean {
-  if (recap.genre_of_month != null && recap.genre_of_month.trim() !== '') return true
-  if (recap.top_country != null && recap.top_country.trim() !== '') return true
-  const decades = recap.decade_breakdown ?? []
-  return decades.some((row) => row.count > 0)
-}
-
-function hasPeopleSlide(recap: MonthlyRecap): boolean {
-  const director =
-    recap.top_director_name != null &&
-    recap.top_director_name.trim() !== '' &&
-    (recap.top_director_count ?? 0) > 0
-  const actor =
-    recap.top_actor_name != null &&
-    recap.top_actor_name.trim() !== '' &&
-    (recap.top_actor_count ?? 0) > 0
-  return director || actor
-}
-
-export function buildMonthlyRecapSlides(recap: MonthlyRecap): MonthlyRecapSlide[] {
-  if (recap.total_rated <= 0) return []
-
-  const slides: MonthlyRecapSlide[] = [
-    { kind: 'cover' },
-    { kind: 'volume' },
-  ]
-
-  if (recap.top_films.length > 0) {
-    slides.push({ kind: 'top' })
-  }
-  if (hasTasteSlide(recap)) {
-    slides.push({ kind: 'taste' })
-  }
-  if (hasPeopleSlide(recap)) {
-    slides.push({ kind: 'people' })
-  }
-  slides.push({ kind: 'finale' })
-  return slides
-}
 
 export function mosaicPosterUrls(recap: MonthlyRecap, limit = 9): string[] {
   const urls: string[] = []
@@ -175,4 +139,20 @@ export function filmsWord(count: number): string {
 export function formatSignedDelta(value: number, fractionDigits = 0): string {
   const sign = value > 0 ? '+' : ''
   return `${sign}${value.toFixed(fractionDigits)}`
+}
+
+export function finalePostcardLines(recap: MonthlyRecap): string[] {
+  const lines: string[] = []
+  const month = recap.month_label ?? monthlyRecapMonthLabel(recap.month)
+  lines.push(`${month}: ${recap.total_rated} ${filmsWord(recap.total_rated)}`)
+  const top = recap.top_films[0]
+  if (top != null) {
+    lines.push(`Топ: ${top.title}`)
+  } else if (recap.genre_of_month != null && recap.genre_of_month.trim() !== '') {
+    lines.push(recap.genre_of_month)
+  }
+  if (lines.length < 3) {
+    lines.push(`Средняя ${recap.average_rating.toFixed(1)}`)
+  }
+  return lines.slice(0, 3)
 }

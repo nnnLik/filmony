@@ -37,6 +37,27 @@ func (q *Queries) GetMonthlyRecapPreviousPeriodStats(ctx context.Context, arg Ge
 	return i, err
 }
 
+const getMonthlyRecapPreviousRatedAt = `-- name: GetMonthlyRecapPreviousRatedAt :one
+SELECT COALESCE(uc.completed_at, uc.created_at) AS rated_at
+FROM user_card uc
+WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
+  AND COALESCE(uc.completed_at, uc.created_at) < $2
+ORDER BY COALESCE(uc.completed_at, uc.created_at) DESC
+LIMIT 1
+`
+
+type GetMonthlyRecapPreviousRatedAtParams struct {
+	UserID      pgtype.UUID
+	CompletedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetMonthlyRecapPreviousRatedAt(ctx context.Context, arg GetMonthlyRecapPreviousRatedAtParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, getMonthlyRecapPreviousRatedAt, arg.UserID, arg.CompletedAt)
+	var rated_at pgtype.Timestamptz
+	err := row.Scan(&rated_at)
+	return rated_at, err
+}
+
 const getMonthlyRecapVisibility = `-- name: GetMonthlyRecapVisibility :one
 SELECT is_hidden
 FROM monthly_recap_visibility
@@ -175,6 +196,40 @@ func (q *Queries) ListMonthlyRecapCollectionDeltas(ctx context.Context, arg List
 	return items, nil
 }
 
+const listMonthlyRecapHistoryMonthCounts = `-- name: ListMonthlyRecapHistoryMonthCounts :many
+SELECT date_trunc('month', (COALESCE(uc.completed_at, uc.created_at) AT TIME ZONE 'UTC'))::timestamptz AS month_start,
+       COUNT(*)::int AS rated_count
+FROM user_card uc
+WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
+GROUP BY 1
+ORDER BY 1
+`
+
+type ListMonthlyRecapHistoryMonthCountsRow struct {
+	MonthStart pgtype.Timestamptz
+	RatedCount int32
+}
+
+func (q *Queries) ListMonthlyRecapHistoryMonthCounts(ctx context.Context, userID pgtype.UUID) ([]ListMonthlyRecapHistoryMonthCountsRow, error) {
+	rows, err := q.db.Query(ctx, listMonthlyRecapHistoryMonthCounts, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMonthlyRecapHistoryMonthCountsRow{}
+	for rows.Next() {
+		var i ListMonthlyRecapHistoryMonthCountsRow
+		if err := rows.Scan(&i.MonthStart, &i.RatedCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMonthlyRecapMarathonAchievements = `-- name: ListMonthlyRecapMarathonAchievements :many
 SELECT a.slug, a.title, ua.unlock_context, ua.unlocked_at
 FROM user_achievement ua
@@ -227,7 +282,8 @@ SELECT uc.id, uc.film_id, uc.catalog_item_id, uc.rating, uc.display_title, uc.di
        uc.company, uc.mood_after,
        COALESCE(uc.completed_at, uc.created_at) AS completed_at,
        f.title, f.poster_url, f.genres, f.countries, f.year, f.film_length,
-       f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
+       f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key,
+       f.rating_kinopoisk, f.rating_imdb
 FROM user_card uc
 LEFT JOIN film f ON f.id = uc.film_id
 WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
@@ -260,6 +316,8 @@ type ListMonthlyRecapPeriodUserCardsRow struct {
 	PrimaryDirectorKinopoiskID pgtype.Int4
 	PrimaryDirectorName        pgtype.Text
 	FranchiseKey               pgtype.Text
+	RatingKinopoisk            pgtype.Float8
+	RatingImdb                 pgtype.Float8
 }
 
 func (q *Queries) ListMonthlyRecapPeriodUserCards(ctx context.Context, arg ListMonthlyRecapPeriodUserCardsParams) ([]ListMonthlyRecapPeriodUserCardsRow, error) {
@@ -290,6 +348,8 @@ func (q *Queries) ListMonthlyRecapPeriodUserCards(ctx context.Context, arg ListM
 			&i.PrimaryDirectorKinopoiskID,
 			&i.PrimaryDirectorName,
 			&i.FranchiseKey,
+			&i.RatingKinopoisk,
+			&i.RatingImdb,
 		); err != nil {
 			return nil, err
 		}

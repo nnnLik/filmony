@@ -18,6 +18,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/gamification"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/ratingcontrast"
 	"github.com/filmony/filmony/backend-go/internal/streaks"
 )
 
@@ -68,6 +69,8 @@ type PeriodAggregate struct {
 	LongestFilmLength    *int
 	LongestFilmID        *int64
 	LongestFilmPosterURL *string
+	ContrastRows         []ratingcontrast.Row
+	FirstRatedAt         time.Time
 }
 
 var monthLimits = PeriodLimits{Directors: 5, Franchises: 5, Actors: 5}
@@ -104,7 +107,13 @@ func buildResponse(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ye
 	}
 
 	prevY, prevM := PreviousCalendarMonth(year, month)
-	vsTotal, vsAvg, err := vsPreviousMonth(ctx, pool, userID, agg.TotalRated, agg.AverageRating, prevY, prevM)
+	prevTotal, prevAvg, vsTotal, vsAvg, err := vsPreviousMonth(ctx, pool, userID, agg.TotalRated, agg.AverageRating, prevY, prevM)
+	if err != nil {
+		return Response{}, err
+	}
+
+	contrast := monthlyContrast(agg.ContrastRows)
+	daysSince, isReturn, isRecord, err := historySignals(ctx, pool, userID, start, agg.TotalRated, agg.FirstRatedAt)
 	if err != nil {
 		return Response{}, err
 	}
@@ -165,6 +174,12 @@ func buildResponse(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ye
 		StreakBestInPeriod:      agg.StreakBestInPeriod,
 		VsPreviousTotalRated:    vsTotal,
 		VsPreviousAverageRating: vsAvg,
+		PrevTotalRated:          prevTotal,
+		PrevAverageRating:       prevAvg,
+		RatingContrast:          contrast,
+		DaysSincePreviousRating: daysSince,
+		IsReturnMonth:           isReturn,
+		IsRecordMonth:           isRecord,
 		DominantMoodAfter:       agg.DominantMoodAfter,
 		DominantCompany:         agg.DominantCompany,
 		FunFacts:                funFacts,
@@ -180,6 +195,17 @@ func buildResponse(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ye
 	if resp.VsPreviousAverageRating != nil {
 		v := jsonSafeFloat(*resp.VsPreviousAverageRating)
 		resp.VsPreviousAverageRating = &v
+	}
+	if resp.PrevAverageRating != nil {
+		v := jsonSafeFloat(*resp.PrevAverageRating)
+		resp.PrevAverageRating = &v
+	}
+	if resp.RatingContrast != nil {
+		resp.RatingContrast.AgreementPercent = jsonSafeFloat(resp.RatingContrast.AgreementPercent)
+		if resp.RatingContrast.AvgDelta != nil {
+			v := jsonSafeFloat(*resp.RatingContrast.AvgDelta)
+			resp.RatingContrast.AvgDelta = &v
+		}
 	}
 	return resp, nil
 }
@@ -306,6 +332,9 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 		agg.Ratings = append(agg.Ratings, rating)
 
 		completed = completed.UTC()
+		if agg.FirstRatedAt.IsZero() || completed.Before(agg.FirstRatedAt) {
+			agg.FirstRatedAt = completed
+		}
 		day := time.Date(completed.Year(), completed.Month(), completed.Day(), 0, 0, 0, 0, time.UTC)
 		activeDays[day] = struct{}{}
 		dayKey := day.Format("2006-01-02")
@@ -316,6 +345,16 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 			title = strings.TrimSpace(*filmTitle)
 		} else if displayTitle != nil && strings.TrimSpace(*displayTitle) != "" {
 			title = strings.TrimSpace(*displayTitle)
+		}
+		if filmID != nil {
+			agg.ContrastRows = append(agg.ContrastRows, ratingcontrast.Row{
+				UserRating:      rating,
+				RatingKinopoisk: float8Ptr(row.RatingKinopoisk),
+				RatingIMDB:      float8Ptr(row.RatingImdb),
+				FilmID:          int(*filmID),
+				FilmTitle:       title,
+				CardID:          int(cardID),
+			})
 		}
 		var posterURL *string
 		if poster != nil && strings.TrimSpace(*poster) != "" {
@@ -856,14 +895,14 @@ func collectionFilmTotalsBySlug(ctx context.Context, pool *pgxpool.Pool, slugs [
 	return out, nil
 }
 
-func previousPeriodDeltas(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, prevStart, prevEnd time.Time, totalRated int, avg float64) (*int, *float64, error) {
+func previousPeriodDeltas(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, prevStart, prevEnd time.Time, totalRated int, avg float64) (*int, *float64, *int, *float64, error) {
 	row, err := db.New(pool).GetMonthlyRecapPreviousPeriodStats(ctx, db.GetMonthlyRecapPreviousPeriodStatsParams{
 		UserID:        pgconv.UUID(userID),
 		CompletedAt:   pgtype.Timestamptz{Time: prevStart, Valid: true},
 		CompletedAt_2: pgtype.Timestamptz{Time: prevEnd, Valid: true},
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	prevTotal := int(row.RatedCount)
 	var prevAvg *float64
@@ -872,18 +911,28 @@ func previousPeriodDeltas(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 		prevAvg = &avgVal
 	}
 	if prevTotal == 0 {
-		return nil, nil, nil
+		return nil, nil, nil, nil, nil
 	}
 	prevAvgVal := 0.0
 	if prevAvg != nil {
 		prevAvgVal = round1(*prevAvg)
+		prevAvg = &prevAvgVal
 	}
 	deltaTotal := totalRated - prevTotal
 	deltaAvg := round1(avg - prevAvgVal)
-	return &deltaTotal, &deltaAvg, nil
+	prevTotalCopy := prevTotal
+	return &prevTotalCopy, prevAvg, &deltaTotal, &deltaAvg, nil
 }
 
-func vsPreviousMonth(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, totalRated int, avg float64, prevYear, prevMonth int) (*int, *float64, error) {
+func vsPreviousMonth(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, totalRated int, avg float64, prevYear, prevMonth int) (*int, *float64, *int, *float64, error) {
 	prevStart, prevEnd := MonthBounds(prevYear, prevMonth)
 	return previousPeriodDeltas(ctx, pool, userID, prevStart, prevEnd, totalRated, avg)
+}
+
+func float8Ptr(v pgtype.Float8) *float64 {
+	if !v.Valid {
+		return nil
+	}
+	f := v.Float64
+	return &f
 }

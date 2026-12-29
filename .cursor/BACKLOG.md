@@ -37,6 +37,7 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 |------|--------|
 | `profile-heatmap-stats-regroup` | Paused / in-flight. Dropped from HOT `in_progress` on 2026-12-29T021800Z to free a slot for `profile-foundation` (was oldest in_progress since 2026-08-15). Heatmap on profile; stats sub-tabs Обзор / Вкус / Сообщество. `.cursor/active/profile-heatmap-stats-regroup/` kept on disk (not archived). Spec: `.cursor/features/profile-heatmap-stats-regroup/feature.md` |
 | `discovery-ui-refresh` | UX «сейчас→после» — **implemented** (backend + frontend in tree); **quality gate green** (2026-12-27); merge pending user commit. Docs: `docs/features/discovery-ui-refresh.md`, plan: `.cursor/active/discovery-ui-refresh/plan.md`. HOT not updated (in_progress cap). |
+| `remove-watch-parties-playback` | Dropped from HOT `in_progress` on 2026-12-29T084000Z to free a slot for `monthly-recap-upgrade`. `.cursor/active/remove-watch-parties-playback/` kept on disk. Spec: `.cursor/features/remove-watch-parties-playback/feature.md` |
 
 ## Spec-only / future (feature.md in `.cursor/features/`)
 
@@ -44,7 +45,7 @@ Grep `features/` only when the user names a slug.
 
 | Slug | Notes |
 |------|--------|
-| `monthly-recap-upgrade` | Queued 2026-12-29. Monthly recap module registry, rhythm, compare, surprises. Spec: `.cursor/features/monthly-recap-upgrade/feature.md`. Plan: `.cursor/features/monthly-recap-upgrade/plan.md`. Not in HOT (later). Owner decisions still open. |
+| `monthly-recap-upgrade` | Shipped 2026-12-29. Docs: `docs/features/monthly-recap-upgrade.md`. |
 
 ## Archived completed work
 `.cursor/archive/active/<slug>/`. Product truth: `docs/features/<slug>.md` when it exists.

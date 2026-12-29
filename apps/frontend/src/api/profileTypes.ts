@@ -738,6 +738,15 @@ export type MonthlyRecapActivityDay = {
   count: number
 }
 
+export type MonthlyRecapRatingContrast = {
+  compared_count: number
+  agreement_percent: number
+  avg_delta: number | null
+  higher_count: number
+  lower_count: number
+  source: string
+}
+
 /** GET/PATCH `/api/me/taste-duel`. Missing row reads as `enabled: false`. */
 export type TasteDuelSetting = {
   enabled: boolean
@@ -797,6 +806,12 @@ export type MonthlyRecap = {
   streak_best_in_period?: number
   vs_previous_total_rated?: number | null
   vs_previous_average_rating?: number | null
+  prev_total_rated?: number | null
+  prev_average_rating?: number | null
+  rating_contrast?: MonthlyRecapRatingContrast | null
+  days_since_previous_rating?: number | null
+  is_return_month?: boolean
+  is_record_month?: boolean
   dominant_mood_after?: CardMoodAfter | null
   dominant_company?: CardCompany | null
   fun_facts?: string[]

@@ -3,8 +3,21 @@ import { Link } from 'react-router'
 
 import type { MonthlyRecap, MonthlyRecapTopFilm } from '../../api/profileTypes'
 import {
+  againstCrowdLead,
+  compareLead,
+  coverLead,
+  finaleQuestion,
+  monthlyRecapCopy,
+  monthlyRecapSeed,
+  nextMonthLabel,
+  rhythmLead,
+  volumeLead,
+} from '../../lib/copy/monthlyRecap'
+import { peakWeekdayIndex, weekdayActivityCounts } from '../../lib/monthlyRecapModules'
+import {
   buildMonthCalendarGrid,
   filmsWord,
+  finalePostcardLines,
   formatSignedDelta,
   monthlyRecapMonthLabel,
   type MonthlyRecapSlide,
@@ -19,6 +32,7 @@ type MonthlyRecapSlideViewProps = {
   recap: MonthlyRecap
   reducedMotion: boolean
   shareUserId: string | null
+  seedUserId: string | null
   onShare: () => void
   onCopyLink: () => void
   shareBusy: boolean
@@ -30,6 +44,10 @@ function SlideShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-4 py-2">{children}</div>
     </div>
   )
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">{children}</p>
 }
 
 function PosterTile({ url, className }: { url: string | null; className?: string }) {
@@ -85,7 +103,7 @@ function MonthCalendar({ recap }: { recap: MonthlyRecap }) {
 
   return (
     <div className="grid w-full max-w-xs grid-cols-7 gap-1">
-      {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((label) => (
+      {monthlyRecapCopy.weekdays.map((label) => (
         <span key={label} className="text-center text-[9px] text-(--filmony-muted)">
           {label}
         </span>
@@ -109,6 +127,30 @@ function MonthCalendar({ recap }: { recap: MonthlyRecap }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function WeekdayRhythm({ recap }: { recap: MonthlyRecap }) {
+  const counts = weekdayActivityCounts(recap)
+  const maxCount = Math.max(1, ...counts)
+  return (
+    <div className="flex h-36 w-full max-w-xs items-end justify-between gap-1.5">
+      {counts.map((count, index) => (
+        <div key={monthlyRecapCopy.weekdays[index]} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <div
+            className="w-full rounded-t-md"
+            style={{
+              height: `${Math.max(8, Math.round((count / maxCount) * 112))}px`,
+              backgroundColor:
+                count > 0
+                  ? 'var(--mr-accent)'
+                  : 'color-mix(in srgb, var(--mr-accent) 16%, transparent)',
+            }}
+          />
+          <span className="text-[10px] text-(--filmony-muted)">{monthlyRecapCopy.weekdays[index]}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -233,16 +275,59 @@ function PersonBlock({
   return <div className={className}>{body}</div>
 }
 
+function surpriseCopy(recap: MonthlyRecap, surpriseId: MonthlyRecapSlide['surpriseId']): { title: string; body: string } {
+  if (surpriseId === 'country') {
+    const count = recap.new_countries_count ?? 0
+    return {
+      title: count === 1 ? 'Новая страна' : 'Новые страны',
+      body: count === 1 ? 'В этом месяце появилась страна, которой раньше не было.' : `Новых стран в этом месяце: ${count}.`,
+    }
+  }
+  if (surpriseId === 'director') {
+    return {
+      title: recap.top_director_name ?? 'Режиссёр',
+      body: `${recap.top_director_count ?? 0} ${filmsWord(recap.top_director_count ?? 0)} одного режиссёра.`,
+    }
+  }
+  if (surpriseId === 'franchise') {
+    const top = [...(recap.franchise_breakdown ?? [])].sort((a, b) => b.count - a.count)[0]
+    return {
+      title: top?.label ?? 'Франшиза',
+      body: `${top?.count ?? 0} ${filmsWord(top?.count ?? 0)} из одной франшизы.`,
+    }
+  }
+  if (surpriseId === 'collection') {
+    const top = [...(recap.collection_deltas ?? [])].sort(
+      (a, b) => b.films_rated_in_period - a.films_rated_in_period,
+    )[0]
+    return {
+      title: top?.title ?? 'Коллекция',
+      body: `За месяц в коллекции: ${top?.films_rated_in_period ?? 0} ${filmsWord(top?.films_rated_in_period ?? 0)}.`,
+    }
+  }
+  if (surpriseId === 'return') {
+    return {
+      title: 'Снова здесь',
+      body: `После паузы в ${recap.days_since_previous_rating ?? 60} дн. месяц снова начался с оценок.`,
+    }
+  }
+  return {
+    title: 'Рекорд месяца',
+    body: `${recap.total_rated} ${filmsWord(recap.total_rated)} — самый плотный месяц за всё время.`,
+  }
+}
+
 export function MonthlyRecapSlideView({
   slide,
   recap,
   reducedMotion,
   shareUserId,
+  seedUserId,
   onShare,
-  onCopyLink,
   shareBusy,
 }: MonthlyRecapSlideViewProps) {
   const kind = slide.kind
+  const seed = monthlyRecapSeed(seedUserId, recap.year, recap.month)
 
   if (kind === 'cover') {
     const posters = mosaicPosterUrls(recap)
@@ -252,9 +337,9 @@ export function MonthlyRecapSlideView({
           className="yr-display text-center text-5xl leading-none font-black tracking-tight"
           style={{ color: 'var(--mr-accent)' }}
         >
-          {recap.month_label ?? monthlyRecapMonthLabel(recap.month)}
+          {monthlyRecapMonthLabel(recap.month)}
         </p>
-        <p className="text-center text-2xl font-semibold text-(--filmony-muted) tabular-nums">{recap.year}</p>
+        <p className="text-center text-sm text-(--filmony-muted)">{coverLead(recap.total_rated, seed)}</p>
         <p className="text-center text-sm text-(--filmony-muted)">
           {recap.total_rated} {filmsWord(recap.total_rated)}
         </p>
@@ -266,22 +351,51 @@ export function MonthlyRecapSlideView({
   if (kind === 'volume') {
     return (
       <SlideShell>
-        <p className="text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">Объём</p>
+        <Eyebrow>{monthlyRecapCopy.volume}</Eyebrow>
         <p
           className="yr-display text-center text-6xl leading-none font-black tabular-nums"
           style={{ color: 'var(--mr-accent)' }}
         >
           {recap.total_rated}
         </p>
-        <p className="text-center text-sm text-(--filmony-muted)">
-          Средняя {recap.average_rating.toFixed(1)}
-          {recap.vs_previous_total_rated != null ? (
-            <span className="ml-2 text-(--filmony-text)">
-              {formatSignedDelta(recap.vs_previous_total_rated)} к прошлому месяцу
-            </span>
-          ) : null}
-        </p>
+        <p className="text-center text-sm text-(--filmony-muted)">{volumeLead(recap.total_rated, seed)}</p>
+        <p className="text-center text-sm text-(--filmony-muted)">Средняя {recap.average_rating.toFixed(1)}</p>
         <MonthCalendar recap={recap} />
+      </SlideShell>
+    )
+  }
+
+  if (kind === 'rhythm') {
+    const peak = monthlyRecapCopy.weekdays[peakWeekdayIndex(recap)] ?? 'этот день'
+    return (
+      <SlideShell>
+        <Eyebrow>{monthlyRecapCopy.rhythm}</Eyebrow>
+        <WeekdayRhythm recap={recap} />
+        <p className="max-w-xs text-center text-sm text-(--filmony-muted)">{rhythmLead(peak, seed)}</p>
+      </SlideShell>
+    )
+  }
+
+  if (kind === 'compare') {
+    const delta = recap.vs_previous_total_rated ?? 0
+    return (
+      <SlideShell>
+        <Eyebrow>{monthlyRecapCopy.compare}</Eyebrow>
+        <p
+          className="yr-display text-center text-5xl leading-none font-black tabular-nums"
+          style={{ color: 'var(--mr-accent)' }}
+        >
+          {formatSignedDelta(delta)}
+        </p>
+        <p className="text-center text-sm text-(--filmony-muted)">{compareLead(delta, seed)}</p>
+        <p className="text-center text-sm text-(--filmony-text) tabular-nums">
+          {recap.prev_total_rated ?? recap.total_rated - delta} → {recap.total_rated}
+        </p>
+        {recap.vs_previous_average_rating != null ? (
+          <p className="text-center text-sm text-(--filmony-muted)">
+            Средняя {formatSignedDelta(recap.vs_previous_average_rating, 1)}
+          </p>
+        ) : null}
       </SlideShell>
     )
   }
@@ -290,7 +404,7 @@ export function MonthlyRecapSlideView({
     const [first, second, third] = recap.top_films
     return (
       <SlideShell>
-        <p className="text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">Топ месяца</p>
+        <Eyebrow>{monthlyRecapCopy.top}</Eyebrow>
         <div className="flex w-full max-w-xs flex-col items-center gap-3">
           {first != null ? <TopFilmRow film={first} rank={1} layout="hero" reducedMotion={reducedMotion} /> : null}
           {second != null ? <TopFilmRow film={second} rank={2} layout="row" reducedMotion={reducedMotion} /> : null}
@@ -307,7 +421,7 @@ export function MonthlyRecapSlideView({
     const metaLine = [country, decade].filter(Boolean).join(' · ')
     return (
       <SlideShell>
-        <p className="text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">Вкус</p>
+        <Eyebrow>{monthlyRecapCopy.taste}</Eyebrow>
         {recap.genre_of_month != null ? (
           <p
             className="yr-display max-w-xs text-center text-3xl leading-tight font-black"
@@ -328,9 +442,9 @@ export function MonthlyRecapSlideView({
   if (kind === 'people') {
     return (
       <SlideShell>
-        <p className="text-center text-[11px] tracking-[0.18em] text-(--filmony-muted) uppercase">Люди</p>
+        <Eyebrow>{monthlyRecapCopy.people}</Eyebrow>
         <PersonBlock
-          label="Режиссёр"
+          label={monthlyRecapCopy.director}
           name={recap.top_director_name ?? null}
           count={recap.top_director_count ?? 0}
           href={
@@ -340,7 +454,7 @@ export function MonthlyRecapSlideView({
           }
         />
         <PersonBlock
-          label="Актёр"
+          label={monthlyRecapCopy.actor}
           name={recap.top_actor_name ?? null}
           count={recap.top_actor_count ?? 0}
           href={recap.top_actor_kinopoisk_id != null ? `/actors/${recap.top_actor_kinopoisk_id}` : null}
@@ -349,7 +463,45 @@ export function MonthlyRecapSlideView({
     )
   }
 
+  if (kind === 'against_crowd') {
+    const contrast = recap.rating_contrast
+    return (
+      <SlideShell>
+        <Eyebrow>{monthlyRecapCopy.againstCrowd}</Eyebrow>
+        <p
+          className="yr-display text-center text-5xl leading-none font-black tabular-nums"
+          style={{ color: 'var(--mr-accent)' }}
+        >
+          {contrast?.avg_delta != null ? formatSignedDelta(contrast.avg_delta, 1) : '0.0'}
+        </p>
+        <p className="max-w-xs text-center text-sm text-(--filmony-muted)">
+          {againstCrowdLead(contrast?.avg_delta ?? null, seed)}
+        </p>
+        <p className="text-center text-sm text-(--filmony-muted)">
+          Совпали в {Math.round(contrast?.agreement_percent ?? 0)}% случаев
+        </p>
+      </SlideShell>
+    )
+  }
+
+  if (kind === 'surprise') {
+    const copy = surpriseCopy(recap, slide.surpriseId)
+    return (
+      <SlideShell>
+        <Eyebrow>{monthlyRecapCopy.surprise}</Eyebrow>
+        <p
+          className="yr-display max-w-xs text-center text-3xl leading-tight font-black"
+          style={{ color: 'var(--mr-accent)' }}
+        >
+          {copy.title}
+        </p>
+        <p className="max-w-xs text-center text-sm text-(--filmony-muted)">{copy.body}</p>
+      </SlideShell>
+    )
+  }
+
   const finaleFilms = topFilmsForFinale(recap)
+  const postcard = finalePostcardLines(recap)
   return (
     <SlideShell>
       <div className="flex w-full max-w-sm items-end justify-center gap-2 px-2">
@@ -361,13 +513,16 @@ export function MonthlyRecapSlideView({
           />
         ))}
       </div>
-      <p
-        className="yr-display text-center text-4xl font-black tabular-nums"
-        style={{ color: 'var(--mr-accent)' }}
-      >
-        {recap.total_rated} {filmsWord(recap.total_rated)}
+      <div className="flex w-full max-w-xs flex-col gap-1">
+        {postcard.map((line) => (
+          <p key={line} className="text-center text-sm text-(--filmony-text)">
+            {line}
+          </p>
+        ))}
+      </div>
+      <p className="max-w-xs text-center text-base text-(--filmony-muted)">
+        {finaleQuestion(nextMonthLabel(recap.month))}
       </p>
-      <p className="text-center text-lg text-(--filmony-muted)">средняя {recap.average_rating.toFixed(1)}</p>
       <div className="mt-2 flex flex-col items-center gap-3">
         <button
           type="button"
@@ -379,20 +534,8 @@ export function MonthlyRecapSlideView({
             onShare()
           }}
         >
-          Поделиться
+          {monthlyRecapCopy.share}
         </button>
-        {shareUserId != null ? (
-          <button
-            type="button"
-            className="text-sm text-(--filmony-muted) underline-offset-2 hover:underline"
-            onClick={(e) => {
-              e.stopPropagation()
-              onCopyLink()
-            }}
-          >
-            Скопировать ссылку
-          </button>
-        ) : null}
       </div>
     </SlideShell>
   )

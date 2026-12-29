@@ -70,6 +70,16 @@ type ActivityDay struct {
 	Count int    `json:"count"`
 }
 
+// RatingContrast is the monthly slice of user vs external ratings.
+type RatingContrast struct {
+	ComparedCount    int      `json:"compared_count"`
+	AgreementPercent float64  `json:"agreement_percent"`
+	AvgDelta         *float64 `json:"avg_delta"`
+	HigherCount      int      `json:"higher_count"`
+	LowerCount       int      `json:"lower_count"`
+	Source           string   `json:"source"`
+}
+
 // Response is GET /api/me/recap/{year}/{month}.
 type Response struct {
 	Year                    int                   `json:"year"`
@@ -105,6 +115,12 @@ type Response struct {
 	StreakBestInPeriod      int                   `json:"streak_best_in_period"`
 	VsPreviousTotalRated    *int                  `json:"vs_previous_total_rated"`
 	VsPreviousAverageRating *float64              `json:"vs_previous_average_rating"`
+	PrevTotalRated          *int                  `json:"prev_total_rated"`
+	PrevAverageRating       *float64              `json:"prev_average_rating"`
+	RatingContrast          *RatingContrast       `json:"rating_contrast"`
+	DaysSincePreviousRating *int                  `json:"days_since_previous_rating"`
+	IsReturnMonth           bool                  `json:"is_return_month"`
+	IsRecordMonth           bool                  `json:"is_record_month"`
 	DominantMoodAfter       *string               `json:"dominant_mood_after"`
 	DominantCompany         *string               `json:"dominant_company"`
 	FunFacts                []string              `json:"fun_facts"`

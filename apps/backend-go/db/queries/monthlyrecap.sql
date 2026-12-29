@@ -3,7 +3,8 @@ SELECT uc.id, uc.film_id, uc.catalog_item_id, uc.rating, uc.display_title, uc.di
        uc.company, uc.mood_after,
        COALESCE(uc.completed_at, uc.created_at) AS completed_at,
        f.title, f.poster_url, f.genres, f.countries, f.year, f.film_length,
-       f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
+       f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key,
+       f.rating_kinopoisk, f.rating_imdb
 FROM user_card uc
 LEFT JOIN film f ON f.id = uc.film_id
 WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
@@ -81,3 +82,19 @@ WHERE user_id = $1 AND year = $2 AND month = $3;
 INSERT INTO monthly_recap_visibility (user_id, year, month, is_hidden)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (user_id, year, month) DO UPDATE SET is_hidden = EXCLUDED.is_hidden;
+
+-- name: GetMonthlyRecapPreviousRatedAt :one
+SELECT COALESCE(uc.completed_at, uc.created_at) AS rated_at
+FROM user_card uc
+WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
+  AND COALESCE(uc.completed_at, uc.created_at) < $2
+ORDER BY COALESCE(uc.completed_at, uc.created_at) DESC
+LIMIT 1;
+
+-- name: ListMonthlyRecapHistoryMonthCounts :many
+SELECT date_trunc('month', (COALESCE(uc.completed_at, uc.created_at) AT TIME ZONE 'UTC'))::timestamptz AS month_start,
+       COUNT(*)::int AS rated_count
+FROM user_card uc
+WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
+GROUP BY 1
+ORDER BY 1;

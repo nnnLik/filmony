@@ -57,13 +57,8 @@ Idempotency: `personal_digest_delivery_state (user_id, period, period_key)`.
 
 - Last slide: copy public HTTPS link, **client-rendered PNG** (canvas) with proxied posters, Web Share / Telegram share — no server-side OG image.
 
-### Deck slides (6)
+### Deck slides
 
-1. Cover — month label, totals, average rating
-2. Activity — month mini-heatmap from `activity_days`, peak day
-3. Top films — up to three posters
-4. Taste — genre/director highlights
-5. Wins — streak, stamps/marathons/achievements, optional fun fact
-6. Share — CTA to copy link / share card
+Core: cover, volume, finale. Other slides are modules and appear only when the month has data. See [monthly recap upgrade](monthly-recap-upgrade.md).
 
 Palette: `.monthly-recap-deck` scoped void/surface styling, genre/mood accent CSS variables, Unbounded numerals inside the deck only.
