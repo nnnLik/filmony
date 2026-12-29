@@ -102,6 +102,8 @@ var nativeGETPaths = []string{
 	"/api/feed-posts/media/user_media/feed_posts/x/x.webp",
 	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/latest",
 	"/api/users/00000000-0000-0000-0000-000000000001/year-recap/2026",
+	"/api/users/00000000-0000-0000-0000-000000000001/recap/latest",
+	"/api/users/00000000-0000-0000-0000-000000000001/recap/2025/11",
 }
 
 func TestNativeGETRoutesNot501(t *testing.T) {

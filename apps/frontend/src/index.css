@@ -420,7 +420,60 @@ body {
     yr-profile-recap-pulse 3.2s ease-in-out infinite;
 }
 
+@keyframes mr-orb-float {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(6px, -10px);
+  }
+}
+
+@keyframes mr-ghost-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes mr-tile-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.monthly-recap-deck .yr-display {
+  font-family: var(--yr-font-display, 'Unbounded', system-ui, sans-serif);
+}
+
+.mr-orb-float {
+  animation: mr-orb-float 9s ease-in-out infinite;
+}
+
+.mr-ghost-drift {
+  animation: mr-ghost-drift 11s ease-in-out infinite;
+}
+
+.mr-tile-rise {
+  animation: mr-tile-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mr-orb-float,
+  .mr-ghost-drift,
+  .mr-tile-rise {
+    animation: none !important;
+  }
+
   .yr-bar-grow,
   .yr-donut-ring,
   .yr-float-orb,

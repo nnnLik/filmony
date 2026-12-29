@@ -536,6 +536,38 @@ export async function getMyMonthlyRecap(year: number, month: number): Promise<Mo
   )
 }
 
+export async function getUserLatestMonthlyRecap(userId: string): Promise<MonthlyRecap> {
+  return apiJson<MonthlyRecap>(`/api/users/${encodeURIComponent(userId)}/recap/latest`)
+}
+
+export async function getUserMonthlyRecap(
+  userId: string,
+  year: number,
+  month: number,
+): Promise<MonthlyRecap> {
+  return apiJson<MonthlyRecap>(
+    `/api/users/${encodeURIComponent(userId)}/recap/${encodeURIComponent(String(year))}/${encodeURIComponent(String(month))}`,
+  )
+}
+
+export async function patchMyMonthlyRecapVisibility(
+  year: number,
+  month: number,
+  hidden: boolean,
+): Promise<void> {
+  const res = await apiFetch(
+    `/api/me/recap/${encodeURIComponent(String(year))}/${encodeURIComponent(String(month))}/visibility`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hidden }),
+    },
+  )
+  if (!res.ok) {
+    throw new ApiError(res.status, await readErrorDetail(res))
+  }
+}
+
 export async function getMyLatestWeeklyDigest(): Promise<PersonalDigest> {
   return apiJson<PersonalDigest>('/api/me/digest/week/latest')
 }

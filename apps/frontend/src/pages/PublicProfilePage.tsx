@@ -4,8 +4,8 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
-import { getPublicProfileById } from '../api/profileApi'
-import type { MovieCardPage, PublicProfile } from '../api/profileTypes'
+import { getPublicProfileById, getUserLatestMonthlyRecap } from '../api/profileApi'
+import type { MonthlyRecap, MovieCardPage, PublicProfile } from '../api/profileTypes'
 import { ratedCardsQueryKey } from '../lib/ratedCardsListQuery'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { readAccessToken } from '../lib/filmonySession'
@@ -64,6 +64,26 @@ export function PublicProfilePage() {
   })
 
   const profile = profileQuery.data ?? null
+
+  const publicMonthlyRecapQuery = useQuery<MonthlyRecap | null, Error>({
+    queryKey: ['user', resolvedUserId, 'monthly-recap-latest'],
+    queryFn: async () => {
+      try {
+        return await getUserLatestMonthlyRecap(resolvedUserId)
+      } catch {
+        return null
+      }
+    },
+    enabled: resolvedUserId !== '',
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
+  const publicMonthlyRecapEntry = useMemo(() => {
+    const recap = publicMonthlyRecapQuery.data
+    if (recap == null || recap.total_rated <= 0) return null
+    return recap
+  }, [publicMonthlyRecapQuery.data])
 
   const ensureRecapCardInView = useCallback(() => {
     setMainTab('movies')
@@ -273,6 +293,24 @@ export function PublicProfilePage() {
         />
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
+
+        {publicMonthlyRecapEntry != null ? (
+          <button
+            type="button"
+            className="mb-4 w-full rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 text-left"
+            onClick={() =>
+              void navigate(
+                `/u/${encodeURIComponent(profile.id)}/recap/${publicMonthlyRecapEntry.year}/${publicMonthlyRecapEntry.month}`,
+              )
+            }
+          >
+            <p className="text-[11px] text-(--tgui--hint_color)">Итоги месяца</p>
+            <p className="text-sm font-semibold">
+              {publicMonthlyRecapEntry.month_label ??
+                `${publicMonthlyRecapEntry.month}.${publicMonthlyRecapEntry.year}`}
+            </p>
+          </button>
+        ) : null}
 
         <PublicProfilePinnedAchievements
           items={profile.pinned_achievements ?? []}

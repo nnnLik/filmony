@@ -65,6 +65,11 @@ type AchievementItem struct {
 	RarityPercent *float64 `json:"rarity_percent"`
 }
 
+type ActivityDay struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+}
+
 // Response is GET /api/me/recap/{year}/{month}.
 type Response struct {
 	Year                    int                   `json:"year"`
@@ -73,6 +78,7 @@ type Response struct {
 	TotalRated              int                   `json:"total_rated"`
 	AverageRating           float64               `json:"average_rating"`
 	TopFilms                []TopFilm             `json:"top_films"`
+	CoverPosters            []string              `json:"cover_posters"`
 	NewStamps               []Stamp               `json:"new_stamps"`
 	MarathonsUnlocked       []Marathon            `json:"marathons_unlocked"`
 	PeakActivityDate        *string               `json:"peak_activity_date"`
@@ -102,4 +108,6 @@ type Response struct {
 	DominantMoodAfter       *string               `json:"dominant_mood_after"`
 	DominantCompany         *string               `json:"dominant_company"`
 	FunFacts                []string              `json:"fun_facts"`
+	ActivityDays            []ActivityDay         `json:"activity_days"`
+	IsHidden                bool                  `json:"is_hidden"`
 }

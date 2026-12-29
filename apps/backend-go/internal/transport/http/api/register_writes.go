@@ -73,6 +73,7 @@ func MountWrites(r chi.Router, d *Deps) {
 	r.With(require).Post("/streaks/batch", d.handleStreaksBatch)
 	r.With(require).Patch("/me/developer-mode", d.handlePatchDeveloperMode)
 	r.With(require).Patch("/me/year-recap/{year}/visibility", d.handleYearRecapVisibility)
+	r.With(require).Patch("/me/recap/{year}/{month}/visibility", d.handleMonthlyRecapVisibility)
 }
 
 func (d *Deps) handleSubscriptionsDisabled(w http.ResponseWriter, r *http.Request) {

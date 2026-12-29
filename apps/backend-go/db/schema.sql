@@ -679,6 +679,19 @@ ALTER SEQUENCE public.monthly_recap_nudge_state_id_seq OWNED BY public.monthly_r
 
 
 --
+-- Name: monthly_recap_visibility; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.monthly_recap_visibility (
+    user_id uuid NOT NULL,
+    year integer NOT NULL,
+    month integer NOT NULL,
+    is_hidden boolean DEFAULT false NOT NULL,
+    CONSTRAINT monthly_recap_visibility_month_check CHECK (((month >= 1) AND (month <= 12)))
+);
+
+
+--
 -- Name: movie_card_comment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -1731,6 +1744,14 @@ ALTER TABLE ONLY public.media_rss_source
 
 ALTER TABLE ONLY public.monthly_recap_nudge_state
     ADD CONSTRAINT monthly_recap_nudge_state_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: monthly_recap_visibility monthly_recap_visibility_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.monthly_recap_visibility
+    ADD CONSTRAINT monthly_recap_visibility_pkey PRIMARY KEY (user_id, year, month);
 
 
 --
@@ -3005,6 +3026,14 @@ ALTER TABLE ONLY public.media_news_item
 
 ALTER TABLE ONLY public.monthly_recap_nudge_state
     ADD CONSTRAINT monthly_recap_nudge_state_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: monthly_recap_visibility monthly_recap_visibility_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.monthly_recap_visibility
+    ADD CONSTRAINT monthly_recap_visibility_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --

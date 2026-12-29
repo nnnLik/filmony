@@ -37,6 +37,25 @@ func (q *Queries) GetMonthlyRecapPreviousPeriodStats(ctx context.Context, arg Ge
 	return i, err
 }
 
+const getMonthlyRecapVisibility = `-- name: GetMonthlyRecapVisibility :one
+SELECT is_hidden
+FROM monthly_recap_visibility
+WHERE user_id = $1 AND year = $2 AND month = $3
+`
+
+type GetMonthlyRecapVisibilityParams struct {
+	UserID pgtype.UUID
+	Year   int32
+	Month  int32
+}
+
+func (q *Queries) GetMonthlyRecapVisibility(ctx context.Context, arg GetMonthlyRecapVisibilityParams) (bool, error) {
+	row := q.db.QueryRow(ctx, getMonthlyRecapVisibility, arg.UserID, arg.Year, arg.Month)
+	var is_hidden bool
+	err := row.Scan(&is_hidden)
+	return is_hidden, err
+}
+
 const listCollectionFilmCountsBySlugs = `-- name: ListCollectionFilmCountsBySlugs :many
 SELECT c.slug, COUNT(cf.id)::int
 FROM collection c
@@ -363,4 +382,27 @@ func (q *Queries) ListMonthlyRecapTopActors(ctx context.Context, arg ListMonthly
 		return nil, err
 	}
 	return items, nil
+}
+
+const upsertMonthlyRecapVisibility = `-- name: UpsertMonthlyRecapVisibility :exec
+INSERT INTO monthly_recap_visibility (user_id, year, month, is_hidden)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (user_id, year, month) DO UPDATE SET is_hidden = EXCLUDED.is_hidden
+`
+
+type UpsertMonthlyRecapVisibilityParams struct {
+	UserID   pgtype.UUID
+	Year     int32
+	Month    int32
+	IsHidden bool
+}
+
+func (q *Queries) UpsertMonthlyRecapVisibility(ctx context.Context, arg UpsertMonthlyRecapVisibilityParams) error {
+	_, err := q.db.Exec(ctx, upsertMonthlyRecapVisibility,
+		arg.UserID,
+		arg.Year,
+		arg.Month,
+		arg.IsHidden,
+	)
+	return err
 }

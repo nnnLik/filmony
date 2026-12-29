@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
@@ -41,6 +42,63 @@ func (d *Deps) handleMyWeeklyDigest(w http.ResponseWriter, r *http.Request) {
 
 func (d *Deps) handleMyLatestMonthlyDigest(w http.ResponseWriter, r *http.Request) {
 	d.serveMonthlyRecap(w, r, nil, nil)
+}
+
+func (d *Deps) handleUserMonthlyRecapLatest(w http.ResponseWriter, r *http.Request) {
+	targetID, err := uuid.Parse(chi.URLParam(r, "user_id"))
+	if err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	d.servePublicMonthlyRecap(w, r, targetID, nil, nil)
+}
+
+func (d *Deps) handleUserMonthlyRecap(w http.ResponseWriter, r *http.Request) {
+	targetID, err := uuid.Parse(chi.URLParam(r, "user_id"))
+	if err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	year, err := strconv.Atoi(chi.URLParam(r, "year"))
+	if err != nil || year < 2000 || year > 2100 {
+		apijson.DetailError(w, http.StatusNotFound, "recap not found")
+		return
+	}
+	month, err := strconv.Atoi(chi.URLParam(r, "month"))
+	if err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "recap not found")
+		return
+	}
+	d.servePublicMonthlyRecap(w, r, targetID, &year, &month)
+}
+
+func (d *Deps) servePublicMonthlyRecap(w http.ResponseWriter, r *http.Request, targetID uuid.UUID, year, month *int) {
+	if !d.requireDB(w) {
+		return
+	}
+	if !d.loadPublicUser(w, r, targetID) {
+		return
+	}
+	var viewerID *uuid.UUID
+	if id, ok := auth.UserID(r); ok {
+		viewerID = &id
+	}
+	body, err := monthlyrecap.BuildPublicJSON(r.Context(), d.DB.Pool, targetID, year, month, viewerID)
+	if err != nil {
+		if errors.Is(err, monthlyrecap.ErrInvalidMonth) {
+			apijson.DetailError(w, http.StatusNotFound, "recap not found")
+			return
+		}
+		if errors.Is(err, monthlyrecap.ErrNotFound) {
+			apijson.DetailError(w, http.StatusNotFound, "recap not found")
+			return
+		}
+		d.respondInternalError(w, r, "public monthly recap", err, "monthly_recap")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
 }
 
 func (d *Deps) handleMyMonthlyDigest(w http.ResponseWriter, r *http.Request) {

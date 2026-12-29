@@ -726,6 +726,11 @@ export type MonthlyRecapFranchiseItem = {
   count: number
 }
 
+export type MonthlyRecapActivityDay = {
+  date: string
+  count: number
+}
+
 export type MonthlyRecap = {
   year: number
   month: number
@@ -733,6 +738,7 @@ export type MonthlyRecap = {
   total_rated: number
   average_rating: number
   top_films: MonthlyRecapTopFilm[]
+  cover_posters?: string[]
   new_stamps: MonthlyRecapStamp[]
   marathons_unlocked: MonthlyRecapMarathon[]
   peak_activity_date: string | null
@@ -762,6 +768,8 @@ export type MonthlyRecap = {
   dominant_mood_after?: CardMoodAfter | null
   dominant_company?: CardCompany | null
   fun_facts?: string[]
+  activity_days?: MonthlyRecapActivityDay[]
+  is_hidden?: boolean
 }
 
 export type FriendDigestLine = {

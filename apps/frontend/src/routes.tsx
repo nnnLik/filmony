@@ -84,6 +84,10 @@ const PublicYearRecapPage = lazy(async () => {
   const m = await import('./pages/PublicYearRecapPage')
   return { default: m.PublicYearRecapPage }
 })
+const PublicMonthlyRecapPage = lazy(async () => {
+  const m = await import('./pages/PublicMonthlyRecapPage')
+  return { default: m.PublicMonthlyRecapPage }
+})
 const WeeklyDigestPage = lazy(async () => {
   const m = await import('./pages/WeeklyDigestPage')
   return { default: m.WeeklyDigestPage }
@@ -188,6 +192,22 @@ export function AppRoutes() {
         element={
           <LazyRoute>
             <PublicYearRecapPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/u/:userId/recap/latest"
+        element={
+          <LazyRoute>
+            <PublicMonthlyRecapPage />
+          </LazyRoute>
+        }
+      />
+      <Route
+        path="/u/:userId/recap/:year/:month"
+        element={
+          <LazyRoute>
+            <PublicMonthlyRecapPage />
           </LazyRoute>
         }
       />

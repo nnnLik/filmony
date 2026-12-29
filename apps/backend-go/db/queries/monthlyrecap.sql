@@ -71,3 +71,13 @@ FROM user_card uc
 WHERE uc.user_id = $1 AND uc.is_planned IS FALSE
   AND COALESCE(uc.completed_at, uc.created_at) >= $2
   AND COALESCE(uc.completed_at, uc.created_at) < $3;
+
+-- name: GetMonthlyRecapVisibility :one
+SELECT is_hidden
+FROM monthly_recap_visibility
+WHERE user_id = $1 AND year = $2 AND month = $3;
+
+-- name: UpsertMonthlyRecapVisibility :exec
+INSERT INTO monthly_recap_visibility (user_id, year, month, is_hidden)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (user_id, year, month) DO UPDATE SET is_hidden = EXCLUDED.is_hidden;

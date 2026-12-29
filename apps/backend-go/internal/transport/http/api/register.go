@@ -88,6 +88,8 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/users/{user_id}/feed-posts", d.handleUserFeedPosts)
 	r.With(optional).Get("/users/{user_id}/year-recap/latest", d.handleUserYearRecapLatest)
 	r.With(optional).Get("/users/{user_id}/year-recap/{year}", d.handleUserYearRecapByYear)
+	r.With(optional).Get("/users/{user_id}/recap/latest", d.handleUserMonthlyRecapLatest)
+	r.With(optional).Get("/users/{user_id}/recap/{year}/{month}", d.handleUserMonthlyRecap)
 	r.With(require).Get("/users/{user_id}/activity-heatmap", d.handleUserActivityHeatmap)
 	r.With(require).Get("/users/{user_id}/stats", d.handleUserCardStats)
 	r.With(require).Get("/users/{user_id}/subscriptions", d.handleUserSubscriptions)

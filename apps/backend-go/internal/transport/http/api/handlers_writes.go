@@ -24,6 +24,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/jobs"
 	"github.com/filmony/filmony/backend-go/internal/medianews"
 	mentionparse "github.com/filmony/filmony/backend-go/internal/mentions"
+	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
 	profiledomain "github.com/filmony/filmony/backend-go/internal/profile"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/telegram"
@@ -824,6 +825,47 @@ func (d *Deps) handleRenameCardCategory(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	apijson.Write(w, http.StatusOK, item)
+}
+
+func (d *Deps) handleMonthlyRecapVisibility(w http.ResponseWriter, r *http.Request) {
+	profile, ok := d.loadCurrentUser(w, r)
+	if !ok {
+		return
+	}
+	year, err := strconv.Atoi(chi.URLParam(r, "year"))
+	if err != nil || year < 2000 || year > 2100 {
+		apijson.DetailError(w, http.StatusNotFound, "recap not found")
+		return
+	}
+	month, err := strconv.Atoi(chi.URLParam(r, "month"))
+	if err != nil {
+		apijson.DetailError(w, http.StatusNotFound, "recap not found")
+		return
+	}
+	var body struct {
+		Hidden bool `json:"hidden"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid body")
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	err = monthlyrecap.SetHidden(r.Context(), d.DB.Pool, profile.ID, year, month, body.Hidden)
+	if err != nil {
+		if errors.Is(err, monthlyrecap.ErrInvalidMonth) {
+			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid month")
+			return
+		}
+		if errors.Is(err, monthlyrecap.ErrNotFound) {
+			apijson.DetailError(w, http.StatusNotFound, "recap not found")
+			return
+		}
+		d.respondInternalError(w, r, "monthly recap visibility", err, "monthly_recap")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (d *Deps) handleYearRecapVisibility(w http.ResponseWriter, r *http.Request) {

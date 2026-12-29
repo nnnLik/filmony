@@ -58,6 +58,7 @@ type PeriodAggregate struct {
 	Achievements       []AchievementItem
 	PeakActivityDate   *string
 	PeakActivityCount  int
+	ActivityDays       []ActivityDay
 	StreakCurrent      int
 	StreakBestInPeriod int
 	DominantMoodAfter  *string
@@ -74,22 +75,34 @@ type directorAcc struct {
 
 // BuildNative builds monthly recap JSON for one UTC calendar month.
 func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year, month int) (json.RawMessage, error) {
+	resp, err := buildResponse(ctx, pool, userID, year, month)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(resp)
+	if err != nil {
+		return nil, fmt.Errorf("marshal monthly recap: %w", err)
+	}
+	return raw, nil
+}
+
+func buildResponse(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year, month int) (Response, error) {
 	if month < 1 || month > 12 || year < 2000 || year > 2100 {
-		return nil, ErrInvalidMonth
+		return Response{}, ErrInvalidMonth
 	}
 	start, end := MonthBounds(year, month)
 	agg, err := BuildPeriodAggregate(ctx, pool, userID, start, end, monthLimits)
 	if err != nil {
-		return nil, err
+		return Response{}, err
 	}
 	if agg.TotalRated == 0 {
-		return nil, ErrNotFound
+		return Response{}, ErrNotFound
 	}
 
 	prevY, prevM := PreviousCalendarMonth(year, month)
 	vsTotal, vsAvg, err := vsPreviousMonth(ctx, pool, userID, agg.TotalRated, agg.AverageRating, prevY, prevM)
 	if err != nil {
-		return nil, err
+		return Response{}, err
 	}
 
 	slugs := make([]string, 0, len(agg.CollectionDeltas))
@@ -98,7 +111,7 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 	}
 	totals, err := collectionFilmTotalsBySlug(ctx, pool, slugs)
 	if err != nil {
-		return nil, err
+		return Response{}, err
 	}
 
 	ffCtx := buildDigestContextForMonth(
@@ -109,6 +122,11 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 	)
 	funFacts := BuildFunFacts(ffCtx)
 
+	hidden, err := IsHidden(ctx, pool, userID, year, month)
+	if err != nil {
+		return Response{}, err
+	}
+
 	resp := Response{
 		Year:                    year,
 		Month:                   month,
@@ -116,6 +134,7 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 		TotalRated:              agg.TotalRated,
 		AverageRating:           agg.AverageRating,
 		TopFilms:                agg.TopFilms,
+		CoverPosters:            coverPostersFromFilms(agg.AllFilmsSorted, 9),
 		NewStamps:               agg.NewStamps,
 		MarathonsUnlocked:       agg.MarathonsUnlocked,
 		PeakActivityDate:        agg.PeakActivityDate,
@@ -145,6 +164,8 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 		DominantMoodAfter:       agg.DominantMoodAfter,
 		DominantCompany:         agg.DominantCompany,
 		FunFacts:                funFacts,
+		ActivityDays:            agg.ActivityDays,
+		IsHidden:                hidden,
 	}
 	normalizeEmptySlices(&resp)
 	resp.AverageRating = jsonSafeFloat(resp.AverageRating)
@@ -152,16 +173,15 @@ func BuildNative(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, year
 		v := jsonSafeFloat(*resp.VsPreviousAverageRating)
 		resp.VsPreviousAverageRating = &v
 	}
-	raw, err := json.Marshal(resp)
-	if err != nil {
-		return nil, fmt.Errorf("marshal monthly recap: %w", err)
-	}
-	return raw, nil
+	return resp, nil
 }
 
 func normalizeEmptySlices(r *Response) {
 	if r.TopFilms == nil {
 		r.TopFilms = []TopFilm{}
+	}
+	if r.CoverPosters == nil {
+		r.CoverPosters = []string{}
 	}
 	if r.NewStamps == nil {
 		r.NewStamps = []Stamp{}
@@ -192,6 +212,9 @@ func normalizeEmptySlices(r *Response) {
 	}
 	if r.FunFacts == nil {
 		r.FunFacts = []string{}
+	}
+	if r.ActivityDays == nil {
+		r.ActivityDays = []ActivityDay{}
 	}
 }
 
@@ -367,6 +390,7 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 	peakDate, peakCount := peakDay(dayActivity)
 	agg.PeakActivityDate = peakDate
 	agg.PeakActivityCount = peakCount
+	agg.ActivityDays = activityDaysFromMap(dayActivity)
 
 	if g, c := topCounter(genreCount); g != "" {
 		agg.GenreOfMonth = &g
@@ -462,8 +486,50 @@ func ptrStr(s *string) string {
 	return *s
 }
 
+func coverPostersFromFilms(films []TopFilm, limit int) []string {
+	if limit <= 0 {
+		return []string{}
+	}
+	seen := map[string]struct{}{}
+	out := make([]string, 0, limit)
+	for _, f := range films {
+		if f.PosterURL == nil {
+			continue
+		}
+		u := strings.TrimSpace(*f.PosterURL)
+		if u == "" {
+			continue
+		}
+		if _, ok := seen[u]; ok {
+			continue
+		}
+		seen[u] = struct{}{}
+		out = append(out, u)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
 func round1(v float64) float64 {
 	return math.Round(v*10) / 10
+}
+
+func activityDaysFromMap(dayActivity map[string]int) []ActivityDay {
+	if len(dayActivity) == 0 {
+		return []ActivityDay{}
+	}
+	dates := make([]string, 0, len(dayActivity))
+	for d := range dayActivity {
+		dates = append(dates, d)
+	}
+	sort.Strings(dates)
+	out := make([]ActivityDay, 0, len(dates))
+	for _, d := range dates {
+		out = append(out, ActivityDay{Date: d, Count: dayActivity[d]})
+	}
+	return out
 }
 
 func peakDay(dayActivity map[string]int) (*string, int) {

@@ -249,6 +249,13 @@ type MonthlyRecapNudgeState struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type MonthlyRecapVisibility struct {
+	UserID   pgtype.UUID
+	Year     int32
+	Month    int32
+	IsHidden bool
+}
+
 type Person struct {
 	KinopoiskID int32
 	Name        string
