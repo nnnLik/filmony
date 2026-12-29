@@ -62,11 +62,31 @@ function toCatalogRatedFilm(item: CatalogFilmItem): CatalogRatedFilm {
     title: item.title,
     year: item.year,
     poster_url: item.poster_url,
+    palette_dominant: item.palette_dominant,
+    palette_accent: item.palette_accent,
+    palette_muted: item.palette_muted,
     genres: item.genres,
     community_avg_rating: item.community_avg_rating,
     ratings_count: item.ratings_count,
     following_raters_preview: item.following_raters_preview,
   }
+}
+
+function CommunityMembersSkeleton() {
+  return (
+    <div className="flex flex-col" aria-hidden>
+      {Array.from({ length: 6 }, (_, i) => (
+        <div
+          key={i}
+          className="flex min-h-14 animate-pulse items-center gap-3 border-b border-(--tgui--divider_color) px-1 py-2.5 last:border-b-0"
+        >
+          <div className="size-11 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--tgui--hint_color)_14%,transparent)]" />
+          <div className="h-4 min-w-0 flex-1 rounded bg-[color-mix(in_srgb,var(--tgui--hint_color)_12%,transparent)]" />
+          <div className="h-4 w-14 shrink-0 rounded bg-[color-mix(in_srgb,var(--tgui--hint_color)_10%,transparent)]" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function CommunityMemberRow({ user }: { user: SearchUserItem }) {
@@ -213,8 +233,10 @@ function SearchCardsPanel({
 
       {showFilteredEmpty ? (
         <TabEmptyState
+          poolKey="search_cards_empty"
           fallback="Фильмов по этому запросу не нашли — попробуйте другое название."
           userId={viewerId}
+          action={{ label: 'Создать карточку', href: '/cards/new' }}
           className="rounded-xl bg-[color-mix(in_srgb,var(--tgui--hint_color)_08%,transparent)] px-3 py-4"
         />
       ) : null}
@@ -273,7 +295,7 @@ function SearchPeoplePanel({
   }, [communityHub, peopleFilter, users])
 
   if (membersQuery.isPending) {
-    return <PageLoadingState className="min-h-[40vh] bg-transparent" />
+    return <CommunityMembersSkeleton />
   }
 
   if (err != null) {
@@ -488,7 +510,7 @@ export function SearchPage() {
         </div>
       </header>
 
-      <main ref={setPullTarget} className="max-w-full overflow-x-hidden px-4 pt-4 pb-10">
+      <main ref={setPullTarget} className="max-w-full overflow-x-hidden p-4">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}

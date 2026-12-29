@@ -8,20 +8,33 @@ export type FeedRatingRingProps = {
   positionClassName: string
   /** Уменьшенный вариант для узких постеров (например горизонтальная полоска «Любимое») */
   compact?: boolean
+  /** Акцент постера — подмешивается в свечение, цвет кольца остаётся от оценки */
+  glowColor?: string
 }
 
-export function FeedRatingRing({ rating, positionClassName, compact = false }: FeedRatingRingProps) {
+export function FeedRatingRing({
+  rating,
+  positionClassName,
+  compact = false,
+  glowColor,
+}: FeedRatingRingProps) {
   const palette = useMemo(() => ratingPalette(rating), [rating])
+  const insetGlow = useMemo(() => {
+    if (glowColor == null || glowColor === '') {
+      return palette.glow
+    }
+    return `color-mix(in srgb, ${glowColor} 38%, ${palette.glow})`
+  }, [glowColor, palette.glow])
   const dashOffset = ratingDashOffset(rating)
-  const frame = compact ? 'size-9' : 'size-12'
-  const labelClass = compact ? 'text-[12px]' : 'text-[15px]'
+  const frame = compact ? 'size-9' : 'size-16'
+  const labelClass = compact ? 'text-[12px]' : 'text-[18px]'
 
   return (
     <div
       className={`pointer-events-none flex ${frame} shrink-0 items-center justify-center rounded-full backdrop-blur-md select-none ${positionClassName}`}
       style={{
         backgroundColor: palette.track,
-        boxShadow: `0 6px 20px rgba(0,0,0,0.35), inset 0 0 20px ${palette.glow}`,
+        boxShadow: `0 6px 20px rgba(0,0,0,0.35), inset 0 0 20px ${insetGlow}`,
       }}
       aria-hidden
     >
@@ -37,7 +50,7 @@ export function FeedRatingRing({ rating, positionClassName, compact = false }: F
           strokeDashoffset={dashOffset}
           strokeLinecap="round"
           strokeWidth="6"
-          style={{ filter: `drop-shadow(0 0 6px ${palette.glow})` }}
+          style={{ filter: `drop-shadow(0 0 6px ${insetGlow})` }}
         />
       </svg>
       <span className={`relative font-extrabold text-white tabular-nums drop-shadow-sm ${labelClass}`}>

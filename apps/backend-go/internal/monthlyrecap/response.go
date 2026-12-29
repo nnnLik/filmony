@@ -110,4 +110,8 @@ type Response struct {
 	FunFacts                []string              `json:"fun_facts"`
 	ActivityDays            []ActivityDay         `json:"activity_days"`
 	IsHidden                bool                  `json:"is_hidden"`
+	LongestFilmTitle        *string               `json:"longest_film_title"`
+	LongestFilmLength       *int                  `json:"longest_film_length"`
+	LongestFilmID           *int64                `json:"longest_film_id"`
+	LongestFilmPosterURL    *string               `json:"longest_film_poster_url"`
 }

@@ -14,26 +14,18 @@ import (
 
 var personalDigestCmd = &cobra.Command{
 	Use:   "personal-digest",
-	Short: "Personal digest cron commands (weekly / monthly)",
-}
-
-var personalDigestWeeklyCmd = &cobra.Command{
-	Use:   "weekly",
-	Short: "Send weekly personal digest",
-	Run: func(_ *cobra.Command, _ []string) {
-		runPersonalDigestBatch(true)
-	},
+	Short: "Monthly personal digest cron",
 }
 
 var personalDigestMonthlyCmd = &cobra.Command{
 	Use:   "monthly",
 	Short: "Send monthly personal digest",
 	Run: func(_ *cobra.Command, _ []string) {
-		runPersonalDigestBatch(false)
+		runPersonalDigestBatch()
 	},
 }
 
-func runPersonalDigestBatch(weekly bool) {
+func runPersonalDigestBatch() {
 	cfg, err := config.Load()
 	if err != nil {
 		exitErr(err)
@@ -48,18 +40,12 @@ func runPersonalDigestBatch(weekly bool) {
 	}
 	defer pool.Close()
 	ctx := context.Background()
-	if weekly {
-		err = personaldigest.RunWeeklyBatch(ctx, pool.Pool, cfg.TelegramBotToken, cfg.TelegramBotUsername)
-	} else {
-		err = personaldigest.RunMonthlyBatch(ctx, pool.Pool, cfg.TelegramBotToken, cfg.TelegramBotUsername)
-	}
-	if err != nil {
+	if err := personaldigest.RunMonthlyBatch(ctx, pool.Pool, cfg.TelegramBotToken, cfg.TelegramBotUsername); err != nil {
 		exitErr(err)
 	}
 	fmt.Println("personal digest batch finished")
 }
 
 func init() {
-	personalDigestCmd.AddCommand(personalDigestWeeklyCmd)
 	personalDigestCmd.AddCommand(personalDigestMonthlyCmd)
 }

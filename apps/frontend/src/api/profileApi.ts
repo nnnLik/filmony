@@ -17,7 +17,6 @@ import type {
   UserActivityHeatmap,
   UserMovieCardStats,
   MonthlyRecap,
-  PersonalDigest,
   WatchlistEntryItem,
   WatchlistEntryPage,
   WatchlistMembership,
@@ -566,14 +565,4 @@ export async function patchMyMonthlyRecapVisibility(
   if (!res.ok) {
     throw new ApiError(res.status, await readErrorDetail(res))
   }
-}
-
-export async function getMyLatestWeeklyDigest(): Promise<PersonalDigest> {
-  return apiJson<PersonalDigest>('/api/me/digest/week/latest')
-}
-
-export async function getMyWeeklyDigest(periodKey: string): Promise<PersonalDigest> {
-  return apiJson<PersonalDigest>(
-    `/api/me/digest/week/${encodeURIComponent(periodKey)}`,
-  )
 }

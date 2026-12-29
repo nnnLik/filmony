@@ -888,44 +888,6 @@
     },
     {
       "method": "GET",
-      "path_template": "/api/me/digest/week/latest",
-      "path_resolved": "/api/me/digest/week/latest",
-      "auth": true,
-      "iterations": 15,
-      "status_mode": 200,
-      "status_counts": {
-        "200": 15
-      },
-      "latency_ms_avg": 322.57526732670766,
-      "latency_ms_p50": 322.13400886394083,
-      "latency_ms_p95": 391.9211821630597,
-      "body_bytes_avg": 4598,
-      "errors": 0,
-      "skipped": false,
-      "skip_reason": null,
-      "container_mem_mib_avg": 344.8098958333333
-    },
-    {
-      "method": "GET",
-      "path_template": "/api/me/digest/week/{period_key}",
-      "path_resolved": "/api/me/digest/week/2026-W49",
-      "auth": true,
-      "iterations": 15,
-      "status_mode": 200,
-      "status_counts": {
-        "200": 15
-      },
-      "latency_ms_avg": 385.38123161221546,
-      "latency_ms_p50": 350.22841999307275,
-      "latency_ms_p95": 559.2450939584523,
-      "body_bytes_avg": 4598,
-      "errors": 0,
-      "skipped": false,
-      "skip_reason": null,
-      "container_mem_mib_avg": 345.2221354166667
-    },
-    {
-      "method": "GET",
       "path_template": "/api/me/feature-flags",
       "path_resolved": "/api/me/feature-flags",
       "auth": true,
@@ -1151,25 +1113,6 @@
       "skipped": false,
       "skip_reason": null,
       "container_mem_mib_avg": 345.54283854166664
-    },
-    {
-      "method": "GET",
-      "path_template": "/api/me/weekly-controversy",
-      "path_resolved": "/api/me/weekly-controversy",
-      "auth": true,
-      "iterations": 15,
-      "status_mode": 200,
-      "status_counts": {
-        "200": 15
-      },
-      "latency_ms_avg": 85.65588537603617,
-      "latency_ms_p50": 76.61242107860744,
-      "latency_ms_p95": 102.98430710099638,
-      "body_bytes_avg": 213,
-      "errors": 0,
-      "skipped": false,
-      "skip_reason": null,
-      "container_mem_mib_avg": 345.47057291666664
     },
     {
       "method": "GET",

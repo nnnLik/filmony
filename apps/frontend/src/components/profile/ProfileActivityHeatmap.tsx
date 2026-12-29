@@ -114,7 +114,7 @@ export function ProfileActivityHeatmap({
       <div className="mt-1.5 flex justify-center gap-1.5">
         <div className="grid shrink-0 grid-rows-7 gap-[2px] text-[9px] leading-none text-(--tgui--hint_color)">
           {WEEKDAY_LABELS.map((label, index) => (
-            <span key={`wd-${index}`} className="flex h-[10px] items-center">
+            <span key={`wd-${index}`} className="flex h-3 items-center">
               {label}
             </span>
           ))}
@@ -122,8 +122,8 @@ export function ProfileActivityHeatmap({
         <div
           className="grid shrink-0 gap-[2px]"
           style={{
-            gridTemplateRows: 'repeat(7, 10px)',
-            gridTemplateColumns: `repeat(${weekCount}, 10px)`,
+            gridTemplateRows: 'repeat(7, 12px)',
+            gridTemplateColumns: `repeat(${weekCount}, 12px)`,
           }}
           role="grid"
           aria-label="Сетка активности просмотров за последний месяц"
@@ -141,7 +141,7 @@ export function ProfileActivityHeatmap({
                   disabled={!cell.inRange}
                   title={dayHint}
                   aria-label={dayHint}
-                  className={`size-2.5 rounded-[2px] border border-transparent transition-[transform,opacity] outline-none focus-visible:ring-1 focus-visible:ring-(--tgui--link_color) disabled:cursor-default ${
+                  className={`size-3 rounded-[2px] border border-transparent transition-[transform,opacity] outline-none focus-visible:ring-1 focus-visible:ring-(--tgui--link_color) disabled:cursor-default ${
                     LEVEL_CLASS[cell.level]
                   } ${hoveredDate === cell.date ? 'ring-1 ring-(--tgui--link_color)' : ''} ${
                     cell.inRange && cell.count > 0 ? 'cursor-pointer active:scale-95' : ''
@@ -173,7 +173,7 @@ export function ProfileActivityHeatmap({
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className={`size-2.5 rounded-[2px] ${LEVEL_CLASS[level as 0 | 1 | 2 | 3 | 4]}`}
+              className={`size-3 rounded-[2px] ${LEVEL_CLASS[level as 0 | 1 | 2 | 3 | 4]}`}
             />
           ))}
           <span>Больше</span>

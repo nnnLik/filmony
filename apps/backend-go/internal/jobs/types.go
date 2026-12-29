@@ -24,7 +24,6 @@ const (
 
 	TypeAchievementRarityRecalculate = "tasks.achievement_rarity.recalculate_achievement_rarity"
 
-	TypePersonalDigestSendWeekly  = "tasks.personal_digest.send_weekly_personal_digests"
 	TypePersonalDigestSendMonthly = "tasks.personal_digest.send_monthly_personal_digests"
 
 	TypeMediaNewsPollRSS = "tasks.media_news.poll_rss"

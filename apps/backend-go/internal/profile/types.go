@@ -99,6 +99,9 @@ type UserCardItem struct {
 	ReleaseYear                    *int                `json:"release_year"`
 	ReleaseDate                    *string             `json:"release_date"`
 	FilmPosterURL                  *string             `json:"film_poster_url"`
+	PaletteDominant                *string             `json:"palette_dominant"`
+	PaletteAccent                  *string             `json:"palette_accent"`
+	PaletteMuted                   *string             `json:"palette_muted"`
 	CatalogItemID                  *int                `json:"catalog_item_id"`
 	Provider                       string              `json:"provider"`
 	ExternalID                     *string             `json:"external_id"`

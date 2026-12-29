@@ -1,0 +1,22 @@
+# 2026-12-28T224052Z — monthly-digest-only-phase1 closeout
+
+- Timestamp: 2026-12-28T22:40:52Z
+- Feature slug: `monthly-digest-only-phase1`
+- Action type: closeout
+- Summary: Phase 1 — weekly personal-digest cron removed on homelab prod; monthly cron unchanged; docs and CLI weekly deprecation in filmony repo. HOT not updated (in_progress cap). Prod image not rebuilt; cron change is live.
+- Files:
+  - `apps/backend-go/cmd/filmony-cli/cmd/personal_digest.go`
+  - `docs/engineering/prod-cron-filmony.md`
+  - `docs/features/personal-digest-redesign.md`
+  - `docs/features/monthly-recap.md`
+  - `docs/features/monthly-digest-only-phase1.md`
+  - `.cursor/features/monthly-digest-only-phase1/feature.md`
+  - `.cursor/active/monthly-digest-only-phase1/plan.md`
+  - `.cursor/active/monthly-digest-only-phase1/progress.md`
+  - `.cursor/active/monthly-digest-only-phase1/result.md`
+- Verification:
+  - Before: `0 10 * * 1 docker exec filmony-backend filmony-cli personal-digest weekly >>/opt/filmony/logs/weekly-digest.log 2>&1`
+  - After live grep: `0 10 1 * * docker exec filmony-backend filmony-cli personal-digest monthly >>/opt/filmony/logs/monthly-digest.log 2>&1`
+  - Weekly cron count: 0
+  - Local `personal-digest weekly` without `DATABASE_URL`: deprecation stderr then `DATABASE_URL required` (no Telegram)
+  - Evidence: `/tmp/filmony-phase1-verify.txt`

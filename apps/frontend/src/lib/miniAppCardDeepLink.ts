@@ -110,11 +110,6 @@ export function parseMiniAppWeeklyDigestStartParam(startParam: string): string |
   return `${year}-W${String(week).padStart(2, '0')}`
 }
 
-export function buildMiniAppWeeklyDigestDeepLink(periodKey: string, botUsername: string): string {
-  const bot = botUsername.trim().replace(/^@/, '')
-  return `https://t.me/${bot}/app?startapp=wd${periodKey}`
-}
-
 /** Parses Telegram mini-app start_param for achievement deeplinks (`a{slug}`). */
 export function parseMiniAppAchievementStartParam(startParam: string): string | null {
   const sp = startParam.trim()
@@ -176,7 +171,7 @@ export function resolveStartParamToPath(startParam: string): StartParamRouteTarg
 
   const weeklyDigestKey = parseMiniAppWeeklyDigestStartParam(sp)
   if (weeklyDigestKey != null) {
-    return { path: `/me/digest/week/${weeklyDigestKey}` }
+    return { path: '/me/recap/latest' }
   }
 
   const achievementSlug = parseMiniAppAchievementStartParam(sp)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/filmpalette"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
@@ -295,4 +296,62 @@ func catIDsFromRows(raw []cardRow) []int {
 		ids = append(ids, r.catID)
 	}
 	return ids
+}
+
+func filmIDsFromCardItems(items []UserCardItem) []int {
+	out := make([]int, 0, len(items))
+	seen := map[int]struct{}{}
+	for _, it := range items {
+		if it.FilmID == nil {
+			continue
+		}
+		fid := *it.FilmID
+		if _, ok := seen[fid]; ok {
+			continue
+		}
+		seen[fid] = struct{}{}
+		out = append(out, fid)
+	}
+	return out
+}
+
+// attachCardItemPalettes loads cached poster palettes and triggers background extraction when missing.
+// Errors are ignored so card listing never fails because of palette work.
+func attachCardItemPalettes(ctx context.Context, pool *pgxpool.Pool, items []UserCardItem) {
+	if len(items) == 0 || pool == nil {
+		return
+	}
+	filmIDs := filmIDsFromCardItems(items)
+	palettes, err := filmpalette.LoadByFilmIDs(ctx, db.New(pool), filmIDs)
+	if err != nil {
+		return
+	}
+	for i := range items {
+		if items[i].FilmID == nil {
+			continue
+		}
+		fid := *items[i].FilmID
+		var stored *filmpalette.Stored
+		if pal, ok := palettes[fid]; ok {
+			stored = &pal
+			items[i].PaletteDominant = pal.Dominant
+			items[i].PaletteAccent = pal.Accent
+			items[i].PaletteMuted = pal.Muted
+		}
+		maybeEnsureCardItemPalette(pool, fid, items[i].FilmPosterURL, stored)
+	}
+}
+
+func maybeEnsureCardItemPalette(pool *pgxpool.Pool, filmID int, poster *string, stored *filmpalette.Stored) {
+	if stored != nil && stored.Dominant != nil {
+		return
+	}
+	if poster == nil {
+		return
+	}
+	p := strings.TrimSpace(*poster)
+	if p == "" {
+		return
+	}
+	filmpalette.EnsureAsync(pool, filmID, p)
 }

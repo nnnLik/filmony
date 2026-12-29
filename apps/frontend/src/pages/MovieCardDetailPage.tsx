@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type Dispatch,
   type RefObject,
   type SetStateAction,
@@ -22,6 +23,7 @@ import {
   getFollowingRatingsForCard,
   getMovieCardById,
   getMovieCardComments,
+  updateMovieCard,
   updateMovieCardComment,
 } from '../api/cardApi'
 import { uploadMovieCardCommentImage } from '../api/movieCardCommentImageApi'
@@ -42,6 +44,7 @@ import type {
   ReactionSummary,
 } from '../api/profileTypes'
 import { displayNameFromProfile, profileInitials } from '../lib/profileDisplay'
+import { filmPaletteWash, readFilmPalette } from '../lib/filmPalette'
 import { formatRating, hasMeaningfulCardRating, ratingPalette } from '../lib/ratingDisplay'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 import { RatingStreakAuthorBadge } from '../components/streaks/RatingStreakAuthorBadge'
@@ -82,6 +85,7 @@ import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistO
 import { MovieCardAudioPlayer } from '../components/cards/MovieCardAudioPlayer'
 import { MovieCardRatingAudioVisualizer } from '../components/cards/MovieCardRatingAudioVisualizer'
 import { CardCategoryChip } from '../components/cards/CardCategoryChip'
+import { ContextTagChip } from '../components/cards/ContextTagChip'
 import { FilmDetailPassportSection } from '../components/film/FilmDetailPassportSection'
 import { FilmDetailHeaderQuickActions } from '../components/film/FilmDetailHeaderQuickActions'
 import { OscarReleaseYearLabel } from '../components/films/OscarReleaseYearLabel'
@@ -117,9 +121,11 @@ import { movieCardCommentDerivedFields } from '../lib/movieCardCommentDerivedFie
 import type { OpenComposeFeedPostPayload } from '../compose/feedComposeTypes'
 import { useComposeFeedPost } from '../compose/useComposeFeedPost'
 import { useFullscreenImageActivator } from '../hooks/useFullscreenImageActivator'
+import { usePosterParallax } from '../hooks/usePosterParallax'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
 import { watchlistBindingFromMovieCard } from '../lib/watchlistBinding'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
+import { RatingSwipeControl } from '../components/cards/RatingSwipeControl'
 
 const COMPANY_LABELS: Record<CardCompany, string> = {
   alone: 'Один',
@@ -986,6 +992,20 @@ function MovieCardDetailLoadedBody({
   const hasCardAudio = card.audio_url != null && card.audio_url.trim() !== ''
   const cardAudioUrlTrimmed = (card.audio_url ?? '').trim()
   const posterRef = useRef<HTMLDivElement>(null)
+  const posterParallaxRef = useRef<HTMLDivElement>(null)
+  usePosterParallax(posterParallaxRef, Boolean(primaryPoster))
+  const filmPosterPalette = useMemo(() => readFilmPalette(card), [card])
+  const heroPanelStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPosterPalette == null) return undefined
+    const wash = filmPaletteWash(filmPosterPalette)
+    return {
+      background: `linear-gradient(180deg, ${wash} 0%, color-mix(in srgb, var(--tgui--secondary_bg_color) 94%, transparent) 100%)`,
+    }
+  }, [filmPosterPalette])
+  const posterWrapStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPosterPalette == null) return undefined
+    return { background: filmPaletteWash(filmPosterPalette) }
+  }, [filmPosterPalette])
   const [stickyVisible, setStickyVisible] = useState(false)
   const [hideCommentSpoilers, setHideCommentSpoilers] = useState(false)
   const [trailerReminderBusy, setTrailerReminderBusy] = useState(false)
@@ -1081,6 +1101,70 @@ function MovieCardDetailLoadedBody({
     setSaveToast(null)
     setSaveToastActions(undefined)
   }, [])
+
+  const [ratingPersistBaseline, setRatingPersistBaseline] = useState(() => ({
+    cardId: card.id,
+    confirmedRating: card.rating,
+  }))
+  if (ratingPersistBaseline.cardId !== card.id) {
+    setRatingPersistBaseline({ cardId: card.id, confirmedRating: card.rating })
+  }
+  const ratingSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [ratingPatchBusy, setRatingPatchBusy] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      if (ratingSaveTimerRef.current != null) {
+        clearTimeout(ratingSaveTimerRef.current)
+        ratingSaveTimerRef.current = null
+      }
+    }
+  }, [card.id])
+
+  const persistRating = useCallback(
+    async (next: number) => {
+      if (next === ratingPersistBaseline.confirmedRating) {
+        return
+      }
+      setRatingPatchBusy(true)
+      try {
+        const updated = await updateMovieCard(card.id, { rating: next })
+        setRatingPersistBaseline((prev) =>
+          prev.cardId === card.id ? { ...prev, confirmedRating: updated.rating } : prev,
+        )
+        setCard((prev) => (prev ? { ...prev, rating: updated.rating } : prev))
+        safeHapticSuccess()
+      } catch (e) {
+        const revert = ratingPersistBaseline.confirmedRating
+        setCard((prev) => (prev ? { ...prev, rating: revert } : prev))
+        if (e instanceof ApiError) {
+          setSaveToast(formatApiDetail(e.detail))
+        } else {
+          setSaveToast('Не удалось сохранить оценку')
+        }
+        setSaveToastActions(undefined)
+      } finally {
+        setRatingPatchBusy(false)
+      }
+    },
+    [card.id, ratingPersistBaseline.confirmedRating, setCard],
+  )
+
+  const handleRatingSwipeChange = useCallback(
+    (next: number) => {
+      setCard((prev) => (prev ? { ...prev, rating: next } : prev))
+      if (ratingSaveTimerRef.current != null) {
+        clearTimeout(ratingSaveTimerRef.current)
+      }
+      ratingSaveTimerRef.current = setTimeout(() => {
+        ratingSaveTimerRef.current = null
+        void persistRating(next)
+      }, 400)
+    },
+    [persistRating, setCard],
+  )
+
+  const showOwnerSwipeRating = isOwner && !isPlannedCard && showCardRating
 
   const handleWatchLater = useCallback(async () => {
     const binding = await watchlistBindingFromMovieCard(card)
@@ -1234,15 +1318,23 @@ function MovieCardDetailLoadedBody({
         }
       />
       <div className="space-y-3">
-            <div className="filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint]">
+            <div
+              className="filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint]"
+              style={heroPanelStyle}
+            >
               {isPlannedCard ? (
                 <div className="flex flex-wrap items-center gap-2 border-b border-[color-mix(in_srgb,var(--tgui--divider_color)_55%,transparent)] px-3.5 py-2 sm:px-4">
                   <PlannedCardBadge variant="ribbon" />
                 </div>
               ) : null}
-              <div ref={posterRef} className="relative w-full overflow-hidden bg-(--tgui--bg_color)">
+              <div
+                ref={posterRef}
+                className="relative w-full overflow-hidden bg-(--tgui--bg_color)"
+                style={posterWrapStyle}
+              >
                 <div
                   {...posterFs.bindings}
+                  ref={posterParallaxRef}
                   aria-hidden
                   tabIndex={-1}
                   className="relative isolate w-full outline-none!"
@@ -1251,7 +1343,7 @@ function MovieCardDetailLoadedBody({
                   <img
                     src={primaryPoster}
                     alt={primaryTitle}
-                    className="filmony-detail-poster-img motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
+                    className="filmony-detail-poster-img filmony-poster-parallax motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
                   />
                 ) : (
                   <div className="flex min-h-40 w-full items-center justify-center px-4 py-12 text-sm text-(--tgui--hint_color)">
@@ -1483,19 +1575,45 @@ function MovieCardDetailLoadedBody({
             ) : null}
 
             <section className="filmony-card-detail-panel-enter filmony-card-detail-panel-enter--delay-1 rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4">
-              <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">Теги</p>
+              {showOwnerSwipeRating ? (
+                <>
+                  <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
+                    Оценка
+                  </p>
+                  <div className="mt-2 flex justify-center py-1">
+                    <RatingSwipeControl
+                      rating={card.rating}
+                      onRatingChange={handleRatingSwipeChange}
+                      disabled={ratingPatchBusy}
+                    />
+                  </div>
+                </>
+              ) : null}
+              <p
+                className={`text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase ${
+                  showOwnerSwipeRating ? 'mt-3.5' : ''
+                }`}
+              >
+                Теги
+              </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                <span className="motion-safe:active:scale-0.97 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,var(--filmony-surface,#111b27))] px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition duration-200">
-                  {COMPANY_LABELS[card.company]}
-                </span>
+                <ContextTagChip
+                  kind="company"
+                  label={COMPANY_LABELS[card.company]}
+                  size="md"
+                />
                 {!isPlannedCard ? (
                   <>
-                    <span className="motion-safe:active:scale-0.97 rounded-full border border-[color-mix(in_srgb,var(--tgui--divider_color)_80%,transparent)] bg-transparent px-3 py-1.5 text-xs font-medium text-(--tgui--text_color) transition duration-200">
-                      {MOOD_BEFORE_LABELS[card.mood_before]}
-                    </span>
-                    <span className="motion-safe:active:scale-0.97 rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_32%,var(--filmony-elevated,#182433))] px-3 py-1.5 text-xs font-semibold text-(--filmony-ink,#06090d) shadow-[0_1px_0_rgba(255,255,255,0.12)] transition duration-200">
-                      {MOOD_AFTER_LABELS[card.mood_after]}
-                    </span>
+                    <ContextTagChip
+                      kind="mood_before"
+                      label={MOOD_BEFORE_LABELS[card.mood_before]}
+                      size="md"
+                    />
+                    <ContextTagChip
+                      kind="mood_after"
+                      label={MOOD_AFTER_LABELS[card.mood_after]}
+                      size="md"
+                    />
                   </>
                 ) : null}
               </div>

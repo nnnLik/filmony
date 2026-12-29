@@ -23,13 +23,13 @@ import {
 import {
   CREATE_CARD_TEXT_FIELD_CLASS,
   MAX_CUSTOM_TAG_LEN,
-  formatRating,
   normalizeRating,
 } from '../../lib/createCardBinding'
 import { insertSnippetAtCaret, reactionTokenForInsert } from '../../lib/commentReactionTokens'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { useMicroFunLine } from '../../lib/microFun'
 import { usePepeExtremeRatingJudge } from '../../hooks/usePepeExtremeRatingJudge'
+import { RatingSwipeControl } from '../cards/RatingSwipeControl'
 import { CardChoiceChips } from './CardChoiceChips'
 
 type ShelfRow = { id: number; name: string }
@@ -118,11 +118,9 @@ function CardRatingContent({
           <p className="mt-1 text-xs text-(--tgui--hint_color)">Шкала с шагом 0,5, максимум 10.</p>
         </>
       )}
-      <p
-        className={`${variant === 'edit' ? 'mt-1' : 'mt-2'} text-4xl font-bold text-(--tgui--text_color) tabular-nums`}
-      >
-        {formatRating(rating)}
-      </p>
+      <div className={variant === 'edit' ? 'mt-1' : 'mt-2'}>
+        <RatingSwipeControl rating={rating} onRatingChange={onRatingChange} />
+      </div>
       <div className="mt-3 flex justify-center gap-2">
         <Button mode="gray" size="s" type="button" onClick={() => onRatingChange(normalizeRating(rating - 0.5))}>
           {variant === 'edit' ? '-0.5' : '−0.5'}

@@ -128,6 +128,9 @@ type Film struct {
 	RatingKinopoisk            pgtype.Float8
 	RatingImdb                 pgtype.Float8
 	RatingAgeLimits            pgtype.Text
+	PaletteDominant            pgtype.Text
+	PaletteAccent              pgtype.Text
+	PaletteMuted               pgtype.Text
 }
 
 type FilmActor struct {
@@ -265,7 +268,7 @@ type Person struct {
 	ID          int32
 }
 
-// Idempotent personal digest sends (week|month)
+// Idempotent personal digest sends (month)
 type PersonalDigestDeliveryState struct {
 	ID          int32
 	CreatedAt   pgtype.Timestamptz
@@ -479,23 +482,6 @@ type WatchlistEntry struct {
 	CreatedAt        pgtype.Timestamp
 	ID               int32
 	WatchWithUserIds []byte
-}
-
-type WeeklyControversyState struct {
-	ID                  int32
-	CreatedAt           pgtype.Timestamptz
-	UserID              pgtype.UUID
-	WeekStart           pgtype.Date
-	AnchorFilmID        pgtype.Int4
-	AnchorCatalogItemID pgtype.Int4
-	Title               pgtype.Text
-	Spread              pgtype.Float8
-	RaterCount          pgtype.Int4
-	MinRating           pgtype.Float8
-	MaxRating           pgtype.Float8
-	SentAt              pgtype.Timestamptz
-	UpdatedAt           pgtype.Timestamptz
-	LinkCardID          pgtype.Int4
 }
 
 type YearRecapSnapshot struct {

@@ -60,6 +60,7 @@ func ListUserCards(ctx context.Context, pool *pgxpool.Pool, p ListCardsParams) (
 		if len(items) > p.Limit {
 			items = items[:p.Limit]
 		}
+		attachCardItemPalettes(ctx, pool, items)
 		return UserCardPage{Items: items}, nil
 	}
 	if p.CategoryID != nil {
@@ -87,6 +88,7 @@ func ListUserCards(ctx context.Context, pool *pgxpool.Pool, p ListCardsParams) (
 	if err != nil {
 		return UserCardPage{}, err
 	}
+	attachCardItemPalettes(ctx, pool, page.Items)
 	if err := attachCommunityFields(ctx, pool, page.Items, p.ViewerID, p.UserID); err != nil {
 		return UserCardPage{}, err
 	}

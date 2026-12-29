@@ -47,11 +47,6 @@ func HTMLRecapDeepLinkBlock(botUsername string, year, month int, linkText string
 	return htmlDeepLink(u, linkText, "Посмотреть итоги месяца")
 }
 
-func HTMLWeeklyDigestDeepLinkBlock(botUsername, periodKey, linkText string) string {
-	u := miniAppURL(botUsername, "wd"+periodKey)
-	return htmlDeepLink(u, linkText, "Открыть сводку недели")
-}
-
 func HTMLAppDeepLinkBlock(botUsername, linkText string) string {
 	name := resolveBotUsername(botUsername)
 	if name == "" {

@@ -1,10 +1,9 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { getFilmById, getFilmCommunityCardsPage } from '../api/cardApi'
-import { getMyWeeklyControversy } from '../api/controversyApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import {
   deleteMyWatchlistFilm,
@@ -25,11 +24,11 @@ import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { formatRating } from '../components/feed/feedCardUtils'
 import { filmRateCardPath } from '../lib/filmRateCardPath'
 import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
 import { peekPrefetchedFilm, storePrefetchedFilm } from '../lib/detailResourcePrefetch'
+import { filmPaletteWash, readFilmPalette } from '../lib/filmPalette'
 import { getFilmCollections } from '../api/collectionsApi'
 import { FilmCollectionsStrip } from '../components/collections/FilmCollectionsStrip'
 import { filmCollectionsQueryKey } from '../lib/collectionQueryKeys'
@@ -99,23 +98,6 @@ export function FilmDetailPage() {
     enabled: auth.kind === 'ready' && filmId >= 1,
     staleTime: 60_000,
   })
-
-  const controversyQuery = useQuery({
-    queryKey: ['weeklyControversy'],
-    queryFn: getMyWeeklyControversy,
-    enabled: auth.kind === 'ready' && filmId >= 1,
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
-  })
-
-  const weeklyControversyForFilm = useMemo(() => {
-    const controversy = controversyQuery.data?.controversy
-    if (controversy == null || film == null) return null
-    if (controversy.anchor_film_id != null && controversy.anchor_film_id === film.id) {
-      return controversy
-    }
-    return null
-  }, [controversyQuery.data, film])
 
   useEffect(() => {
     let alive = true
@@ -342,6 +324,17 @@ export function FilmDetailPage() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [film?.poster_url])
 
+  const filmPalette = useMemo(() => readFilmPalette(film), [film])
+  const filmHeroRootStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPalette == null) return undefined
+    const wash = filmPaletteWash(filmPalette)
+    return { background: `linear-gradient(180deg, ${wash} 0%, transparent 72%)` }
+  }, [filmPalette])
+  const posterContainerStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPalette == null) return undefined
+    return { background: filmPaletteWash(filmPalette) }
+  }, [filmPalette])
+
   const handleTrailerReminder = useCallback(async () => {
     if (filmId < 1 || trailerReminderBusy || trailerReminderDone) return
     setTrailerReminderBusy(true)
@@ -399,14 +392,6 @@ export function FilmDetailPage() {
         variant="inline"
         className="mt-1"
       />
-      {weeklyControversyForFilm != null ? (
-        <span
-          className="mt-2 inline-flex max-w-full items-center rounded-md border border-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_42%,transparent)] bg-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_12%,transparent)] px-2 py-1 text-[11px] font-semibold text-(--tgui--text_color)"
-          title={`Недельный спор: ${weeklyControversyForFilm.title}`}
-        >
-          Разброс {formatRating(weeklyControversyForFilm.spread)} · {weeklyControversyForFilm.rater_count} друзей
-        </span>
-      ) : null}
     </>
   ) : null
 
@@ -501,6 +486,8 @@ export function FilmDetailPage() {
       headerLabel="Тема в каталоге"
       backHref={collectionReturnTo ?? undefined}
       posterRef={posterRef}
+      filmHeroRootStyle={filmHeroRootStyle}
+      posterContainerStyle={posterContainerStyle}
       stickyBar={
         film != null ? (
           <FilmDetailStickyBar

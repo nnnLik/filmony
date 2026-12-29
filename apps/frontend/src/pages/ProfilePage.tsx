@@ -45,6 +45,7 @@ import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegment
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
+import { readFilmPalette } from '../lib/filmPalette'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import './ProfilePage.css'
@@ -167,6 +168,10 @@ export function ProfilePage() {
       moviesSegment === 'rated' &&
       (cards?.items.length ?? 0) > 0,
   })
+
+  const profileHeaderAccentColor = useMemo(() => {
+    return readFilmPalette(favoriteStripItems[0])?.accent ?? null
+  }, [favoriteStripItems])
 
   const shelfPhysicsMode = useMemo(() => {
     if (gamificationQuery.data?.shelf_physics.mode != null) {
@@ -347,13 +352,19 @@ export function ProfilePage() {
         }
       />
 
-      <main ref={setPullTarget} className="px-4 py-6">
+      <main ref={setPullTarget} className="px-4 pt-6 pb-8">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none -mt-2 mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
           </p>
         ) : null}
-        <ProfileHeader profile={pub} avatarEditable streakByUserId={streakByUserId} className="mb-3" />
+        <ProfileHeader
+          profile={pub}
+          avatarEditable
+          streakByUserId={streakByUserId}
+          accentColor={profileHeaderAccentColor}
+          className="mb-3"
+        />
 
         <ProfileCompactMetrics
           className="mb-3"
@@ -367,23 +378,49 @@ export function ProfilePage() {
 
         {recapBanner != null ? (
           <div className="mx-auto mt-4 max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 text-left">
-            <p className="text-sm font-medium text-(--tgui--text_color)">Итоги месяца готовы</p>
-            <p className="filmony-text-panel mt-1 text-sm text-(--tgui--hint_color)">
-              {recapBanner.total_rated} оценок за последний полный месяц — открой сводку.
-            </p>
+            <div className="flex gap-3">
+              {recapBanner.top_films[0]?.poster_url ? (
+                <img
+                  src={recapBanner.top_films[0].poster_url}
+                  alt=""
+                  width={48}
+                  height={72}
+                  className="h-18 w-12 shrink-0 rounded object-cover"
+                />
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-(--tgui--text_color)">Итоги месяца готовы</p>
+                <p className="filmony-text-panel mt-1 text-sm text-(--tgui--hint_color)">
+                  {recapBanner.total_rated} оценок за последний полный месяц
+                  {Number.isFinite(recapBanner.average_rating) ? (
+                    <>
+                      {' '}
+                      · средняя{' '}
+                      <span className="tabular-nums">{recapBanner.average_rating.toFixed(1)}</span>
+                    </>
+                  ) : null}
+                  {recapBanner.top_films[0]?.title != null && recapBanner.top_films[0].title !== '' ? (
+                    <> — «{recapBanner.top_films[0].title}»</>
+                  ) : null}
+                </p>
+              </div>
+            </div>
             <div className="mt-3 flex gap-2">
-              <Button
-                size="s"
-                stretched
-                onClick={() => {
-                  void navigate(`/me/recap/${recapBanner.year}/${recapBanner.month}`)
-                }}
-              >
-                Посмотреть
-              </Button>
+              <div className="min-w-0 flex-1">
+                <Button
+                  size="s"
+                  stretched
+                  onClick={() => {
+                    void navigate(`/me/recap/${recapBanner.year}/${recapBanner.month}`)
+                  }}
+                >
+                  Посмотреть
+                </Button>
+              </div>
               <Button
                 size="s"
                 mode="gray"
+                className="shrink-0 whitespace-nowrap"
                 onClick={() => {
                   const key = `recap_dismissed_${recapBanner.year}_${recapBanner.month}`
                   localStorage.setItem(key, '1')

@@ -1,8 +1,10 @@
 # Monthly Recap
 
-Monthly in-app summary of rated-card activity. Telegram delivery has moved to the **personal digest** pipeline.
+Monthly in-app summary of rated-card activity. Telegram delivery runs through the **personal digest** pipeline (monthly only).
 
-See also: [Personal digest redesign](personal-digest-redesign.md) and the design spec at `docs/superpowers/specs/2026-08-08-personal-digest-redesign-design.md`.
+See also: [Personal digest redesign](personal-digest-redesign.md) and the design spec at `docs/superpowers/specs/2026-08-08-personal-digest-redesign-design.md` (historical; product is monthly-only as of 2026-12).
+
+**Scheduled Telegram recap:** `filmony-cli personal-digest monthly`, 1st day 10:00 UTC on homelab prod.
 
 ## API
 
@@ -20,7 +22,7 @@ Response includes overview stats, people, taste breakdowns, gamification unlocks
 
 ## Telegram
 
-Monthly recap teasers are delivered via the **personal digest** pipeline: `tasks.personal_digest.send_monthly_personal_digests` (prod cron: 1st day 10:00 UTC). Short HTML teaser + deep link `startapp=md{year}-{month}`.
+Monthly recap teasers are delivered via the **personal digest** pipeline: `docker exec filmony-backend filmony-cli personal-digest monthly` (prod cron: 1st day 10:00 UTC). Short HTML teaser + deep link `startapp=md{year}-{month}`.
 
 Idempotency: `personal_digest_delivery_state (user_id, period, period_key)`.
 

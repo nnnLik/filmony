@@ -1,5 +1,5 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 
 import type { CatalogFollowingRaterPreview } from '../../api/catalogApi'
@@ -12,6 +12,7 @@ import type { FilmAwardBadge } from '../../api/profileTypes'
 import { profileInitials } from '../../lib/profileDisplay'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { useWatchlistQuickAdd } from '../../hooks/useWatchlistQuickAdd'
+import { filmPaletteWash, readFilmPalette } from '../../lib/filmPalette'
 import { watchlistBindingFromFilmId } from '../../lib/watchlistBinding'
 
 import { CatalogWatchlistQuickSheet } from './CatalogWatchlistQuickSheet'
@@ -23,6 +24,9 @@ export type CatalogRatedFilm = {
   title: string
   year: number | null
   poster_url: string | null
+  palette_dominant?: string | null
+  palette_accent?: string | null
+  palette_muted?: string | null
   genres: string[]
   community_avg_rating: number | null
   ratings_count: number
@@ -95,11 +99,27 @@ export function CatalogRatedFilmRow({ film, enableWatchlistLongPress = false }: 
     setSheetOpen(false)
   }, [film.film_id, quickAdd])
 
+  const filmPalette = useMemo(
+    () =>
+      readFilmPalette({
+        palette_dominant: film.palette_dominant,
+        palette_accent: film.palette_accent,
+        palette_muted: film.palette_muted,
+      }),
+    [film.palette_accent, film.palette_dominant, film.palette_muted],
+  )
+  const paletteOverlayStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPalette == null) {
+      return undefined
+    }
+    return { background: filmPaletteWash(filmPalette) }
+  }, [filmPalette])
+
   return (
     <li>
       <Link
         to={`/films/${film.film_id}`}
-        className="flex gap-3 p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
+        className="relative flex overflow-hidden p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"
         onClick={(e) => {
           if (longPressFired.current) {
             e.preventDefault()
@@ -111,40 +131,59 @@ export function CatalogRatedFilmRow({ film, enableWatchlistLongPress = false }: 
         onPointerLeave={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
-          {film.poster_url ? (
-            <img
-              src={film.poster_url}
-              alt=""
-              className="size-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : null}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-medium text-(--tgui--text_color)">{film.title}</p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-            <OscarReleaseYearLabel
-              label={releaseYearLabel(film.year)}
-              badge={oscarBadge}
-              releaseYear={film.year}
-              variant="compact"
-            />
-          </div>
-          <FilmGenreChips genres={film.genres} maxVisible={2} className="mt-1.5" />
-          <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
-            {film.community_avg_rating != null ? (
-              <>
-                <span className="font-semibold text-(--tgui--text_color)">
-                  {formatRating(film.community_avg_rating)}
-                </span>
-                {' · '}
-              </>
+        {film.poster_url ? (
+          <img
+            src={film.poster_url}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-40 blur-2xl"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+        {paletteOverlayStyle != null ? (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={paletteOverlayStyle}
+            aria-hidden
+          />
+        ) : null}
+        <div className="relative z-10 flex min-w-0 flex-1 gap-3">
+          <div className="h-18 w-12 shrink-0 overflow-hidden rounded-lg bg-(--tgui--secondary_bg_color)">
+            {film.poster_url ? (
+              <img
+                src={film.poster_url}
+                alt=""
+                className="size-full object-cover"
+                loading="lazy"
+                decoding="async"
+              />
             ) : null}
-            {formatRatingsCount(film.ratings_count)}
-          </p>
-          <FollowingRatersAvatars items={film.following_raters_preview ?? []} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="line-clamp-2 text-sm font-medium text-(--tgui--text_color)">{film.title}</p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <OscarReleaseYearLabel
+                label={releaseYearLabel(film.year)}
+                badge={oscarBadge}
+                releaseYear={film.year}
+                variant="compact"
+              />
+            </div>
+            <FilmGenreChips genres={film.genres} maxVisible={2} className="mt-1.5" />
+            <p className="mt-1 text-xs text-(--tgui--hint_color) tabular-nums">
+              {film.community_avg_rating != null ? (
+                <>
+                  <span className="font-semibold text-(--tgui--text_color)">
+                    {formatRating(film.community_avg_rating)}
+                  </span>
+                  {' · '}
+                </>
+              ) : null}
+              {formatRatingsCount(film.ratings_count)}
+            </p>
+            <FollowingRatersAvatars items={film.following_raters_preview ?? []} />
+          </div>
         </div>
       </Link>
       {sheetOpen ? (

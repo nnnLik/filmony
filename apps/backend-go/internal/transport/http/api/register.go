@@ -46,7 +46,6 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/streak", d.handleMyStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
-	r.With(require).Get("/me/weekly-controversy", d.handleWeeklyControversy)
 	r.With(require).Get("/me/planned-card", d.handleMyPlannedCard)
 	r.With(require).Get("/me/watchlist/overlaps", d.handleMyWatchlistOverlaps)
 	r.With(require).Get("/me/watchlist/evening-for-two", d.handleMyWatchlistEveningForTwo)
@@ -55,8 +54,6 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.With(require).Get("/me/recap/latest", d.handleMyLatestMonthlyRecap)
 	r.With(require).Get("/me/recap/{year}/{month}", d.handleMyMonthlyRecap)
-	r.With(require).Get("/me/digest/week/latest", d.handleMyLatestWeeklyDigest)
-	r.With(require).Get("/me/digest/week/{period_key}", d.handleMyWeeklyDigest)
 	r.With(require).Get("/me/digest/month/latest", d.handleMyLatestMonthlyDigest)
 	r.With(require).Get("/me/digest/month/{year}/{month}", d.handleMyMonthlyDigest)
 

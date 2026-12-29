@@ -1,8 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Home, Layers, Search, User } from 'lucide-react'
+import { Home, Layers, Plus, Search, User } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { NavLink } from 'react-router'
 
+import { useComposeFeedPost } from '../../compose/useComposeFeedPost'
+import { CreateActionSheet } from '../feed/CreateActionSheet'
 import { useBottomNavVisible } from '../../lib/bottomNavAutoHide'
 import { prefetchPrimaryNavTargets } from '../../lib/prefetchNavTargets'
 
@@ -29,6 +32,8 @@ const itemBase =
 export function BottomNav() {
   const queryClient = useQueryClient()
   const navVisible = useBottomNavVisible()
+  const { openCompose } = useComposeFeedPost()
+  const [createSheetOpen, setCreateSheetOpen] = useState(false)
 
   const warmNav = () => {
     prefetchPrimaryNavTargets(queryClient)
@@ -43,7 +48,7 @@ export function BottomNav() {
       }`}
     >
       <nav
-        className="pointer-events-auto relative w-full max-w-md overflow-hidden rounded-[26px] border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] bg-[color-mix(in_srgb,var(--filmony-surface,#111b27)_78%,transparent)] p-1.5 shadow-[0_12px_48px_rgba(0,0,0,.45),0_0_0_1px_rgba(94,234,212,.06),inset_0_1px_0_rgba(255,255,255,.04)] backdrop-blur-2xl backdrop-saturate-150"
+        className="pointer-events-auto relative w-full max-w-md overflow-visible rounded-[26px] border border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_18%,transparent)] bg-[color-mix(in_srgb,var(--filmony-surface,#111b27)_78%,transparent)] p-1.5 shadow-[0_12px_48px_rgba(0,0,0,.45),0_0_0_1px_rgba(94,234,212,.06),inset_0_1px_0_rgba(255,255,255,.04)] backdrop-blur-2xl backdrop-saturate-150"
         style={{ WebkitBackdropFilter: 'blur(24px) saturate(1.4)' }}
         aria-label="Основные разделы"
       >
@@ -51,7 +56,7 @@ export function BottomNav() {
           className="pointer-events-none absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_35%,transparent)] to-transparent opacity-80"
           aria-hidden
         />
-        <div className="relative flex items-stretch gap-0.5">
+        <div className="relative flex items-end gap-0.5">
           <NavLink
             to="/"
             end
@@ -103,6 +108,22 @@ export function BottomNav() {
               </>
             )}
           </NavLink>
+          <button
+            type="button"
+            onClick={() => setCreateSheetOpen(true)}
+            className={`${itemBase} text-(--filmony-mint,#5eead4)`}
+            aria-label="Создать"
+          >
+            <span className="relative z-1 -mt-5 flex flex-col items-center justify-end gap-0.5">
+              <span
+                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-(--filmony-mint,#5eead4) text-(--filmony-void,#0a1018) shadow-[0_8px_24px_rgba(94,234,212,.35),0_0_0_1px_color-mix(in_srgb,var(--filmony-mint,#5eead4)_40%,transparent)] transition-transform duration-200 ease-out group-active:scale-95 motion-reduce:transition-none"
+                aria-hidden
+              >
+                <Plus className="block size-[26px]" strokeWidth={2.5} />
+              </span>
+              Создать
+            </span>
+          </button>
           <NavLink
             to="/collections"
             onPointerEnter={warmNav}
@@ -155,6 +176,13 @@ export function BottomNav() {
           </NavLink>
         </div>
       </nav>
+
+      {createSheetOpen ? (
+        <CreateActionSheet
+          onClose={() => setCreateSheetOpen(false)}
+          onOpenCompose={() => openCompose()}
+        />
+      ) : null}
     </div>
   )
 }

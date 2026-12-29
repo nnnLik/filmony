@@ -37,7 +37,7 @@ export function PageHeader({
       <div className="px-4 py-3">
         <div className={`flex items-center gap-2 ${tabs != null || subtitle != null ? 'mb-3' : ''}`}>
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <h1 className="min-w-0 shrink truncate bg-linear-to-r from-(--filmony-mint,#5eead4) via-(--filmony-text,#e8f0f7) to-(--filmony-amber,#e8b86d) bg-clip-text text-lg font-semibold tracking-tight text-transparent">
+            <h1 className="filmony-display min-w-0 shrink truncate bg-linear-to-r from-(--filmony-mint,#5eead4) via-(--filmony-text,#e8f0f7) to-(--filmony-amber,#e8b86d) bg-clip-text text-lg font-semibold tracking-tight text-transparent">
               {title}
             </h1>
             {showPepe ? (

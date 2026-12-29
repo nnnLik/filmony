@@ -208,6 +208,13 @@ export type ReactionGroupedCatalog = {
   tabs: ReactionCatalogTab[]
 }
 
+/** Dominant/accent/muted hex colors extracted from a film poster (optional on API payloads). */
+export type FilmPaletteFields = {
+  palette_dominant?: string | null
+  palette_accent?: string | null
+  palette_muted?: string | null
+}
+
 export type MovieCardCommentAuthor = {
   id: string
   profile_slug: string
@@ -226,7 +233,7 @@ export type PlannedWatchPartner = MovieCardCommentAuthor & {
   planned_user_card_id: number | null
 }
 
-export type MovieCard = {
+export type MovieCard = FilmPaletteFields & {
   id: number
   user_id?: string
   /** Приходит в GET /api/cards/:id и в элементах ленты; может отсутствовать в укороченных ответах. */
@@ -442,7 +449,7 @@ export type RatingContrastInsights = {
   compared_count?: number
 }
 
-export type Film = {
+export type Film = FilmPaletteFields & {
   id: number
   kinopoisk_id: number
   genres: string[]
@@ -770,32 +777,8 @@ export type MonthlyRecap = {
   fun_facts?: string[]
   activity_days?: MonthlyRecapActivityDay[]
   is_hidden?: boolean
-}
-
-export type FriendDigestLine = {
-  author_user_id: string
-  author_display: string
-  profile_slug: string | null
-  line_text: string
-}
-
-export type FriendsDigestSection = {
-  telegram_lines: FriendDigestLine[]
-  in_app_items: FriendDigestLine[]
-}
-
-export type ControversyInsight = {
-  film_title: string
-  friend_display: string
-  spread: number
-  anchor_film_id: number | null
-}
-
-export type PersonalDigest = MonthlyRecap & {
-  period: 'week' | 'month'
-  period_key: string
-  period_label: string
-  all_films?: MonthlyRecapTopFilm[]
-  friends?: FriendsDigestSection | null
-  controversy?: ControversyInsight | null
+  longest_film_title?: string | null
+  longest_film_length?: number | null
+  longest_film_id?: number | null
+  longest_film_poster_url?: string | null
 }

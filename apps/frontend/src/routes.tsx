@@ -88,10 +88,6 @@ const PublicMonthlyRecapPage = lazy(async () => {
   const m = await import('./pages/PublicMonthlyRecapPage')
   return { default: m.PublicMonthlyRecapPage }
 })
-const WeeklyDigestPage = lazy(async () => {
-  const m = await import('./pages/WeeklyDigestPage')
-  return { default: m.WeeklyDigestPage }
-})
 const CollectionDetailPage = lazy(async () => {
   const m = await import('./pages/CollectionDetailPage')
   return { default: m.CollectionDetailPage }
@@ -341,26 +337,6 @@ export function AppRoutes() {
           <LazyRoute>
             <RequireAuth>
               <MonthlyRecapPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/me/digest/week/:periodKey"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <WeeklyDigestPage />
-            </RequireAuth>
-          </LazyRoute>
-        }
-      />
-      <Route
-        path="/me/digest/week/latest"
-        element={
-          <LazyRoute>
-            <RequireAuth>
-              <WeeklyDigestPage />
             </RequireAuth>
           </LazyRoute>
         }

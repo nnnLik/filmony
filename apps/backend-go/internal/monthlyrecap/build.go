@@ -30,40 +30,44 @@ type PeriodLimits struct {
 
 // PeriodAggregate is window stats shared by monthly recap and weekly digest.
 type PeriodAggregate struct {
-	Films              []TopFilm
-	TotalRated         int
-	AverageRating      float64
-	TopFilms           []TopFilm
-	AllFilmsSorted     []TopFilm
-	ActiveDays         map[time.Time]struct{}
-	GenreOfMonth       *string
-	GenreOfMonthCount  int
-	TopDirectorName    *string
-	TopDirectorCount   int
-	TopDirectorKpID    *int64
-	TopCountry         *string
-	TopCountryCount    int
-	NewCountriesCount  int
-	GenreBreakdown     []DistributionItem
-	DecadeBreakdown    []DecadeItem
-	DirectorBreakdown  []DirectorItem
-	FranchiseBreakdown []FranchiseItem
-	TopActorKpID       *int64
-	TopActorName       *string
-	TopActorCount      int
-	ActorBreakdown     []ActorItem
-	NewStamps          []Stamp
-	MarathonsUnlocked  []Marathon
-	CollectionDeltas   []CollectionDeltaItem
-	Achievements       []AchievementItem
-	PeakActivityDate   *string
-	PeakActivityCount  int
-	ActivityDays       []ActivityDay
-	StreakCurrent      int
-	StreakBestInPeriod int
-	DominantMoodAfter  *string
-	DominantCompany    *string
-	Ratings            []float64
+	Films                []TopFilm
+	TotalRated           int
+	AverageRating        float64
+	TopFilms             []TopFilm
+	AllFilmsSorted       []TopFilm
+	ActiveDays           map[time.Time]struct{}
+	GenreOfMonth         *string
+	GenreOfMonthCount    int
+	TopDirectorName      *string
+	TopDirectorCount     int
+	TopDirectorKpID      *int64
+	TopCountry           *string
+	TopCountryCount      int
+	NewCountriesCount    int
+	GenreBreakdown       []DistributionItem
+	DecadeBreakdown      []DecadeItem
+	DirectorBreakdown    []DirectorItem
+	FranchiseBreakdown   []FranchiseItem
+	TopActorKpID         *int64
+	TopActorName         *string
+	TopActorCount        int
+	ActorBreakdown       []ActorItem
+	NewStamps            []Stamp
+	MarathonsUnlocked    []Marathon
+	CollectionDeltas     []CollectionDeltaItem
+	Achievements         []AchievementItem
+	PeakActivityDate     *string
+	PeakActivityCount    int
+	ActivityDays         []ActivityDay
+	StreakCurrent        int
+	StreakBestInPeriod   int
+	DominantMoodAfter    *string
+	DominantCompany      *string
+	Ratings              []float64
+	LongestFilmTitle     *string
+	LongestFilmLength    *int
+	LongestFilmID        *int64
+	LongestFilmPosterURL *string
 }
 
 var monthLimits = PeriodLimits{Directors: 5, Franchises: 5, Actors: 5}
@@ -166,6 +170,10 @@ func buildResponse(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, ye
 		FunFacts:                funFacts,
 		ActivityDays:            agg.ActivityDays,
 		IsHidden:                hidden,
+		LongestFilmTitle:        agg.LongestFilmTitle,
+		LongestFilmLength:       agg.LongestFilmLength,
+		LongestFilmID:           agg.LongestFilmID,
+		LongestFilmPosterURL:    agg.LongestFilmPosterURL,
 	}
 	normalizeEmptySlices(&resp)
 	resp.AverageRating = jsonSafeFloat(resp.AverageRating)
@@ -248,6 +256,11 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 	var agg PeriodAggregate
 	var ratingSum float64
 	dayActivity := map[string]int{}
+	bestLongestLen := -1
+	var bestLongestRating float64
+	var bestLongestTitle *string
+	var bestLongestFilmID *int64
+	var bestLongestPoster *string
 
 	for _, row := range sqlRows {
 		cardID := int64(row.ID)
@@ -319,6 +332,18 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 			Rating:        rating,
 		})
 
+		if row.FilmLength.Valid {
+			flen := int(row.FilmLength.Int32)
+			if flen > bestLongestLen || (flen == bestLongestLen && rating > bestLongestRating) {
+				bestLongestLen = flen
+				bestLongestRating = rating
+				t := title
+				bestLongestTitle = &t
+				bestLongestFilmID = filmID
+				bestLongestPoster = posterURL
+			}
+		}
+
 		for _, g := range genres {
 			g = strings.TrimSpace(g)
 			if g != "" {
@@ -367,6 +392,14 @@ func BuildPeriodAggregate(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 				companyCount[c]++
 			}
 		}
+	}
+
+	if bestLongestLen >= 0 {
+		l := bestLongestLen
+		agg.LongestFilmLength = &l
+		agg.LongestFilmTitle = bestLongestTitle
+		agg.LongestFilmID = bestLongestFilmID
+		agg.LongestFilmPosterURL = bestLongestPoster
 	}
 
 	agg.TotalRated = len(agg.Films)
@@ -852,12 +885,5 @@ func previousPeriodDeltas(ctx context.Context, pool *pgxpool.Pool, userID uuid.U
 
 func vsPreviousMonth(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, totalRated int, avg float64, prevYear, prevMonth int) (*int, *float64, error) {
 	prevStart, prevEnd := MonthBounds(prevYear, prevMonth)
-	return previousPeriodDeltas(ctx, pool, userID, prevStart, prevEnd, totalRated, avg)
-}
-
-// VsPreviousWeek compares totals to the prior ISO week window.
-func VsPreviousWeek(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, windowStart time.Time, totalRated int, avg float64) (*int, *float64, error) {
-	prevEnd := windowStart
-	prevStart := windowStart.AddDate(0, 0, -7)
 	return previousPeriodDeltas(ctx, pool, userID, prevStart, prevEnd, totalRated, avg)
 }

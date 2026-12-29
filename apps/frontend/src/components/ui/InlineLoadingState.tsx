@@ -16,13 +16,13 @@ export function InlineLoadingState({
           className="size-8 animate-spin rounded-full border-2 border-(--tgui--divider_color) border-t-(--filmony-mint,#5eead4)"
           aria-hidden
         />
-        <p className="text-sm text-(--tgui--hint_color)">{message}</p>
+        <p className="text-sm text-(--filmony-muted)">{message}</p>
       </div>
     )
   }
 
   return (
-    <div className={`px-4 py-16 text-center text-sm text-(--tgui--hint_color) ${className ?? ''}`}>
+    <div className={`px-4 py-16 text-center text-sm text-(--filmony-muted) ${className ?? ''}`}>
       <p className="filmony-text-panel inline-block">{message}</p>
     </div>
   )

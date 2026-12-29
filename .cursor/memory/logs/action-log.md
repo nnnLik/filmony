@@ -12,6 +12,8 @@
 - Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-29T004309Z-monthly-digest-only-phase2-closeout.md`
+- `2026-12-28T224052Z-monthly-digest-only-phase1-closeout.md`
 - `2026-12-27T025000Z-discovery-ui-refresh-closeout.md`
 - `2026-12-27T020000Z-remove-collection-pins-closeout.md`
 - `2026-12-27T235500Z-remove-taste-quiz-closeout.md`
@@ -35,6 +37,3 @@
 - `2026-08-10T224800Z-film-hls-playback-closeout.md`
 - `2026-08-10-search-catalog-redesign-closeout.md`
 - `2026-08-10-profile-directors-top20-closeout.md`
-- `2026-08-10-profile-actors-top20-closeout.md`
-- `2026-08-10-standalone-web-telegram-login-closeout.md`
-- `2026-08-10-film-cast-store-all-closeout.md`

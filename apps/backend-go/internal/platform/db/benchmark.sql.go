@@ -149,21 +149,6 @@ func (q *Queries) GetLatestFeedPostIDByUser(ctx context.Context, userID pgtype.U
 	return id, err
 }
 
-const getLatestPersonalDigestWeekPeriodKey = `-- name: GetLatestPersonalDigestWeekPeriodKey :one
-SELECT period_key
-FROM personal_digest_delivery_state
-WHERE user_id = $1 AND period = 'week'
-ORDER BY period_key DESC
-LIMIT 1
-`
-
-func (q *Queries) GetLatestPersonalDigestWeekPeriodKey(ctx context.Context, userID pgtype.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, getLatestPersonalDigestWeekPeriodKey, userID)
-	var period_key string
-	err := row.Scan(&period_key)
-	return period_key, err
-}
-
 const getLatestUserCardCommentIDForUser = `-- name: GetLatestUserCardCommentIDForUser :one
 SELECT c.id
 FROM card_comment c

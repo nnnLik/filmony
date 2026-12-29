@@ -11,7 +11,6 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/monthlyrecap"
-	"github.com/filmony/filmony/backend-go/internal/personaldigest"
 )
 
 func (d *Deps) handleMyLatestMonthlyRecap(w http.ResponseWriter, r *http.Request) {
@@ -30,14 +29,6 @@ func (d *Deps) handleMyMonthlyRecap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.serveMonthlyRecap(w, r, &year, &month)
-}
-
-func (d *Deps) handleMyLatestWeeklyDigest(w http.ResponseWriter, r *http.Request) {
-	d.serveWeeklyDigest(w, r, "")
-}
-
-func (d *Deps) handleMyWeeklyDigest(w http.ResponseWriter, r *http.Request) {
-	d.serveWeeklyDigest(w, r, chi.URLParam(r, "period_key"))
 }
 
 func (d *Deps) handleMyLatestMonthlyDigest(w http.ResponseWriter, r *http.Request) {
@@ -147,41 +138,6 @@ func (d *Deps) serveMonthlyRecap(w http.ResponseWriter, r *http.Request, year, m
 			return
 		}
 		d.respondInternalError(w, r, "monthly recap", err, "monthly_recap")
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(body)
-}
-
-func (d *Deps) serveWeeklyDigest(w http.ResponseWriter, r *http.Request, periodKey string) {
-	id, ok := auth.UserID(r)
-	if !ok {
-		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
-		return
-	}
-	if !d.requireDB(w) {
-		return
-	}
-	var (
-		body []byte
-		err  error
-	)
-	if periodKey == "" {
-		body, err = personaldigest.BuildLatestWeeklyJSON(r.Context(), d.DB.Pool, id)
-	} else {
-		body, err = personaldigest.BuildWeeklyJSON(r.Context(), d.DB.Pool, id, periodKey)
-	}
-	if err != nil {
-		if errors.Is(err, personaldigest.ErrInvalidPeriod) {
-			apijson.DetailError(w, http.StatusUnprocessableEntity, "invalid period key")
-			return
-		}
-		if errors.Is(err, personaldigest.ErrNotFound) {
-			apijson.DetailError(w, http.StatusNotFound, "digest not found")
-			return
-		}
-		d.respondInternalError(w, r, "weekly digest", err, "weekly_digest")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

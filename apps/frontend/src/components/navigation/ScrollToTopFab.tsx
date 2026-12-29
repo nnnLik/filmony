@@ -61,7 +61,7 @@ export function ScrollToTopFab() {
       style={{
         bottom:
           aboveBottomNav && bottomNavVisible
-            ? 'calc(5.75rem + env(safe-area-inset-bottom, 0px) + 10px)'
+            ? 'calc(7.25rem + env(safe-area-inset-bottom, 0px) + 10px)'
             : 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
       }}
       aria-hidden={!visible}

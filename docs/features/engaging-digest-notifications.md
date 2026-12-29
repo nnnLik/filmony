@@ -1,32 +1,14 @@
 # Engaging Digest Notifications
 
-Rich copy patterns for subscribed-activity digest items. The standalone 6-hour Telegram digest pipeline (`tasks.telegram_engagement.send_subscribed_activity_digests`) was removed; candidate collection and message templates are reused in the **weekly personal digest** friends block.
+**REMOVED (2026-12):** Rich copy patterns for subscribed-activity digest items lived only in the **weekly** personal digest friends block. The standalone 6-hour Telegram pipeline (`tasks.telegram_engagement.send_subscribed_activity_digests`) was removed earlier; candidate collection and templates were reused in that weekly block until phase 2 retired weekly digest entirely.
 
-## Behavior
+There is no friends-activity block in the **monthly** personal digest. Monthly product behavior is documented in [monthly-recap.md](monthly-recap.md) and [monthly-digest-only-phase2.md](monthly-digest-only-phase2.md).
 
-When friends-activity items are rendered in the weekly digest, the builder:
+## Historical behavior (weekly digest only)
 
-1. Computes **window stats** from the scored candidate pool: card/post counts, active authors, average rating, top genres, 9+ count, favorites.
-2. Picks a **deterministic intro** (seed: recipient + window start) from variants:
-   - genre trend + avg rating
-   - high-rating spotlight (2+ cards at 9+)
-   - activity pulse (4+ events, 2+ authors)
-   - favorites highlight
-   - fallback header
-3. Renders each selected item with a **kind-specific template**:
-   - `new_user_card`: title, year, rating, favorite star, genres, tags, mood-after
-   - `high_rating_card`: rating spotlight with genres
-   - `new_feed_post`: feed snippet
-   - `author_activity_summary`: separate card/post counts
-
-Sparse data falls back to the default intro and minimal item lines (no empty stat lines).
-
-## Key services (still in use)
-
-- `CollectSubscribedActivityDigestCandidatesService` — enriched metadata + tags (friends section input)
-- `BuildPersonalDigestFriendsSectionService` — weekly digest friends block assembly
+When friends-activity items were rendered in the weekly digest, the builder computed window stats from the scored candidate pool, picked a deterministic intro (seed: recipient + window start), and rendered kind-specific templates for user cards, high ratings, feed posts, and author summaries. `CollectSubscribedActivityDigestCandidatesService` and `BuildPersonalDigestFriendsSectionService` implemented that path; both are gone with weekly digest removal.
 
 ## Related
 
-- Personal digest: [personal-digest-redesign.md](./personal-digest-redesign.md)
+- Monthly recap: [monthly-recap.md](./monthly-recap.md)
 - Base digest feature (historical): [subscribed-activity-telegram-digest.md](./subscribed-activity-telegram-digest.md)

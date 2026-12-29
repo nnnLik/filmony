@@ -26,16 +26,18 @@ export function TabEmptyState({
   className,
 }: TabEmptyStateProps) {
   return (
-    <div className={`filmony-text-panel py-8 text-center ${className ?? ''}`}>
+    <div
+      className={`filmony-state rounded-2xl px-5 py-10 text-center ${className ?? ''}`}
+    >
       {poolKey != null ? (
         <PlayfulHint
           poolKey={poolKey}
           fallback={fallback}
           userId={userId}
-          className="text-sm text-(--tgui--hint_color)"
+          className="text-sm leading-relaxed text-(--filmony-muted)"
         />
       ) : (
-        <p className="text-sm text-(--tgui--hint_color)">{fallback}</p>
+        <p className="text-sm leading-relaxed text-(--filmony-muted)">{fallback}</p>
       )}
       {action != null ? (
         <div className="mt-4">

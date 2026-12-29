@@ -1,54 +1,53 @@
 # Personal digest redesign
 
-Unified weekly and monthly personal digest product: in-app pages, Telegram delivery, and a shared `BuildPersonalDigestService` composer.
+Monthly personal digest product: in-app recap pages, Telegram delivery on the 1st of each month, and a shared `BuildPersonalDigestService` composer for calendar months.
 
-**Design spec:** `docs/superpowers/specs/2026-08-08-personal-digest-redesign-design.md`
+**Design spec (historical):** `docs/superpowers/specs/2026-08-08-personal-digest-redesign-design.md` — superseded by monthly-only (2026-12). Ship log: [monthly-digest-only-phase1](monthly-digest-only-phase1.md), [monthly-digest-only-phase2](monthly-digest-only-phase2.md).
 
-## Products
+## Product
 
-| Period | In-app | Telegram cron | `period_key` |
-|--------|--------|---------------|--------------|
-| Week | `/me/digest/week/:periodKey` | Mon 10:00 UTC | `2026-W19` |
-| Month | `/me/digest/month/:year/:month` | 1st 10:00 UTC | `2026-05` |
+| Period | In-app | Telegram cron (prod) | `period_key` |
+|--------|--------|----------------------|--------------|
+| Month | `/me/recap/:year/:month`, `/me/digest/month/:year/:month` | 1st 10:00 UTC — sole scheduled digest | `2026-05` |
+
+**Production Telegram:** `filmony-cli personal-digest monthly` only (Go CLI on `filmony-backend`). Weekly digest and weekly-controversy were removed in 2026-12 (phase 2).
 
 ## Backend services
 
 | Service | Role |
 |---------|------|
-| `BuildPersonalDigestService` | Orchestrates digest DTO for week/month |
-| `BuildPersonalDigestFriendsSectionService` | Weekly friends block |
+| `BuildPersonalDigestService` | Orchestrates monthly digest DTO |
 | `BuildPersonalDigestFunFactsService` | Rule-based fun facts + microFun fallback |
 | `RenderPersonalDigestTelegramService` | HTML Telegram body |
 | `SendPersonalDigestTelegramService` | Idempotent send + `personal_digest_delivery_state` |
-| `ListDuePersonalDigestRecipientIdsService` | Eligible recipients per period |
+| `ListDuePersonalDigestRecipientIdsService` | Eligible recipients per month |
 
-Celery entrypoints: `tasks.personal_digest.send_weekly_personal_digests`, `tasks.personal_digest.send_monthly_personal_digests`.
+Worker/CLI entrypoint: `filmony-cli personal-digest monthly` (enqueues Asynq sends; no weekly command).
 
 ## Fun facts (Phase 3)
 
-Rule plugins (`genre_dominance`, `rating_all_high`, `rating_wide_spread`, `era_skew`, `collection_sprint`, `marathon_complete`, `new_country_burst`, `streak_record`, `microfun_fallback`) score insights; top **3** (week) or **5** (month) lines are returned with deterministic tie-break on `user_id + period_key`.
+Rule plugins (`genre_dominance`, `rating_all_high`, `rating_wide_spread`, `era_skew`, `collection_sprint`, `marathon_complete`, `new_country_burst`, `streak_record`, `microfun_fallback`) score insights; top **5** lines per month with deterministic tie-break on `user_id + period_key`.
 
-MicroFun pools: `digest_weekly`, `digest_monthly` (backend + `frontend/src/lib/microFun/microFunCopy.ts`).
+MicroFun pool: `digest_monthly` only (backend + `frontend/src/lib/microFun/microFunCopy.ts`).
 
 ## API
 
-- `GET /api/me/digest/week/{period_key}` / `.../week/latest`
 - `GET /api/me/digest/month/{year}/{month}` / `.../month/latest`
+- Legacy recap routes (same aggregation): `GET /api/me/recap/{year}/{month}`, `GET /api/me/recap/latest`
 
-Legacy monthly recap routes remain; monthly digest reuses recap aggregation with extended DTO fields.
+Weekly digest routes and `GET /api/me/weekly-controversy` were removed 2026-12-29.
 
 ## Frontend
 
-- `WeeklyDigestPage.tsx` — weekly in-app digest
 - `MonthlyRecapPage.tsx` — monthly recap/digest with fun facts section
-- Deep links: `wd{period_key}`, `md{year}-{month}` via `mini_app_link.py`
+- Routes: `/me/recap/:year/:month`, `/me/recap/latest`, `/me/digest/month/:year/:month`, `/me/digest/month/latest`
+- Telegram deep link: `startapp=md{year}-{month}` (see [monthly-recap.md](monthly-recap.md))
+- Legacy Telegram `startapp=wd*` params redirect to `/me/recap/latest` (no weekly UI)
 
 ## Legacy pipelines removed
 
-The following standalone Celery pipelines were removed after this redesign (code deleted; DB state tables kept where noted):
+The following standalone pipelines were removed after this redesign:
 
-- `tasks.monthly_recap.send_monthly_recap_nudges` → `tasks.personal_digest.send_monthly_personal_digests`
-- `tasks.telegram_engagement.send_subscribed_activity_digests` (6h subscribed-activity digest)
-- `tasks.weekly_controversy.send_weekly_controversy_digests` → controversy block in weekly personal digest
-
-Candidate collectors (`subscribed_activity_digest_candidates.py`, `ComputeWeeklyControversyService`) remain in use inside the weekly digest composer.
+- `tasks.monthly_recap.send_monthly_recap_nudges` → monthly personal digest (`filmony-cli personal-digest monthly`)
+- `tasks.telegram_engagement.send_subscribed_activity_digests` (6h subscribed-activity digest) and weekly friends block — see [engaging-digest-notifications.md](engaging-digest-notifications.md)
+- `tasks.weekly_controversy.send_weekly_controversy_digests` and weekly personal digest (cron, API, UI, `weekly_controversy_state` table) — [monthly-digest-only-phase2.md](monthly-digest-only-phase2.md)

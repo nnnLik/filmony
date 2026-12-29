@@ -1,4 +1,4 @@
-# Generated 2026-12-21T01:02:17Z by infra/scripts/backend-schema-refresh.sh
+# Generated 2026-12-29T00:42:53Z by infra/scripts/backend-schema-refresh.sh
 # New DDL after this squash: add db/migrations/*.sql only; refresh this file occasionally.
 20261213120000_backfill_rated_user_cards.sql
 20261213140000_achievement_v2_unified.sql
@@ -10,3 +10,17 @@
 20261221170000_seed_five_director_collections.sql
 20261221200000_trim_director_collection_films.sql
 20261221210000_integration_schema_parity.sql
+20261221220000_director_collection_bios.sql
+20261221230000_seed_four_director_collections.sql
+20261221240000_director_collection_witty_descriptions.sql
+20261221250000_trim_director_collections_without_poster.sql
+20261221260000_restore_enriched_director_collection_films.sql
+20261221270000_remove_unreleased_director_collection_films.sql
+20261221280000_seed_bergman_cameron_director_collections.sql
+20261222210000_normalize_filmy_shelf_name.sql
+20261227010000_drop_user_bio.sql
+20261227020000_drop_taste_quiz.sql
+20261227030000_drop_user_collection_pin.sql
+20261227040000_discovery_ui_refresh.sql
+20261227110000_drop_user_profile_showcase.sql
+20261229003820_drop_weekly_controversy_state.sql

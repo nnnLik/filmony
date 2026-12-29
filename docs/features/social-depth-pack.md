@@ -1,6 +1,6 @@
 # Social Depth Pack
 
-Четыре связанные социальные фичи для усиления «Позже», совместных просмотров и вовлечения.
+Три активные социальные фичи для усиления «Позже», совместных просмотров и стриков. (Ранее в пакет входила «спорная карточка недели» — удалена вместе с еженедельным digest, 2026-12-29.)
 
 ## A — Пересечение «Позже»
 
@@ -28,19 +28,6 @@
 
 **Celery:** `tasks.watch_session.finalize_watch_session_if_ready` (worker; beat не в compose).
 
-## C — Спорная карточка недели
-
-**Круг:** following (как «Друзья оценили»).
-
-**Метрика:** `max(rating) − min(rating)` при ≥3 оценках; окно 7 дней с fallback.
-
-**API:** `GET /api/me/weekly-controversy`
-
-**Доставка:**
-- **In-app:** `GET /api/me/weekly-controversy` + чип на community page: «Разброс X · N друзей»
-- **Telegram:** блок «спорная карточка» внутри еженедельного personal digest (`tasks.personal_digest.send_weekly_personal_digests`), не отдельный cron
-- Таблица `weekly_controversy_state` сохраняется для persisted state и обогащения API
-
 ## D — Стрик оценок
 
 **Правило:** календарный день UTC с ≥1 rated card (`completed_at`, не planned).
@@ -54,15 +41,14 @@
 ## Миграции
 
 - `d5e6f7a89012` — `watch_session`, `feed_post.watch_session_id`
-- `d5e6f7a8b901` — `weekly_controversy_state`
-- `e6f7a8b90123` — `weekly_controversy_state.link_card_id`
+- ~~`d5e6f7a8b901` / `e6f7a8b90123` — `weekly_controversy_state`~~ — таблица снята 2026-12-29 (`20261229003820_drop_weekly_controversy_state.sql`)
 
 ## Тесты
 
 - `backend/src/tests/api/test_watchlist_overlaps_routes.py`
 - `backend/src/tests/services/test_watch_session_services.py`
-- `backend/src/tests/integration/api/test_weekly_controversy_routes.py`
+- ~~`backend/src/tests/integration/api/test_weekly_controversy_routes.py`~~ — удалено с weekly-controversy (2026-12-29)
 - `backend/src/tests/services/test_mini_app_link.py`
 - `backend/src/tests/api/test_streaks_routes.py`
 
-Полный прогон: `make backend-test` (535 passed). Frontend: `npm run lint && npm run build`.
+Полный прогон: `make backend-test`. Frontend: `npm run lint && npm run build`.

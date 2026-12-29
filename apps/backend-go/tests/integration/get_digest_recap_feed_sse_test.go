@@ -23,12 +23,17 @@ func TestMonthlyRecapNotFoundWithoutActivity(t *testing.T) {
 func TestMonthlyRecapLatestWithPriorMonthActivity(t *testing.T) {
 	h := support.New(t)
 	userID, tok := h.InsertUser(t, 993002)
-	cardID := support.SeedUserCardRating(t, h.Pool, userID, support.SeedFilm(t, h.Pool, 99300201, "Recap Film", []string{"драма"}, 9930021, "Director R"), 99300201, 8.5)
+	filmID := support.SeedFilm(t, h.Pool, 99300201, "Recap Film", []string{"драма"}, 9930021, "Director R")
+	_, err := h.Pool.Exec(context.Background(), `UPDATE film SET film_length = 142 WHERE id = $1`, filmID)
+	if err != nil {
+		t.Fatalf("set film_length: %v", err)
+	}
+	cardID := support.SeedUserCardRating(t, h.Pool, userID, filmID, 99300201, 8.5)
 
 	year, month := monthlyrecap.PreviousCompleteMonth(time.Now().UTC())
 	mid, _ := monthlyrecap.MonthBounds(year, month)
 	completedAt := mid.AddDate(0, 0, 10).UTC()
-	_, err := h.Pool.Exec(context.Background(), `UPDATE user_card SET completed_at = $2 WHERE id = $1`, cardID, completedAt)
+	_, err = h.Pool.Exec(context.Background(), `UPDATE user_card SET completed_at = $2 WHERE id = $1`, cardID, completedAt)
 	if err != nil {
 		t.Fatalf("set completed_at: %v", err)
 	}
@@ -48,9 +53,11 @@ func TestMonthlyRecapLatestWithPriorMonthActivity(t *testing.T) {
 		t.Fatalf("status: got %d, want 200", resp.StatusCode)
 	}
 	var body struct {
-		TotalRated int `json:"total_rated"`
-		Year       int `json:"year"`
-		Month      int `json:"month"`
+		TotalRated        int     `json:"total_rated"`
+		Year              int     `json:"year"`
+		Month             int     `json:"month"`
+		LongestFilmLength *int    `json:"longest_film_length"`
+		LongestFilmTitle  *string `json:"longest_film_title"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatal(err)
@@ -60,6 +67,20 @@ func TestMonthlyRecapLatestWithPriorMonthActivity(t *testing.T) {
 	}
 	if body.Year != year || body.Month != month {
 		t.Fatalf("period: got %d-%d, want %d-%d", body.Year, body.Month, year, month)
+	}
+	if body.LongestFilmLength == nil || *body.LongestFilmLength != 142 {
+		got := -1
+		if body.LongestFilmLength != nil {
+			got = *body.LongestFilmLength
+		}
+		t.Fatalf("longest_film_length: got %d, want 142", got)
+	}
+	if body.LongestFilmTitle == nil || *body.LongestFilmTitle != "Recap Film" {
+		got := ""
+		if body.LongestFilmTitle != nil {
+			got = *body.LongestFilmTitle
+		}
+		t.Fatalf("longest_film_title: got %q, want %q", got, "Recap Film")
 	}
 }
 

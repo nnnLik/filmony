@@ -40,13 +40,6 @@ JOIN user_card uc ON uc.film_id = fa.film_id
 WHERE uc.user_id = $1
 LIMIT 1;
 
--- name: GetLatestPersonalDigestWeekPeriodKey :one
-SELECT period_key
-FROM personal_digest_delivery_state
-WHERE user_id = $1 AND period = 'week'
-ORDER BY period_key DESC
-LIMIT 1;
-
 -- name: GetLatestUserCardCommentIDForUser :one
 SELECT c.id
 FROM card_comment c

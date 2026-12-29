@@ -3,6 +3,11 @@
 @source '../src/**/*.{tsx,ts}';
 @source not '../src/**/*.test.{tsx,ts}';
 
+:root {
+  --filmony-font-display: 'Unbounded', system-ui, sans-serif;
+  --filmony-font-body: 'Manrope', system-ui, sans-serif;
+}
+
 /* Filmony: forced dark, «midnight bioluminescence» — mint cyan on ink blue, warm amber accents */
 .filmony-theme {
   color-scheme: dark;
@@ -15,8 +20,30 @@
   --filmony-mint-dim: #3db8a5;
   --filmony-amber: #e8b86d;
   --filmony-text: #e8f0f7;
-  --filmony-muted: #7f95ab;
+  --filmony-muted: #a8bdd0; /* was #7f95ab, raise contrast on dark bg */
   --filmony-danger: #ff7a8c;
+
+  --filmony-space-1: 0.25rem;
+  --filmony-space-2: 0.5rem;
+  --filmony-space-3: 0.75rem;
+  --filmony-space-4: 1rem;
+  --filmony-space-5: 1.25rem;
+  --filmony-space-6: 1.5rem;
+  --filmony-radius-sm: 0.5rem;
+  --filmony-radius-md: 0.75rem;
+  --filmony-radius-lg: 1rem;
+  --filmony-radius-xl: 1.25rem;
+  --filmony-radius-pill: 9999px;
+  --filmony-shadow-card: 0 10px 40px -14px rgba(0, 0, 0, 0.45);
+  --filmony-shadow-nav: 0 12px 48px rgba(0, 0, 0, 0.45);
+  --filmony-z-nav: 30;
+  --filmony-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --filmony-duration-fast: 160ms;
+  --filmony-duration-base: 220ms;
+  --filmony-duration-slow: 360ms;
+  --filmony-font-display: 'Unbounded', system-ui, sans-serif;
+  --filmony-font-body: 'Manrope', system-ui, sans-serif;
+  --filmony-bottom-nav-offset: calc(5.75rem + env(safe-area-inset-bottom));
 
   /* Telegram theme bridge — so host theme does not wash out our palette */
   --tg-theme-bg-color: var(--filmony-void);
@@ -53,7 +80,7 @@
   --tgui--quartenary_bg_color: #1e2d3f;
   --tgui--segmented_control_active_bg: var(--filmony-void);
   --tgui--card_bg_color: #152030;
-  --tgui--secondary_hint_color: #6b7f94;
+  --tgui--secondary_hint_color: #93a8bc;
   --tgui--secondary_fill: color-mix(in srgb, var(--filmony-mint) 16%, transparent);
   --tgui--plain_background: color-mix(in srgb, var(--filmony-mint) 8%, transparent);
   --tgui--plain_foreground: var(--filmony-text);
@@ -71,10 +98,32 @@
   padding: 0.875rem 1rem;
 }
 
+.filmony-display {
+  font-family: var(--filmony-font-display);
+}
+
+.filmony-state {
+  border-radius: var(--filmony-radius-lg, 1rem);
+  background: var(--tgui--secondary_bg_color);
+  border: 1px solid var(--tgui--divider);
+  padding: var(--filmony-space-4, 1rem);
+}
+
+.filmony-state--error {
+  background: color-mix(in srgb, var(--filmony-danger) 12%, var(--filmony-surface));
+  border-color: color-mix(in srgb, var(--filmony-danger) 28%, transparent);
+}
+
+.filmony-state--success {
+  background: color-mix(in srgb, var(--filmony-mint) 12%, var(--filmony-surface));
+  border-color: color-mix(in srgb, var(--filmony-mint) 28%, transparent);
+}
+
 html,
 body,
 #root {
   min-height: 100%;
+  font-family: var(--filmony-font-body, 'Manrope', system-ui, sans-serif);
 }
 
 body {
@@ -163,6 +212,17 @@ body {
 
 .yr-parallax-hero {
   transform: translate3d(calc(var(--yr-px) * 0.22), calc(var(--yr-py) * 0.22), 0);
+}
+
+.filmony-poster-parallax {
+  transform: translate3d(var(--poster-px, 0px), var(--poster-py, 0px), 0) scale(1.04);
+  transition: transform var(--filmony-duration-fast) var(--filmony-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filmony-poster-parallax {
+    transform: none;
+  }
 }
 
 @keyframes yr-cover-tile-in {
@@ -499,4 +559,12 @@ body {
 
 .filmony-detail-menu-pop {
   animation: filmony-detail-fade-in 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filmony-theme * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
