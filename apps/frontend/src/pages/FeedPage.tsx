@@ -10,7 +10,12 @@ import {
   useState,
   useTransition,
   type ComponentProps,
+  type CSSProperties,
 } from 'react'
+
+function feedListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 
 import { NavigationType, useLocation, useNavigate, useNavigationType, type Location } from 'react-router'
 
@@ -363,10 +368,12 @@ export function FeedPage() {
 
   const renderFeedEntry = useCallback(
     (entry: FeedMovieCardPage['items'][number], index: number) => {
+      const enterClassName = 'motion-enter'
+      const enterStyle = feedListItemEnterStyle(index)
       if (entry.kind === 'media_news') {
         const dimN = isGlobalFeedMediaNewsDetailOpened(entry.id)
         return (
-          <div className={dimN ? 'opacity-0.88' : undefined}>
+          <div className={`${enterClassName} ${dimN ? 'opacity-0.88' : ''}`} style={enterStyle}>
             <MediaNewsFeedCard
               item={entry}
               viewerUserId={viewerUserIdString}
@@ -379,7 +386,7 @@ export function FeedPage() {
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
         return (
-          <div className={dim ? 'opacity-0.88' : undefined}>
+          <div className={`${enterClassName} ${dim ? 'opacity-0.88' : ''}`} style={enterStyle}>
             <FeedPostCard
               post={entry}
               viewerUserId={viewerUserIdString}
@@ -391,7 +398,7 @@ export function FeedPage() {
       }
       const dimC = isGlobalFeedCardDetailOpened(entry.id)
       return (
-        <div className={dimC ? 'opacity-0.88' : undefined}>
+        <div className={`${enterClassName} ${dimC ? 'opacity-0.88' : ''}`} style={enterStyle}>
           <FeedCard
             card={entry}
             viewerUserId={viewerUserIdString}

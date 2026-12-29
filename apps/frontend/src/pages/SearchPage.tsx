@@ -1,7 +1,11 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+
+function searchListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import {
@@ -279,6 +283,7 @@ function SearchCardsPanel({
           hasNextPage={filmsQuery.hasNextPage}
           isFetchingNextPage={filmsQuery.isFetchingNextPage}
           enableWatchlistLongPress
+          motionEnterList
           onLoadMore={() => {
             void filmsQuery.fetchNextPage()
           }}
@@ -356,7 +361,11 @@ function SearchPeoplePanel({
       {filteredUsers.length === 0 ? (
         <p className="text-sm text-(--tgui--hint_color)">Никого не нашли по этому запросу.</p>
       ) : (
-        filteredUsers.map((user) => <CommunityMemberRow key={user.id} user={user} />)
+        filteredUsers.map((user, index) => (
+          <div key={user.id} className="motion-enter" style={searchListItemEnterStyle(index)}>
+            <CommunityMemberRow user={user} />
+          </div>
+        ))
       )}
     </div>
   )

@@ -104,7 +104,7 @@ import {
   type FollowingRatingRow,
 } from '../lib/followingRatingsDisplay'
 import { FilmSynopsisBlock } from '../components/films/FilmSynopsisBlock'
-import { useRemoveMovieCard } from '../hooks/useRemoveMovieCard'
+import { useRemoveMovieCard, waitForMotionDissolve } from '../hooks/useRemoveMovieCard'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { usePaginatedComments } from '../hooks/usePaginatedComments'
 import { useCommentScrollHighlight } from '../hooks/useCommentScrollHighlight'
@@ -214,6 +214,7 @@ export function MovieCardDetailPage() {
   const [editBusy, setEditBusy] = useState(false)
   const [deleteCommentBusyId, setDeleteCommentBusyId] = useState<number | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [cardDissolving, setCardDissolving] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState<
     { kind: 'card' } | { kind: 'comment'; commentId: number } | null
   >(null)
@@ -592,12 +593,15 @@ export function MovieCardDetailPage() {
     setDeleteBusy(true)
     setError(null)
     setActionMenuOpen(false)
+    setCardDissolving(true)
     try {
+      await waitForMotionDissolve()
       await removeMovieCardRequest(parsedCardId)
       clearMyProfileBundleCache()
       setDeleteConfirm(null)
       void navigate('/profile')
     } catch (e) {
+      setCardDissolving(false)
       if (e instanceof ApiError) {
         setError(formatApiDetail(e.detail))
       } else {
@@ -802,6 +806,7 @@ export function MovieCardDetailPage() {
             onSaveEditComment={handleSaveEdit}
             onDeleteComment={handleDeleteComment}
             streakByUserId={streakByUserId}
+            cardDissolving={cardDissolving}
           />
           </MentionProfileLookupProvider>
         ) : null}
@@ -896,6 +901,7 @@ type MovieCardDetailLoadedBodyProps = {
   onSaveEditComment: (commentId: number, imageUrl: string | null) => Promise<void>
   onDeleteComment: (commentId: number) => void
   streakByUserId: Record<string, StreakBatchItem>
+  cardDissolving: boolean
 }
 
 function MovieCardDetailLoadedBody({
@@ -904,6 +910,7 @@ function MovieCardDetailLoadedBody({
   cardDeepLinkUrl,
   isOwner,
   viewerId,
+  cardDissolving,
   followingRatings,
   comments,
   commentsById,
@@ -1057,6 +1064,7 @@ function MovieCardDetailLoadedBody({
   const [inWatchlist, setInWatchlist] = useState(false)
   const [plannedCardId, setPlannedCardId] = useState<number | null>(null)
   const [saveBusy, setSaveBusy] = useState(false)
+  const [watchlistDissolving, setWatchlistDissolving] = useState(false)
   const [saveToast, setSaveToast] = useState<string | null>(null)
   const [saveToastActions, setSaveToastActions] = useState<
     Array<{ label: string; onClick: () => void }> | undefined
@@ -1152,7 +1160,9 @@ function MovieCardDetailLoadedBody({
   const handleRemoveFromWatchlist = useCallback(async () => {
     if (watchlistCardId == null) return
     setSaveBusy(true)
+    setWatchlistDissolving(true)
     try {
+      await waitForMotionDissolve()
       const presence = await getMyWatchlistPresence(watchlistCardId)
       if (presence.in_watchlist) {
         const entryId = await findWatchlistEntryId(watchlistCardId)
@@ -1169,6 +1179,7 @@ function MovieCardDetailLoadedBody({
       setSaveToast('Не удалось убрать из «Позже»')
       setSaveToastActions(undefined)
     } finally {
+      setWatchlistDissolving(false)
       setSaveBusy(false)
     }
   }, [watchlistCardId])
@@ -1253,7 +1264,7 @@ function MovieCardDetailLoadedBody({
       />
       <div className="space-y-3">
             <div
-              className="filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint]"
+              className={`filmony-card-detail-panel-enter group/poster overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] contain-[paint] ${cardDissolving ? 'motion-dissolve' : ''}`}
               style={heroPanelStyle}
             >
               {isPlannedCard ? (
@@ -1368,7 +1379,9 @@ function MovieCardDetailLoadedBody({
                   />
                 </div>
                 {isPlannedCard ? (
-                  <p className="mt-1 text-sm leading-snug text-(--tgui--hint_color)">
+                  <p
+                    className={`mt-1 text-sm leading-snug text-(--tgui--hint_color) ${watchlistDissolving ? 'motion-dissolve' : ''}`}
+                  >
                     Ещё не посмотрел — в списке «Позже»
                   </p>
                 ) : null}
@@ -1424,7 +1437,7 @@ function MovieCardDetailLoadedBody({
                   className="mt-2 w-full"
                 />
                 {auth.kind === 'ready' ? (
-                <div className="mt-3">
+                <div className={`mt-3 ${!isPlannedCard && watchlistDissolving ? 'motion-dissolve' : ''}`}>
                   <FilmDetailActionBar
                     primary={
                       isOwner && primaryRateHref != null ? (

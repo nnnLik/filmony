@@ -1,4 +1,8 @@
-import { useCallback } from 'react'
+import { useCallback, type CSSProperties } from 'react'
+
+function collectionsListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 import { useSearchParams } from 'react-router'
 
 import { CollectionListItem } from '../components/collections/CollectionListItem'
@@ -89,13 +93,21 @@ export function CollectionsIndexPage() {
 
         {items.length > 0 ? (
           <ul className="space-y-3">
-            {items.map((collection) =>
-              source === 'directors' ? (
-                <DirectorCollectionListItem key={collection.slug} collection={collection} />
+            {items.map((collection, index) => {
+              const motionProps = {
+                className: 'motion-enter',
+                style: collectionsListItemEnterStyle(index),
+              }
+              return source === 'directors' ? (
+                <DirectorCollectionListItem
+                  key={collection.slug}
+                  collection={collection}
+                  {...motionProps}
+                />
               ) : (
-                <CollectionListItem key={collection.slug} collection={collection} />
-              ),
-            )}
+                <CollectionListItem key={collection.slug} collection={collection} {...motionProps} />
+              )
+            })}
           </ul>
         ) : null}
       </main>
