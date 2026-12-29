@@ -10,6 +10,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ErrNoNextFilm when there are no unrated films left in the collection.
@@ -65,6 +66,10 @@ func ListNextUnratedFilms(
 	if limit > 25 {
 		limit = 25
 	}
+	limit32, err := safeint.Int32FromInt(limit)
+	if err != nil {
+		return nil, err
+	}
 	coll, err := queries.GetActiveCollectionIDBySlug(ctx, slug)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -75,7 +80,7 @@ func ListNextUnratedFilms(
 	rows, err := queries.ListNextUnratedFilmsInCollection(ctx, db.ListNextUnratedFilmsInCollectionParams{
 		CollectionID: coll,
 		UserID:       viewerUUID(viewerID),
-		Limit:        int32(limit),
+		Limit:        limit32,
 	})
 	if err != nil {
 		return nil, err

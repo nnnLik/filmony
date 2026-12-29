@@ -9,6 +9,7 @@ import (
 
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
+	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
 )
 
 // ErrUnknownMood is returned when mood is not laugh|think|scare.
@@ -44,18 +45,22 @@ func Recommend(ctx context.Context, queries *db.Queries, userID uuid.UUID, moodN
 	if limit > 10 {
 		limit = 10
 	}
+	limit32, err := safeint.Int32FromInt(limit)
+	if err != nil {
+		return nil, err
+	}
 
 	watchRows, err := queries.ListMoodWatchlistFilms(ctx, db.ListMoodWatchlistFilmsParams{
 		UserID:  pgconv.UUID(userID),
 		Column2: genres,
-		Limit:   int32(limit),
+		Limit:   limit32,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	items := make([]Item, 0, limit)
-	seen := make([]int32, 0, limit)
+	items := make([]Item, 0, 10)
+	seen := make([]int32, 0, 10)
 	for _, row := range watchRows {
 		items = append(items, Item{
 			FilmID:     int(row.ID),
@@ -68,15 +73,19 @@ func Recommend(ctx context.Context, queries *db.Queries, userID uuid.UUID, moodN
 		})
 		seen = append(seen, row.ID)
 	}
-	if len(items) >= limit {
+	if len(items) >= int(limit32) {
 		return items, nil
 	}
 
+	remain32, err := safeint.Int32FromInt(limit - len(items))
+	if err != nil {
+		return nil, err
+	}
 	catalogRows, err := queries.ListMoodCatalogFilms(ctx, db.ListMoodCatalogFilmsParams{
 		Column1: genres,
 		Column2: seen,
 		UserID:  pgconv.UUID(userID),
-		Limit:   int32(limit - len(items)),
+		Limit:   remain32,
 	})
 	if err != nil {
 		return nil, err

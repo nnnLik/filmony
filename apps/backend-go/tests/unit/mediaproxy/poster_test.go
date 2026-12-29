@@ -55,6 +55,20 @@ func TestParsePosterSource(t *testing.T) {
 			t.Fatal("expected error")
 		}
 	})
+
+	t.Run("reject userinfo", func(t *testing.T) {
+		_, err := mediaproxy.ParsePosterSource("https://user:pass@kinopoiskapiunofficial.tech/x.jpg")
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
+
+	t.Run("reject empty src", func(t *testing.T) {
+		_, err := mediaproxy.ParsePosterSource("")
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -88,4 +102,31 @@ func TestFetchPoster(t *testing.T) {
 	if string(body) != "jpeg-bytes" || ct != "image/jpeg" {
 		t.Fatalf("body %q ct %q", body, ct)
 	}
+}
+
+func TestFetchPosterRejects(t *testing.T) {
+	dummy := &http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			t.Fatalf("unexpected request %s", req.URL)
+			return nil, nil
+		}),
+	}
+
+	t.Run("nil url", func(t *testing.T) {
+		_, _, err := mediaproxy.FetchPoster(context.Background(), dummy, nil)
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
+
+	t.Run("disallowed host", func(t *testing.T) {
+		u, err := url.Parse("https://evil.example/x.jpg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, err = mediaproxy.FetchPoster(context.Background(), dummy, u)
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
 }
