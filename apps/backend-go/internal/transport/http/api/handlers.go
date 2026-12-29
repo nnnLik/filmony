@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/apijson"
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/developer"
+	"github.com/filmony/filmony/backend-go/internal/mood"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
 	"github.com/filmony/filmony/backend-go/internal/streak"
 	"github.com/filmony/filmony/backend-go/internal/streaks"
@@ -177,4 +179,31 @@ func (d *Deps) handleFeatureFlags(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	apijson.Write(w, http.StatusOK, resp)
+}
+
+func (d *Deps) handleMoodRecommendations(w http.ResponseWriter, r *http.Request) {
+	id, ok := auth.UserID(r)
+	if !ok {
+		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	moodName := r.URL.Query().Get("mood")
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	items, err := mood.Recommend(r.Context(), d.DB.Queries, id, moodName, limit)
+	if err != nil {
+		if errors.Is(err, mood.ErrUnknownMood) {
+			apijson.DetailError(w, http.StatusBadRequest, "unknown mood")
+			return
+		}
+		d.Logger.Error("mood recommendations", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	if items == nil {
+		items = []mood.Item{}
+	}
+	apijson.Write(w, http.StatusOK, map[string]any{"items": items})
 }

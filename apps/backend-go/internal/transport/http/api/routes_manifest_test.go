@@ -57,6 +57,7 @@ var nativeGETPaths = []string{
 	"/api/directors",
 	"/api/actors/1",
 	"/api/franchises/kp_franchise:1",
+	"/api/recommendations/mood?mood=laugh&limit=10",
 	"/api/catalog/films",
 	"/api/catalog/search?provider=kinopoisk&q=abc",
 	"/api/catalog/candidates?q=abc",

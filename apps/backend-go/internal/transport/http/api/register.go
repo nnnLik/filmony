@@ -119,6 +119,7 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.With(require).Get("/franchises/*", d.handleFranchisePath)
 
+	r.With(require).Get("/recommendations/mood", d.handleMoodRecommendations)
 	r.With(require).Get("/catalog/films", d.handleCatalogFilms)
 	r.With(require).Get("/catalog/search", d.handleCatalogSearch)
 	r.With(require).Get("/catalog/candidates", d.handleCatalogCandidates)
