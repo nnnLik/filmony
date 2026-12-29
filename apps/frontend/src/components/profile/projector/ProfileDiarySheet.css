@@ -1,0 +1,48 @@
+.profile-diary-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.profile-diary-calendar__dow,
+.profile-diary-calendar__pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  font-size: 11px;
+  color: rgb(242 240 234 / 0.45);
+}
+
+.profile-diary-calendar__day {
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(242 240 234 / 0.06);
+  color: #f2f0ea;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-diary-calendar__day:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.profile-diary-calendar__day--1 {
+  background: rgb(255 197 107 / 0.22);
+}
+
+.profile-diary-calendar__day--2 {
+  background: rgb(255 197 107 / 0.4);
+}
+
+.profile-diary-calendar__day--3 {
+  background: rgb(255 197 107 / 0.62);
+}
+
+.profile-diary-calendar__day--4 {
+  background: rgb(255 197 107 / 0.88);
+  color: #1a1208;
+}

@@ -6,13 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MovieCard } from '../../../../api/profileTypes'
 import { ProfileFavoritesDeck } from '../ProfileFavoritesDeck'
 
-vi.mock('../../../../hooks/useFilmonyDeviceTilt', () => ({
-  useFilmonyDeviceTilt: () => ({
-    tiltRef: { current: null },
-    onTiltPointerDown: () => undefined,
-  }),
-}))
-
 vi.mock('../../../ui/PosterImage', () => ({
   PosterImage: () => <div data-testid="poster" />,
 }))
@@ -39,11 +32,11 @@ function card(id: number, title: string): MovieCard {
   }
 }
 
-function renderDeck(items: MovieCard[]) {
+function renderDeck(items: MovieCard[], onActiveIndexChange?: (index: number) => void) {
   return render(
     <AppRoot appearance="dark">
       <MemoryRouter>
-        <ProfileFavoritesDeck items={items} />
+        <ProfileFavoritesDeck items={items} onActiveIndexChange={onActiveIndexChange} />
       </MemoryRouter>
     </AppRoot>,
   )
@@ -121,7 +114,13 @@ describe('ProfileFavoritesDeck interaction', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens overlay on tap when pointer movement stays below swipe threshold', () => {
+  it('renders at most four cards on stage', () => {
+    const items = Array.from({ length: 12 }, (_, index) => card(index + 1, `Film ${index + 1}`))
+    renderDeck(items)
+    expect(screen.getAllByTestId('profile-favorites-deck-card')).toHaveLength(4)
+  })
+
+  it('opens closeup on tap when pointer movement stays below swipe threshold', () => {
     const { container } = renderDeck([card(1, 'Alpha'), card(2, 'Beta')])
     const stage = stageElement(container)
 
@@ -132,19 +131,22 @@ describe('ProfileFavoritesDeck interaction', () => {
     ])
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Alpha' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Открыть карточку' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alpha' })).toBeInTheDocument()
   })
 
   it('swipes to next card without opening overlay when movement exceeds threshold', () => {
-    const { container } = renderDeck([card(1, 'Alpha'), card(2, 'Beta')])
+    const onActiveIndexChange = vi.fn()
+    const { container } = renderDeck([card(1, 'Alpha'), card(2, 'Beta'), card(3, 'Gamma')], onActiveIndexChange)
     const stage = stageElement(container)
 
     pointerGesture(stage, [
       { type: 'down', clientX: 100 },
-      { type: 'move', clientX: 70 },
-      { type: 'up', clientX: 70 },
+      { type: 'move', clientX: 40 },
+      { type: 'up', clientX: 40 },
     ])
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onActiveIndexChange).toHaveBeenCalledWith(1)
   })
 })

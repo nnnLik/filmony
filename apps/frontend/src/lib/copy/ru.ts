@@ -158,29 +158,46 @@ export const copy = {
       share: 'Поделиться профилем',
       settings: 'Настройки профиля',
       settingsTitle: 'Настройки',
+      settingsClose: 'Закрыть',
       editProfile: 'Редактировать профиль',
-      exportCsv: 'Экспорт в CSV',
+      exportCsv: 'Экспорт CSV',
       exportBusy: 'Готовим файл…',
       ratingsCount: (n: number) => `${n} оценок`,
+      filmsInRelease: (n: number) => {
+        const mod10 = n % 10
+        const mod100 = n % 100
+        if (mod10 === 1 && mod100 !== 11) return `${n} фильм в прокате`
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} фильма в прокате`
+        return `${n} фильмов в прокате`
+      },
       favoritesLoading: 'Загружаем любимое…',
       favoritesEmpty: 'Пока нет любимых — отметьте сердечком в карточке фильма.',
       favoritesSwipeHint: 'Свайп влево или вправо — перелистнуть колоду.',
       favoritesTapHint: 'Нажмите на постер, чтобы открыть карточку.',
+      favoritesHint: 'Крути плёнку. Нажми на кадр: крупный план',
       statsTitle: 'Статистика',
+      statsAndCredits: 'Статистика и титры',
       creditsTitle: 'Титры',
       openStats: 'Открыть статистику',
       openCredits: 'Открыть титры',
-      yearRecapLabel: 'Итоги',
+      openStatsAndCredits: 'Открыть статистику и титры',
+      yearRecapLabel: 'Итоги года',
+      yearRecapHint: 'Смотреть свой год в кино',
       yearRecapAria: (year: number) => `Открыть итоги года ${year}`,
       monthlyRecapLoading: 'Загружаем итоги месяца…',
       monthlyRecapTitle: 'Итоги месяца',
+      monthlyRecapTear: 'Оторви',
       monthlyRecapAria: (monthLabel: string, year: number) =>
         `Открыть итоги за ${monthLabel} ${year}`,
       monthlyRecapRated: (n: number) => `${n} оценок за месяц`,
+      spectrumTitle: 'Твои оценки',
+      spectrumAll: (n: number) => `все ${n}`,
+      spectrumFiltered: (count: number, rating: number) => `${count} с оценкой ${rating}`,
       spectrumAria: 'Фильтр библиотеки по оценке',
       spectrumBucketAria: (bucket: number, count: number) =>
         `Оценка ${bucket}, карточек: ${count}`,
       diaryFabAria: 'Открыть дневник просмотров',
+      diaryOpen: 'Открыть дневник',
       diaryTitle: 'Дневник',
       diaryLoading: 'Загружаем активность…',
       diaryPrevMonth: 'Предыдущий месяц',
@@ -188,6 +205,8 @@ export const copy = {
       libraryLoading: 'Загружаем библиотеку…',
       libraryError: 'Не удалось загрузить карточки. Попробуйте снова.',
       exportErrorGeneric: 'Не удалось выгрузить CSV. Попробуйте позже.',
+      closeupRatingLabel: 'Твоя оценка',
+      closeupOpenCard: 'Открыть карточку',
     },
   },
 } as const

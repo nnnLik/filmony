@@ -1,20 +1,18 @@
 import { Button } from '@telegram-apps/telegram-ui'
-import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { postExportMyCardsCsv } from '../api/profileApi'
-import type { MovieCardPage, MyProfile } from '../api/profileTypes'
+import type { MovieCard } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
-import { ProfileLibraryToolbar } from '../components/profile/ProfileLibraryToolbar'
 import type { ProfileMainTab } from '../components/profile/ProfileMainTabs'
-import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
-import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
+import { ProfileCardCloseup } from '../components/profile/projector/ProfileCardCloseup'
 import { ProfileDiaryFab } from '../components/profile/projector/ProfileDiaryFab'
 import { ProfileDiarySheet } from '../components/profile/projector/ProfileDiarySheet'
 import { ProfileFavoritesDeck } from '../components/profile/projector/ProfileFavoritesDeck'
+import { ProfileLibraryPanel } from '../components/profile/projector/ProfileLibraryPanel'
 import { ProfileMonthlyRecapTicket } from '../components/profile/projector/ProfileMonthlyRecapTicket'
 import { ProfileProjectorHeader } from '../components/profile/projector/ProfileProjectorHeader'
 import { ProfileRatingSpectrum } from '../components/profile/projector/ProfileRatingSpectrum'
@@ -26,7 +24,6 @@ import { FilmonyBottomSheet } from '../components/ui/FilmonyBottomSheet'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { copy } from '../lib/copy/ru'
 import { copyTextToClipboard } from '../lib/copyTextToClipboard'
-import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
@@ -48,20 +45,15 @@ import {
   telegramBotOpenUrl,
 } from '../lib/telegramNotificationError'
 import { openTelegramShareUrl } from '../lib/telegramShare'
-import { useGamification } from '../hooks/useGamification'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
-import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
-import {
-  profileMoviesSegmentLoadsRated,
-  profileMoviesSegmentLoadsWatchlist,
-} from '../lib/profileMoviesSegment'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
-import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
 import { displayNameFromProfile } from '../lib/profileDisplay'
-import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
+import { readFilmPalette } from '../lib/filmPalette'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import { useNativeBackButton } from '../lib/telegram/nativeControls'
+
+import './ProfilePage.css'
 
 const MAIN_TAB_MOVIES: ProfileMainTab = 'movies'
 
@@ -89,16 +81,25 @@ async function sharePublicProfile(userId: string, title: string): Promise<void> 
   await copyTextToClipboard(url)
 }
 
+function resolveCurrentFavoritePalette(items: readonly MovieCard[], index: number) {
+  const card = items[index] ?? items[0]
+  const palette = card != null ? readFilmPalette(card) : null
+  return {
+    glow: palette?.dominant ?? '#5eead4',
+    beam: palette?.accent ?? '#ffc56b',
+  }
+}
+
 export function ProfilePage() {
   const auth = useAuthStatus()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const initialBundle = useMemo(() => readMyProfileBundleCache(), [])
 
-  const [moviesSegment, setMoviesSegment] = useProfileMoviesSegmentFromUrl()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
   const [diaryOpen, setDiaryOpen] = useState(false)
+  const [closeupCard, setCloseupCard] = useState<MovieCard | null>(null)
+  const [favoriteActiveIndex, setFavoriteActiveIndex] = useState(0)
   const [exportBusy, setExportBusy] = useState(false)
   const [exportOk, setExportOk] = useState<string | null>(null)
   const [exportTelegramErr, setExportTelegramErr] = useState<{
@@ -117,13 +118,12 @@ export function ProfilePage() {
   const profile = profileQuery.data ?? initialBundle?.profile ?? null
 
   const scrollLibraryIntoView = useCallback(() => {
-    setMoviesSegment('rated')
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         document.getElementById('profile-rated-cards-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     })
-  }, [setMoviesSegment])
+  }, [])
   useProfileYearRecapScroll({
     onBeforeScroll: scrollLibraryIntoView,
   })
@@ -138,23 +138,17 @@ export function ProfilePage() {
 
   const {
     cardsQuery,
-    watchlistQuery,
     cards,
-    watchlist,
     favoriteStripItems,
     cardsError,
     ratedCardsLoading,
-    watchlistError,
-    watchlistLoading,
     canLoadMoreCards,
-    canLoadMoreWatchlist,
     ratedCardsLoadMoreRef,
-    watchlistLoadMoreRef,
   } = useProfileMoviesContent({
     profileUserId: profile?.id ?? '',
     authReady,
     mainTab: MAIN_TAB_MOVIES,
-    moviesSegment,
+    moviesSegment: 'rated',
     ratedQuery,
     favoritesCount: profile?.favorites_count ?? 0,
     initialCardsPage:
@@ -166,8 +160,12 @@ export function ProfilePage() {
 
   const movieCardStatsQuery = useUserMovieCardStatsQuery(profile?.id ?? '', null)
   const spectrumCounts = useMemo(
-  () => buildSpectrumCountsFromDistribution(movieCardStatsQuery.data?.rating_distribution ?? []),
+    () => buildSpectrumCountsFromDistribution(movieCardStatsQuery.data?.rating_distribution ?? []),
     [movieCardStatsQuery.data?.rating_distribution],
+  )
+  const spectrumTotalCount = useMemo(
+    () => spectrumCounts.reduce((sum, n) => sum + n, 0),
+    [spectrumCounts],
   )
 
   const heatmapQuery = useUserActivityHeatmapQuery(profile?.id ?? '', null, {
@@ -184,34 +182,17 @@ export function ProfilePage() {
     return recap
   }, [recapQuery.data])
 
-  const streakUserIds = useMemo(() => {
-    if (profile == null) return []
-    return [profile.id]
-  }, [profile])
-  const { streakByUserId } = useRatingStreaksOfUsers(streakUserIds, {
-    enabled: streakUserIds.length > 0,
-  })
-  const gamificationQuery = useGamification({
-    enabled:
-      authReady &&
-      profile != null &&
-      profileMoviesSegmentLoadsRated(moviesSegment) &&
-      (cards?.items.length ?? 0) > 0,
-  })
+  const currentPalette = useMemo(
+    () => resolveCurrentFavoritePalette(favoriteStripItems, favoriteActiveIndex),
+    [favoriteActiveIndex, favoriteStripItems],
+  )
 
-  const shelfPhysicsMode = useMemo(() => {
-    if (gamificationQuery.data?.shelf_physics.mode != null) {
-      return gamificationQuery.data.shelf_physics.mode
-    }
-    const items = cards?.items
-    if (items != null && items.length > 0 && isDefaultRatedCardsQuery(ratedQuery)) {
-      return computeShelfPhysicsFromCards(items).mode
-    }
-    return 'neutral' as const
-  }, [gamificationQuery.data, cards, ratedQuery])
-
-  const sheetOpen = settingsOpen || statsOpen || diaryOpen
+  const sheetOpen = settingsOpen || statsOpen || diaryOpen || closeupCard != null
   const handleNativeBack = useCallback(() => {
+    if (closeupCard != null) {
+      setCloseupCard(null)
+      return
+    }
     if (diaryOpen) {
       setDiaryOpen(false)
       return
@@ -223,7 +204,7 @@ export function ProfilePage() {
     if (settingsOpen) {
       setSettingsOpen(false)
     }
-  }, [diaryOpen, settingsOpen, statsOpen])
+  }, [closeupCard, diaryOpen, settingsOpen, statsOpen])
   useNativeBackButton(sheetOpen ? handleNativeBack : undefined, sheetOpen)
 
   useEffect(() => {
@@ -236,41 +217,6 @@ export function ProfilePage() {
     }
     writeMyProfileBundleCache(profile, cards)
   }, [profile, cardsQuery.data, ratedQuery, cards])
-
-  const handleFavoriteToggled = useCallback(
-    (cardId: number, nextFavorite: boolean) => {
-      if (profile == null) {
-        return
-      }
-      queryClient.setQueryData<InfiniteData<MovieCardPage, string | null>>(
-        userCardsQueryKey(profile.id, ratedQueryKey),
-        (prev) => {
-          if (prev == null) {
-            return prev
-          }
-          return {
-            ...prev,
-            pages: prev.pages.map((page) => ({
-              ...page,
-              items: page.items.map((c) =>
-                c.id === cardId ? { ...c, is_favorite: nextFavorite } : c,
-              ),
-            })),
-          }
-        },
-      )
-      queryClient.setQueryData<MyProfile>(myProfileQueryKey(), (prev) => {
-        if (prev == null) {
-          return prev
-        }
-        return {
-          ...prev,
-          favorites_count: Math.max(0, prev.favorites_count + (nextFavorite ? 1 : -1)),
-        }
-      })
-    },
-    [profile, queryClient, ratedQueryKey],
-  )
 
   async function runExportCardsCsv() {
     setExportBusy(true)
@@ -298,51 +244,27 @@ export function ProfilePage() {
     }
   }
 
-  const drillToRatedCards = useCallback(() => {
-    setMoviesSegment('rated')
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.getElementById('profile-rated-cards-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    })
-  }, [setMoviesSegment])
-
   const handleHeatmapDaySelect = useCallback(
     (isoDate: string) => {
       setRatedQuery((prev) => ({ ...prev, completedOn: isoDate, categoryId: '', sort: 'recent' }))
       setDiaryOpen(false)
-      drillToRatedCards()
+      scrollLibraryIntoView()
     },
-    [drillToRatedCards, setRatedQuery],
+    [scrollLibraryIntoView, setRatedQuery],
   )
-
-  const drillToWatchlist = useCallback(() => {
-    setMoviesSegment('watchlist')
-    scrollLibraryIntoView()
-  }, [scrollLibraryIntoView, setMoviesSegment])
-
-  const drillToRatedSegment = useCallback(() => {
-    setMoviesSegment('rated')
-    scrollLibraryIntoView()
-  }, [scrollLibraryIntoView, setMoviesSegment])
-
-  const drillToFavorites = useCallback(() => {
-    setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
-    drillToRatedSegment()
-  }, [drillToRatedSegment, setRatedQuery])
 
   const handleSpectrumBucketChange = useCallback(
     (bucket: RatingSpectrumBucket | '') => {
       setRatedQuery((prev) => ({ ...prev, ratingBucket: bucket }))
-      drillToRatedSegment()
+      scrollLibraryIntoView()
     },
-    [drillToRatedSegment, setRatedQuery],
+    [scrollLibraryIntoView, setRatedQuery],
   )
 
   const handleStatsDrillToRated = useCallback(() => {
     setStatsOpen(false)
-    drillToRatedCards()
-  }, [drillToRatedCards])
+    scrollLibraryIntoView()
+  }, [scrollLibraryIntoView])
 
   const handlePullRefresh = useCallback(async () => {
     await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
@@ -369,6 +291,8 @@ export function ProfilePage() {
   }
 
   const displayName = displayNameFromProfile(profile)
+  const libraryFiltered =
+    ratedQuery.ratingBucket !== '' || ratedQuery.completedOn.trim() !== '' || ratedQuery.favoritesOnly
 
   const exportSuccessSlot =
     exportOk != null ? (
@@ -412,8 +336,18 @@ export function ProfilePage() {
   )
 
   return (
-    <div className="min-h-full">
-      <main ref={setPullTarget} className="px-4 pt-4 pb-24">
+    <div
+      className="profile-page"
+      style={
+        {
+          '--profile-glow': currentPalette.glow,
+          '--profile-beam': currentPalette.beam,
+        } as CSSProperties
+      }
+    >
+      <div className="profile-page__glow" aria-hidden />
+      <div className="profile-page__beam" aria-hidden />
+      <main ref={setPullTarget} className="profile-page__main">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
@@ -423,33 +357,29 @@ export function ProfilePage() {
         <ProfileProjectorHeader
           profile={profile}
           favoritePaletteItems={favoriteStripItems}
-          streakByUserId={streakByUserId}
           onShare={() => {
             void sharePublicProfile(profile.id, displayName)
           }}
           onSettings={() => setSettingsOpen(true)}
-          onRatedClick={drillToRatedSegment}
-          onWatchlistClick={drillToWatchlist}
-          onFavoritesClick={drillToFavorites}
-          className="mb-4"
+          className="mb-2"
         />
 
         <div id="profile-favorites-deck">
-          <ProfileFavoritesDeck items={favoriteStripItems} className="mb-4" />
+          <ProfileFavoritesDeck
+            items={favoriteStripItems}
+            className="mb-4"
+            onActiveIndexChange={setFavoriteActiveIndex}
+            closeupCard={closeupCard}
+            onCloseupChange={setCloseupCard}
+          />
         </div>
 
-        <ProfileStatsCreditsEntry
-          onOpenStats={() => setStatsOpen(true)}
-          onOpenCredits={() => {
-            void navigate('/profile/credits')
-          }}
-          className="mb-4"
-        />
+        <ProfileStatsCreditsEntry onOpen={() => setStatsOpen(true)} className="mb-4" />
 
-        <ProfileYearRecapPlaque profileUserId={profile.id} className="mx-auto mb-4 max-w-35" />
+        <ProfileYearRecapPlaque profileUserId={profile.id} className="mb-4" />
 
         {monthlyRecap != null ? (
-          <ProfileMonthlyRecapTicket recap={monthlyRecap} loading={recapQuery.isPending} className="mb-4" />
+          <ProfileMonthlyRecapTicket recap={monthlyRecap} className="mb-4" />
         ) : recapQuery.isPending ? (
           <ProfileMonthlyRecapTicket recap={null} loading className="mb-4" />
         ) : null}
@@ -458,64 +388,25 @@ export function ProfilePage() {
           counts={spectrumCounts}
           selectedBucket={ratedQuery.ratingBucket}
           onBucketChange={handleSpectrumBucketChange}
-          className="mb-4"
+          totalCount={spectrumTotalCount || profile.cards_count}
+          className="mb-3"
         />
 
         <div className="mt-2" id="profile-rated-cards-panel">
-          <ProfileLibraryToolbar
-            segment={moviesSegment}
-            onSegmentChange={setMoviesSegment}
-            sort={ratedQuery.sort}
-            onSortChange={(sort) => {
-              setRatedQuery((prev) => ({ ...prev, sort }))
+          <ProfileLibraryPanel
+            cards={cards}
+            loading={ratedCardsLoading}
+            error={cardsError}
+            canLoadMore={canLoadMoreCards}
+            isFetchingNextPage={cardsQuery.isFetchingNextPage}
+            loadMoreRef={ratedCardsLoadMoreRef}
+            onRetry={() => {
+              void cardsQuery.refetch()
             }}
-            showSort={profileMoviesSegmentLoadsRated(moviesSegment)}
-            className="mb-4"
+            onCardOpen={setCloseupCard}
+            dealKey={ratedQueryKey}
+            filtered={libraryFiltered}
           />
-
-          {profileMoviesSegmentLoadsRated(moviesSegment) ? (
-            <ProfileRatedPanel
-              profileUserId={profile.id}
-              viewerUserId={profile.id}
-              ratedQuery={ratedQuery}
-              onRatedQueryChange={setRatedQuery}
-              enableCategoryFilter
-              showFavoriteStrip={false}
-              favoriteStripItems={favoriteStripItems}
-              cards={cards}
-              loading={ratedCardsLoading}
-              error={cardsError}
-              canLoadMore={canLoadMoreCards}
-              isFetchingNextPage={cardsQuery.isFetchingNextPage}
-              loadMoreRef={ratedCardsLoadMoreRef}
-              onRetry={() => {
-                void cardsQuery.refetch()
-              }}
-              emptyUserId={profile.id}
-              showRateFilmCta
-              showFavoriteToggle
-              showContrarianBadge
-              onFavoriteToggled={handleFavoriteToggled}
-              shelfPhysicsMode={shelfPhysicsMode}
-            />
-          ) : null}
-
-          {profileMoviesSegmentLoadsWatchlist(moviesSegment) ? (
-            <div className={moviesSegment === 'all' ? 'mt-6' : undefined}>
-              {moviesSegment === 'all' ? (
-                <p className="mb-3 text-sm font-medium text-(--tgui--text_color)">Позже</p>
-              ) : null}
-              <ProfileWatchlistPanel
-                watchlist={watchlist}
-                error={watchlistError}
-                loading={watchlistLoading}
-                canLoadMore={canLoadMoreWatchlist}
-                isFetchingNextPage={watchlistQuery.isFetchingNextPage}
-                loadMoreRef={watchlistLoadMoreRef}
-                showAdd
-              />
-            </div>
-          ) : null}
         </div>
       </main>
 
@@ -537,9 +428,9 @@ export function ProfilePage() {
       <FilmonyBottomSheet
         open={statsOpen}
         onClose={() => setStatsOpen(false)}
-        title={copy.profile.projector.statsTitle}
+        title={copy.profile.projector.statsAndCredits}
         titleId="profile-stats-sheet-title"
-        panelClassName="max-h-[min(82dvh,36rem)] overflow-y-auto"
+        panelClassName="profile-stats-sheet max-h-[min(82dvh,36rem)] overflow-y-auto"
       >
         <ProfileStatsTab
           userId={profile.id}
@@ -548,6 +439,16 @@ export function ProfilePage() {
           tasteOnly
           onDrillToRatedCards={handleStatsDrillToRated}
         />
+        <button
+          type="button"
+          className="profile-stats-sheet__credits"
+          onClick={() => {
+            setStatsOpen(false)
+            void navigate('/profile/credits')
+          }}
+        >
+          {copy.profile.projector.creditsTitle}
+        </button>
       </FilmonyBottomSheet>
 
       <ProfileDiarySheet
@@ -559,6 +460,10 @@ export function ProfilePage() {
         loading={heatmapQuery.isPending && heatmap == null}
         onDaySelect={handleHeatmapDaySelect}
       />
+
+      {closeupCard != null ? (
+        <ProfileCardCloseup card={closeupCard} onClose={() => setCloseupCard(null)} />
+      ) : null}
     </div>
   )
 }

@@ -6,7 +6,8 @@ import type { ActivityDistributionItem } from '../../../api/profileTypes'
 import { copy } from '../../../lib/copy/ru'
 import { monthlyRecapMonthLabel } from '../../../lib/monthlyRecapSlides'
 import { FilmonyBottomSheet } from '../../ui/FilmonyBottomSheet'
-import { ProfileActivityHeatmap } from '../ProfileActivityHeatmap'
+
+import './ProfileDiarySheet.css'
 
 export type ProfileDiarySheetProps = {
   open: boolean
@@ -19,6 +20,7 @@ export type ProfileDiarySheetProps = {
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const
 
 function isIsoDate(value: string): boolean {
   return ISO_DATE_RE.test(value.trim())
@@ -41,28 +43,31 @@ function parseYm(isoDate: string): { year: number; month: number } {
   return { year, month }
 }
 
-function monthRangeYm(year: number, month: number): { start: string; end: string } {
-  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
-    return monthRangeYm(utcYmNow().year, utcYmNow().month)
-  }
-  const start = new Date(Date.UTC(year, month - 1, 1))
-  const end = new Date(Date.UTC(year, month, 0))
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return monthRangeYm(utcYmNow().year, utcYmNow().month)
-  }
-  const fmt = (d: Date) => d.toISOString().slice(0, 10)
-  return { start: fmt(start), end: fmt(end) }
-}
-
-function clampDate(value: string, min: string, max: string): string {
-  if (value < min) return min
-  if (value > max) return max
-  return value
-}
-
 function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const d = new Date(Date.UTC(year, month - 1 + delta, 1))
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 }
+}
+
+function isoDateUtc(year: number, month: number, day: number): string {
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10)
+}
+
+function mondayIndex(year: number, month: number): number {
+  const weekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
+  return weekday === 0 ? 6 : weekday - 1
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
+}
+
+function intensityLevel(count: number, max: number): 0 | 1 | 2 | 3 | 4 {
+  if (count <= 0 || max <= 0) return 0
+  const t = count / max
+  if (t > 0.75) return 4
+  if (t > 0.5) return 3
+  if (t > 0.25) return 2
+  return 1
 }
 
 export function ProfileDiarySheet({
@@ -98,16 +103,36 @@ export function ProfileDiarySheet({
     viewYm.year < globalEndYm.year ||
     (viewYm.year === globalEndYm.year && viewYm.month < globalEndYm.month)
 
-  const windowRange = useMemo(() => {
-    if (!rangeReady) {
-      return null
+  const counts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const item of activity) {
+      map.set(item.date, item.count)
     }
-    const month = monthRangeYm(viewYm.year, viewYm.month)
-    return {
-      start: clampDate(month.start, activityStart, activityEnd),
-      end: clampDate(month.end, activityStart, activityEnd),
+    return map
+  }, [activity])
+
+  const monthMax = useMemo(() => {
+    let max = 0
+    const dim = daysInMonth(viewYm.year, viewYm.month)
+    for (let day = 1; day <= dim; day += 1) {
+      const iso = isoDateUtc(viewYm.year, viewYm.month, day)
+      max = Math.max(max, counts.get(iso) ?? 0)
     }
-  }, [activityEnd, activityStart, rangeReady, viewYm.month, viewYm.year])
+    return max
+  }, [counts, viewYm.month, viewYm.year])
+
+  const cells = useMemo(() => {
+    const pad = mondayIndex(viewYm.year, viewYm.month)
+    const dim = daysInMonth(viewYm.year, viewYm.month)
+    const next: Array<{ iso: string | null; day: number | null }> = []
+    for (let i = 0; i < pad; i += 1) {
+      next.push({ iso: null, day: null })
+    }
+    for (let day = 1; day <= dim; day += 1) {
+      next.push({ iso: isoDateUtc(viewYm.year, viewYm.month, day), day })
+    }
+    return next
+  }, [viewYm.month, viewYm.year])
 
   const monthTitle = `${monthlyRecapMonthLabel(viewYm.month)} ${viewYm.year}`
 
@@ -140,16 +165,38 @@ export function ProfileDiarySheet({
           <ChevronRight className="block size-5" aria-hidden />
         </IconButton>
       </div>
-      {loading || !rangeReady || windowRange == null ? (
+      {loading || !rangeReady ? (
         <p className="text-sm text-(--tgui--hint_color)">{copy.profile.projector.diaryLoading}</p>
       ) : (
-        <ProfileActivityHeatmap
-          activity={activity}
-          activityStart={windowRange.start}
-          activityEnd={windowRange.end}
-          loading={loading}
-          onDaySelect={onDaySelect}
-        />
+        <div className="profile-diary-calendar">
+          {WEEKDAYS.map((label) => (
+            <span key={label} className="profile-diary-calendar__dow">
+              {label}
+            </span>
+          ))}
+          {cells.map((cell, index) => {
+            if (cell.iso == null || cell.day == null) {
+              return <span key={`pad-${index}`} className="profile-diary-calendar__pad" />
+            }
+            const inRange = cell.iso >= activityStart && cell.iso <= activityEnd
+            const count = counts.get(cell.iso) ?? 0
+            const level = intensityLevel(count, monthMax)
+            return (
+              <button
+                key={cell.iso}
+                type="button"
+                className={`profile-diary-calendar__day profile-diary-calendar__day--${level}`}
+                disabled={!inRange}
+                aria-label={cell.iso}
+                onClick={() => {
+                  if (inRange) onDaySelect?.(cell.iso as string)
+                }}
+              >
+                {cell.day}
+              </button>
+            )
+          })}
+        </div>
       )}
     </FilmonyBottomSheet>
   )
