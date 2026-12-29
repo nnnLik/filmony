@@ -3,7 +3,7 @@
 ## Metadata
 
 - Feature slug: `monthly-recap-deck`
-- Status: planned
+- Status: **shipped** (2026-12-29T014100Z)
 - Target area: backend-go + frontend (Mini App)
 - Branch worktree: `monthly-recap-deck`
 
@@ -31,10 +31,10 @@ Replace the long scrolling **Monthly Recap** page with a short, stories-style **
 
 ## Acceptance criteria
 
-- [ ] Owner with ratings in month sees exactly **6 slides** on `/me/recap/{year}/{month}`; empty month shows existing empty/error handling.
-- [ ] API responses for owner recap include `activity_days` with correct UTC boundaries and counts; deck consumer does not need extra round-trips for heatmap data.
-- [ ] `GET /api/users/{user_id}/recap/{year}/{month}` and `.../latest` return public-safe deck payload when not hidden; `is_hidden` (or equivalent) blocks strangers with 404.
-- [ ] `PATCH /api/me/recap/{year}/{month}/visibility` toggles hide; public profile and `/u/.../recap/...` respect it.
-- [ ] Share slide copies a working public URL and triggers Telegram share without server image generation.
-- [ ] Legacy scroll UI removed from shipped routes; digest routes (`/me/digest/month/...`) unchanged unless explicitly wired to deck later.
-- [ ] `make backend-test` passes in Docker; `cd apps/frontend && npm run lint && npm run build && npm run test` passes.
+- [x] Owner with ratings in month sees exactly **6 slides** on `/me/recap/{year}/{month}`; empty month shows existing empty/error handling.
+- [x] API responses for owner recap include `activity_days` with correct UTC boundaries and counts; deck consumer does not need extra round-trips for heatmap data.
+- [x] `GET /api/users/{user_id}/recap/{year}/{month}` and `.../latest` return public-safe deck payload when not hidden; `is_hidden` (or equivalent) blocks strangers with 404.
+- [x] `PATCH /api/me/recap/{year}/{month}/visibility` toggles hide; public profile and `/u/.../recap/...` respect it.
+- [x] Share slide copies a working public URL and triggers Telegram share without server image generation.
+- [x] Legacy scroll UI removed from shipped routes; digest routes (`/me/digest/month/...`) unchanged unless explicitly wired to deck later.
+- [x] `make backend-test` passes in Docker; `cd apps/frontend && npm run lint && npm run build && npm run test` passes.

@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router'
 import { getUserLatestMonthlyRecap, getUserMonthlyRecap } from '../api/profileApi'
 import type { MonthlyRecap } from '../api/profileTypes'
 import { MonthlyRecapDeck } from '../components/monthlyRecap/MonthlyRecapDeck'
+import { MonthlyRecapPageShell } from '../components/monthlyRecap/MonthlyRecapPageShell'
+import { mosaicPosterUrls } from '../lib/monthlyRecapSlides'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 
@@ -84,6 +86,8 @@ export function PublicMonthlyRecapPage() {
   }
 
   return (
-    <MonthlyRecapDeck recap={recap} shareUserId={userId} onExit={handleExit} />
+    <MonthlyRecapPageShell month={recap.month} deckPosters={mosaicPosterUrls(recap)}>
+      <MonthlyRecapDeck recap={recap} shareUserId={userId} onExit={handleExit} />
+    </MonthlyRecapPageShell>
   )
 }

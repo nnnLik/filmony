@@ -8,7 +8,7 @@
 |----------------|---------|---------|
 | `0 */6 * * *` | `/opt/homelab-infra/scripts/backup-all-databases.sh` | Homelab DB backups |
 | `0 4 * * *` | `docker exec filmony-backend filmony-cli achievements recalculate-rarity >>/opt/filmony/logs/achievement-rarity.log 2>&1` | Achievement rarity snapshots |
-| `0 10 1 * *` | `docker exec filmony-backend filmony-cli personal-digest monthly >>/opt/filmony/logs/monthly-digest.log 2>&1` | Monthly personal stats teaser |
+| `0 10 1 * *` | `docker exec filmony-backend filmony-cli personal-digest monthly --username makhm_ra >>/opt/filmony/logs/monthly-digest.log 2>&1` | Monthly personal stats teaser (**canary:** only `makhm_ra` until full rollout; or set `PERSONAL_DIGEST_MONTHLY_ONLY_USERNAMES=makhm_ra` in `vars/.env.production`) |
 | `*/5 * * * *` | `docker exec filmony-backend filmony-cli media-news poll >>/opt/filmony/logs/media-news-poll.log 2>&1` | Optional RSS poll; worker self-schedule is primary |
 
 ## Logs

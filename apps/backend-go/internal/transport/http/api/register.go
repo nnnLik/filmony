@@ -63,6 +63,8 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.Get("/year-recap/music/{kinopoisk_id}", d.handleYearRecapMusic)
 
+	r.Get("/media/poster", d.handleMediaPoster)
+
 	r.Get("/feed-posts/media/*", d.handleFeedPostMedia)
 	r.With(require).Get("/feed-posts/{post_id}/comments/{comment_id}/replies", d.handleFeedPostCommentReplies)
 	r.With(require).Get("/feed-posts/{post_id}/comments", d.handleFeedPostComments)

@@ -1,3 +1,8 @@
+-- name: ListUserIDsByLowerUsernames :many
+SELECT id
+FROM "user"
+WHERE LOWER(username) = ANY($1::text[]);
+
 -- name: ListPersonalDigestMonthlyDueRecipientIDs :many
 SELECT u.id
 FROM "user" u

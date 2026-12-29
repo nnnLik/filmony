@@ -2,6 +2,7 @@ package api
 
 import (
 	"log/slog"
+	"net/http"
 
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/feed/globalhead"
@@ -34,6 +35,7 @@ type Deps struct {
 	Jobs                *jobs.Enqueuer
 	CORSAllowOrigins    []string
 	FrontendSentryDSN   string
+	PosterHTTPClient    *http.Client
 }
 
 func (d *Deps) frontendSentryIngestURL() (string, bool) {

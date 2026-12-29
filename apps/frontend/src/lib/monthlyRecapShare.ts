@@ -1,3 +1,5 @@
+import { resolveApiUrl } from '../api/client'
+
 import { openTelegramShareUrl } from './telegramShare'
 import { copyTextToClipboard } from './copyTextToClipboard'
 import { monthlyRecapAccentForMonth } from './monthlyRecapPalette'
@@ -14,15 +16,25 @@ export function monthlyRecapPublicUrl(userId: string, year: number, month: numbe
   return new URL(path, window.location.origin).href
 }
 
+/** Rewrites remote https poster URLs through the API poster proxy for CORS-safe canvas use. */
+export function monthlyRecapSharePosterUrl(posterUrl: string): string {
+  const trimmed = posterUrl.trim()
+  if (!trimmed.startsWith('https://')) {
+    return trimmed
+  }
+  return resolveApiUrl(`/api/media/poster?src=${encodeURIComponent(trimmed)}`)
+}
+
 async function loadImage(url: string): Promise<HTMLImageElement | null> {
   try {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.decoding = 'async'
+    const src = monthlyRecapSharePosterUrl(url)
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve()
       img.onerror = () => reject(new Error('image load failed'))
-      img.src = url
+      img.src = src
     })
     return img
   } catch {
