@@ -36,6 +36,32 @@ func (q *Queries) InsertPersonalDigestDeliveryState(ctx context.Context, arg Ins
 	return err
 }
 
+const listUserIDsByLowerUsernames = `-- name: ListUserIDsByLowerUsernames :many
+SELECT id
+FROM "user"
+WHERE LOWER(username) = ANY($1::text[])
+`
+
+func (q *Queries) ListUserIDsByLowerUsernames(ctx context.Context, dollar_1 []string) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listUserIDsByLowerUsernames, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPersonalDigestMonthlyDueRecipientIDs = `-- name: ListPersonalDigestMonthlyDueRecipientIDs :many
 SELECT u.id
 FROM "user" u

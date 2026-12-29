@@ -50,7 +50,7 @@ func registerBatchTasks(mux *asynq.ServeMux, logger *slog.Logger, pool *pgxpool.
 		return nil
 	})
 	mux.HandleFunc(jobs.TypePersonalDigestSendMonthly, func(ctx context.Context, _ *asynq.Task) error {
-		if err := personaldigest.RunMonthlyBatch(ctx, pool, botToken, botUsername); err != nil {
+		if err := personaldigest.RunMonthlyBatch(ctx, pool, botToken, botUsername, personaldigest.MonthlyBatchOptionsFromEnv()); err != nil {
 			logger.Error("personal_digest_monthly", "err", err)
 		}
 		return nil
