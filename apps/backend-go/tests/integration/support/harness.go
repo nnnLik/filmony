@@ -83,6 +83,13 @@ func WithTelegramBotUsername(username string) HarnessOption {
 	}
 }
 
+// WithTelegramAPIBase overrides the Telegram Bot API origin (tests).
+func WithTelegramAPIBase(base string) HarnessOption {
+	return func(d *api.Deps) {
+		d.TelegramAPIBase = base
+	}
+}
+
 // Harness is an integration test HTTP client + DB (INTEGRATION_DB_SCHEMA, default public).
 type Harness struct {
 	Server *httptest.Server

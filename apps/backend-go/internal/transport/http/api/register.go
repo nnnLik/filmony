@@ -27,6 +27,7 @@ func Mount(r chi.Router, d *Deps) {
 	})
 
 	r.Post("/sentry-tunnel", d.handleSentryTunnel)
+	r.Post("/telegram/webhook", d.handleTelegramWebhook)
 
 	r.Get("/hello", d.handleHello)
 	r.With(optional).Get("/collections", d.handleCollectionsList)

@@ -31,6 +31,7 @@ type Deps struct {
 	RAWG                *rawg.Client
 	TelegramBotToken    string
 	TelegramBotUsername string
+	TelegramAPIBase     string
 	FeedHead            *globalhead.Broker
 	Jobs                *jobs.Enqueuer
 	CORSAllowOrigins    []string
