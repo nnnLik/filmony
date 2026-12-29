@@ -23,6 +23,10 @@ type DocumentMaybeVt = Document & {
   startViewTransition?: typeof document.startViewTransition
 }
 
+function deleteStartViewTransition(doc: DocumentMaybeVt) {
+  Reflect.deleteProperty(doc, 'startViewTransition')
+}
+
 describe('navigateWithViewTransition', () => {
   const doc = document as DocumentMaybeVt
   const originalStart = doc.startViewTransition?.bind(document)
@@ -31,13 +35,13 @@ describe('navigateWithViewTransition', () => {
     if (originalStart != null) {
       doc.startViewTransition = originalStart
     } else {
-      doc.startViewTransition = undefined
+      deleteStartViewTransition(doc)
     }
     vi.restoreAllMocks()
   })
 
   it('navigates immediately when startViewTransition is missing', () => {
-    doc.startViewTransition = undefined
+    deleteStartViewTransition(doc)
     const navigate = vi.fn()
     navigateWithViewTransition(navigate, '/cards/1')
     expect(navigate).toHaveBeenCalledWith('/cards/1')
@@ -57,7 +61,7 @@ describe('navigateWithViewTransition', () => {
       return {
         ready: rejectReady,
         finished: Promise.reject(new DOMException('aborted', 'InvalidStateError')).catch(() => {}),
-      }
+      } as unknown as ViewTransition
     }) as typeof document.startViewTransition
 
     navigateWithViewTransition(navigate, '/me/recap/2026/11')
@@ -71,7 +75,7 @@ describe('navigateWithViewTransition', () => {
     const navigate = vi.fn()
     document.startViewTransition = vi.fn(() => {
       throw new DOMException('invalid state', 'InvalidStateError')
-    }) as typeof document.startViewTransition
+    })
 
     navigateWithViewTransition(navigate, '/profile')
     expect(navigate).toHaveBeenCalledWith('/profile')
