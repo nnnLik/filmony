@@ -4,6 +4,14 @@ export function getWebApp() {
   return window.Telegram?.WebApp ?? null
 }
 
+export function isNativeMainButtonAvailable(): boolean {
+  try {
+    return getWebApp()?.MainButton != null
+  } catch {
+    return false
+  }
+}
+
 function canNavigateBack(): boolean {
   const state = window.history.state as { idx?: number } | null | undefined
   if (window.history.length > 1) {

@@ -1,6 +1,6 @@
 import { Button } from '@telegram-apps/telegram-ui'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { CardCompany, CardMoodAfter, CardMoodBefore, MyMovieCardTagStatItem } from '../../api/profileTypes'
@@ -14,6 +14,8 @@ import {
   plannedCardLookupParams,
   type CreationBinding,
 } from '../../lib/createCardBinding'
+import { copy } from '../../lib/copy/ru'
+import { isNativeMainButtonAvailable, useNativeMainButton } from '../../lib/telegram/nativeControls'
 
 type ShelfRow = { id: number; name: string }
 
@@ -90,6 +92,17 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
   const titleMissing = props.title.trim() === ''
   const canSubmit =
     !tagInputTooLong && !titleMissing && !props.submitLoading
+  const nativeMainVisible = isNativeMainButtonAvailable()
+  const handleNativeSubmit = useCallback(() => {
+    props.onSubmit()
+  }, [props])
+
+  useNativeMainButton({
+    text: copy.rating.save,
+    onClick: handleNativeSubmit,
+    enabled: canSubmit,
+    loading: props.submitLoading,
+  })
 
   return (
     <div className="filmony-text-panel flex flex-col gap-5">
@@ -222,9 +235,11 @@ export function RatedCardScrollForm(props: RatedCardScrollFormProps) {
       ) : null}
 
       <div className="flex flex-col gap-2 border-t border-(--tgui--divider_color) pt-5">
-        <Button stretched disabled={!canSubmit} onClick={props.onSubmit}>
-          {props.submitLoading ? 'Сохраняем карточку…' : 'Сохранить карточку'}
-        </Button>
+        {nativeMainVisible ? null : (
+          <Button stretched disabled={!canSubmit} onClick={props.onSubmit}>
+            {props.submitLoading ? 'Сохраняем карточку…' : copy.rating.save}
+          </Button>
+        )}
         <Button mode="gray" stretched type="button" onClick={props.onBackToSearch}>
           Изменить тему
         </Button>

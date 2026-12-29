@@ -36,7 +36,7 @@ import {
 } from '../feed/feedQueryKeys'
 import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
-import { useNativeBackButton } from '../lib/telegram/nativeControls'
+import { isNativeMainButtonAvailable, useNativeBackButton, useNativeMainButton } from '../lib/telegram/nativeControls'
 
 export function EditMovieCardPage() {
   const queryClient = useQueryClient()
@@ -124,6 +124,16 @@ export function EditMovieCardPage() {
 
   const isOwner =
     card != null && card.user_id != null && viewerId != null && card.user_id === viewerId
+  const nativeMainVisible = isNativeMainButtonAvailable()
+
+  useNativeMainButton({
+    text: copy.rating.update,
+    onClick: () => {
+      void handleSave()
+    },
+    enabled: isOwner && !loading && !saving,
+    loading: saving,
+  })
 
   useEffect(() => {
     if (viewerId != null) return
@@ -455,9 +465,11 @@ export function EditMovieCardPage() {
               </div>
             </section>
 
-            <Button stretched disabled={saving} onClick={() => void handleSave()}>
-              {saving ? 'Сохраняем...' : 'Сохранить'}
-            </Button>
+            {nativeMainVisible ? null : (
+              <Button stretched disabled={saving} onClick={() => void handleSave()}>
+                {saving ? 'Сохраняем...' : copy.rating.update}
+              </Button>
+            )}
           </div>
         ) : null}
 
