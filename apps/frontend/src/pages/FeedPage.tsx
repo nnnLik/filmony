@@ -25,6 +25,7 @@ import { getMyMovieCardTagStats } from '../api/profileApi'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import type { GlobalFeedKind } from '../api/profileTypes'
 import { FeedCard } from '../components/feed/FeedCard'
+import { StreakBadge } from '../components/feed/StreakBadge'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
 import { MediaNewsFeedCard } from '../components/feed/MediaNewsFeedCard'
 import { FeedVirtualizedList } from '../components/feed/FeedVirtualizedList'
@@ -448,6 +449,7 @@ export function FeedPage() {
           actions={
             auth.kind === 'ready' ? (
               <div className="flex items-center gap-1">
+                <StreakBadge />
                 {!isNewsFeed ? (
                   <IconButton
                     type="button"

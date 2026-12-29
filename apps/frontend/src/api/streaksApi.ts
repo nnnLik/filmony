@@ -1,5 +1,5 @@
 import { apiJson } from './client'
-import type { StreakBatchResponse } from './streaksTypes'
+import type { ProfileStreakResponse, StreakBatchResponse } from './streaksTypes'
 
 export async function batchRatingStreaks(userIds: string[]): Promise<StreakBatchResponse> {
   return apiJson<StreakBatchResponse>('/api/streaks/batch', {
@@ -7,5 +7,19 @@ export async function batchRatingStreaks(userIds: string[]): Promise<StreakBatch
     body: JSON.stringify({
       user_ids: userIds,
     }),
+  })
+}
+
+function clientTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  } catch {
+    return 'UTC'
+  }
+}
+
+export async function getProfileStreak(): Promise<ProfileStreakResponse> {
+  return apiJson<ProfileStreakResponse>('/api/profile/streak', {
+    headers: { 'X-Timezone': clientTimezone() },
   })
 }

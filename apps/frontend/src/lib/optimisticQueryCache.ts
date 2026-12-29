@@ -531,6 +531,7 @@ export async function invalidateAfterRatingMutation(
   void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
   await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
   void queryClient.invalidateQueries({ queryKey: [...profileQueryRootKey, 'cards'] })
+  void queryClient.invalidateQueries({ queryKey: ['profile', 'streak'] })
 }
 
 export async function invalidateAfterWatchlistMutation(queryClient: QueryClient): Promise<void> {

@@ -12,3 +12,10 @@ export type StreakBatchResponse = {
 export type MyStreakResponse = {
   current: number
 }
+
+export type ProfileStreakResponse = {
+  current: number
+  last_completed: number
+  broken: boolean
+  last_rated: string | null
+}
