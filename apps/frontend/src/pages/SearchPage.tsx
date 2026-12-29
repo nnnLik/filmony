@@ -37,6 +37,7 @@ import {
 } from '../lib/catalogSearchFilters'
 import { scheduleDeferredPepeDancingPrewarm, useHeaderPepeGifSrc } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 import './SearchPage.css'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
@@ -372,6 +373,7 @@ function SearchPeoplePanel({
 }
 
 export function SearchPage() {
+  useNativeBackButton(undefined, false)
   const auth = useAuthStatus()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()

@@ -41,6 +41,7 @@ import { putTrailerReminder } from '../api/feedPreferencesApi'
 import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { buildMiniAppFilmDeepLink } from '../lib/miniAppCardDeepLink'
 import { safeHapticSuccess } from '../lib/safeHaptic'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
@@ -55,6 +56,14 @@ export function FilmDetailPage() {
   const collectionReturnTo = sanitizedReturnTo.startsWith('/collections/')
     ? sanitizedReturnTo
     : null
+  const handleNavigateBack = useCallback(() => {
+    if (collectionReturnTo != null) {
+      void navigate(collectionReturnTo)
+      return
+    }
+    void navigate(-1)
+  }, [collectionReturnTo, navigate])
+  useNativeBackButton(handleNavigateBack)
   const parsedId = Number(filmIdRaw)
   const filmId = Number.isInteger(parsedId) && parsedId >= 1 ? parsedId : 0
 

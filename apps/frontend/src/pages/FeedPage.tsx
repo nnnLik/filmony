@@ -56,6 +56,7 @@ import {
 } from '../lib/globalFeedViewedIds'
 import { useScrollChromeVisible } from '../lib/bottomNavAutoHide'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { useFeedScrollDepthSecret } from '../hooks/useFeedScrollDepthSecret'
 import { useGlobalFeed } from '../hooks/useGlobalFeed'
 import { buildRouteKey, registerScrollContainer } from '../features/scrollRestore'
@@ -150,6 +151,7 @@ function FeedListEmpty({
 }
 
 export function FeedPage() {
+  useNativeBackButton(undefined, false)
   const [, startFeedKindTransition] = useTransition()
   const auth = useAuthStatus()
   const queryClient = useQueryClient()

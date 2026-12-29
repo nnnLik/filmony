@@ -588,3 +588,7 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+.tma-native-chrome .filmony-in-app-back {
+  display: none;
+}

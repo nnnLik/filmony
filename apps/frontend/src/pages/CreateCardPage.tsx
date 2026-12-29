@@ -78,7 +78,7 @@ import {
 } from '../lib/movieCardDisplay'
 import { catalogCommunityPath, filmCommunityPath } from '../lib/catalogCommunityPath'
 import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
-import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 
 type CreateScreen = 'search' | 'form'
@@ -694,7 +694,7 @@ export function CreateCardPage() {
     void navigate(sanitizeReturnTo(searchParams.get('returnTo')))
   }, [navigate, screen, searchParams])
 
-  useTelegramBackButton(goBack)
+  useNativeBackButton(goBack)
 
   const resolveErrorMessage =
     resolveQuery.isError && urlLike
@@ -716,7 +716,7 @@ export function CreateCardPage() {
             <button
               type="button"
               onClick={goBack}
-              className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+              className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
               aria-label="Назад"
             >
               ←
@@ -750,7 +750,7 @@ export function CreateCardPage() {
           <button
             type="button"
             onClick={goBack}
-            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←

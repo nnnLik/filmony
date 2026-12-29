@@ -36,6 +36,7 @@ import {
 } from '../feed/feedQueryKeys'
 import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function EditMovieCardPage() {
   const queryClient = useQueryClient()
@@ -110,6 +111,16 @@ export function EditMovieCardPage() {
     const value = Number(cardId)
     return Number.isInteger(value) && value > 0 ? value : null
   }, [cardId])
+
+  const handleNavigateBack = useCallback(() => {
+    if (parsedCardId == null) {
+      void navigate('/profile')
+      return
+    }
+    void navigate(-1)
+  }, [navigate, parsedCardId])
+
+  useNativeBackButton(handleNavigateBack)
 
   const isOwner =
     card != null && card.user_id != null && viewerId != null && card.user_id === viewerId
@@ -373,14 +384,8 @@ export function EditMovieCardPage() {
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <button
             type="button"
-            onClick={() => {
-              if (parsedCardId == null) {
-                void navigate('/profile')
-                return
-              }
-              void navigate(-1)
-            }}
-            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            onClick={handleNavigateBack}
+            className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←

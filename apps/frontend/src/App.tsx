@@ -1,5 +1,6 @@
 import '@telegram-apps/telegram-ui/dist/styles.css'
 
+import { useEffect } from 'react'
 import { ErrorBoundary } from '@sentry/react'
 import { AppRoot } from '@telegram-apps/telegram-ui'
 import { isTMA } from '@telegram-apps/sdk'
@@ -17,6 +18,7 @@ import { QueryProvider } from './providers/QueryProvider'
 import { GatePendingPage } from './pages/GatePendingPage'
 import { PageLoadingState } from './components/ui/PageLoadingState'
 import { AppRoutes } from './routes'
+import { getWebApp } from './lib/telegram/nativeControls'
 
 function AppRoutesGate() {
   const auth = useAuthStatus()
@@ -42,6 +44,12 @@ function AppRoutesGate() {
 }
 
 export default function App() {
+  useEffect(() => {
+    if (getWebApp() != null) {
+      document.documentElement.classList.add('tma-native-chrome')
+    }
+  }, [])
+
   return (
     <AppRoot appearance="dark">
       <ErrorBoundary fallback={<p className="p-4 text-(--tgui--text_color)">Что-то пошло не так.</p>}>

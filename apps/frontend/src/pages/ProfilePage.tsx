@@ -49,6 +49,7 @@ import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { readFilmPalette } from '../lib/filmPalette'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import './ProfilePage.css'
 
 function toPublicShape(p: MyProfile): PublicProfile {
@@ -71,6 +72,7 @@ function toPublicShape(p: MyProfile): PublicProfile {
 }
 
 export function ProfilePage() {
+  useNativeBackButton(undefined, false)
   const auth = useAuthStatus()
   const navigate = useNavigate()
   const queryClient = useQueryClient()

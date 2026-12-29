@@ -71,7 +71,7 @@ import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
 import { DeleteConfirmSheet } from '../components/ui/DeleteConfirmSheet'
 import { ListErrorState } from '../components/ui/ListErrorState'
-import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { CommentBodyWithReactionTokens } from '../components/comments/CommentBodyWithReactionTokens'
 import { CommentThreadSection } from '../components/comments/CommentThreadSection'
 import { ReactionStrip } from '../components/reactions/ReactionStrip'
@@ -630,7 +630,7 @@ export function MovieCardDetailPage() {
     void navigate(-1)
   }, [location.key, location.state, navigate])
 
-  useTelegramBackButton(handleNavigateBack)
+  useNativeBackButton(handleNavigateBack)
 
   const deleteConfirmBusy =
     deleteConfirm?.kind === 'card' ? deleteBusy : deleteCommentBusyId != null
@@ -642,7 +642,7 @@ export function MovieCardDetailPage() {
           <button
             type="button"
             onClick={handleNavigateBack}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) transition-transform duration-200 active:scale-90 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_08%,transparent)]"
+            className="filmony-in-app-back flex min-h-10 min-w-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) transition-transform duration-200 active:scale-90 motion-safe:hover:bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_08%,transparent)]"
             aria-label="Назад"
           >
             ←

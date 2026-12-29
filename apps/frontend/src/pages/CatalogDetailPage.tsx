@@ -26,6 +26,7 @@ import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import { removeWatchlistEntryOptimistic } from '../lib/optimisticQueryCache'
 import { myProfileUserId } from '../lib/watchlistQueryCache'
 import { watchlistBindingFromCatalogItemId } from '../lib/watchlistBinding'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 function catalogWatchlistCardId(item: CatalogItemDetail): string {
   return item.provider === 'kinopoisk'
@@ -40,6 +41,11 @@ export function CatalogDetailPage() {
   const { catalogItemId: catalogItemIdRaw } = useParams<{ catalogItemId: string }>()
   const parsedId = Number(catalogItemIdRaw)
   const catalogItemId = Number.isInteger(parsedId) && parsedId >= 1 ? parsedId : 0
+
+  const handleNavigateBack = useCallback(() => {
+    void navigate(-1)
+  }, [navigate])
+  useNativeBackButton(handleNavigateBack)
 
   const [item, setItem] = useState<CatalogItemDetail | null>(null)
   const [loading, setLoading] = useState(true)

@@ -24,8 +24,10 @@ import {
 import { copy } from '../lib/copy/ru'
 import { formatQueryError } from '../lib/formatQueryError'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function CollectionsIndexPage() {
+  useNativeBackButton(undefined, false)
   const { isAuthPending } = useAuthReadyGate()
   const [searchParams, setSearchParams] = useSearchParams()
   const source = collectionsCatalogSourceFromSearchParams(searchParams)

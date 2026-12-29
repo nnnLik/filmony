@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useCallback, useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 
 import { CollectionDetailHeader } from '../components/collections/CollectionDetailHeader'
 import { CollectionTicketSheet } from '../components/collections/CollectionTicketSheet'
@@ -18,8 +18,10 @@ import { useCollectionDetail } from '../hooks/useCollectionDetail'
 import { useCollectionFilmsInfinite } from '../hooks/useCollectionFilmsInfinite'
 import { collectionsIndexBackHref } from '../lib/collectionsCatalogSource'
 import { formatQueryError } from '../lib/formatQueryError'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function CollectionDetailPage() {
+  const navigate = useNavigate()
   const { isAuthPending } = useAuthReadyGate()
   const { slug: rawSlug } = useParams<{ slug: string }>()
   const slug = rawSlug?.trim() ?? ''
@@ -31,6 +33,11 @@ export function CollectionDetailPage() {
   })
 
   const collection = summaryQuery.data
+  const backHref = collection != null ? collectionsIndexBackHref(collection) : '/collections'
+  const handleNavigateBack = useCallback(() => {
+    void navigate(backHref)
+  }, [backHref, navigate])
+  useNativeBackButton(handleNavigateBack)
 
   if (isAuthPending) {
     return <PageLoadingState authPending className="bg-(--tgui--bg_color)" />
@@ -44,8 +51,6 @@ export function CollectionDetailPage() {
 
   const summaryErr = formatQueryError(summaryQuery.error, 'Не удалось загрузить коллекцию')
   const filmsErr = formatQueryError(filmsQuery.error, 'Не удалось загрузить фильмы')
-
-  const backHref = collection != null ? collectionsIndexBackHref(collection) : '/collections'
 
   const progressPercent =
     collection != null
