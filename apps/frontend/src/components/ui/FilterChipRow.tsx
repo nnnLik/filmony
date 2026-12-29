@@ -1,3 +1,7 @@
+import { useState } from 'react'
+
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll'
+
 export type FilterChipItem = {
   id: string
   label: string
@@ -22,13 +26,17 @@ const CHIP_IDLE =
   'border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) text-(--tgui--hint_color) motion-safe:hover:border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_28%,var(--tgui--divider_color))] motion-safe:hover:text-(--tgui--text_color)'
 
 export function FilterChipRow({ chips, ariaLabel, className }: FilterChipRowProps) {
+  const [rowEl, setRowEl] = useState<HTMLDivElement | null>(null)
+  useHorizontalWheelScroll(rowEl)
+
   if (chips.length === 0) {
     return null
   }
 
   return (
     <div
-      className={`flex scrollbar-none gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className ?? ''}`}
+      ref={setRowEl}
+      className={`flex w-full max-w-full min-w-0 scrollbar-none gap-2 overflow-x-auto overscroll-x-contain pb-0.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className ?? ''}`}
       role="toolbar"
       aria-label={ariaLabel}
     >

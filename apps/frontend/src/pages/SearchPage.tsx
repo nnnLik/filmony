@@ -554,13 +554,13 @@ export function SearchPage() {
         </div>
       </header>
 
-      <main ref={setPullTarget} className="max-w-full overflow-x-hidden p-4">
+      <main ref={setPullTarget} className="max-w-full min-w-0 overflow-x-hidden p-4">
         {pullDistance > 0 || refreshing ? (
           <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
           </p>
         ) : null}
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 max-w-full flex-col gap-5">
           {tab === 'cards' ? (
             <>
               {cardsQuery.trim() === '' ? <MoodPicker mood={mood} onMoodChange={setMood} /> : null}

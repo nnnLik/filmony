@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { getMoodRecommendations, type MoodRecommendationItem } from '../../api/moodApi'
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll'
 import { copy } from '../../lib/copy/ru'
 import type { MoodKey } from '../../lib/mood/moodGenres'
 import { EmptyState, LoadingState } from '../ui/states'
@@ -69,19 +70,16 @@ export function MoodPicker({ mood, onMoodChange }: MoodPickerProps) {
       {mood != null && recsQuery.isSuccess && recsQuery.data.items.length > 0 ? (
         <MoodStrip items={recsQuery.data.items} />
       ) : null}
-
-      {mood != null ? (
-        <button type="button" className="mood-picker__another" onClick={() => onMoodChange(null)}>
-          {copy.mood.another}
-        </button>
-      ) : null}
     </section>
   )
 }
 
 function MoodStrip({ items }: { items: MoodRecommendationItem[] }) {
+  const [stripEl, setStripEl] = useState<HTMLUListElement | null>(null)
+  useHorizontalWheelScroll(stripEl)
+
   return (
-    <ul className="mood-picker__strip">
+    <ul ref={setStripEl} className="mood-picker__strip">
       {items.map((item, index) => (
         <li key={item.film_id} className="motion-enter" style={enterStyle(index)}>
           <Link to={`/films/${item.film_id}`} className="mood-picker__film">
