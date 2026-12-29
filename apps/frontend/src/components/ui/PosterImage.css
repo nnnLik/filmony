@@ -1,0 +1,40 @@
+.poster-image {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: var(--tgui--secondary_bg_color);
+}
+
+.poster-image__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: blur(8px);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    filter var(--dur-base) var(--ease-out);
+}
+
+.poster-image__img.poster-loaded {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.poster-image__alt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-image__img {
+    opacity: 1;
+    filter: none;
+    transition: none;
+  }
+}
