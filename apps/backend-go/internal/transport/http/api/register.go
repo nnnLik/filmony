@@ -44,6 +44,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/movie-card-tags", d.handleMyMovieCardTags)
 	r.With(require).Get("/me/gate-access-requests", d.handleGateAccessRequests)
 	r.With(require).Get("/me/streak", d.handleMyStreak)
+	r.With(require).Get("/profile/streak", d.handleProfileStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
 	r.With(require).Get("/me/planned-card", d.handleMyPlannedCard)

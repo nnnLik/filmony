@@ -9,6 +9,7 @@ import (
 	"github.com/filmony/filmony/backend-go/internal/auth"
 	"github.com/filmony/filmony/backend-go/internal/developer"
 	"github.com/filmony/filmony/backend-go/internal/reactions"
+	"github.com/filmony/filmony/backend-go/internal/streak"
 	"github.com/filmony/filmony/backend-go/internal/streaks"
 	"github.com/filmony/filmony/backend-go/internal/user"
 )
@@ -71,6 +72,34 @@ func (d *Deps) handleMyStreak(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	apijson.Write(w, http.StatusOK, map[string]int{"current": current})
+}
+
+func (d *Deps) handleProfileStreak(w http.ResponseWriter, r *http.Request) {
+	id, ok := auth.UserID(r)
+	if !ok {
+		apijson.DetailError(w, http.StatusUnauthorized, "not authenticated")
+		return
+	}
+	if !d.requireDB(w) {
+		return
+	}
+	loc := streak.LoadLocation(r.Header.Get("X-Timezone"))
+	result, err := streak.LoadForUser(r.Context(), d.DB.Queries, id, loc, time.Now())
+	if err != nil {
+		d.Logger.Error("profile streak", "err", err)
+		apijson.DetailError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	payload := map[string]any{
+		"current":        result.Current,
+		"last_completed": result.LastCompleted,
+		"broken":         result.Broken,
+		"last_rated":     nil,
+	}
+	if result.LastRated != nil {
+		payload["last_rated"] = result.LastRated.Format("2006-01-02")
+	}
+	apijson.Write(w, http.StatusOK, payload)
 }
 
 func (d *Deps) handleReactionCatalog(w http.ResponseWriter, r *http.Request) {

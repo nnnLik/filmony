@@ -23,6 +23,7 @@ var nativeGETPaths = []string{
 	"/api/me/movie-card-tags",
 	"/api/me/gate-access-requests",
 	"/api/me/streak",
+	"/api/profile/streak",
 	"/api/me/developer-mode",
 	"/api/me/feature-flags",
 	"/api/me/recap/latest",
