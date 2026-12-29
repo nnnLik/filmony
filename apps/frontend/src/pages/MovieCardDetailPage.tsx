@@ -1,5 +1,5 @@
 import { Avatar, Button, Title } from '@telegram-apps/telegram-ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -106,6 +106,8 @@ import {
 import { FilmSynopsisBlock } from '../components/films/FilmSynopsisBlock'
 import { useRemoveMovieCard, waitForMotionDissolve } from '../hooks/useRemoveMovieCard'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
+import { removeWatchlistEntryOptimistic } from '../lib/optimisticQueryCache'
+import { myProfileUserId } from '../lib/watchlistQueryCache'
 import { usePaginatedComments } from '../hooks/usePaginatedComments'
 import { useCommentScrollHighlight } from '../hooks/useCommentScrollHighlight'
 import { useCommentJumpToParent } from '../hooks/useCommentJumpToParent'
@@ -1059,6 +1061,7 @@ function MovieCardDetailLoadedBody({
   })
   const filmPassport = filmPassportQuery.data ?? null
 
+  const queryClient = useQueryClient()
   const quickAdd = useWatchlistQuickAdd()
   const [saveSheetOpen, setSaveSheetOpen] = useState(false)
   const [inWatchlist, setInWatchlist] = useState(false)
@@ -1143,19 +1146,27 @@ function MovieCardDetailLoadedBody({
         onClick: () => {
           dismissSaveToast()
           void (async () => {
-            try {
-              await deleteMyWatchlistEntry(result.entry.entry_id)
-              setInWatchlist(false)
-              setPlannedCardId(null)
-            } catch {
-              setSaveToast('Не удалось убрать из «Позже»')
+            const userId = myProfileUserId(queryClient)
+            const removed = await removeWatchlistEntryOptimistic(
+              queryClient,
+              userId,
+              (item) =>
+                item.entry_id === result.entry.entry_id ||
+                (watchlistCardId != null && item.card_id === watchlistCardId),
+              () => deleteMyWatchlistEntry(result.entry.entry_id),
+            )
+            if (!removed.ok) {
+              setSaveToast(removed.error)
               setSaveToastActions(undefined)
+              return
             }
+            setInWatchlist(false)
+            setPlannedCardId(null)
           })()
         },
       },
     ])
-  }, [card, dismissSaveToast, navigate, quickAdd])
+  }, [card, dismissSaveToast, navigate, quickAdd, queryClient, watchlistCardId])
 
   const handleRemoveFromWatchlist = useCallback(async () => {
     if (watchlistCardId == null) return
@@ -1167,7 +1178,18 @@ function MovieCardDetailLoadedBody({
       if (presence.in_watchlist) {
         const entryId = await findWatchlistEntryId(watchlistCardId)
         if (entryId != null) {
-          await deleteMyWatchlistEntry(entryId)
+          const userId = myProfileUserId(queryClient)
+          const removed = await removeWatchlistEntryOptimistic(
+            queryClient,
+            userId,
+            (item) => item.entry_id === entryId || item.card_id === watchlistCardId,
+            () => deleteMyWatchlistEntry(entryId),
+          )
+          if (!removed.ok) {
+            setSaveToast(removed.error)
+            setSaveToastActions(undefined)
+            return
+          }
         }
       }
       setInWatchlist(false)
@@ -1182,7 +1204,7 @@ function MovieCardDetailLoadedBody({
       setWatchlistDissolving(false)
       setSaveBusy(false)
     }
-  }, [watchlistCardId])
+  }, [queryClient, watchlistCardId])
 
   const handleTrailerReminder = useCallback(async () => {
     if (filmIdForCollections == null || trailerReminderBusy || trailerReminderDone) return

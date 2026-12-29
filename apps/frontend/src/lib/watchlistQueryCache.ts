@@ -50,6 +50,34 @@ export function prependWatchlistEntryToCache(
   })
 }
 
+export function removeWatchlistEntryFromCache(
+  queryClient: QueryClient,
+  userId: string,
+  predicate: (item: WatchlistEntryItem) => boolean,
+): boolean {
+  if (userId.trim() === '') {
+    return false
+  }
+  let removed = false
+  const key = userWatchlistQueryKey(userId)
+  queryClient.setQueryData<InfiniteData<WatchlistEntryPage, string | null>>(key, (old) => {
+    if (old == null) {
+      return old
+    }
+    return {
+      ...old,
+      pages: old.pages.map((page) => {
+        const nextItems = page.items.filter((item) => !predicate(item))
+        if (nextItems.length !== page.items.length) {
+          removed = true
+        }
+        return { ...page, items: nextItems }
+      }),
+    }
+  })
+  return removed
+}
+
 export function bumpMyProfileWatchlistCount(queryClient: QueryClient, delta: number): void {
   if (delta === 0) {
     return

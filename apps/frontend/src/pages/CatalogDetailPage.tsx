@@ -1,4 +1,5 @@
 import { Button } from '@telegram-apps/telegram-ui'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -21,7 +22,9 @@ import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistOverlapSection'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { readMyProfileBundleCache, clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { removeWatchlistEntryOptimistic } from '../lib/optimisticQueryCache'
+import { myProfileUserId } from '../lib/watchlistQueryCache'
 import { watchlistBindingFromCatalogItemId } from '../lib/watchlistBinding'
 
 function catalogWatchlistCardId(item: CatalogItemDetail): string {
@@ -32,6 +35,7 @@ function catalogWatchlistCardId(item: CatalogItemDetail): string {
 
 export function CatalogDetailPage() {
   const auth = useAuthStatus()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { catalogItemId: catalogItemIdRaw } = useParams<{ catalogItemId: string }>()
   const parsedId = Number(catalogItemIdRaw)
@@ -211,28 +215,44 @@ export function CatalogDetailPage() {
           setWatchlistToast(null)
           setWatchlistToastActions(undefined)
           void (async () => {
-            try {
-              await deleteMyWatchlistEntry(result.entry.entry_id)
-              setInWatchlist(false)
-              setPlannedUserCardId(null)
-              clearMyProfileBundleCache()
-            } catch {
-              setWatchlistActionErr('Не удалось убрать из списка')
+            const userId = viewerId ?? myProfileUserId(queryClient)
+            const removed = await removeWatchlistEntryOptimistic(
+              queryClient,
+              userId,
+              (row) => row.entry_id === result.entry.entry_id,
+              () => deleteMyWatchlistEntry(result.entry.entry_id),
+            )
+            if (!removed.ok) {
+              setWatchlistActionErr(removed.error)
+              return
             }
+            setInWatchlist(false)
+            setPlannedUserCardId(null)
           })()
         },
       },
     ])
-  }, [item, navigate, quickAdd])
+  }, [item, navigate, queryClient, quickAdd, viewerId])
 
   const onRemoveFromWatchlist = useCallback(async () => {
     if (item == null) return
     setRemoveBusy(true)
     setWatchlistActionErr(null)
-    try {
-      if (item.film_id != null && item.film_id > 0) {
-        await deleteMyWatchlistFilm(item.film_id)
-      } else if (viewerId != null) {
+    const userId = viewerId ?? myProfileUserId(queryClient)
+    const removed = await removeWatchlistEntryOptimistic(
+      queryClient,
+      userId,
+      (row) =>
+        (item.film_id != null && row.film_id === item.film_id) ||
+        row.card_id === catalogWatchlistCardId(item),
+      async () => {
+        if (item.film_id != null && item.film_id > 0) {
+          await deleteMyWatchlistFilm(item.film_id)
+          return
+        }
+        if (viewerId == null) {
+          throw new Error('watchlist entry not found')
+        }
         const page = await getUserWatchlist(viewerId, { limit: 50 })
         const cardId = catalogWatchlistCardId(item)
         const entry = page.items.find((row) => row.card_id === cardId)
@@ -240,20 +260,16 @@ export function CatalogDetailPage() {
           throw new Error('watchlist entry not found')
         }
         await deleteMyWatchlistEntry(entry.entry_id)
-      }
+      },
+    )
+    if (!removed.ok) {
+      setWatchlistActionErr(removed.error)
+    } else {
       setInWatchlist(false)
       setPlannedUserCardId(null)
-      clearMyProfileBundleCache()
-    } catch (e) {
-      if (e instanceof ApiError) {
-        setWatchlistActionErr(formatApiDetail(e.detail))
-      } else {
-        setWatchlistActionErr('Не удалось убрать из списка')
-      }
-    } finally {
-      setRemoveBusy(false)
     }
-  }, [item, viewerId])
+    setRemoveBusy(false)
+  }, [item, queryClient, viewerId])
 
   const loadMoreCommunity = useCallback(async () => {
     if (catalogItemId < 1 || communityNext == null) return

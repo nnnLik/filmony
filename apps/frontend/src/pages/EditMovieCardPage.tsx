@@ -18,13 +18,21 @@ import { CardVibeAudioSection } from '../components/cards/CardVibeAudioSection'
 import { CardFormFields } from '../components/create/CardFormFields'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { invalidateProfileAggregates } from '../lib/invalidateProfileAggregates'
+import { copy } from '../lib/copy/ru'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import {
+  applyOptimisticMovieCardPatch,
+  cancelQueriesForRoots,
+  invalidateAfterRatingMutation,
+  isLikelyNetworkError,
+  ratingMutationSnapshotRoots,
+  restoreQueries,
+  snapshotQueries,
+} from '../lib/optimisticQueryCache'
 import {
   globalFeedQueryRootKey,
   myCardCategoriesQueryKey,
   myMovieCardTagStatsQueryKey,
-  userMovieCardTagStatsQueryKey,
 } from '../feed/feedQueryKeys'
 import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
@@ -247,31 +255,45 @@ export function EditMovieCardPage() {
     if (parsedCardId == null || saving) return
     setSaving(true)
     setError(null)
-    try {
-      const shelfPatch =
+    const patch = {
+      rating: normalizeRating(rating),
+      company,
+      mood_before: moodBefore,
+      mood_after: moodAfter,
+      custom_tags: customTags,
+      watch_note: watchNote.trim(),
+      category:
         shelvesQuery.isSuccess && draftCategoryId != null && draftCategoryId >= 1
-          ? { category_id: draftCategoryId }
-          : {}
+          ? {
+              id: draftCategoryId,
+              name:
+                shelfRows.find((row) => row.id === draftCategoryId)?.name ??
+                card?.category?.name ??
+                '',
+            }
+          : card?.category ?? null,
+    }
+    await cancelQueriesForRoots(queryClient, ratingMutationSnapshotRoots)
+    const cacheSnapshot = snapshotQueries(queryClient, ratingMutationSnapshotRoots)
+    applyOptimisticMovieCardPatch(queryClient, parsedCardId, patch)
+    const shelfPatch =
+      shelvesQuery.isSuccess && draftCategoryId != null && draftCategoryId >= 1
+        ? { category_id: draftCategoryId }
+        : {}
+    try {
       await updateMovieCard(parsedCardId, {
-        rating: normalizeRating(rating),
-        company,
-        mood_before: moodBefore,
-        mood_after: moodAfter,
-        custom_tags: customTags,
-        watch_note: watchNote.trim(),
+        ...patch,
         ...shelfPatch,
       })
       const bundleUid = readMyProfileBundleCache()?.profile.id
-      if (bundleUid != null && bundleUid !== '') {
-        void queryClient.invalidateQueries({ queryKey: userMovieCardTagStatsQueryKey(bundleUid) })
-      }
-      void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
       clearMyProfileBundleCache()
-      invalidateProfileAggregates(queryClient)
-      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
+      await invalidateAfterRatingMutation(queryClient, bundleUid)
       void navigate(-1)
     } catch (e) {
-      if (e instanceof ApiError) {
+      restoreQueries(queryClient, cacheSnapshot)
+      if (isLikelyNetworkError(e)) {
+        setError(copy.states.error.network)
+      } else if (e instanceof ApiError) {
         setError(formatApiDetail(e.detail))
       } else {
         setError('Не удалось сохранить карточку')
