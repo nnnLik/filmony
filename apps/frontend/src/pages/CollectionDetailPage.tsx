@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { CollectionDetailHeader } from '../components/collections/CollectionDetailHeader'
-import { CollectionFilmsList } from '../components/collections/CollectionFilmsList'
-import { CollectionRouteMap } from '../components/collections/CollectionRouteMap'
+import { CollectionTicketSheet } from '../components/collections/CollectionTicketSheet'
+import { CollectionTonightCard } from '../components/collections/CollectionTonightCard'
+import { CollectionWall } from '../components/collections/CollectionWall'
 import { collectionPercent } from '../components/collections/collectionListShared'
 import { CatalogPageShell } from '../components/layout/CatalogPageShell'
 import { DetailPageSkeleton } from '../components/ui/DetailPageSkeleton'
@@ -12,20 +13,17 @@ import { ListErrorState } from '../components/ui/ListErrorState'
 import { LoadMoreButton } from '../components/ui/LoadMoreButton'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useAuthReadyGate } from '../hooks/useAuthReadyGate'
 import { useCollectionDetail } from '../hooks/useCollectionDetail'
 import { useCollectionFilmsInfinite } from '../hooks/useCollectionFilmsInfinite'
 import { collectionsIndexBackHref } from '../lib/collectionsCatalogSource'
 import { formatQueryError } from '../lib/formatQueryError'
 
-type CollectionFilmsView = 'list' | 'route'
-
 export function CollectionDetailPage() {
   const { isAuthPending } = useAuthReadyGate()
   const { slug: rawSlug } = useParams<{ slug: string }>()
   const slug = rawSlug?.trim() ?? ''
-  const [filmsView, setFilmsView] = useState<CollectionFilmsView>('list')
+  const [ticketOpen, setTicketOpen] = useState(false)
 
   const summaryQuery = useCollectionDetail(slug)
   const filmsQuery = useCollectionFilmsInfinite(slug, {
@@ -54,6 +52,10 @@ export function CollectionDetailPage() {
       ? (collectionPercent(collection.viewer_progress) ?? undefined)
       : undefined
 
+  const openTicket = () => {
+    setTicketOpen(true)
+  }
+
   return (
     <CatalogPageShell
       headerTitle="Коллекция"
@@ -73,75 +75,55 @@ export function CollectionDetailPage() {
 
       {collection != null ? (
         <>
-          <CollectionDetailHeader collection={collection} />
+          <CollectionDetailHeader collection={collection} onOpenTicket={openTicket} />
 
-          <SegmentedControl
-            value={filmsView}
-            onChange={setFilmsView}
-            ariaLabel="Вид списка фильмов коллекции"
-            segments={[
-              { value: 'list', label: 'Список' },
-              { value: 'route', label: 'Маршрут' },
-            ]}
-          />
-
-          {filmsView === 'list' ? (
-            <CollectionFilmsList
-              collectionSlug={collection.slug}
-              films={filmsQuery.films}
-              isPending={filmsQuery.isPending}
-              errorMessage={filmsErr}
+          {filmsErr != null ? (
+            <ListErrorState
+              message={filmsErr}
               onRetry={() => {
                 void filmsQuery.refetch()
               }}
-              hasNextPage={filmsQuery.hasNextPage ?? false}
-              isFetchingNextPage={filmsQuery.isFetchingNextPage}
-              onLoadMore={() => {
-                void filmsQuery.fetchNextPage()
-              }}
             />
-          ) : (
+          ) : null}
+
+          {filmsErr == null && filmsQuery.isPending ? (
+            <InlineLoadingState message="Загрузка фильмов…" />
+          ) : null}
+
+          {filmsErr == null && !filmsQuery.isPending && filmsQuery.films.length === 0 ? (
+            <p className="filmony-text-panel py-6 text-center text-sm text-(--tgui--hint_color)">
+              В коллекции пока нет фильмов.
+            </p>
+          ) : null}
+
+          {filmsErr == null && filmsQuery.films.length > 0 ? (
             <>
-              {filmsErr != null ? (
-                <ListErrorState
-                  message={filmsErr}
-                  onRetry={() => {
-                    void filmsQuery.refetch()
+              <CollectionTonightCard
+                collection={collection}
+                films={filmsQuery.films}
+                onOpenTicket={openTicket}
+              />
+              <CollectionWall films={filmsQuery.films} progressPercent={progressPercent} />
+              {filmsQuery.hasNextPage ? (
+                <LoadMoreButton
+                  busy={filmsQuery.isFetchingNextPage}
+                  onClick={() => {
+                    void filmsQuery.fetchNextPage()
                   }}
                 />
               ) : null}
-
-              {filmsErr == null && filmsQuery.isPending ? (
-                <InlineLoadingState message="Загрузка фильмов…" />
-              ) : null}
-
-              {filmsErr == null && !filmsQuery.isPending && filmsQuery.films.length === 0 ? (
-                <p className="filmony-text-panel py-6 text-center text-sm text-(--tgui--hint_color)">
-                  В коллекции пока нет фильмов.
-                </p>
-              ) : null}
-
-              {filmsErr == null && filmsQuery.films.length > 0 ? (
-                <>
-                  <CollectionRouteMap
-                    films={filmsQuery.films}
-                    collectionSlug={collection.slug}
-                    progressPercent={progressPercent}
-                  />
-                  {filmsQuery.hasNextPage ? (
-                    <div className="px-2 pb-4">
-                      <LoadMoreButton
-                        busy={filmsQuery.isFetchingNextPage}
-                        onClick={() => {
-                          void filmsQuery.fetchNextPage()
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
             </>
-          )}
+          ) : null}
+
+          {ticketOpen ? (
+            <CollectionTicketSheet
+              collection={collection}
+              films={filmsQuery.films}
+              onClose={() => {
+                setTicketOpen(false)
+              }}
+            />
+          ) : null}
         </>
       ) : null}
     </CatalogPageShell>

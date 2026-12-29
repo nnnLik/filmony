@@ -1,3 +1,5 @@
+import { Button } from '@telegram-apps/telegram-ui'
+
 import type { CollectionSummary } from '../../api/collectionsTypes'
 import { resolveApiMediaUrl } from '../../lib/resolveApiMediaUrl'
 
@@ -17,9 +19,10 @@ function coverSrc(url: string | null): string | undefined {
 type CollectionDetailHeaderProps = {
   collection: CollectionSummary
   className?: string
+  onOpenTicket?: () => void
 }
 
-export function CollectionDetailHeader({ collection, className }: CollectionDetailHeaderProps) {
+export function CollectionDetailHeader({ collection, className, onOpenTicket }: CollectionDetailHeaderProps) {
   const isDirector = collection.kind === 'director'
   const cover = isDirector ? coverSrc(collection.cover_url) : undefined
   const description = collection.description?.trim() ?? ''
@@ -42,7 +45,16 @@ export function CollectionDetailHeader({ collection, className }: CollectionDeta
           </div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold text-(--tgui--text_color)">{collection.title}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="min-w-0 flex-1 text-lg font-semibold text-(--tgui--text_color)">
+              {collection.title}
+            </h1>
+            {onOpenTicket != null ? (
+              <Button mode="gray" size="s" className="shrink-0" onClick={onOpenTicket}>
+                Билет
+              </Button>
+            ) : null}
+          </div>
           {description !== '' ? (
             <p className="filmony-text-panel mt-2 text-sm leading-relaxed text-(--tgui--hint_color)">
               {description}

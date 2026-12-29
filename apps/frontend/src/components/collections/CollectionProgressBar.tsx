@@ -12,13 +12,12 @@ function progressPercent(progress: UserCollectionProgress | null | undefined): n
   return collectionProgressPercent(progress) ?? 0
 }
 
-const FILM_STRIP_PERFORATION: CSSProperties = {
-  backgroundImage: [
-    'repeating-radial-gradient(circle at 50% 3.5px, color-mix(in srgb, var(--tgui--bg_color) 88%, #000) 0 1.75px, transparent 1.75px 3.5px)',
-    'repeating-radial-gradient(circle at 50% calc(100% - 3.5px), color-mix(in srgb, var(--tgui--bg_color) 88%, #000) 0 1.75px, transparent 1.75px 3.5px)',
-  ].join(', '),
-  backgroundSize: '10px 100%, 10px 100%',
+const PERFORATION_EDGE: CSSProperties = {
+  backgroundImage:
+    'repeating-radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--tgui--bg_color) 90%, #000) 0 1px, transparent 1px 4px)',
+  backgroundSize: '6px 6px',
   backgroundRepeat: 'repeat-x',
+  backgroundPosition: 'center',
 }
 
 export function CollectionProgressBar({ progress, className }: CollectionProgressBarProps) {
@@ -35,19 +34,22 @@ export function CollectionProgressBar({ progress, className }: CollectionProgres
       <div className="text-xs text-(--tgui--hint_color) tabular-nums">
         {rated} / {total}
       </div>
-      <div
-        className="relative mt-1.5 h-3.5 overflow-hidden rounded-sm border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) ring-1 ring-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)]"
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`Прогресс: ${rated} из ${total}`}
-        style={FILM_STRIP_PERFORATION}
-      >
+      <div className="relative mt-1.5 flex h-1.5 items-stretch gap-px" role="presentation">
+        <div className="h-full w-1 shrink-0 opacity-70" style={PERFORATION_EDGE} aria-hidden />
         <div
-          className="absolute inset-y-0 left-0 bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_62%,var(--tgui--secondary_bg_color))] transition-[width]"
-          style={{ width: `${percent}%`, ...FILM_STRIP_PERFORATION }}
-        />
+          className="relative min-w-0 flex-1 overflow-hidden rounded-sm bg-(--tgui--secondary_bg_color)"
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`Прогресс: ${rated} из ${total}`}
+        >
+          <div
+            className="absolute inset-y-0 left-0 bg-(--filmony-mint) transition-[width]"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        <div className="h-full w-1 shrink-0 opacity-70" style={PERFORATION_EDGE} aria-hidden />
       </div>
     </div>
   )

@@ -555,10 +555,45 @@ body {
   .yr-share-orbit {
     animation: none !important;
   }
+
+  .collection-tile--developing,
+  .collection-wall--milestone-flash {
+    animation: none !important;
+  }
 }
 
 .filmony-detail-menu-pop {
   animation: filmony-detail-fade-in 0.18s ease-out both;
+}
+
+@keyframes collection-tile-develop {
+  from {
+    filter: grayscale(1) brightness(0.55);
+  }
+  to {
+    filter: grayscale(0) brightness(1);
+  }
+}
+
+.collection-tile--developing {
+  animation: collection-tile-develop 800ms ease-out both;
+}
+
+@keyframes collection-wall-milestone-flash {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--filmony-mint) 0%, transparent);
+  }
+  35% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--filmony-mint) 38%, transparent),
+      0 0 32px color-mix(in srgb, var(--filmony-mint) 22%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--filmony-mint) 0%, transparent);
+  }
+}
+
+.collection-wall--milestone-flash {
+  animation: collection-wall-milestone-flash 3s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
