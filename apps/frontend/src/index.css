@@ -1,49 +1,22 @@
+@import './styles/tokens.css';
 @import 'tailwindcss';
 
 @source '../src/**/*.{tsx,ts}';
 @source not '../src/**/*.test.{tsx,ts}';
 
-:root {
-  --filmony-font-display: 'Unbounded', system-ui, sans-serif;
-  --filmony-font-body: 'Manrope', system-ui, sans-serif;
-}
-
-/* Filmony: forced dark, «midnight bioluminescence» — mint cyan on ink blue, warm amber accents */
 .filmony-theme {
   color-scheme: dark;
 
-  --filmony-ink: #06090d;
-  --filmony-void: #0a1018;
-  --filmony-surface: #111b27;
-  --filmony-elevated: #182433;
-  --filmony-mint: #5eead4;
-  --filmony-mint-dim: #3db8a5;
-  --filmony-amber: #e8b86d;
-  --filmony-text: #e8f0f7;
-  --filmony-muted: #a8bdd0; /* was #7f95ab, raise contrast on dark bg */
-  --filmony-danger: #ff7a8c;
-
-  --filmony-space-1: 0.25rem;
-  --filmony-space-2: 0.5rem;
-  --filmony-space-3: 0.75rem;
-  --filmony-space-4: 1rem;
-  --filmony-space-5: 1.25rem;
-  --filmony-space-6: 1.5rem;
-  --filmony-radius-sm: 0.5rem;
-  --filmony-radius-md: 0.75rem;
-  --filmony-radius-lg: 1rem;
-  --filmony-radius-xl: 1.25rem;
-  --filmony-radius-pill: 9999px;
-  --filmony-shadow-card: 0 10px 40px -14px rgba(0, 0, 0, 0.45);
-  --filmony-shadow-nav: 0 12px 48px rgba(0, 0, 0, 0.45);
-  --filmony-z-nav: 30;
-  --filmony-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --filmony-duration-fast: 160ms;
-  --filmony-duration-base: 220ms;
-  --filmony-duration-slow: 360ms;
-  --filmony-font-display: 'Unbounded', system-ui, sans-serif;
-  --filmony-font-body: 'Manrope', system-ui, sans-serif;
-  --filmony-bottom-nav-offset: calc(5.75rem + env(safe-area-inset-bottom));
+  --filmony-ink: var(--ink);
+  --filmony-void: var(--void);
+  --filmony-surface: var(--surface);
+  --filmony-elevated: var(--elevated);
+  --filmony-mint: var(--accent);
+  --filmony-mint-dim: var(--accent-dim);
+  --filmony-amber: var(--amber);
+  --filmony-text: var(--text);
+  --filmony-muted: var(--muted);
+  --filmony-danger: var(--danger);
 
   --profile-space-1: 4px;
   --profile-space-2: 8px;
