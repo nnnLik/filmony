@@ -1,5 +1,5 @@
 import { IconButton } from '@telegram-apps/telegram-ui'
-import { Film, List, Newspaper } from 'lucide-react'
+import { Newspaper } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
@@ -22,7 +22,6 @@ import type { GlobalFeedKind } from '../api/profileTypes'
 import { FeedCard } from '../components/feed/FeedCard'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
 import { MediaNewsFeedCard } from '../components/feed/MediaNewsFeedCard'
-import { FeedFilmstrip } from '../components/feed/FeedFilmstrip'
 import { FeedVirtualizedList } from '../components/feed/FeedVirtualizedList'
 import { CreateActionSheet } from '../components/feed/CreateActionSheet'
 import { FeedTopFab } from '../components/feed/FeedTopFab'
@@ -109,29 +108,6 @@ const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
 type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
 const getEmptyRecentStrip = (): RecentCardsStripItems => []
 
-const FEED_VIEW_STORAGE_KEY = 'filmony.feedView'
-type FeedViewMode = 'list' | 'filmstrip'
-
-const readFeedViewMode = (): FeedViewMode => {
-  try {
-    const stored = localStorage.getItem(FEED_VIEW_STORAGE_KEY)
-    if (stored === 'filmstrip' || stored === 'list') {
-      return stored
-    }
-  } catch {
-    /* ignore */
-  }
-  return 'list'
-}
-
-const writeFeedViewMode = (mode: FeedViewMode): void => {
-  try {
-    localStorage.setItem(FEED_VIEW_STORAGE_KEY, mode)
-  } catch {
-    /* ignore */
-  }
-}
-
 export function FeedPage() {
   const [, startFeedKindTransition] = useTransition()
   const auth = useAuthStatus()
@@ -148,7 +124,6 @@ export function FeedPage() {
   const pendingFeedRestoreRef = useRef<FeedScrollPayload | null>(null)
 
   const [createSheetOpen, setCreateSheetOpen] = useState(false)
-  const [feedView, setFeedView] = useState<FeedViewMode>(() => readFeedViewMode())
   const [myProfileBundle, setMyProfileBundle] = useState<unknown>(() => {
     const bundle: unknown = readMyProfileBundleCache()
     return bundle
@@ -187,20 +162,6 @@ export function FeedPage() {
     excludeNews,
     setExcludeNews,
   } = useGlobalFeed({ auth, viewerUserIdString })
-
-  const feedHasMovieCards = useMemo(
-    () => items.some((entry) => entry.kind === 'movie_card'),
-    [items],
-  )
-  const showFilmstripFeed = feedView === 'filmstrip' && feedHasMovieCards
-
-  const onFeedViewToggle = useCallback(() => {
-    setFeedView((prev) => {
-      const next: FeedViewMode = prev === 'list' ? 'filmstrip' : 'list'
-      writeFeedViewMode(next)
-      return next
-    })
-  }, [])
 
   const feedRefreshConsumedRef = useRef(false)
 
@@ -455,21 +416,6 @@ export function FeedPage() {
                     <Newspaper className="relative z-1 block size-[18px]" strokeWidth={2} aria-hidden />
                   </IconButton>
                 ) : null}
-                <IconButton
-                  type="button"
-                  size="s"
-                  mode={feedView === 'filmstrip' ? 'bezeled' : 'gray'}
-                  aria-label={feedView === 'filmstrip' ? 'Список' : 'Кинолента'}
-                  aria-pressed={feedView === 'filmstrip'}
-                  title={feedView === 'filmstrip' ? 'Показать списком' : 'Показать кинолентой'}
-                  onClick={onFeedViewToggle}
-                >
-                  {feedView === 'filmstrip' ? (
-                    <List className="relative z-1 block size-[18px]" strokeWidth={2} aria-hidden />
-                  ) : (
-                    <Film className="relative z-1 block size-[18px]" strokeWidth={2} aria-hidden />
-                  )}
-                </IconButton>
               </div>
             ) : null
           }
@@ -545,15 +491,11 @@ export function FeedPage() {
 
           {items.length > 0 ? (
             <FeedAuthorBadgesProvider items={items} viewerUserId={viewerUserIdString}>
-              {showFilmstripFeed ? (
-                <FeedFilmstrip items={items} />
-              ) : (
-                <FeedVirtualizedList
-                  scrollRef={scrollContainerRef}
-                  items={items}
-                  renderItem={renderFeedEntry}
-                />
-              )}
+              <FeedVirtualizedList
+                scrollRef={scrollContainerRef}
+                items={items}
+                renderItem={renderFeedEntry}
+              />
               {hasNextPage ? (
                 <div
                   ref={feedLoadMoreSentinelRef}

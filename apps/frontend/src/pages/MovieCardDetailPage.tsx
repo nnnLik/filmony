@@ -23,7 +23,6 @@ import {
   getFollowingRatingsForCard,
   getMovieCardById,
   getMovieCardComments,
-  updateMovieCard,
   updateMovieCardComment,
 } from '../api/cardApi'
 import { uploadMovieCardCommentImage } from '../api/movieCardCommentImageApi'
@@ -125,7 +124,6 @@ import { usePosterParallax } from '../hooks/usePosterParallax'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
 import { watchlistBindingFromMovieCard } from '../lib/watchlistBinding'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
-import { RatingSwipeControl } from '../components/cards/RatingSwipeControl'
 
 const COMPANY_LABELS: Record<CardCompany, string> = {
   alone: 'Один',
@@ -1102,70 +1100,6 @@ function MovieCardDetailLoadedBody({
     setSaveToastActions(undefined)
   }, [])
 
-  const [ratingPersistBaseline, setRatingPersistBaseline] = useState(() => ({
-    cardId: card.id,
-    confirmedRating: card.rating,
-  }))
-  if (ratingPersistBaseline.cardId !== card.id) {
-    setRatingPersistBaseline({ cardId: card.id, confirmedRating: card.rating })
-  }
-  const ratingSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [ratingPatchBusy, setRatingPatchBusy] = useState(false)
-
-  useEffect(() => {
-    return () => {
-      if (ratingSaveTimerRef.current != null) {
-        clearTimeout(ratingSaveTimerRef.current)
-        ratingSaveTimerRef.current = null
-      }
-    }
-  }, [card.id])
-
-  const persistRating = useCallback(
-    async (next: number) => {
-      if (next === ratingPersistBaseline.confirmedRating) {
-        return
-      }
-      setRatingPatchBusy(true)
-      try {
-        const updated = await updateMovieCard(card.id, { rating: next })
-        setRatingPersistBaseline((prev) =>
-          prev.cardId === card.id ? { ...prev, confirmedRating: updated.rating } : prev,
-        )
-        setCard((prev) => (prev ? { ...prev, rating: updated.rating } : prev))
-        safeHapticSuccess()
-      } catch (e) {
-        const revert = ratingPersistBaseline.confirmedRating
-        setCard((prev) => (prev ? { ...prev, rating: revert } : prev))
-        if (e instanceof ApiError) {
-          setSaveToast(formatApiDetail(e.detail))
-        } else {
-          setSaveToast('Не удалось сохранить оценку')
-        }
-        setSaveToastActions(undefined)
-      } finally {
-        setRatingPatchBusy(false)
-      }
-    },
-    [card.id, ratingPersistBaseline.confirmedRating, setCard],
-  )
-
-  const handleRatingSwipeChange = useCallback(
-    (next: number) => {
-      setCard((prev) => (prev ? { ...prev, rating: next } : prev))
-      if (ratingSaveTimerRef.current != null) {
-        clearTimeout(ratingSaveTimerRef.current)
-      }
-      ratingSaveTimerRef.current = setTimeout(() => {
-        ratingSaveTimerRef.current = null
-        void persistRating(next)
-      }, 400)
-    },
-    [persistRating, setCard],
-  )
-
-  const showOwnerSwipeRating = isOwner && !isPlannedCard && showCardRating
-
   const handleWatchLater = useCallback(async () => {
     const binding = await watchlistBindingFromMovieCard(card)
     if (binding == null) {
@@ -1575,25 +1509,7 @@ function MovieCardDetailLoadedBody({
             ) : null}
 
             <section className="filmony-card-detail-panel-enter filmony-card-detail-panel-enter--delay-1 rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_94%,transparent)] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4">
-              {showOwnerSwipeRating ? (
-                <>
-                  <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
-                    Оценка
-                  </p>
-                  <div className="mt-2 flex justify-center py-1">
-                    <RatingSwipeControl
-                      rating={card.rating}
-                      onRatingChange={handleRatingSwipeChange}
-                      disabled={ratingPatchBusy}
-                    />
-                  </div>
-                </>
-              ) : null}
-              <p
-                className={`text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase ${
-                  showOwnerSwipeRating ? 'mt-3.5' : ''
-                }`}
-              >
+              <p className="text-[10px] font-semibold tracking-[0.2em] text-(--tgui--hint_color) uppercase">
                 Теги
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">

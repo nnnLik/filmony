@@ -26,9 +26,8 @@ See also: [Monthly recap](monthly-recap.md) (phase 5 touches recap slides).
 
 ### Phase 3 — Motion & feed density
 
-- swipe-to-rate при создании, редактировании и в детали своей карточки (не в ленте);
-- parallax на ключевых экранах;
-- переключатель плотности ленты (filmstrip feed toggle).
+- swipe-to-rate только при создании и редактировании карточки (не в ленте, не на экране детали);
+- parallax на ключевых экранах.
 
 ### Phase 4 — Bottom navigation
 
