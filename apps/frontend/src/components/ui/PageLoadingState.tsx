@@ -1,4 +1,8 @@
+import { copy } from '../../lib/copy/ru'
+
 import { InlineLoadingState } from './InlineLoadingState'
+
+const defaultLoadingMessage = `${copy.common.loading}…`
 
 type PageLoadingStateProps = {
   message?: string
@@ -9,7 +13,7 @@ type PageLoadingStateProps = {
 }
 
 export function PageLoadingState({
-  message = 'Загрузка…',
+  message = defaultLoadingMessage,
   variant = 'text',
   authPending = false,
   className,
@@ -17,7 +21,7 @@ export function PageLoadingState({
   return (
     <div className={`min-h-dvh ${className ?? ''}`}>
       <InlineLoadingState
-        message={authPending ? 'Вход…' : message}
+        message={authPending ? copy.common.authPending : message}
         variant={variant}
         className="py-10"
       />

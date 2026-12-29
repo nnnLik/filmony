@@ -1,3 +1,7 @@
+import { copy } from '../../lib/copy/ru'
+
+const defaultLoadingMessage = `${copy.common.loading}…`
+
 type InlineLoadingStateProps = {
   message?: string
   variant?: 'text' | 'spinner'
@@ -5,7 +9,7 @@ type InlineLoadingStateProps = {
 }
 
 export function InlineLoadingState({
-  message = 'Загрузка…',
+  message = defaultLoadingMessage,
   variant = 'text',
   className,
 }: InlineLoadingStateProps) {

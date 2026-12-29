@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import type { WatchlistEntryItem } from '../../api/profileTypes'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
+import { copy } from '../../lib/copy/ru'
 import { WatchlistPosterGrid } from './WatchlistPosterGrid'
 
 type ProfileWatchlistPanelProps = {
@@ -52,19 +53,19 @@ export function ProfileWatchlistPanel({
       {!loading && isEmpty ? (
         showAdd ? (
           <div className={`filmony-text-panel flex flex-col items-center gap-4 py-8 text-center ${emptyClassName ?? ''}`}>
-            <p className="text-sm text-(--tgui--hint_color)">В списке «Позже» пока пусто</p>
+            <p className="text-sm text-(--tgui--hint_color)">{copy.profile.watchlistEmpty}</p>
             <Link to="/watchlist/new" className="w-full max-w-xs no-underline">
-              <Button stretched>Добавить в список</Button>
+              <Button stretched>{copy.profile.watchlistAdd}</Button>
             </Link>
             <p className="max-w-xs text-xs leading-snug text-(--tgui--hint_color)">
-              Или откройте любой фильм и нажмите «Посмотреть позже»
+              {copy.profile.watchlistHint}
             </p>
           </div>
         ) : (
           <p
             className={`filmony-text-panel text-center text-sm text-(--tgui--hint_color) ${emptyClassName ?? 'm-4'}`}
           >
-            В списке «Позже» пока пусто.
+            {copy.profile.watchlistEmptyGuest}
           </p>
         )
       ) : null}

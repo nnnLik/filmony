@@ -24,6 +24,7 @@ import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPan
 import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
+import { copy } from '../lib/copy/ru'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
@@ -311,7 +312,7 @@ export function ProfilePage() {
   }
 
   if (profile == null && profileQuery.isPending) {
-    return <PageLoadingState message="Загрузка профиля…" />
+    return <PageLoadingState message={copy.loading.profile} />
   }
 
   if (profile == null) {

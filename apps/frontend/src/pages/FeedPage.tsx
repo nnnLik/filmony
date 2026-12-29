@@ -28,6 +28,7 @@ import { FeedTopFab } from '../components/feed/FeedTopFab'
 import { RecentCardsStrip } from '../components/feed/RecentCardsStrip'
 import { PageHeader } from '../components/layout/PageHeader'
 import { EmptyState } from '../components/ui/EmptyState'
+import { copy } from '../lib/copy/ru'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { ListErrorState } from '../components/ui/ListErrorState'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -459,12 +460,12 @@ export function FeedPage() {
             <EmptyState
               message={
                 isNewsFeed
-                  ? 'Пока нет новостей.'
+                  ? copy.states.empty.feedNews
                   : isNotSeenFeed
-                    ? 'Ты уже оценил всё, что друзья выложили — или пока никто не добавил новое.'
+                    ? copy.states.empty.feedNotSeen
                     : emptyFeedGreeting != null
-                      ? 'здесь пока пусто'
-                      : 'Здесь появятся посты и оценки друзей.'
+                      ? copy.states.empty.feedPlayfulFallback
+                      : copy.states.empty.feed
               }
               playfulKey="feed_empty"
               playfulSeedUserId={viewerUserIdString}
@@ -473,7 +474,7 @@ export function FeedPage() {
               }
               action={
                 auth.kind === 'ready'
-                  ? { label: 'Создать', onClick: () => setCreateSheetOpen(true) }
+                  ? { label: copy.common.create, onClick: () => setCreateSheetOpen(true) }
                   : undefined
               }
             />

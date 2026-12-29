@@ -18,6 +18,7 @@ import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { FilterChipRow } from '../components/ui/FilterChipRow'
 import { TabEmptyState } from '../components/ui/TabEmptyState'
+import { copy } from '../lib/copy/ru'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useCursorInfiniteList } from '../hooks/useCursorInfiniteList'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
@@ -234,9 +235,9 @@ function SearchCardsPanel({
       {showFilteredEmpty ? (
         <TabEmptyState
           poolKey="search_cards_empty"
-          fallback="Фильмов по этому запросу не нашли — попробуйте другое название."
+          fallback={copy.states.empty.search}
           userId={viewerId}
-          action={{ label: 'Создать карточку', href: '/cards/new' }}
+          action={{ label: copy.search.createCard, href: '/cards/new' }}
           className="rounded-xl bg-[color-mix(in_srgb,var(--tgui--hint_color)_08%,transparent)] px-3 py-4"
         />
       ) : null}
@@ -245,7 +246,7 @@ function SearchCardsPanel({
         <CatalogFilmsSection
           films={films}
           isPending={filmsQuery.isPending}
-          emptyMessage="Пока нет оценённых фильмов в каталоге"
+          emptyMessage={copy.states.empty.searchCatalog}
           sectionHeader={emptyBrowse ? 'Популярно у друзей' : 'Результаты поиска'}
           hasNextPage={filmsQuery.hasNextPage}
           isFetchingNextPage={filmsQuery.isFetchingNextPage}

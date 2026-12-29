@@ -19,6 +19,7 @@ import {
   collectionsCatalogSubtitle,
   type CollectionsCatalogSource,
 } from '../lib/collectionsCatalogSource'
+import { copy } from '../lib/copy/ru'
 import { formatQueryError } from '../lib/formatQueryError'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 
@@ -72,7 +73,7 @@ export function CollectionsIndexPage() {
           </p>
         ) : null}
         {collectionsQuery.isPending ? (
-          <InlineLoadingState message="Загружаем коллекции…" />
+          <InlineLoadingState message={copy.loading.collections} />
         ) : null}
 
         {listErr != null ? (
