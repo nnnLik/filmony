@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { postNotificationPing } from '../api/notificationApi'
-import { getMyProfile, patchMyProfile } from '../api/profileApi'
+import { getMyProfile, getMyTasteDuelSetting, patchMyProfile, patchMyTasteDuelSetting } from '../api/profileApi'
 import type { MyProfile, PublicProfile } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { DeveloperSettingsSection } from '../components/profile/DeveloperSettingsSection'
@@ -49,6 +49,9 @@ export function ProfileEditPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const [displayName, setDisplayName] = useState(() => cached?.profile.display_name ?? '')
+  const [tasteDuelEnabled, setTasteDuelEnabled] = useState(false)
+  const [tasteDuelBusy, setTasteDuelBusy] = useState(false)
+  const [tasteDuelError, setTasteDuelError] = useState<string | null>(null)
 
   const [pingBusy, setPingBusy] = useState(false)
   const [pingOk, setPingOk] = useState<string | null>(null)
@@ -88,6 +91,35 @@ export function ProfileEditPage() {
     }
   }, [auth.kind])
 
+  useEffect(() => {
+    if (auth.kind !== 'ready') {
+      return
+    }
+    let alive = true
+    void (async () => {
+      try {
+        const setting = await getMyTasteDuelSetting()
+        if (!alive) {
+          return
+        }
+        setTasteDuelEnabled(setting.enabled === true)
+        setTasteDuelError(null)
+      } catch (e) {
+        if (!alive) {
+          return
+        }
+        if (e instanceof ApiError) {
+          setTasteDuelError(formatApiDetail(e.detail))
+        } else {
+          setTasteDuelError(e instanceof Error ? e.message : 'Не удалось загрузить настройку')
+        }
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [auth.kind])
+
   async function saveProfile() {
     if (profile == null) {
       return
@@ -117,6 +149,29 @@ export function ProfileEditPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     void saveProfile()
+  }
+
+  async function toggleTasteDuel() {
+    if (tasteDuelBusy) {
+      return
+    }
+    const next = !tasteDuelEnabled
+    setTasteDuelBusy(true)
+    setTasteDuelError(null)
+    setTasteDuelEnabled(next)
+    try {
+      const saved = await patchMyTasteDuelSetting({ enabled: next })
+      setTasteDuelEnabled(saved.enabled === true)
+    } catch (e) {
+      setTasteDuelEnabled(!next)
+      if (e instanceof ApiError) {
+        setTasteDuelError(formatApiDetail(e.detail))
+      } else {
+        setTasteDuelError(e instanceof Error ? e.message : 'Не удалось изменить настройку')
+      }
+    } finally {
+      setTasteDuelBusy(false)
+    }
   }
 
   async function runNotificationPing() {
@@ -256,6 +311,34 @@ export function ProfileEditPage() {
             </Button>
           </div>
         </Section>
+
+        <section className="mt-8 rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3">
+          <p className="text-sm font-semibold text-(--tgui--text_color)">Разрешить сравнение вкусов</p>
+          <p className="mt-1 text-xs leading-relaxed text-(--tgui--hint_color)">
+            Другие пользователи смогут сравнить свой вкус с вашим. По умолчанию сравнение закрыто.
+          </p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={tasteDuelEnabled}
+            aria-label="Разрешить сравнение вкусов"
+            className={`mt-3 flex w-full items-center justify-between rounded-xl border px-3 py-2 text-sm ${
+              tasteDuelEnabled
+                ? 'border-(--tgui--link_color) text-(--tgui--link_color)'
+                : 'border-(--tgui--divider_color) text-(--tgui--hint_color)'
+            }`}
+            disabled={tasteDuelBusy}
+            onClick={() => {
+              void toggleTasteDuel()
+            }}
+          >
+            <span>{tasteDuelEnabled ? 'Включено' : 'Выключено'}</span>
+            <span aria-hidden>{tasteDuelEnabled ? '●' : '○'}</span>
+          </button>
+          {tasteDuelError != null ? (
+            <p className="mt-2 text-xs text-(--tgui--destructive_text_color)">{tasteDuelError}</p>
+          ) : null}
+        </section>
 
         <DeveloperSettingsSection />
       </main>

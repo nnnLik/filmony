@@ -14,8 +14,8 @@ export type ProfileStatLinkTarget = {
 
 function profileMoviesSearch(segment: ProfileMoviesSegment): string {
   const params = new URLSearchParams()
-  if (segment === 'watchlist') {
-    params.set(PROFILE_MOVIES_SEGMENT_PARAM, 'watchlist')
+  if (segment === 'watchlist' || segment === 'all') {
+    params.set(PROFILE_MOVIES_SEGMENT_PARAM, segment)
   }
   const qs = params.toString()
   return qs === '' ? '' : `?${qs}`

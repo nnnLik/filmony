@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react'
 import type { ShelfPhysicsMode } from '../../api/gamificationTypes'
 import type { MovieCard } from '../../api/profileTypes'
 import { isDefaultRatedCardsQuery, type RatedCardsListQuery } from '../../lib/ratedCardsListQuery'
-import { FavoriteMoviesStrip } from './FavoriteMoviesStrip'
+import { FavoritesCoverflow } from './FavoritesCoverflow'
 import { ProfileShelfPhysics } from './gamification/ProfileShelfPhysics'
 import { MoviePosterGrid } from './MoviePosterGrid'
 import { ProfileRatedCardsFilters } from './ProfileRatedCardsFilters'
@@ -89,7 +89,7 @@ export function ProfileRatedPanel({
   return (
     <>
       <div id={PROFILE_FAVORITE_STRIP_ID}>
-        <FavoriteMoviesStrip items={favoriteStripItems} />
+        <FavoritesCoverflow items={favoriteStripItems} />
       </div>
       <div className={filtersClassName}>
         <ProfileRatedCardsFilters

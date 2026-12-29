@@ -7,7 +7,11 @@ import {
   isDefaultRatedCardsQuery,
   type RatedCardsListQuery,
 } from '../lib/ratedCardsListQuery'
-import type { ProfileMoviesSegment } from '../lib/profileMoviesSegment'
+import {
+  profileMoviesSegmentLoadsRated,
+  profileMoviesSegmentLoadsWatchlist,
+  type ProfileMoviesSegment,
+} from '../lib/profileMoviesSegment'
 import { useInfiniteScrollLoadMore } from './useInfiniteScrollLoadMore'
 import { useUserCardsInfiniteQuery } from './useUserCardsInfiniteQuery'
 import { useUserFavoritesStripQuery } from './useUserFavoritesStripQuery'
@@ -43,7 +47,7 @@ export function useProfileMoviesContent(options: UseProfileMoviesContentOptions)
     authReady &&
     profileUserId !== '' &&
     mainTab === 'movies' &&
-    moviesSegment === 'rated'
+    profileMoviesSegmentLoadsRated(moviesSegment)
 
   const cardsQuery = useUserCardsInfiniteQuery(profileUserId, ratedQuery, {
     enabled: cardsEnabled,
@@ -70,7 +74,7 @@ export function useProfileMoviesContent(options: UseProfileMoviesContentOptions)
     : authReady &&
       profileUserId !== '' &&
       mainTab === 'movies' &&
-      moviesSegment === 'watchlist'
+      profileMoviesSegmentLoadsWatchlist(moviesSegment)
 
   const watchlistQuery = useUserWatchlistInfiniteQuery(profileUserId, {
     enabled: watchlistEnabled,
@@ -92,7 +96,7 @@ export function useProfileMoviesContent(options: UseProfileMoviesContentOptions)
       profileUserId !== '' &&
       favoritesCount > 0 &&
       mainTab === 'movies' &&
-      moviesSegment === 'rated',
+      profileMoviesSegmentLoadsRated(moviesSegment),
   })
 
   const favoriteStripItems = favoritesStripQuery.data ?? []
@@ -131,7 +135,7 @@ export function useProfileMoviesContent(options: UseProfileMoviesContentOptions)
     enabled:
       authReady &&
       mainTab === 'movies' &&
-      moviesSegment === 'watchlist' &&
+      profileMoviesSegmentLoadsWatchlist(moviesSegment) &&
       canLoadMoreWatchlist &&
       (watchlist?.items.length ?? 0) > 0,
     isBusy: watchlistQuery.isFetchingNextPage,

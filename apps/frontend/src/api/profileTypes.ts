@@ -738,6 +738,31 @@ export type MonthlyRecapActivityDay = {
   count: number
 }
 
+/** GET/PATCH `/api/me/taste-duel`. Missing row reads as `enabled: false`. */
+export type TasteDuelSetting = {
+  enabled: boolean
+}
+
+/** Shared title with the largest rating gap on `GET /api/profile/duel/{targetUserID}`. */
+export type TasteDuelControversialFilm = {
+  title: string
+  poster_url: string | null
+  my_rating: number
+  their_rating: number
+  film_id: number | null
+  my_card_id: number
+  their_card_id: number
+}
+
+/** Pairwise taste duel. 403 `{ code: taste_duel_disabled }` has no match fields. */
+export type TasteDuelResult = {
+  match_percent: number
+  shared_films_count: number
+  controversial_film: TasteDuelControversialFilm | null
+  my_palette: string[]
+  their_palette: string[]
+}
+
 export type MonthlyRecap = {
   year: number
   month: number

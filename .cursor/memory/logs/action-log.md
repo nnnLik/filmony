@@ -12,6 +12,9 @@
 - Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-29T030305Z-profile-transitions-closeout.md`
+- `2026-12-29T025614Z-profile-transitions-milestone.md`
+- `2026-12-29T025614Z-profile-credits-library-closeout.md`
 - `2026-12-29T021800Z-profile-foundation-milestone.md`
 - `2026-12-29T015900Z-collection-developing-room-closeout.md`
 - `2026-12-29T014100Z-monthly-recap-deck-closeout.md`
@@ -34,6 +37,3 @@
 - `2026-08-11T023500Z-backend-healthcheck-closeout.md`
 - `2026-08-11T020000Z-film-watch-party-v2-closeout.md`
 - `2026-08-11T014500Z-film-watch-party-closeout.md`
-- `2026-08-11T005500Z-film-pleer-playback-closeout.md`
-- `2026-08-10T235000Z-profile-header-text-metrics-closeout.md`
-- `2026-08-10T233500Z-profile-stats-people-restructure-closeout.md`

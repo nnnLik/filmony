@@ -20,6 +20,14 @@ const ProfileEditPage = lazy(async () => {
   const m = await import('./pages/ProfileEditPage')
   return { default: m.ProfileEditPage }
 })
+const ProfileCreditsPage = lazy(async () => {
+  const m = await import('./pages/ProfileCreditsPage')
+  return { default: m.ProfileCreditsPage }
+})
+const ProfileDuelPage = lazy(async () => {
+  const m = await import('./pages/ProfileDuelPage')
+  return { default: m.ProfileDuelPage }
+})
 const PublicProfilePage = lazy(async () => {
   const m = await import('./pages/PublicProfilePage')
   return { default: m.PublicProfilePage }
@@ -152,6 +160,26 @@ export function AppRoutes() {
             <LazyRoute>
               <RequireAuth>
                 <ProfileEditPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="profile/credits"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <ProfileCreditsPage />
+              </RequireAuth>
+            </LazyRoute>
+          }
+        />
+        <Route
+          path="profile/duel/:userId"
+          element={
+            <LazyRoute>
+              <RequireAuth>
+                <ProfileDuelPage />
               </RequireAuth>
             </LazyRoute>
           }

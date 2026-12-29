@@ -19,6 +19,7 @@ export type TitleCommunityDetailLayoutProps = {
   title: string
   posterUrl?: string | null
   posterAlt?: string
+  posterViewTransitionName?: string
   titleMeta?: ReactNode
   passportSection?: ReactNode
   shortDescription?: string | null
@@ -101,6 +102,7 @@ function FilmHero({
   title,
   posterUrl,
   posterAlt,
+  posterViewTransitionName,
   titleMeta,
   passportSection,
   shortDescription,
@@ -117,6 +119,7 @@ function FilmHero({
   | 'title'
   | 'posterUrl'
   | 'posterAlt'
+  | 'posterViewTransitionName'
   | 'titleMeta'
   | 'passportSection'
   | 'posterRef'
@@ -156,6 +159,11 @@ function FilmHero({
               src={src}
               alt={posterAlt ?? title}
               className="filmony-poster-parallax size-full object-cover"
+              style={
+                posterViewTransitionName != null && posterViewTransitionName !== ''
+                  ? { viewTransitionName: posterViewTransitionName }
+                  : undefined
+              }
             />
           ) : null}
         </div>
@@ -263,6 +271,7 @@ export function TitleCommunityDetailLayout({
   title,
   posterUrl,
   posterAlt,
+  posterViewTransitionName,
   titleMeta,
   passportSection,
   shortDescription,
@@ -301,6 +310,7 @@ export function TitleCommunityDetailLayout({
                 title={title}
                 posterUrl={posterUrl}
                 posterAlt={posterAlt}
+                posterViewTransitionName={posterViewTransitionName}
                 titleMeta={titleMeta}
                 passportSection={passportSection}
                 posterRef={posterRef}

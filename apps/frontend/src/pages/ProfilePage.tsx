@@ -6,28 +6,28 @@ import { useNavigate } from 'react-router'
 
 import { ApiError, formatApiDetail } from '../api/client'
 import { postExportMyCardsCsv } from '../api/profileApi'
-import type {
-  MovieCardPage,
-  MyProfile,
-  PublicProfile,
-} from '../api/profileTypes'
+import type { MovieCardPage, MyProfile } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
-import { ProfileHeader } from '../components/profile/ProfileHeader'
-import { ProfileCompactMetrics } from '../components/profile/ProfileCompactMetrics'
+import { ProfilePassport } from '../components/profile/ProfilePassport'
+import { ProfileRecapTile } from '../components/profile/ProfileRecapTile'
+import { TastePrint } from '../components/profile/TastePrint'
 import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
+import { ProfileLibraryToolbar } from '../components/profile/ProfileLibraryToolbar'
 import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
-import { ProfileMoviesSegmentToggle } from '../components/profile/ProfileMoviesSegmentToggle'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
 import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
+import { useCollapsedHeader } from '../hooks/useCollapsedHeader'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
+import { useProfilePalette } from '../hooks/useProfilePalette'
+import { useUserMovieCardStatsQuery } from '../hooks/useUserMovieCardStatsQuery'
 import { readMyProfileBundleCache, writeMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import {
   isDefaultRatedCardsQuery,
@@ -42,32 +42,18 @@ import {
 import { useGamification } from '../hooks/useGamification'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
 import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
+import {
+  profileMoviesSegmentLoadsRated,
+  profileMoviesSegmentLoadsWatchlist,
+} from '../lib/profileMoviesSegment'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
+import { displayNameFromProfile, profileInitials } from '../lib/profileDisplay'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
-import { readFilmPalette } from '../lib/filmPalette'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
+import { userPhotoSrc } from '../lib/userPhotoSrc'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import './ProfilePage.css'
-
-function toPublicShape(p: MyProfile): PublicProfile {
-  return {
-    id: p.id,
-    profile_slug: p.profile_slug,
-    username: p.username,
-    first_name: p.first_name,
-    last_name: p.last_name,
-    photo_url: p.photo_url,
-    display_name: p.display_name,
-    cards_count: p.cards_count,
-    favorites_count: p.favorites_count,
-    watchlist_count: p.watchlist_count,
-    friends_count: p.friends_count,
-    followers_count: p.followers_count,
-    following_count: p.following_count,
-    pinned_achievements: [],
-  }
-}
 
 export function ProfilePage() {
   const auth = useAuthStatus()
@@ -92,6 +78,7 @@ export function ProfilePage() {
     [deferredRatedQuery],
   )
 
+  const collapsed = useCollapsedHeader()
   const profileQuery = useMyProfileQuery()
   const profile = profileQuery.data ?? initialBundle?.profile ?? null
 
@@ -140,6 +127,20 @@ export function ProfilePage() {
     initialCardsPageUpdatedAt: initialBundle?.storedAt,
   })
 
+  const profilePalette = useProfilePalette(favoriteStripItems)
+  const movieCardStatsQuery = useUserMovieCardStatsQuery(profile?.id ?? '', null)
+  const genreWeights = useMemo(() => {
+    const rows = movieCardStatsQuery.data?.genre_distribution
+    if (rows == null) {
+      return {}
+    }
+    const weights: Record<string, number> = {}
+    for (const row of rows) {
+      weights[row.genre] = row.count
+    }
+    return weights
+  }, [movieCardStatsQuery.data?.genre_distribution])
+
   const recapQuery = useMyLatestMonthlyRecapQuery()
   const recapBanner = useMemo(() => {
     const recap = recapQuery.data
@@ -165,13 +166,9 @@ export function ProfilePage() {
       authReady &&
       profile != null &&
       mainTab === 'movies' &&
-      moviesSegment === 'rated' &&
+      profileMoviesSegmentLoadsRated(moviesSegment) &&
       (cards?.items.length ?? 0) > 0,
   })
-
-  const profileHeaderAccentColor = useMemo(() => {
-    return readFilmPalette(favoriteStripItems[0])?.accent ?? null
-  }, [favoriteStripItems])
 
   const shelfPhysicsMode = useMemo(() => {
     if (gamificationQuery.data?.shelf_physics.mode != null) {
@@ -318,13 +315,46 @@ export function ProfilePage() {
     return <PageErrorState message="Не удалось загрузить профиль" backLabel="На главную" backHref="/" />
   }
 
-  const pub = toPublicShape(profile)
+  const displayName = displayNameFromProfile(profile)
+  const miniAvatarSrc = userPhotoSrc(profile.photo_url)
 
   return (
     <div className="min-h-full">
       <PageHeader
         title="Профиль"
         pepeClassName="profile-page__title-pepe"
+        subtitle={
+          <div
+            className="flex min-w-0 items-center gap-2 overflow-hidden"
+            style={{
+              maxHeight: collapsed ? 40 : 0,
+              marginTop: collapsed ? 0 : -12,
+              opacity: collapsed ? 1 : 0,
+              transform: collapsed ? 'translateY(0)' : 'translateY(-6px)',
+              transition:
+                'opacity var(--filmony-duration-base), transform var(--filmony-duration-base)',
+              pointerEvents: collapsed ? 'auto' : 'none',
+            }}
+            aria-hidden={!collapsed}
+          >
+            {miniAvatarSrc != null ? (
+              <img
+                src={miniAvatarSrc}
+                alt=""
+                width={32}
+                height={32}
+                className="size-8 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--tgui--secondary_bg_color) text-[11px] font-semibold text-(--tgui--text_color)">
+                {profileInitials(profile)}
+              </span>
+            )}
+            <span className="min-w-0 truncate text-sm font-medium text-(--tgui--text_color)">
+              {displayName}
+            </span>
+          </div>
+        }
         actions={
           <>
             <IconButton
@@ -358,23 +388,31 @@ export function ProfilePage() {
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
           </p>
         ) : null}
-        <ProfileHeader
-          profile={pub}
-          avatarEditable
+        <ProfilePassport
+          profile={profile}
+          favoriteStripItems={favoriteStripItems}
           streakByUserId={streakByUserId}
-          accentColor={profileHeaderAccentColor}
-          className="mb-3"
-        />
-
-        <ProfileCompactMetrics
-          className="mb-3"
-          cards_count={profile.cards_count}
-          watchlist_count={profile.watchlist_count}
-          favorites_count={profile.favorites_count}
+          onOpenCredits={() => {
+            void navigate('/profile/credits')
+          }}
           onRatedClick={drillToRatedSegment}
           onWatchlistClick={drillToWatchlist}
           onFavoritesClick={drillToFavorites}
+          className="mb-3"
         />
+
+        <TastePrint
+          input={{
+            seed: profile.id,
+            palette: [profilePalette.primary, profilePalette.accent, profilePalette.muted],
+            genreWeights,
+            watchCount: profile.cards_count,
+          }}
+          nick={displayName}
+          className="mb-3"
+        />
+
+        <ProfileRecapTile recap={recapQuery.data} className="mb-3" />
 
         {recapBanner != null ? (
           <div className="mx-auto mt-4 max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 text-left">
@@ -474,17 +512,20 @@ export function ProfilePage() {
           className="mt-6"
         />
 
-        <ProfileMainTabs value={mainTab} onChange={setMainTab} className="mt-6" />
-
         {mainTab === 'movies' ? (
           <div className="mt-6" id="profile-rated-cards-panel">
-            <ProfileMoviesSegmentToggle
-              value={moviesSegment}
-              onChange={setMoviesSegment}
+            <ProfileLibraryToolbar
+              segment={moviesSegment}
+              onSegmentChange={setMoviesSegment}
+              sort={ratedQuery.sort}
+              onSortChange={(sort) => {
+                setRatedQuery((prev) => ({ ...prev, sort }))
+              }}
+              showSort={profileMoviesSegmentLoadsRated(moviesSegment)}
               className="mb-4"
             />
 
-            {moviesSegment === 'rated' ? (
+            {profileMoviesSegmentLoadsRated(moviesSegment) ? (
               <ProfileRatedPanel
                 profileUserId={profile.id}
                 viewerUserId={profile.id}
@@ -509,17 +550,24 @@ export function ProfilePage() {
                 shelfPhysicsMode={shelfPhysicsMode}
                 gridLead={yearRecapGridLead}
               />
-            ) : (
-              <ProfileWatchlistPanel
-                watchlist={watchlist}
-                error={watchlistError}
-                loading={watchlistLoading}
-                canLoadMore={canLoadMoreWatchlist}
-                isFetchingNextPage={watchlistQuery.isFetchingNextPage}
-                loadMoreRef={watchlistLoadMoreRef}
-                showAdd
-              />
-            )}
+            ) : null}
+
+            {profileMoviesSegmentLoadsWatchlist(moviesSegment) ? (
+              <div className={moviesSegment === 'all' ? 'mt-6' : undefined}>
+                {moviesSegment === 'all' ? (
+                  <p className="mb-3 text-sm font-medium text-(--tgui--text_color)">Позже</p>
+                ) : null}
+                <ProfileWatchlistPanel
+                  watchlist={watchlist}
+                  error={watchlistError}
+                  loading={watchlistLoading}
+                  canLoadMore={canLoadMoreWatchlist}
+                  isFetchingNextPage={watchlistQuery.isFetchingNextPage}
+                  loadMoreRef={watchlistLoadMoreRef}
+                  showAdd
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -529,12 +577,19 @@ export function ProfilePage() {
             userId={profile.id}
             cardsQuery={ratedQuery}
             onCardsQueryChange={setRatedQuery}
-            showAchievements
+            tasteOnly
             onDrillToRatedCards={drillToRatedCards}
           />
         ) : null}
 
       </main>
+
+      <div
+        className="sticky z-10 bg-(--tgui--bg_color) px-4 py-2"
+        style={{ bottom: 'var(--filmony-bottom-nav-offset)' }}
+      >
+        <ProfileMainTabs value={mainTab} onChange={setMainTab} />
+      </div>
 
     </div>
   )

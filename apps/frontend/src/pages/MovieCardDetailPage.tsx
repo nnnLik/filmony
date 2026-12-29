@@ -67,6 +67,7 @@ import {
   movieCardReleasePrimaryLabel,
 } from '../lib/movieCardDisplay'
 import { markGlobalFeedCardDetailOpened } from '../lib/globalFeedViewedIds'
+import { filmPosterViewTransitionNameIfKnown } from '../lib/viewTransitionNavigate'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import { watchlistOverlapAnchorFromMovieCard } from '../lib/watchlistOverlapUtils'
 import { DeleteConfirmSheet } from '../components/ui/DeleteConfirmSheet'
@@ -1004,6 +1005,7 @@ function MovieCardDetailLoadedBody({
     if (filmPosterPalette == null) return undefined
     return { background: filmPaletteWash(filmPosterPalette) }
   }, [filmPosterPalette])
+  const posterViewTransitionName = filmPosterViewTransitionNameIfKnown(card.film_id)
   const [stickyVisible, setStickyVisible] = useState(false)
   const [hideCommentSpoilers, setHideCommentSpoilers] = useState(false)
   const [trailerReminderBusy, setTrailerReminderBusy] = useState(false)
@@ -1278,6 +1280,11 @@ function MovieCardDetailLoadedBody({
                     src={primaryPoster}
                     alt={primaryTitle}
                     className="filmony-detail-poster-img filmony-poster-parallax motion-safe:group-hover/poster:scale-1.02 pointer-events-none relative z-0 block h-auto w-full max-w-none bg-(--tgui--divider_color) motion-safe:origin-top motion-safe:transition-transform motion-safe:duration-1100 motion-safe:ease-out"
+                    style={
+                      posterViewTransitionName != null
+                        ? { viewTransitionName: posterViewTransitionName }
+                        : undefined
+                    }
                   />
                 ) : (
                   <div className="flex min-h-40 w-full items-center justify-center px-4 py-12 text-sm text-(--tgui--hint_color)">

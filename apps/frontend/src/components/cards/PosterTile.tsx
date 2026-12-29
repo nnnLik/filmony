@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import { navigateWithViewTransition } from '../../lib/viewTransitionNavigate'
 
 export type PosterTileProps = {
   posterUrl: string | null
@@ -10,6 +12,7 @@ export type PosterTileProps = {
   footer?: ReactNode
   shellClassName?: string
   rounded?: 'lg' | 'xl'
+  viewTransitionName?: string
 }
 
 const ROUNDED_CLASS = {
@@ -26,14 +29,20 @@ export function PosterTile({
   footer,
   shellClassName = '',
   rounded = 'xl',
+  viewTransitionName,
 }: PosterTileProps) {
+  const navigate = useNavigate()
   const roundedClass = ROUNDED_CLASS[rounded]
   const shellClass = `relative block overflow-hidden ${roundedClass} border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) ${shellClassName}`.trim()
+  const posterStyle: CSSProperties | undefined =
+    viewTransitionName != null && viewTransitionName !== ''
+      ? { viewTransitionName }
+      : undefined
 
   const posterInner = (
     <div className={`relative aspect-2/3 w-full ${footer == null ? '' : ''}`}>
       {posterUrl ? (
-        <img src={posterUrl} alt={title} className="size-full object-cover" />
+        <img src={posterUrl} alt={title} className="size-full object-cover" style={posterStyle} />
       ) : (
         <div className="flex size-full items-center justify-center text-[11px] text-(--tgui--hint_color)">
           Нет постера
@@ -51,11 +60,26 @@ export function PosterTile({
   )
 
   if (href != null && href !== '') {
+    const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+      if (viewTransitionName == null || viewTransitionName === '') {
+        return
+      }
+      if (event.defaultPrevented || event.button !== 0) {
+        return
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+      }
+      event.preventDefault()
+      navigateWithViewTransition(navigate, href)
+    }
+
     return (
       <Link
         to={href}
         className={`${shellClass} no-underline`}
         aria-label={ariaLabel ?? `Открыть «${title}»`}
+        onClick={handleClick}
       >
         {content}
       </Link>

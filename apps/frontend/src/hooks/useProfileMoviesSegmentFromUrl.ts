@@ -7,17 +7,24 @@ import {
   type ProfileMoviesSegment,
 } from '../lib/profileMoviesSegment'
 
-/** Keeps profile movies segment (rated vs «Позже») in sync with URL search params. */
+function segmentFromLocationState(state: unknown): ProfileMoviesSegment | null {
+  const raw = (state as { moviesSegment?: string } | null)?.moviesSegment
+  if (raw === 'watchlist' || raw === 'all') {
+    return raw
+  }
+  return null
+}
+
+/** Keeps profile movies segment (rated vs «Позже» vs «Все») in sync with URL search params. */
 export function useProfileMoviesSegmentFromUrl(): [ProfileMoviesSegment, (next: ProfileMoviesSegment) => void] {
   const location = useLocation()
   const navigate = useNavigate()
   const [moviesSegment, setMoviesSegment] = useState<ProfileMoviesSegment>(() => {
     const fromUrl = profileMoviesSegmentFromSearchParams(new URLSearchParams(location.search))
-    if (fromUrl === 'watchlist') {
-      return 'watchlist'
+    if (fromUrl !== 'rated') {
+      return fromUrl
     }
-    const fromState = (location.state as { moviesSegment?: string } | null)?.moviesSegment
-    return fromState === 'watchlist' ? 'watchlist' : 'rated'
+    return segmentFromLocationState(location.state) ?? 'rated'
   })
 
   useEffect(() => {

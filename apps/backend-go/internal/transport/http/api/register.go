@@ -45,6 +45,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/gate-access-requests", d.handleGateAccessRequests)
 	r.With(require).Get("/me/streak", d.handleMyStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
+	r.With(require).Get("/me/taste-duel", d.handleTasteDuelSetting)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
 	r.With(require).Get("/me/planned-card", d.handleMyPlannedCard)
 	r.With(require).Get("/me/watchlist/overlaps", d.handleMyWatchlistOverlaps)
@@ -93,6 +94,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/users/{user_id}/stats", d.handleUserCardStats)
 	r.With(require).Get("/users/{user_id}/subscriptions", d.handleUserSubscriptions)
 	r.With(require).Get("/users/{user_id}", d.handlePublicUserByID)
+	r.With(require).Get("/profile/duel/{targetUserID}", d.handleProfileDuel)
 
 	r.With(require).Get("/me/achievements", d.handleMyAchievements)
 	r.With(require).Get("/me/gamification", d.handleMyGamification)

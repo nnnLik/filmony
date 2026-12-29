@@ -39,6 +39,7 @@ import { putTrailerReminder } from '../api/feedPreferencesApi'
 import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { buildMiniAppFilmDeepLink } from '../lib/miniAppCardDeepLink'
 import { safeHapticSuccess } from '../lib/safeHaptic'
+import { filmPosterViewTransitionNameIfKnown } from '../lib/viewTransitionNavigate'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
@@ -504,6 +505,7 @@ export function FilmDetailPage() {
       title={film?.title ?? ''}
       posterUrl={film?.poster_url}
       posterAlt={film?.title}
+      posterViewTransitionName={filmPosterViewTransitionNameIfKnown(film?.id ?? filmId)}
       titleMeta={titleMeta}
       passportSection={passportSection}
       shortDescription={film?.short_description}

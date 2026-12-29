@@ -11,6 +11,7 @@ import { YearRecapProfileGridCard } from '../yearRecap/YearRecapProfileGridCard'
 import { FeedRatingRing } from '../feed/FeedRatingRing'
 import { FavoriteCardHeartButton } from '../cards/FavoriteCardHeartButton'
 import { ContrarianBadge } from '../gamification/ContrarianBadge'
+import { filmPosterViewTransitionNameIfKnown } from '../../lib/viewTransitionNavigate'
 import { PosterGrid } from '../cards/PosterGrid'
 import { PosterTile } from '../cards/PosterTile'
 
@@ -112,6 +113,7 @@ function PosterCell({
       posterUrl={primaryPoster}
       title={primaryTitle}
       href={`/cards/${card.id}`}
+      viewTransitionName={filmPosterViewTransitionNameIfKnown(card.film_id)}
       ariaLabel={`Открыть карточку «${primaryTitle}»`}
       overlay={
         <>

@@ -1,5 +1,4 @@
-import { ChevronDown } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import type { ActivityDistributionItem } from '../../api/profileTypes'
 import { clipHeatmapWindow } from '../../lib/activityHeatmapGrid'
@@ -7,7 +6,7 @@ import { formatQueryError } from '../../lib/formatQueryError'
 import { useUserActivityHeatmapQuery } from '../../hooks/useUserActivityHeatmapQuery'
 import { ListErrorState } from '../ui/ListErrorState'
 
-import { ProfileActivityHeatmap } from './ProfileActivityHeatmap'
+import { ProfileFilmstrip } from './ProfileFilmstrip'
 import { ProfileSurface } from './ProfileSurface'
 
 export type ProfileActivityHeatmapSectionProps = {
@@ -34,7 +33,6 @@ export function ProfileActivityHeatmapSection({
   onDaySelect,
   className,
 }: ProfileActivityHeatmapSectionProps) {
-  const [expanded, setExpanded] = useState(false)
   const heatmapQuery = useUserActivityHeatmapQuery(userId, null, {
     enabled: userId.trim() !== '',
   })
@@ -85,33 +83,13 @@ export function ProfileActivityHeatmapSection({
 
   return (
     <div className={className}>
-      {!expanded ? (
-        <ProfileSurface>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-3 text-left transition active:opacity-90"
-            onClick={() => setExpanded(true)}
-            aria-expanded={false}
-          >
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-(--tgui--text_color)">Активность просмотров</p>
-              <p className="mt-0.5 text-[11px] text-(--tgui--hint_color)">{summaryLabel}</p>
-            </div>
-            <ChevronDown className="block size-5 shrink-0 text-(--tgui--hint_color)" aria-hidden />
-          </button>
-        </ProfileSurface>
-      ) : (
-        <div className="space-y-2">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-0.5 text-left text-xs font-medium text-(--tgui--link_color)"
-            onClick={() => setExpanded(false)}
-            aria-expanded
-          >
-            <span>Свернуть активность</span>
-            <ChevronDown className="block size-4 rotate-180" aria-hidden />
-          </button>
-          <ProfileActivityHeatmap
+      <ProfileSurface>
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-(--tgui--text_color)">Активность просмотров</p>
+          <p className="mt-0.5 text-[11px] text-(--tgui--hint_color)">{summaryLabel}</p>
+        </div>
+        <div className="mt-3">
+          <ProfileFilmstrip
             activity={heatmap.activity_distribution}
             activityStart={heatmap.activity_start}
             activityEnd={heatmap.activity_end}
@@ -119,7 +97,7 @@ export function ProfileActivityHeatmapSection({
             onDaySelect={onDaySelect}
           />
         </div>
-      )}
+      </ProfileSurface>
     </div>
   )
 }

@@ -72,6 +72,7 @@ func MountWrites(r chi.Router, d *Deps) {
 	r.With(require).Patch("/watchlist/{entry_id}", d.handlePatchWatchlist)
 	r.With(require).Post("/streaks/batch", d.handleStreaksBatch)
 	r.With(require).Patch("/me/developer-mode", d.handlePatchDeveloperMode)
+	r.With(require).Patch("/me/taste-duel", d.handlePatchTasteDuelSetting)
 	r.With(require).Patch("/me/year-recap/{year}/visibility", d.handleYearRecapVisibility)
 	r.With(require).Patch("/me/recap/{year}/{month}/visibility", d.handleMonthlyRecapVisibility)
 }

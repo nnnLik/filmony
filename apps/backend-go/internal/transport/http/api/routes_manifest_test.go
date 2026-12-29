@@ -24,6 +24,8 @@ var nativeGETPaths = []string{
 	"/api/me/gate-access-requests",
 	"/api/me/streak",
 	"/api/me/developer-mode",
+	"/api/me/taste-duel",
+	"/api/profile/duel/00000000-0000-0000-0000-000000000001",
 	"/api/me/feature-flags",
 	"/api/me/recap/latest",
 	"/api/me/recap/2025/11",

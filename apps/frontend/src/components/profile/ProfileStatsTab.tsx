@@ -12,6 +12,8 @@ type ProfileStatsTabProps = {
   showAchievements?: boolean
   onDrillToRatedCards?: () => void
   className?: string
+  /** Own profile: taste blocks only, without Обзор / Вкус / Сообщество. */
+  tasteOnly?: boolean
 }
 
 export function ProfileStatsTab({
@@ -21,6 +23,7 @@ export function ProfileStatsTab({
   showAchievements,
   onDrillToRatedCards,
   className,
+  tasteOnly = false,
 }: ProfileStatsTabProps) {
   return (
     <div className={className}>
@@ -31,6 +34,7 @@ export function ProfileStatsTab({
           onCardsQueryChange={onCardsQueryChange}
           showAchievements={showAchievements}
           onDrillToRatedCards={onDrillToRatedCards}
+          tasteOnly={tasteOnly}
         />
       </Suspense>
     </div>

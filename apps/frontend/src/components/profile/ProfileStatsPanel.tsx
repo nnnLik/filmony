@@ -75,6 +75,8 @@ type ProfileStatsPanelProps = {
   /** Показывать коллекцию штампов (свой профиль — полная, чужой — только открытые). */
   /** Управление достижениями и закреплениями (только свой профиль). */
   showAchievements?: boolean
+  /** Own profile: render taste blocks only, without sub-tabs. */
+  tasteOnly?: boolean
 }
 
 const COMPANY_LABELS: Record<string, string> = {
@@ -562,8 +564,9 @@ export function ProfileStatsPanel({
   onCardsQueryChange,
   onDrillToRatedCards,
   showAchievements = false,
+  tasteOnly = false,
 }: ProfileStatsPanelProps) {
-  const [statsSubTab, setStatsSubTab] = useState<StatsSubTab>('overview')
+  const [statsSubTab, setStatsSubTab] = useState<StatsSubTab>(tasteOnly ? 'taste' : 'overview')
 
   const statsQuery = useUserMovieCardStatsQuery(userId, null, {
     enabled: userId !== '',
@@ -580,7 +583,7 @@ export function ProfileStatsPanel({
   const shelvesQuery = useQuery<MyUserCardCategoryListResponse>({
     queryKey: publicProfileCardCategoriesQueryKey(userId),
     queryFn: async (): Promise<MyUserCardCategoryListResponse> => getUserPublicCardCategories(userId),
-    enabled: userId !== '' && statsSubTab === 'taste',
+    enabled: userId !== '' && (tasteOnly || statsSubTab === 'taste'),
     staleTime: 15 * 60_000,
   })
 
@@ -825,9 +828,11 @@ export function ProfileStatsPanel({
 
   return (
     <div className="space-y-4">
-      <StatsSubTabBar active={statsSubTab} onChange={setStatsSubTab} tabs={BASE_STATS_SUB_TABS} />
+      {tasteOnly ? null : (
+        <StatsSubTabBar active={statsSubTab} onChange={setStatsSubTab} tabs={BASE_STATS_SUB_TABS} />
+      )}
 
-      {statsSubTab === 'overview' ? (
+      {!tasteOnly && statsSubTab === 'overview' ? (
         <>
           <ProfileSurface as="section">
             <ProfileStatsMetricStrip metrics={metricStripItems} />
@@ -871,7 +876,7 @@ export function ProfileStatsPanel({
         </>
       ) : null}
 
-      {statsSubTab === 'taste' ? (
+      {tasteOnly || statsSubTab === 'taste' ? (
         <>
           <ProfileStatsSectionCard title="Оценки по шкале">
             {hasRatings ? (
@@ -1053,7 +1058,7 @@ export function ProfileStatsPanel({
         </>
       ) : null}
 
-      {statsSubTab === 'community' ? (
+      {!tasteOnly && statsSubTab === 'community' ? (
         <>
           <ProfileStatsSectionCard title="Сообщество">
             <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--bg_color) px-3 py-2">

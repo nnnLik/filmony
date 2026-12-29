@@ -44,6 +44,29 @@ describe('useProfileMoviesSegmentFromUrl', () => {
     expect(latest?.[0]).toBe('watchlist')
   })
 
+  it('hydrates all segment from the url on mount', () => {
+    let latest: ReturnType<typeof useProfileMoviesSegmentFromUrl> | null = null
+
+    render(
+      <MemoryRouter initialEntries={['/profile?movies=all']}>
+        <Routes>
+          <Route
+            path="/profile"
+            element={
+              <ProfileSegmentHarness
+                onChange={(value) => {
+                  latest = value
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(latest?.[0]).toBe('all')
+  })
+
   it('writes segment changes back to the url', async () => {
     let latest: ReturnType<typeof useProfileMoviesSegmentFromUrl> | null = null
     let latestSearch = ''

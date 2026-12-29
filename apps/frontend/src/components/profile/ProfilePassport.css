@@ -1,0 +1,83 @@
+.profile-passport {
+  width: 100%;
+}
+
+.profile-passport__stage {
+  perspective: 960px;
+}
+
+.profile-passport__tilt {
+  transform-style: preserve-3d;
+  will-change: transform;
+  border-radius: var(--profile-radius-lg, 24px);
+}
+
+.profile-passport__card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border-radius: var(--profile-radius-lg, 24px);
+  background: var(--tgui--secondary_bg_color);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: var(--profile-shadow-card, 0 8px 24px rgb(0 0 0 / 0.35));
+}
+
+.profile-passport__wash {
+  height: 220px;
+  pointer-events: none;
+}
+
+.profile-passport__identity {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: calc(-1 * (88px + var(--profile-space-8, 32px)));
+  padding: 0 var(--profile-space-4, 16px) var(--profile-space-3, 12px);
+  text-align: center;
+}
+
+.profile-passport__avatar {
+  box-sizing: content-box;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border: 2px solid rgb(255 255 255 / 0.15);
+  border-radius: 9999px;
+}
+
+.profile-passport__name {
+  margin: var(--profile-space-3, 12px) 0 0;
+  max-width: 100%;
+  font-family: var(--filmony-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tgui--text_color);
+}
+
+.profile-passport__slug {
+  margin: var(--profile-space-1, 4px) 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--tgui--hint_color, #94a3b8);
+}
+
+.profile-passport__badge {
+  margin-top: var(--profile-space-2, 8px);
+}
+
+.profile-passport__metrics {
+  margin: var(--profile-space-3, 12px) var(--profile-space-3, 12px) var(--profile-space-4, 16px);
+}
+
+.profile-passport__actions {
+  display: flex;
+  gap: var(--profile-space-2, 8px);
+  margin-top: var(--profile-space-3, 12px);
+}
+
+.profile-passport__action {
+  min-width: 0;
+  flex: 1;
+}

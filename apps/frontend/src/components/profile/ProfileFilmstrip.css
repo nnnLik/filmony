@@ -1,0 +1,84 @@
+.profile-filmstrip-wrap {
+  width: 100%;
+}
+
+.profile-filmstrip {
+  --profile-filmstrip-hole: var(--tgui--secondary_bg_color, #1c1c1e);
+  --profile-filmstrip-body: #141416;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 8px;
+  border-radius: 8px;
+  background-color: var(--profile-filmstrip-body);
+  background-image:
+    radial-gradient(
+      circle closest-side,
+      var(--profile-filmstrip-hole) 99%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle closest-side,
+      var(--profile-filmstrip-hole) 99%,
+      transparent 100%
+    );
+  background-size: 11px 7px, 11px 7px;
+  background-repeat: repeat-x, repeat-x;
+  background-position:
+    5px 3px,
+    5px calc(100% - 3px);
+}
+
+.profile-filmstrip__track {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.profile-filmstrip__frame {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tgui--hint_color) 16%, #2a2a2e);
+  cursor: default;
+  outline: none;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.profile-filmstrip__frame--filled {
+  background: var(--filmony-mint, #5eead4);
+  cursor: pointer;
+}
+
+.profile-filmstrip__frame--filled:active {
+  transform: scale(0.94);
+}
+
+.profile-filmstrip__frame--active,
+.profile-filmstrip__frame:focus-visible {
+  box-shadow: 0 0 0 1px var(--tgui--link_color);
+}
+
+.profile-filmstrip__hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--tgui--hint_color);
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-filmstrip__loading {
+  flex-shrink: 0;
+}

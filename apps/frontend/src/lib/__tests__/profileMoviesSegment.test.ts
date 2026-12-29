@@ -15,6 +15,11 @@ describe('profileMoviesSegment url helpers', () => {
     expect(profileMoviesSegmentFromSearchParams(params)).toBe('watchlist')
   })
 
+  it('reads all segment from url', () => {
+    const params = new URLSearchParams('movies=all')
+    expect(profileMoviesSegmentFromSearchParams(params)).toBe('all')
+  })
+
   it('writes watchlist segment to url and omits rated default', () => {
     const watchlist = applyProfileMoviesSegmentToSearchParams(
       new URLSearchParams('filmTitle=matrix'),
@@ -26,5 +31,10 @@ describe('profileMoviesSegment url helpers', () => {
     const rated = applyProfileMoviesSegmentToSearchParams(watchlist, 'rated')
     expect(rated.get('movies')).toBeNull()
     expect(rated.get('filmTitle')).toBe('matrix')
+  })
+
+  it('writes all segment to url', () => {
+    const all = applyProfileMoviesSegmentToSearchParams(new URLSearchParams(), 'all')
+    expect(all.get('movies')).toBe('all')
   })
 })

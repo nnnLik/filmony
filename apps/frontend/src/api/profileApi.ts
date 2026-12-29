@@ -14,6 +14,8 @@ import type {
   MyUserCardCategory,
   MyUserCardCategoryListResponse,
   PublicProfile,
+  TasteDuelResult,
+  TasteDuelSetting,
   UserActivityHeatmap,
   UserMovieCardStats,
   MonthlyRecap,
@@ -164,6 +166,22 @@ export async function patchMyProfile(body: {
 
 export async function getPublicProfileById(userId: string): Promise<PublicProfile> {
   return apiJson<PublicProfile>(`/api/users/${encodeURIComponent(userId)}`)
+}
+
+export async function getMyTasteDuelSetting(): Promise<TasteDuelSetting> {
+  return apiJson<TasteDuelSetting>('/api/me/taste-duel')
+}
+
+export async function patchMyTasteDuelSetting(body: TasteDuelSetting): Promise<TasteDuelSetting> {
+  return apiJson<TasteDuelSetting>('/api/me/taste-duel', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+export async function getProfileDuel(targetUserId: string): Promise<TasteDuelResult> {
+  return apiJson<TasteDuelResult>(`/api/profile/duel/${encodeURIComponent(targetUserId)}`)
 }
 
 export async function getUserCards(userId: string, params: GetUserCardsParams): Promise<MovieCardPage> {

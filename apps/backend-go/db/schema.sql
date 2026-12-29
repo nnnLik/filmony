@@ -1112,6 +1112,17 @@ CREATE TABLE public.user_developer_mode (
 
 
 --
+-- Name: user_taste_duel; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_taste_duel (
+    user_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone
+);
+
+
+--
 -- Name: user_feed_dismissal; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2041,6 +2052,14 @@ ALTER TABLE ONLY public.user_collection_progress
 
 ALTER TABLE ONLY public.user_developer_mode
     ADD CONSTRAINT user_developer_mode_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: user_taste_duel user_taste_duel_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_taste_duel
+    ADD CONSTRAINT user_taste_duel_pkey PRIMARY KEY (user_id);
 
 
 --
@@ -3147,6 +3166,14 @@ ALTER TABLE ONLY public.user_card_category
 
 ALTER TABLE ONLY public.user_feed_dismissal
     ADD CONSTRAINT user_feed_dismissal_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_taste_duel user_taste_duel_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_taste_duel
+    ADD CONSTRAINT user_taste_duel_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --

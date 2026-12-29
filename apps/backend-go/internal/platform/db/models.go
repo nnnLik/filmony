@@ -419,6 +419,12 @@ type UserSubscription struct {
 	CreatedAt       pgtype.Timestamp
 }
 
+type UserTasteDuel struct {
+	UserID    pgtype.UUID
+	Enabled   bool
+	UpdatedAt pgtype.Timestamptz
+}
+
 type UserTrailerReminder struct {
 	UserID    pgtype.UUID
 	FilmID    int32

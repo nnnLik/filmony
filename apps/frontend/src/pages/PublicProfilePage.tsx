@@ -1,4 +1,4 @@
-import { Section } from '@telegram-apps/telegram-ui'
+import { Button, Section } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -302,6 +302,18 @@ export function PublicProfilePage() {
           onWatchlistClick={drillToWatchlist}
           onFavoritesClick={drillToFavorites}
         />
+
+        {myUserId !== profile.id ? (
+          <Button
+            stretched
+            className="mb-4"
+            onClick={() => {
+              void navigate(`/profile/duel/${encodeURIComponent(profile.id)}`)
+            }}
+          >
+            Сравнить
+          </Button>
+        ) : null}
 
         <RarestAchievementCard item={profile.rarest_achievement ?? null} className="mb-4" />
 
