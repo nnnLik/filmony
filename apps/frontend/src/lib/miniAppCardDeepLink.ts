@@ -47,8 +47,10 @@ export function parseMiniAppFilmStartParam(startParam: string): number | null {
   const sp = startParam.trim()
   if (sp === '') return null
   const compact = /^f(\d+)$/i.exec(sp)
-  if (compact == null || compact[1] == null) return null
-  const filmId = Number(compact[1])
+  const named = /^film_(\d+)$/i.exec(sp)
+  const raw = compact?.[1] ?? named?.[1]
+  if (raw == null) return null
+  const filmId = Number(raw)
   if (!Number.isInteger(filmId) || filmId < 1) return null
   return filmId
 }
@@ -151,7 +153,7 @@ export type StartParamRouteTarget = {
 export function resolveStartParamToPath(startParam: string): StartParamRouteTarget | null {
   const sp = startParam.trim()
   if (sp === '') {
-    return null
+    return { path: '/' }
   }
 
   const watchlistCardId = parseMiniAppWatchlistStartParam(sp)
@@ -206,7 +208,7 @@ export function resolveStartParamToPath(startParam: string): StartParamRouteTarg
     }
   }
 
-  return null
+  return { path: '/' }
 }
 
 /** Returns unresolved start_param deeplink target, or null if absent/already handled. */
