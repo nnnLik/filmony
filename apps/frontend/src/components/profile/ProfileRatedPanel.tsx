@@ -42,6 +42,8 @@ type ProfileRatedPanelProps = {
   loadMoreClassName?: string
   shelfPhysicsMode?: ShelfPhysicsMode
   gridLead?: ReactNode
+  /** When false, hides the favorites coverflow strip (own projector profile). */
+  showFavoriteStrip?: boolean
 }
 
 export function ProfileRatedPanel({
@@ -73,6 +75,7 @@ export function ProfileRatedPanel({
   loadMoreClassName,
   shelfPhysicsMode,
   gridLead,
+  showFavoriteStrip = true,
 }: ProfileRatedPanelProps) {
   const hasGridItems = (cards?.items.length ?? 0) > 0 || gridLead != null
   const grid = (
@@ -89,9 +92,11 @@ export function ProfileRatedPanel({
 
   return (
     <>
-      <div id={PROFILE_FAVORITE_STRIP_ID}>
-        <FavoritesCoverflow items={favoriteStripItems} />
-      </div>
+      {showFavoriteStrip ? (
+        <div id={PROFILE_FAVORITE_STRIP_ID}>
+          <FavoritesCoverflow items={favoriteStripItems} />
+        </div>
+      ) : null}
       <div className={filtersClassName}>
         <ProfileRatedCardsFilters
           profileUserId={profileUserId}

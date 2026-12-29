@@ -222,6 +222,23 @@ func parseListCardsParams(r *http.Request, userID, viewerID uuid.UUID) (profile.
 	if p.YearMin != nil && p.YearMax != nil && *p.YearMin > *p.YearMax {
 		return p, errors.New("year_min must be <= year_max")
 	}
+	if rmin := q.Get("rating_min"); rmin != "" {
+		v, err := strconv.ParseFloat(rmin, 64)
+		if err != nil {
+			return p, errors.New("invalid rating_min")
+		}
+		p.RatingMin = &v
+	}
+	if rmax := q.Get("rating_max"); rmax != "" {
+		v, err := strconv.ParseFloat(rmax, 64)
+		if err != nil {
+			return p, errors.New("invalid rating_max")
+		}
+		p.RatingMax = &v
+	}
+	if p.RatingMin != nil && p.RatingMax != nil && *p.RatingMin >= *p.RatingMax {
+		return p, errors.New("rating_min must be < rating_max")
+	}
 	if c := q.Get("company"); c != "" {
 		p.Company = &c
 	}

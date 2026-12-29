@@ -58,6 +58,10 @@ export type GetUserCardsParams = {
   /** Slug жанра (Film.genres). */
   genre?: string | null
   yearRecapsOnly?: boolean
+  /** Inclusive lower bound for card rating filter. */
+  ratingMin?: number | null
+  /** Exclusive upper bound for card rating filter. */
+  ratingMax?: number | null
 }
 
 export type CreateWatchlistEntryBody = {
@@ -241,6 +245,12 @@ export async function getUserCards(userId: string, params: GetUserCardsParams): 
   }
   if (params.yearRecapsOnly === true) {
     q.set('year_recaps_only', 'true')
+  }
+  if (params.ratingMin != null) {
+    q.set('rating_min', String(params.ratingMin))
+  }
+  if (params.ratingMax != null) {
+    q.set('rating_max', String(params.ratingMax))
   }
   const suffix = q.toString() ? `?${q.toString()}` : ''
   return apiJson<MovieCardPage>(`/api/users/${encodeURIComponent(userId)}/cards${suffix}`)

@@ -1,6 +1,5 @@
-import { Button, IconButton } from '@telegram-apps/telegram-ui'
+import { Button } from '@telegram-apps/telegram-ui'
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { Download, Settings } from 'lucide-react'
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -8,38 +7,47 @@ import { ApiError, formatApiDetail } from '../api/client'
 import { postExportMyCardsCsv } from '../api/profileApi'
 import type { MovieCardPage, MyProfile } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
-import { ProfileActivityHeatmapSection } from '../components/profile/ProfileActivityHeatmapSection'
-import { ProfilePassport } from '../components/profile/ProfilePassport'
-import { ProfileRecapTile } from '../components/profile/ProfileRecapTile'
-import { TastePrint } from '../components/profile/TastePrint'
-import { PROFILE_FAVORITE_STRIP_ID } from '../lib/profileStatLinks'
 import { ProfileLibraryToolbar } from '../components/profile/ProfileLibraryToolbar'
-import { ProfileMainTabs, type ProfileMainTab } from '../components/profile/ProfileMainTabs'
+import type { ProfileMainTab } from '../components/profile/ProfileMainTabs'
 import { ProfileRatedPanel } from '../components/profile/ProfileRatedPanel'
 import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPanel'
-import { PageHeader } from '../components/layout/PageHeader'
+import { ProfileDiaryFab } from '../components/profile/projector/ProfileDiaryFab'
+import { ProfileDiarySheet } from '../components/profile/projector/ProfileDiarySheet'
+import { ProfileFavoritesDeck } from '../components/profile/projector/ProfileFavoritesDeck'
+import { ProfileMonthlyRecapTicket } from '../components/profile/projector/ProfileMonthlyRecapTicket'
+import { ProfileProjectorHeader } from '../components/profile/projector/ProfileProjectorHeader'
+import { ProfileRatingSpectrum } from '../components/profile/projector/ProfileRatingSpectrum'
+import { ProfileSettingsSheet } from '../components/profile/projector/ProfileSettingsSheet'
+import { ProfileStatsCreditsEntry } from '../components/profile/projector/ProfileStatsCreditsEntry'
+import { ProfileYearRecapPlaque } from '../components/profile/projector/ProfileYearRecapPlaque'
 import { PageErrorState } from '../components/ui/PageErrorState'
+import { FilmonyBottomSheet } from '../components/ui/FilmonyBottomSheet'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { useCollapsedHeader } from '../hooks/useCollapsedHeader'
 import { copy } from '../lib/copy/ru'
+import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
 import { useProfileMoviesContent } from '../hooks/useProfileMoviesContent'
-import { useProfilePalette } from '../hooks/useProfilePalette'
 import { useUserMovieCardStatsQuery } from '../hooks/useUserMovieCardStatsQuery'
+import { useUserActivityHeatmapQuery } from '../hooks/useUserActivityHeatmapQuery'
 import { readMyProfileBundleCache, writeMyProfileBundleCache } from '../lib/myProfileBundleCache'
 import {
   isDefaultRatedCardsQuery,
   ratedCardsQueryKey,
 } from '../lib/ratedCardsListQuery'
 import {
+  buildSpectrumCountsFromDistribution,
+  type RatingSpectrumBucket,
+} from '../lib/ratingSpectrumBuckets'
+import {
   isTelegramChatUnavailableDetail,
   notificationFailureMessage,
   openTelegramDeepLink,
   telegramBotOpenUrl,
 } from '../lib/telegramNotificationError'
+import { openTelegramShareUrl } from '../lib/telegramShare'
 import { useGamification } from '../hooks/useGamification'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
 import { useProfileMoviesSegmentFromUrl } from '../hooks/useProfileMoviesSegmentFromUrl'
@@ -49,23 +57,48 @@ import {
 } from '../lib/profileMoviesSegment'
 import { useRatedCardsQueryFromUrl } from '../hooks/useRatedCardsQueryFromUrl'
 import { computeShelfPhysicsFromCards } from '../lib/gamification/shelfPhysicsFallback'
-import { displayNameFromProfile, profileInitials } from '../lib/profileDisplay'
+import { displayNameFromProfile } from '../lib/profileDisplay'
 import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
-import { userPhotoSrc } from '../lib/userPhotoSrc'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
 import { useNativeBackButton } from '../lib/telegram/nativeControls'
-import './ProfilePage.css'
+
+const MAIN_TAB_MOVIES: ProfileMainTab = 'movies'
+
+function publicProfileUrl(userId: string): string {
+  const path = `/u/${encodeURIComponent(userId)}`
+  if (typeof window === 'undefined') {
+    return path
+  }
+  return new URL(path, window.location.origin).href
+}
+
+async function sharePublicProfile(userId: string, title: string): Promise<void> {
+  const url = publicProfileUrl(userId)
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  if (canNativeShare) {
+    try {
+      await navigator.share({ url, title })
+      return
+    } catch {
+      await copyTextToClipboard(url)
+      return
+    }
+  }
+  openTelegramShareUrl(url, title)
+  await copyTextToClipboard(url)
+}
 
 export function ProfilePage() {
-  useNativeBackButton(undefined, false)
   const auth = useAuthStatus()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const initialBundle = useMemo(() => readMyProfileBundleCache(), [])
 
-  const [mainTab, setMainTab] = useState<ProfileMainTab>('movies')
   const [moviesSegment, setMoviesSegment] = useProfileMoviesSegmentFromUrl()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
+  const [diaryOpen, setDiaryOpen] = useState(false)
   const [exportBusy, setExportBusy] = useState(false)
   const [exportOk, setExportOk] = useState<string | null>(null)
   const [exportTelegramErr, setExportTelegramErr] = useState<{
@@ -73,7 +106,6 @@ export function ProfilePage() {
     botUsername: string | null
   } | null>(null)
   const [exportGenericErr, setExportGenericErr] = useState<string | null>(null)
-  const [recapDismissedKey, setRecapDismissedKey] = useState<string | null>(null)
   const [ratedQuery, setRatedQuery] = useRatedCardsQueryFromUrl()
   const deferredRatedQuery = useDeferredValue(ratedQuery)
   const ratedQueryKey = useMemo(
@@ -81,18 +113,20 @@ export function ProfilePage() {
     [deferredRatedQuery],
   )
 
-  const collapsed = useCollapsedHeader()
   const profileQuery = useMyProfileQuery()
   const profile = profileQuery.data ?? initialBundle?.profile ?? null
 
-  const ensureRecapCardInView = useCallback(() => {
-    setMainTab('movies')
+  const scrollLibraryIntoView = useCallback(() => {
     setMoviesSegment('rated')
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById('profile-rated-cards-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    })
   }, [setMoviesSegment])
   useProfileYearRecapScroll({
-    onBeforeScroll: ensureRecapCardInView,
+    onBeforeScroll: scrollLibraryIntoView,
   })
-  const yearRecapGridLead = null
   const loadError =
     profileQuery.error instanceof ApiError
       ? formatApiDetail(profileQuery.error.detail)
@@ -119,7 +153,7 @@ export function ProfilePage() {
   } = useProfileMoviesContent({
     profileUserId: profile?.id ?? '',
     authReady,
-    mainTab,
+    mainTab: MAIN_TAB_MOVIES,
     moviesSegment,
     ratedQuery,
     favoritesCount: profile?.favorites_count ?? 0,
@@ -130,32 +164,25 @@ export function ProfilePage() {
     initialCardsPageUpdatedAt: initialBundle?.storedAt,
   })
 
-  const profilePalette = useProfilePalette(favoriteStripItems)
   const movieCardStatsQuery = useUserMovieCardStatsQuery(profile?.id ?? '', null)
-  const genreWeights = useMemo(() => {
-    const rows = movieCardStatsQuery.data?.genre_distribution
-    if (rows == null) {
-      return {}
-    }
-    const weights: Record<string, number> = {}
-    for (const row of rows) {
-      weights[row.genre] = row.count
-    }
-    return weights
-  }, [movieCardStatsQuery.data?.genre_distribution])
+  const spectrumCounts = useMemo(
+  () => buildSpectrumCountsFromDistribution(movieCardStatsQuery.data?.rating_distribution ?? []),
+    [movieCardStatsQuery.data?.rating_distribution],
+  )
+
+  const heatmapQuery = useUserActivityHeatmapQuery(profile?.id ?? '', null, {
+    enabled: profile != null && profile.id.trim() !== '',
+  })
+  const heatmap = heatmapQuery.data ?? null
 
   const recapQuery = useMyLatestMonthlyRecapQuery()
-  const recapBanner = useMemo(() => {
+  const monthlyRecap = useMemo(() => {
     const recap = recapQuery.data
     if (recap == null || recap.total_rated <= 0) {
       return null
     }
-    const key = `recap_dismissed_${recap.year}_${recap.month}`
-    if (localStorage.getItem(key) === '1' || recapDismissedKey === key) {
-      return null
-    }
     return recap
-  }, [recapQuery.data, recapDismissedKey])
+  }, [recapQuery.data])
 
   const streakUserIds = useMemo(() => {
     if (profile == null) return []
@@ -168,7 +195,6 @@ export function ProfilePage() {
     enabled:
       authReady &&
       profile != null &&
-      mainTab === 'movies' &&
       profileMoviesSegmentLoadsRated(moviesSegment) &&
       (cards?.items.length ?? 0) > 0,
   })
@@ -183,6 +209,22 @@ export function ProfilePage() {
     }
     return 'neutral' as const
   }, [gamificationQuery.data, cards, ratedQuery])
+
+  const sheetOpen = settingsOpen || statsOpen || diaryOpen
+  const handleNativeBack = useCallback(() => {
+    if (diaryOpen) {
+      setDiaryOpen(false)
+      return
+    }
+    if (statsOpen) {
+      setStatsOpen(false)
+      return
+    }
+    if (settingsOpen) {
+      setSettingsOpen(false)
+    }
+  }, [diaryOpen, settingsOpen, statsOpen])
+  useNativeBackButton(sheetOpen ? handleNativeBack : undefined, sheetOpen)
 
   useEffect(() => {
     scheduleDeferredPepeDancingPrewarm()
@@ -257,7 +299,6 @@ export function ProfilePage() {
   }
 
   const drillToRatedCards = useCallback(() => {
-    setMainTab('movies')
     setMoviesSegment('rated')
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -269,30 +310,39 @@ export function ProfilePage() {
   const handleHeatmapDaySelect = useCallback(
     (isoDate: string) => {
       setRatedQuery((prev) => ({ ...prev, completedOn: isoDate, categoryId: '', sort: 'recent' }))
+      setDiaryOpen(false)
       drillToRatedCards()
     },
     [drillToRatedCards, setRatedQuery],
   )
 
   const drillToWatchlist = useCallback(() => {
-    setMainTab('movies')
     setMoviesSegment('watchlist')
-  }, [setMoviesSegment])
+    scrollLibraryIntoView()
+  }, [scrollLibraryIntoView, setMoviesSegment])
 
   const drillToRatedSegment = useCallback(() => {
-    setMainTab('movies')
     setMoviesSegment('rated')
-  }, [setMoviesSegment])
+    scrollLibraryIntoView()
+  }, [scrollLibraryIntoView, setMoviesSegment])
 
   const drillToFavorites = useCallback(() => {
     setRatedQuery((prev) => ({ ...prev, favoritesOnly: true, sort: 'recent' }))
     drillToRatedSegment()
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.getElementById(PROFILE_FAVORITE_STRIP_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    })
   }, [drillToRatedSegment, setRatedQuery])
+
+  const handleSpectrumBucketChange = useCallback(
+    (bucket: RatingSpectrumBucket | '') => {
+      setRatedQuery((prev) => ({ ...prev, ratingBucket: bucket }))
+      drillToRatedSegment()
+    },
+    [drillToRatedSegment, setRatedQuery],
+  )
+
+  const handleStatsDrillToRated = useCallback(() => {
+    setStatsOpen(false)
+    drillToRatedCards()
+  }, [drillToRatedCards])
 
   const handlePullRefresh = useCallback(async () => {
     await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
@@ -319,281 +369,196 @@ export function ProfilePage() {
   }
 
   const displayName = displayNameFromProfile(profile)
-  const miniAvatarSrc = userPhotoSrc(profile.photo_url)
+
+  const exportSuccessSlot =
+    exportOk != null ? (
+      <p className="filmony-text-panel text-center text-sm text-[color-mix(in_srgb,var(--tgui--hint_color)_92%,var(--tgui--link_color)_8%)]">
+        {exportOk}
+      </p>
+    ) : null
+
+  const exportErrorSlot = (
+    <>
+      {exportTelegramErr != null ? (
+        <div className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3">
+          <p className="text-sm font-medium text-(--tgui--text_color)">Нужен чат с ботом</p>
+          <p className="filmony-text-panel mt-1 text-sm leading-relaxed text-(--tgui--hint_color)">
+            {exportTelegramErr.message}
+          </p>
+          {telegramBotOpenUrl(exportTelegramErr.botUsername) != null ? (
+            <div className="mt-3">
+              <Button
+                size="s"
+                stretched
+                onClick={() => {
+                  const u = telegramBotOpenUrl(exportTelegramErr.botUsername)
+                  if (u) {
+                    openTelegramDeepLink(u)
+                  }
+                }}
+              >
+                Открыть бота
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {exportGenericErr != null ? (
+        <p className="filmony-text-panel text-center text-sm text-(--tgui--destructive_text_color)">
+          {exportGenericErr}
+        </p>
+      ) : null}
+    </>
+  )
 
   return (
     <div className="min-h-full">
-      <PageHeader
-        title="Профиль"
-        pepeClassName="profile-page__title-pepe"
-        subtitle={
-          <div
-            className="flex min-w-0 items-center gap-2 overflow-hidden"
-            style={{
-              maxHeight: collapsed ? 40 : 0,
-              marginTop: collapsed ? 0 : -12,
-              opacity: collapsed ? 1 : 0,
-              transform: collapsed ? 'translateY(0)' : 'translateY(-6px)',
-              transition:
-                'opacity var(--filmony-duration-base), transform var(--filmony-duration-base)',
-              pointerEvents: collapsed ? 'auto' : 'none',
-            }}
-            aria-hidden={!collapsed}
-          >
-            {miniAvatarSrc != null ? (
-              <img
-                src={miniAvatarSrc}
-                alt=""
-                width={32}
-                height={32}
-                className="size-8 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--tgui--secondary_bg_color) text-[11px] font-semibold text-(--tgui--text_color)">
-                {profileInitials(profile)}
-              </span>
-            )}
-            <span className="min-w-0 truncate text-sm font-medium text-(--tgui--text_color)">
-              {displayName}
-            </span>
-          </div>
-        }
-        actions={
-          <>
-            <IconButton
-              type="button"
-              size="s"
-              mode="gray"
-              aria-label="Экспорт карточек в CSV в Telegram"
-              disabled={exportBusy}
-              onClick={() => void runExportCardsCsv()}
-            >
-              <Download className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
-            </IconButton>
-            <IconButton
-              type="button"
-              size="s"
-              mode="gray"
-              aria-label="Настройки профиля"
-              onClick={() => {
-                void navigate('/profile/edit')
-              }}
-            >
-              <Settings className="relative z-1 block size-[18px]" strokeWidth={1.75} aria-hidden />
-            </IconButton>
-          </>
-        }
-      />
-
-      <main ref={setPullTarget} className="px-4 pt-6 pb-8">
+      <main ref={setPullTarget} className="px-4 pt-4 pb-24">
         {pullDistance > 0 || refreshing ? (
-          <p className="pointer-events-none -mt-2 mb-2 text-center text-xs text-(--tgui--hint_color)">
+          <p className="pointer-events-none mb-2 text-center text-xs text-(--tgui--hint_color)">
             {refreshing ? 'Обновляем…' : 'Потяните, чтобы обновить'}
           </p>
         ) : null}
-        <ProfilePassport
+
+        <ProfileProjectorHeader
           profile={profile}
-          favoriteStripItems={favoriteStripItems}
+          favoritePaletteItems={favoriteStripItems}
           streakByUserId={streakByUserId}
-          onOpenCredits={() => {
-            void navigate('/profile/credits')
+          onShare={() => {
+            void sharePublicProfile(profile.id, displayName)
           }}
+          onSettings={() => setSettingsOpen(true)}
           onRatedClick={drillToRatedSegment}
           onWatchlistClick={drillToWatchlist}
           onFavoritesClick={drillToFavorites}
-          className="mb-3"
+          className="mb-4"
         />
 
-        <TastePrint
-          input={{
-            seed: profile.id,
-            palette: [profilePalette.primary, profilePalette.accent, profilePalette.muted],
-            genreWeights,
-            watchCount: profile.cards_count,
+        <div id="profile-favorites-deck">
+          <ProfileFavoritesDeck items={favoriteStripItems} className="mb-4" />
+        </div>
+
+        <ProfileStatsCreditsEntry
+          onOpenStats={() => setStatsOpen(true)}
+          onOpenCredits={() => {
+            void navigate('/profile/credits')
           }}
-          nick={displayName}
-          className="mb-3"
+          className="mb-4"
         />
 
-        <ProfileRecapTile recap={recapQuery.data} className="mb-3" />
+        <ProfileYearRecapPlaque profileUserId={profile.id} className="mx-auto mb-4 max-w-35" />
 
-        {recapBanner != null ? (
-          <div className="mx-auto mt-4 max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 text-left">
-            <div className="flex gap-3">
-              {recapBanner.top_films[0]?.poster_url ? (
-                <img
-                  src={recapBanner.top_films[0].poster_url}
-                  alt=""
-                  width={48}
-                  height={72}
-                  className="h-18 w-12 shrink-0 rounded object-cover"
-                />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-(--tgui--text_color)">Итоги месяца готовы</p>
-                <p className="filmony-text-panel mt-1 text-sm text-(--tgui--hint_color)">
-                  {recapBanner.total_rated} оценок за последний полный месяц
-                  {Number.isFinite(recapBanner.average_rating) ? (
-                    <>
-                      {' '}
-                      · средняя{' '}
-                      <span className="tabular-nums">{recapBanner.average_rating.toFixed(1)}</span>
-                    </>
-                  ) : null}
-                  {recapBanner.top_films[0]?.title != null && recapBanner.top_films[0].title !== '' ? (
-                    <> — «{recapBanner.top_films[0].title}»</>
-                  ) : null}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex gap-2">
-              <div className="min-w-0 flex-1">
-                <Button
-                  size="s"
-                  stretched
-                  onClick={() => {
-                    void navigate(`/me/recap/${recapBanner.year}/${recapBanner.month}`)
-                  }}
-                >
-                  Посмотреть
-                </Button>
-              </div>
-              <Button
-                size="s"
-                mode="gray"
-                className="shrink-0 whitespace-nowrap"
-                onClick={() => {
-                  const key = `recap_dismissed_${recapBanner.year}_${recapBanner.month}`
-                  localStorage.setItem(key, '1')
-                  setRecapDismissedKey(key)
-                }}
-              >
-                Скрыть
-              </Button>
-            </div>
-          </div>
+        {monthlyRecap != null ? (
+          <ProfileMonthlyRecapTicket recap={monthlyRecap} loading={recapQuery.isPending} className="mb-4" />
+        ) : recapQuery.isPending ? (
+          <ProfileMonthlyRecapTicket recap={null} loading className="mb-4" />
         ) : null}
 
-        {exportOk != null ? (
-          <p className="filmony-text-panel mt-4 text-center text-sm text-[color-mix(in_srgb,var(--tgui--hint_color)_92%,var(--tgui--link_color)_8%)]">
-            {exportOk}
-          </p>
-        ) : null}
-        {exportTelegramErr != null ? (
-          <div className="mx-auto mt-4 max-w-sm rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3">
-            <p className="text-sm font-medium text-(--tgui--text_color)">Нужен чат с ботом</p>
-            <p className="filmony-text-panel mt-1 text-sm leading-relaxed text-(--tgui--hint_color)">
-              {exportTelegramErr.message}
-            </p>
-            {telegramBotOpenUrl(exportTelegramErr.botUsername) != null ? (
-              <div className="mt-3">
-                <Button
-                  size="s"
-                  stretched
-                  onClick={() => {
-                    const u = telegramBotOpenUrl(exportTelegramErr.botUsername)
-                    if (u) {
-                      openTelegramDeepLink(u)
-                    }
-                  }}
-                >
-                  Открыть бота
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {exportGenericErr != null ? (
-          <p className="filmony-text-panel mt-4 text-center text-sm text-(--tgui--destructive_text_color)">
-            {exportGenericErr}
-          </p>
-        ) : null}
-
-        <ProfileActivityHeatmapSection
-          userId={profile.id}
-          onDaySelect={handleHeatmapDaySelect}
-          className="mt-6"
+        <ProfileRatingSpectrum
+          counts={spectrumCounts}
+          selectedBucket={ratedQuery.ratingBucket}
+          onBucketChange={handleSpectrumBucketChange}
+          className="mb-4"
         />
 
-        {mainTab === 'movies' ? (
-          <div className="mt-6" id="profile-rated-cards-panel">
-            <ProfileLibraryToolbar
-              segment={moviesSegment}
-              onSegmentChange={setMoviesSegment}
-              sort={ratedQuery.sort}
-              onSortChange={(sort) => {
-                setRatedQuery((prev) => ({ ...prev, sort }))
-              }}
-              showSort={profileMoviesSegmentLoadsRated(moviesSegment)}
-              className="mb-4"
-            />
-
-            {profileMoviesSegmentLoadsRated(moviesSegment) ? (
-              <ProfileRatedPanel
-                profileUserId={profile.id}
-                viewerUserId={profile.id}
-                ratedQuery={ratedQuery}
-                onRatedQueryChange={setRatedQuery}
-                enableCategoryFilter
-                favoriteStripItems={favoriteStripItems}
-                cards={cards}
-                loading={ratedCardsLoading}
-                error={cardsError}
-                canLoadMore={canLoadMoreCards}
-                isFetchingNextPage={cardsQuery.isFetchingNextPage}
-                loadMoreRef={ratedCardsLoadMoreRef}
-                onRetry={() => {
-                  void cardsQuery.refetch()
-                }}
-                emptyUserId={profile.id}
-                showRateFilmCta
-                showFavoriteToggle
-                showContrarianBadge
-                onFavoriteToggled={handleFavoriteToggled}
-                shelfPhysicsMode={shelfPhysicsMode}
-                gridLead={yearRecapGridLead}
-              />
-            ) : null}
-
-            {profileMoviesSegmentLoadsWatchlist(moviesSegment) ? (
-              <div className={moviesSegment === 'all' ? 'mt-6' : undefined}>
-                {moviesSegment === 'all' ? (
-                  <p className="mb-3 text-sm font-medium text-(--tgui--text_color)">Позже</p>
-                ) : null}
-                <ProfileWatchlistPanel
-                  watchlist={watchlist}
-                  error={watchlistError}
-                  loading={watchlistLoading}
-                  canLoadMore={canLoadMoreWatchlist}
-                  isFetchingNextPage={watchlistQuery.isFetchingNextPage}
-                  loadMoreRef={watchlistLoadMoreRef}
-                  showAdd
-                />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {mainTab === 'stats' ? (
-          <ProfileStatsTab
-            className="mt-6"
-            userId={profile.id}
-            cardsQuery={ratedQuery}
-            onCardsQueryChange={setRatedQuery}
-            tasteOnly
-            onDrillToRatedCards={drillToRatedCards}
+        <div className="mt-2" id="profile-rated-cards-panel">
+          <ProfileLibraryToolbar
+            segment={moviesSegment}
+            onSegmentChange={setMoviesSegment}
+            sort={ratedQuery.sort}
+            onSortChange={(sort) => {
+              setRatedQuery((prev) => ({ ...prev, sort }))
+            }}
+            showSort={profileMoviesSegmentLoadsRated(moviesSegment)}
+            className="mb-4"
           />
-        ) : null}
 
+          {profileMoviesSegmentLoadsRated(moviesSegment) ? (
+            <ProfileRatedPanel
+              profileUserId={profile.id}
+              viewerUserId={profile.id}
+              ratedQuery={ratedQuery}
+              onRatedQueryChange={setRatedQuery}
+              enableCategoryFilter
+              showFavoriteStrip={false}
+              favoriteStripItems={favoriteStripItems}
+              cards={cards}
+              loading={ratedCardsLoading}
+              error={cardsError}
+              canLoadMore={canLoadMoreCards}
+              isFetchingNextPage={cardsQuery.isFetchingNextPage}
+              loadMoreRef={ratedCardsLoadMoreRef}
+              onRetry={() => {
+                void cardsQuery.refetch()
+              }}
+              emptyUserId={profile.id}
+              showRateFilmCta
+              showFavoriteToggle
+              showContrarianBadge
+              onFavoriteToggled={handleFavoriteToggled}
+              shelfPhysicsMode={shelfPhysicsMode}
+            />
+          ) : null}
+
+          {profileMoviesSegmentLoadsWatchlist(moviesSegment) ? (
+            <div className={moviesSegment === 'all' ? 'mt-6' : undefined}>
+              {moviesSegment === 'all' ? (
+                <p className="mb-3 text-sm font-medium text-(--tgui--text_color)">Позже</p>
+              ) : null}
+              <ProfileWatchlistPanel
+                watchlist={watchlist}
+                error={watchlistError}
+                loading={watchlistLoading}
+                canLoadMore={canLoadMoreWatchlist}
+                isFetchingNextPage={watchlistQuery.isFetchingNextPage}
+                loadMoreRef={watchlistLoadMoreRef}
+                showAdd
+              />
+            </div>
+          ) : null}
+        </div>
       </main>
 
-      <div
-        className="sticky z-10 bg-(--tgui--bg_color) px-4 py-2"
-        style={{ bottom: 'var(--filmony-bottom-nav-offset)' }}
-      >
-        <ProfileMainTabs value={mainTab} onChange={setMainTab} />
-      </div>
+      <ProfileDiaryFab onOpen={() => setDiaryOpen(true)} />
 
+      <ProfileSettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onEditProfile={() => {
+          setSettingsOpen(false)
+          void navigate('/profile/edit')
+        }}
+        onExportCsv={() => void runExportCardsCsv()}
+        exportBusy={exportBusy}
+        exportSuccessSlot={exportSuccessSlot}
+        exportErrorSlot={exportErrorSlot}
+      />
+
+      <FilmonyBottomSheet
+        open={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        title={copy.profile.projector.statsTitle}
+        titleId="profile-stats-sheet-title"
+        panelClassName="max-h-[min(82dvh,36rem)] overflow-y-auto"
+      >
+        <ProfileStatsTab
+          userId={profile.id}
+          cardsQuery={ratedQuery}
+          onCardsQueryChange={setRatedQuery}
+          tasteOnly
+          onDrillToRatedCards={handleStatsDrillToRated}
+        />
+      </FilmonyBottomSheet>
+
+      <ProfileDiarySheet
+        open={diaryOpen}
+        onClose={() => setDiaryOpen(false)}
+        activity={heatmap?.activity_distribution ?? []}
+        activityStart={heatmap?.activity_start ?? ''}
+        activityEnd={heatmap?.activity_end ?? ''}
+        loading={heatmapQuery.isPending && heatmap == null}
+        onDaySelect={handleHeatmapDaySelect}
+      />
     </div>
   )
 }

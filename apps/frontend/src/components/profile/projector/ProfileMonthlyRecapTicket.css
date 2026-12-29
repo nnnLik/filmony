@@ -1,0 +1,94 @@
+.profile-monthly-recap-ticket {
+  display: flex;
+  width: 100%;
+  max-width: 430px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--tgui--divider_color);
+  border-radius: 16px;
+  background: var(--tgui--secondary_bg_color);
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.profile-monthly-recap-ticket:active {
+  opacity: 0.9;
+}
+
+.profile-monthly-recap-ticket__main {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--filmony-mint, #5eead4) 12%, var(--tgui--secondary_bg_color)) 0%,
+    var(--tgui--secondary_bg_color) 55%
+  );
+}
+
+.profile-monthly-recap-ticket__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tgui--hint_color);
+}
+
+.profile-monthly-recap-ticket__month {
+  margin-top: 4px;
+  font-family: var(--filmony-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--tgui--text_color);
+}
+
+.profile-monthly-recap-ticket__meta {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--tgui--hint_color);
+}
+
+.profile-monthly-recap-ticket__stub {
+  position: relative;
+  flex: 0 0 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 2px dashed color-mix(in srgb, var(--tgui--divider_color) 80%, transparent);
+  background: color-mix(in srgb, var(--filmony-mint, #5eead4) 8%, var(--tgui--bg_color));
+}
+
+.profile-monthly-recap-ticket__stub::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 22%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--tgui--bg_color);
+}
+
+.profile-monthly-recap-ticket__stub::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  bottom: 22%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--tgui--bg_color);
+}
+
+.profile-monthly-recap-ticket__stub-text {
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--filmony-mint, #5eead4);
+}
+
+.profile-monthly-recap-ticket__loading {
+  max-width: 430px;
+  margin-inline: auto;
+}

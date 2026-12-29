@@ -32,6 +32,8 @@ type ListCardsParams struct {
 	ActorKinopoiskID    *int
 	FranchiseKey        *string
 	GenreSlug           *string
+	RatingMin           *float64
+	RatingMax           *float64
 	YearRecapsOnly      bool
 }
 
@@ -177,6 +179,16 @@ WHERE uc.user_id = $1 AND uc.is_planned IS FALSE`
 	if genreLabel != nil {
 		base += fmt.Sprintf(` AND $%d = ANY(f.genres)`, argn)
 		args = append(args, *genreLabel)
+		argn++
+	}
+	if p.RatingMin != nil {
+		base += fmt.Sprintf(` AND uc.rating >= $%d`, argn)
+		args = append(args, *p.RatingMin)
+		argn++
+	}
+	if p.RatingMax != nil {
+		base += fmt.Sprintf(` AND uc.rating < $%d`, argn)
+		args = append(args, *p.RatingMax)
 		argn++
 	}
 

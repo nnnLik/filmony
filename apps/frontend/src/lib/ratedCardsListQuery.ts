@@ -1,5 +1,10 @@
 import type { GetUserCardsParams, ProfileCardsSort } from '../api/profileApi'
 import type { CardCompany, CardMoodAfter, CardMoodBefore } from '../api/profileTypes'
+import {
+  parseRatingSpectrumBucketParam,
+  spectrumBucketToApiRange,
+  type RatingSpectrumBucket,
+} from './ratingSpectrumBuckets'
 
 const PROFILE_CARDS_SORTS: ProfileCardsSort[] = ['recent', 'rating_desc', 'rating_asc']
 const CARD_COMPANIES: CardCompany[] = ['alone', 'partner', 'friends', 'family']
@@ -24,6 +29,8 @@ export const RATED_CARDS_FILTER_PARAM_KEYS = [
   'franchiseKey',
   'genre',
   'yearRecapsOnly',
+  /** Projector spectrum segment; URL key `ratingBucket`. */
+  'ratingBucket',
 ] as const
 
 export type RatedCardsListQuery = {
@@ -50,6 +57,8 @@ export type RatedCardsListQuery = {
   /** Slug жанра (Film.genres); пустая строка = все. */
   genre: string
   yearRecapsOnly: boolean
+  /** Projector spectrum bucket 1–10; empty = all ratings. */
+  ratingBucket: RatingSpectrumBucket | ''
 }
 
 export const DEFAULT_RATED_CARDS_QUERY: RatedCardsListQuery = {
@@ -69,6 +78,7 @@ export const DEFAULT_RATED_CARDS_QUERY: RatedCardsListQuery = {
   franchiseKey: '',
   genre: '',
   yearRecapsOnly: false,
+  ratingBucket: '',
 }
 
 export function isDefaultRatedCardsQuery(q: RatedCardsListQuery): boolean {
@@ -88,7 +98,8 @@ export function isDefaultRatedCardsQuery(q: RatedCardsListQuery): boolean {
     q.actorKinopoiskId.trim() === '' &&
     q.franchiseKey.trim() === '' &&
     q.genre.trim() === '' &&
-    !q.yearRecapsOnly
+    !q.yearRecapsOnly &&
+    q.ratingBucket === ''
   )
 }
 
@@ -110,6 +121,7 @@ export function ratedCardsQueryKey(q: RatedCardsListQuery): string {
     franchise: q.franchiseKey.trim(),
     genre: q.genre.trim(),
     yr: q.yearRecapsOnly,
+    rb: q.ratingBucket,
   })
 }
 
@@ -215,6 +227,9 @@ export function ratedCardsQueryToSearchParams(query: RatedCardsListQuery): URLSe
   if (genre !== '') {
     params.set('genre', genre)
   }
+  if (query.ratingBucket !== '') {
+    params.set('ratingBucket', String(query.ratingBucket))
+  }
 
   return params
 }
@@ -237,6 +252,7 @@ export function ratedCardsQueryFromSearchParams(searchParams: URLSearchParams): 
     franchiseKey: searchParams.get('franchiseKey') ?? '',
     genre: searchParams.get('genre') ?? '',
     yearRecapsOnly: parseFavoritesOnlyParam(searchParams.get('yearRecapsOnly')),
+    ratingBucket: parseRatingSpectrumBucketParam(searchParams.get('ratingBucket')),
   }
 }
 
@@ -274,6 +290,7 @@ export function ratedCardsToListParams(q: RatedCardsListQuery): Omit<GetUserCard
     actorNum != null && Number.isInteger(actorNum) && actorNum >= 1 ? actorNum : null
   const franchiseKey = q.franchiseKey.trim() === '' ? null : q.franchiseKey.trim()
   const genre = q.genre.trim() === '' ? null : q.genre.trim()
+  const ratingRange = q.ratingBucket === '' ? {} : spectrumBucketToApiRange(q.ratingBucket)
 
   return {
     sort: q.sort,
@@ -292,5 +309,7 @@ export function ratedCardsToListParams(q: RatedCardsListQuery): Omit<GetUserCard
     actorKinopoiskId,
     franchiseKey,
     genre,
+    ...(ratingRange.ratingMin != null ? { ratingMin: ratingRange.ratingMin } : {}),
+    ...(ratingRange.ratingMax != null ? { ratingMax: ratingRange.ratingMax } : {}),
   }
 }

@@ -125,6 +125,28 @@ body {
   }
 }
 
+@keyframes filmony-deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.filmony-deal-in {
+  animation: filmony-deal-in 0.32s ease-out both;
+  animation-delay: var(--filmony-deal-in-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filmony-deal-in {
+    animation: none;
+  }
+}
+
 /* Gate pending — same shell as app */
 .filmony-gate-page {
   background:

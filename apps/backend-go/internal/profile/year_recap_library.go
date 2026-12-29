@@ -22,6 +22,7 @@ func filtersAllowYearRecapMerge(p ListCardsParams, genreLabel *string) bool {
 	}
 	return len(p.TagsAll) == 0 &&
 		p.YearMin == nil && p.YearMax == nil &&
+		p.RatingMin == nil && p.RatingMax == nil &&
 		p.Company == nil && p.MoodBefore == nil && p.MoodAfter == nil &&
 		p.FilmTitle == nil && p.CategoryID == nil && p.CompletedOn == nil &&
 		p.DirectorKinopoiskID == nil && p.ActorKinopoiskID == nil &&

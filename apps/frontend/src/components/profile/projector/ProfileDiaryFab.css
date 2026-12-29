@@ -1,0 +1,39 @@
+.profile-diary-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--filmony-bottom-nav-offset, 5.75rem) + 12px);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--filmony-mint, #5eead4) 35%, var(--tgui--divider_color));
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--tgui--secondary_bg_color) 94%, var(--filmony-mint, #5eead4));
+  color: var(--filmony-mint, #5eead4);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.profile-diary-fab:active {
+  opacity: 0.9;
+  transform: scale(0.96);
+}
+
+.profile-diary-fab__icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-diary-fab {
+    transition: none;
+  }
+
+  .profile-diary-fab:active {
+    transform: none;
+  }
+}

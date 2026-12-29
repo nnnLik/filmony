@@ -86,6 +86,46 @@ describe('ratedCardsListQuery url helpers', () => {
     expect(merged.get('sort')).toBe('rating_desc')
   })
 
+  it('serializes ratingBucket and maps to API rating_min/rating_max', () => {
+    const params = ratedCardsQueryToSearchParams({
+      ...DEFAULT_RATED_CARDS_QUERY,
+      ratingBucket: 5,
+    })
+    expect(params.get('ratingBucket')).toBe('5')
+
+    const restored = ratedCardsQueryFromSearchParams(params)
+    expect(restored.ratingBucket).toBe(5)
+
+    expect(ratedCardsToListParams(restored)).toMatchObject({
+      ratingMin: 5,
+      ratingMax: 6,
+    })
+
+    const bucketOne = ratedCardsToListParams({
+      ...DEFAULT_RATED_CARDS_QUERY,
+      ratingBucket: 1,
+    })
+    expect(bucketOne).toEqual(expect.objectContaining({ ratingMax: 2 }))
+    expect(bucketOne).not.toHaveProperty('ratingMin')
+
+    const bucketTen = ratedCardsToListParams({
+      ...DEFAULT_RATED_CARDS_QUERY,
+      ratingBucket: 10,
+    })
+    expect(bucketTen).toEqual(expect.objectContaining({ ratingMin: 10 }))
+    expect(bucketTen).not.toHaveProperty('ratingMax')
+  })
+
+  it('round-trips ratingBucket through URL helpers', () => {
+    const query = {
+      ...DEFAULT_RATED_CARDS_QUERY,
+      ratingBucket: 3 as const,
+    }
+    const restored = ratedCardsQueryFromSearchParams(ratedCardsQueryToSearchParams(query))
+    expect(restored.ratingBucket).toBe(3)
+    expect(ratedCardsQueryKey(restored)).toBe(ratedCardsQueryKey(query))
+  })
+
   it('serializes completedOn for heatmap drill-down', () => {
     const params = ratedCardsQueryToSearchParams({
       ...DEFAULT_RATED_CARDS_QUERY,
