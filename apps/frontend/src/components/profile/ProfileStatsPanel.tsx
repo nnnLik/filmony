@@ -47,6 +47,7 @@ import {
   TagBubbleChart,
   TastePolarityChart,
 } from './ProfileStatsCharts'
+import { ProfileSurface } from './ProfileSurface'
 import { ProfileStatsMetricStrip, ProfileStatsSectionCard } from './ProfileStatsSummaryCard'
 import { TabEmptyState } from '../ui/TabEmptyState'
 import { publicProfileCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
@@ -828,9 +829,9 @@ export function ProfileStatsPanel({
 
       {statsSubTab === 'overview' ? (
         <>
-          <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-2.5 sm:p-3">
+          <ProfileSurface as="section">
             <ProfileStatsMetricStrip metrics={metricStripItems} />
-          </section>
+          </ProfileSurface>
 
           {insightItems.length > 0 ? (
             <ProfileStatsSectionCard title="Инсайты">

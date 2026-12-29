@@ -1,3 +1,5 @@
+import { ProfileSurface } from './ProfileSurface'
+
 type MetricItem = {
   key: string
   value: number | undefined
@@ -66,16 +68,17 @@ export function ProfileCompactMetrics({
   ]
 
   return (
-    <div
-      className={`grid grid-cols-3 divide-x divide-(--tgui--divider_color) overflow-hidden rounded-xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_90%,transparent)] ${className}`.trim()}
+    <ProfileSurface
+      padded={false}
       role="list"
       aria-label="Сводка профиля"
+      className={`grid grid-cols-3 divide-x divide-(--tgui--divider_color) overflow-hidden ${className}`.trim()}
     >
       {libraryItems.map((item) => (
         <div key={item.key} role="listitem" className="min-w-0">
           <MetricCell item={item} />
         </div>
       ))}
-    </div>
+    </ProfileSurface>
   )
 }

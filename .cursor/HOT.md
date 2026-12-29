@@ -1,14 +1,14 @@
 # HOT — Cursor session memory
-Updated: 2026-12-29T020100Z
+Updated: 2026-12-29T021800Z
 
 Read this file first. Do **not** glob `.cursor/active/` or `.cursor/memory/logs/`. Do **not** read `.cursor/archive/**` unless the user asks for history.
 
 Deep-read `.cursor/active/{slug}/` only for slugs below or when the user names a slug (restore from `.cursor/archive/active/{slug}/` if promoted from [BACKLOG.md](BACKLOG.md)).
 
 ## in_progress (max 2)
-1. `profile-heatmap-stats-regroup` — heatmap on profile; stats sub-tabs Обзор / Вкус / Сообщество
-   - `.cursor/features/profile-heatmap-stats-regroup/feature.md`
-   - `.cursor/active/profile-heatmap-stats-regroup/`
+1. `profile-foundation` — Profile 2.0 Phase 0: tokens, ProfileSurface, unused palette hook
+   - `.cursor/features/profile-foundation/feature.md`
+   - `.cursor/active/profile-foundation/`
 2. `remove-watch-parties-playback` — drop watch parties / in-app playback (Go Phase B)
    - `.cursor/features/remove-watch-parties-playback/feature.md`
    - `.cursor/active/remove-watch-parties-playback/`

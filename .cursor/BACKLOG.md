@@ -35,6 +35,7 @@ Agents: read [HOT.md](HOT.md) first. Open backlog items only when the user picks
 ## In flight (backend-first)
 | Slug | Notes |
 |------|--------|
+| `profile-heatmap-stats-regroup` | Paused / in-flight. Dropped from HOT `in_progress` on 2026-12-29T021800Z to free a slot for `profile-foundation` (was oldest in_progress since 2026-08-15). Heatmap on profile; stats sub-tabs Обзор / Вкус / Сообщество. `.cursor/active/profile-heatmap-stats-regroup/` kept on disk (not archived). Spec: `.cursor/features/profile-heatmap-stats-regroup/feature.md` |
 | `discovery-ui-refresh` | UX «сейчас→после» — **implemented** (backend + frontend in tree); **quality gate green** (2026-12-27); merge pending user commit. Docs: `docs/features/discovery-ui-refresh.md`, plan: `.cursor/active/discovery-ui-refresh/plan.md`. HOT not updated (in_progress cap). |
 
 ## Spec-only / future (feature.md in `.cursor/features/`)

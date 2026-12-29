@@ -1,0 +1,10 @@
+.profile-surface {
+  background: var(--tgui--secondary_bg_color);
+  border-radius: var(--profile-radius-md, 16px);
+  box-shadow: var(--profile-shadow-card, 0 8px 24px rgb(0 0 0 / 0.35));
+  border: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.profile-surface--padded {
+  padding: var(--profile-space-4, 16px);
+}

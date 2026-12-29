@@ -45,6 +45,17 @@
   --filmony-font-body: 'Manrope', system-ui, sans-serif;
   --filmony-bottom-nav-offset: calc(5.75rem + env(safe-area-inset-bottom));
 
+  --profile-space-1: 4px;
+  --profile-space-2: 8px;
+  --profile-space-3: 12px;
+  --profile-space-4: 16px;
+  --profile-space-6: 24px;
+  --profile-space-8: 32px;
+  --profile-radius-sm: 10px;
+  --profile-radius-md: 16px;
+  --profile-radius-lg: 24px;
+  --profile-shadow-card: 0 8px 24px rgb(0 0 0 / 0.35);
+
   /* Telegram theme bridge — so host theme does not wash out our palette */
   --tg-theme-bg-color: var(--filmony-void);
   --tg-theme-text-color: var(--filmony-text);

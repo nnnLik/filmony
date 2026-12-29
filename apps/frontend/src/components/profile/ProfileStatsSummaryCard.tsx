@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { ProfileSurface } from './ProfileSurface'
+
 export function ProfileStatsSectionCard({
   title,
   children,
@@ -8,10 +10,10 @@ export function ProfileStatsSectionCard({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 sm:p-4">
+    <ProfileSurface as="section">
       <h3 className="text-sm leading-snug font-medium text-(--tgui--text_color)">{title}</h3>
       <div className="mt-3 w-full min-w-0">{children}</div>
-    </section>
+    </ProfileSurface>
   )
 }
 
@@ -23,10 +25,10 @@ export function ProfileStatsKpiCard({
   value: string | number
 }) {
   return (
-    <div className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-4 py-3 sm:p-4">
+    <ProfileSurface as="div">
       <p className="text-xs text-(--tgui--hint_color)">{label}</p>
       <p className="mt-1 text-3xl font-bold tracking-tight text-(--tgui--text_color) tabular-nums sm:text-4xl">{value}</p>
-    </div>
+    </ProfileSurface>
   )
 }
 
@@ -69,7 +71,7 @@ export function ProfileStatsSummaryCard({
   rows: ProfileStatsSummaryRow[]
 }) {
   return (
-    <section className="rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 sm:p-4">
+    <ProfileSurface as="section">
       <h3 className="text-sm leading-snug font-medium text-(--tgui--text_color)">{title}</h3>
       <ul className="mt-3 grid gap-2">
         {rows.map((row) => {
@@ -98,6 +100,6 @@ export function ProfileStatsSummaryCard({
           )
         })}
       </ul>
-    </section>
+    </ProfileSurface>
   )
 }

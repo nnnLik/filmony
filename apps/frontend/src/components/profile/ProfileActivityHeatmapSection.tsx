@@ -8,6 +8,7 @@ import { useUserActivityHeatmapQuery } from '../../hooks/useUserActivityHeatmapQ
 import { ListErrorState } from '../ui/ListErrorState'
 
 import { ProfileActivityHeatmap } from './ProfileActivityHeatmap'
+import { ProfileSurface } from './ProfileSurface'
 
 export type ProfileActivityHeatmapSectionProps = {
   userId: string
@@ -68,9 +69,9 @@ export function ProfileActivityHeatmapSection({
   if (loading && heatmap == null) {
     return (
       <div className={className}>
-        <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3 text-center">
+        <ProfileSurface className="text-center">
           <p className="text-sm text-(--tgui--hint_color)">Загрузка активности…</p>
-        </div>
+        </ProfileSurface>
       </div>
     )
   }
@@ -85,18 +86,20 @@ export function ProfileActivityHeatmapSection({
   return (
     <div className={className}>
       {!expanded ? (
-        <button
-          type="button"
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) px-3.5 py-3 text-left transition active:opacity-90"
-          onClick={() => setExpanded(true)}
-          aria-expanded={false}
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-(--tgui--text_color)">Активность просмотров</p>
-            <p className="mt-0.5 text-[11px] text-(--tgui--hint_color)">{summaryLabel}</p>
-          </div>
-          <ChevronDown className="block size-5 shrink-0 text-(--tgui--hint_color)" aria-hidden />
-        </button>
+        <ProfileSurface>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 text-left transition active:opacity-90"
+            onClick={() => setExpanded(true)}
+            aria-expanded={false}
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-(--tgui--text_color)">Активность просмотров</p>
+              <p className="mt-0.5 text-[11px] text-(--tgui--hint_color)">{summaryLabel}</p>
+            </div>
+            <ChevronDown className="block size-5 shrink-0 text-(--tgui--hint_color)" aria-hidden />
+          </button>
+        </ProfileSurface>
       ) : (
         <div className="space-y-2">
           <button
