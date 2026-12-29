@@ -27,10 +27,10 @@ import { CreateActionSheet } from '../components/feed/CreateActionSheet'
 import { FeedTopFab } from '../components/feed/FeedTopFab'
 import { RecentCardsStrip } from '../components/feed/RecentCardsStrip'
 import { PageHeader } from '../components/layout/PageHeader'
-import { EmptyState } from '../components/ui/EmptyState'
-import { copy } from '../lib/copy/ru'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
-import { ListErrorState } from '../components/ui/ListErrorState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
+import { copy } from '../lib/copy/ru'
+import { useMicroFunLine } from '../lib/microFun'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import {
   MY_PROFILE_BUNDLE_CHANGED_EVENT,
@@ -108,6 +108,41 @@ const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
 
 type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
 const getEmptyRecentStrip = (): RecentCardsStripItems => []
+
+function FeedListEmpty({
+  isNewsFeed,
+  isNotSeenFeed,
+  emptyFeedGreeting,
+  viewerUserIdString,
+  canCreate,
+  onCreate,
+}: {
+  isNewsFeed: boolean
+  isNotSeenFeed: boolean
+  emptyFeedGreeting: string | null
+  viewerUserIdString: string | null
+  canCreate: boolean
+  onCreate: () => void
+}) {
+  const fallback = isNewsFeed
+    ? copy.states.empty.feedNews
+    : isNotSeenFeed
+      ? copy.states.empty.feedNotSeen
+      : emptyFeedGreeting != null
+        ? copy.states.empty.feedPlayfulFallback
+        : copy.states.empty.feed
+  const playfulLine = useMicroFunLine('feed_empty', fallback, viewerUserIdString)
+  const prefix =
+    !isNewsFeed && !isNotSeenFeed && emptyFeedGreeting != null ? `${emptyFeedGreeting}, ` : ''
+  const title = `${prefix}${playfulLine}`
+
+  return (
+    <EmptyState
+      title={title}
+      action={canCreate ? { label: copy.common.create, onClick: onCreate } : undefined}
+    />
+  )
+}
 
 export function FeedPage() {
   const [, startFeedKindTransition] = useTransition()
@@ -447,8 +482,12 @@ export function FeedPage() {
       >
         <div className="flex flex-col gap-5">
           {auth.kind === 'ready' ? <YearRecapFeedNotice /> : null}
+          {!authPending && showSkeleton && items.length === 0 && errorMessage == null ? (
+            <LoadingState rows={2} layout="feed" aria-label={copy.common.loading} />
+          ) : null}
+
           {!authPending && errorMessage != null && items.length === 0 && (
-            <ListErrorState
+            <ErrorState
               message={errorMessage}
               onRetry={() => {
                 void feedQuery.refetch()
@@ -457,26 +496,13 @@ export function FeedPage() {
           )}
 
           {!authPending && errorMessage == null && items.length === 0 && !showSkeleton && (
-            <EmptyState
-              message={
-                isNewsFeed
-                  ? copy.states.empty.feedNews
-                  : isNotSeenFeed
-                    ? copy.states.empty.feedNotSeen
-                    : emptyFeedGreeting != null
-                      ? copy.states.empty.feedPlayfulFallback
-                      : copy.states.empty.feed
-              }
-              playfulKey="feed_empty"
-              playfulSeedUserId={viewerUserIdString}
-              playfulMessagePrefix={
-                emptyFeedGreeting != null ? `${emptyFeedGreeting}, ` : undefined
-              }
-              action={
-                auth.kind === 'ready'
-                  ? { label: copy.common.create, onClick: () => setCreateSheetOpen(true) }
-                  : undefined
-              }
+            <FeedListEmpty
+              isNewsFeed={isNewsFeed}
+              isNotSeenFeed={isNotSeenFeed}
+              emptyFeedGreeting={emptyFeedGreeting}
+              viewerUserIdString={viewerUserIdString}
+              canCreate={auth.kind === 'ready'}
+              onCreate={() => setCreateSheetOpen(true)}
             />
           )}
 

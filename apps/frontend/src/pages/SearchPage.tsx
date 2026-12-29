@@ -14,11 +14,11 @@ import { listCommunityMembers, type SearchUserItem } from '../api/searchApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import { CatalogFilmsSection } from '../components/catalog/CatalogFilmsSection'
 import type { CatalogRatedFilm } from '../components/catalog/CatalogRatedFilmRow'
-import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { FilterChipRow } from '../components/ui/FilterChipRow'
-import { TabEmptyState } from '../components/ui/TabEmptyState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
 import { copy } from '../lib/copy/ru'
+import { useMicroFunLine } from '../lib/microFun'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useCursorInfiniteList } from '../hooks/useCursorInfiniteList'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
@@ -173,6 +173,24 @@ function SearchField({
   )
 }
 
+function SearchCardsEmpty({
+  viewerId,
+  className,
+}: {
+  viewerId: string | null
+  className?: string
+}) {
+  const line = useMicroFunLine('search_cards_empty', copy.states.empty.search, viewerId)
+  return (
+    <EmptyState
+      title={copy.states.empty.search}
+      description={line}
+      action={{ label: copy.search.createCard, href: '/cards/new' }}
+      className={className}
+    />
+  )
+}
+
 function SearchCardsPanel({
   filters,
   debouncedQ,
@@ -216,6 +234,13 @@ function SearchCardsPanel({
   const filmsErr = formatQueryError(filmsQuery.error, 'Не удалось загрузить каталог фильмов')
   const showFilteredEmpty =
     catalogQ != null && filmsQuery.isSuccess && films.length === 0 && !filmsQuery.isFetching
+  const showListLoading = filmsErr == null && filmsQuery.isPending && films.length === 0
+  const showCatalogEmpty =
+    filmsErr == null &&
+    !filmsQuery.isPending &&
+    filmsQuery.isSuccess &&
+    films.length === 0 &&
+    !showFilteredEmpty
 
   return (
     <div className="flex flex-col gap-4">
@@ -224,7 +249,7 @@ function SearchCardsPanel({
       ) : null}
 
       {filmsErr != null ? (
-        <ListErrorState
+        <ErrorState
           message={filmsErr}
           onRetry={() => {
             void filmsQuery.refetch()
@@ -232,20 +257,23 @@ function SearchCardsPanel({
         />
       ) : null}
 
+      {showListLoading ? (
+        <LoadingState rows={4} layout="list" aria-label={copy.common.loading} />
+      ) : null}
+
       {showFilteredEmpty ? (
-        <TabEmptyState
-          poolKey="search_cards_empty"
-          fallback={copy.states.empty.search}
-          userId={viewerId}
-          action={{ label: copy.search.createCard, href: '/cards/new' }}
+        <SearchCardsEmpty
+          viewerId={viewerId}
           className="rounded-xl bg-[color-mix(in_srgb,var(--tgui--hint_color)_08%,transparent)] px-3 py-4"
         />
       ) : null}
 
-      {filmsErr == null && !showFilteredEmpty ? (
+      {showCatalogEmpty ? <EmptyState title={copy.states.empty.searchCatalog} /> : null}
+
+      {filmsErr == null && !showFilteredEmpty && !showListLoading && !showCatalogEmpty ? (
         <CatalogFilmsSection
           films={films}
-          isPending={filmsQuery.isPending}
+          isPending={false}
           emptyMessage={copy.states.empty.searchCatalog}
           sectionHeader={emptyBrowse ? 'Популярно у друзей' : 'Результаты поиска'}
           hasNextPage={filmsQuery.hasNextPage}
@@ -301,7 +329,7 @@ function SearchPeoplePanel({
 
   if (err != null) {
     return (
-      <ListErrorState
+      <ErrorState
         message={err}
         onRetry={() => {
           void membersQuery.refetch()

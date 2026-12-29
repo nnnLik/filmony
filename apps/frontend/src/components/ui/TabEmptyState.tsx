@@ -1,8 +1,7 @@
-import { Button } from '@telegram-apps/telegram-ui'
-import { Link } from 'react-router'
-
 import type { MicroFunPoolKey } from '../../lib/microFun'
-import { PlayfulHint } from './PlayfulHint'
+import { useMicroFunLine } from '../../lib/microFun'
+
+import { EmptyState as UnifiedEmptyState } from './states/EmptyState'
 
 type TabEmptyStateAction = {
   label: string
@@ -18,6 +17,19 @@ type TabEmptyStateProps = {
   className?: string
 }
 
+function TabEmptyPlayful({
+  poolKey,
+  fallback,
+  userId,
+  action,
+  className,
+}: Required<Pick<TabEmptyStateProps, 'poolKey' | 'fallback'>> &
+  Pick<TabEmptyStateProps, 'userId' | 'action' | 'className'>) {
+  const line = useMicroFunLine(poolKey, fallback, userId ?? null)
+  return <UnifiedEmptyState title={line} action={action} className={className} />
+}
+
+/** @deprecated Prefer `components/ui/states` EmptyState. */
 export function TabEmptyState({
   poolKey,
   fallback,
@@ -25,35 +37,16 @@ export function TabEmptyState({
   action,
   className,
 }: TabEmptyStateProps) {
-  return (
-    <div
-      className={`filmony-state rounded-2xl px-5 py-10 text-center ${className ?? ''}`}
-    >
-      {poolKey != null ? (
-        <PlayfulHint
-          poolKey={poolKey}
-          fallback={fallback}
-          userId={userId}
-          className="text-sm leading-relaxed text-(--filmony-muted)"
-        />
-      ) : (
-        <p className="text-sm leading-relaxed text-(--filmony-muted)">{fallback}</p>
-      )}
-      {action != null ? (
-        <div className="mt-4">
-          {action.href != null ? (
-            <Link to={action.href} className="no-underline">
-              <Button stretched onClick={action.onClick}>
-                {action.label}
-              </Button>
-            </Link>
-          ) : (
-            <Button stretched onClick={action.onClick}>
-              {action.label}
-            </Button>
-          )}
-        </div>
-      ) : null}
-    </div>
-  )
+  if (poolKey != null) {
+    return (
+      <TabEmptyPlayful
+        poolKey={poolKey}
+        fallback={fallback}
+        userId={userId}
+        action={action}
+        className={className}
+      />
+    )
+  }
+  return <UnifiedEmptyState title={fallback} action={action} className={className} />
 }

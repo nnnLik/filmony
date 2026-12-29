@@ -5,10 +5,8 @@ import { CollectionListItem } from '../components/collections/CollectionListItem
 import { CollectionsSourceTabs } from '../components/collections/CollectionsSourceTabs'
 import { DirectorCollectionListItem } from '../components/collections/DirectorCollectionListItem'
 import { PageHeader } from '../components/layout/PageHeader'
-import { InlineLoadingState } from '../components/ui/InlineLoadingState'
-import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { TabEmptyState } from '../components/ui/TabEmptyState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
 import { useAuthReadyGate } from '../hooks/useAuthReadyGate'
 import { useCollectionsList } from '../hooks/useCollectionsList'
 import {
@@ -73,11 +71,11 @@ export function CollectionsIndexPage() {
           </p>
         ) : null}
         {collectionsQuery.isPending ? (
-          <InlineLoadingState message={copy.loading.collections} />
+          <LoadingState rows={4} layout="rows" aria-label={copy.loading.collections} />
         ) : null}
 
         {listErr != null ? (
-          <ListErrorState
+          <ErrorState
             message={listErr}
             onRetry={() => {
               void collectionsQuery.refetch()
@@ -86,7 +84,7 @@ export function CollectionsIndexPage() {
         ) : null}
 
         {!collectionsQuery.isPending && listErr == null && items.length === 0 ? (
-          <TabEmptyState fallback={collectionsCatalogEmptyMessage(source)} className="py-8" />
+          <EmptyState title={collectionsCatalogEmptyMessage(source)} className="py-8" />
         ) : null}
 
         {items.length > 0 ? (
