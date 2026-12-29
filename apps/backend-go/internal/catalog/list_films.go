@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/filmony/filmony/backend-go/internal/filmpalette"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 )
@@ -47,6 +48,9 @@ type FilmListItem struct {
 	RatingsCount           int                     `json:"ratings_count"`
 	MyCardID               *int                    `json:"my_card_id"`
 	FollowingRatersPreview []FollowingRaterPreview `json:"following_raters_preview,omitempty"`
+	PaletteDominant        *string                 `json:"palette_dominant"`
+	PaletteAccent          *string                 `json:"palette_accent"`
+	PaletteMuted           *string                 `json:"palette_muted"`
 }
 
 // FollowingRaterPreview is a compact friend rating for catalog rows.
@@ -264,6 +268,28 @@ LIMIT $%d`, periodFilter, avgMinSQL, titleSQL, filterSQL, cursorSQL, orderSQL, l
 			RatingsCount:       r.ratingsCount,
 			MyCardID:           myID,
 		})
+	}
+
+	if len(items) > 0 {
+		filmIDs := make([]int, len(items))
+		for i, it := range items {
+			filmIDs[i] = it.FilmID
+		}
+		palettes, palErr := filmpalette.LoadByFilmIDs(ctx, db.New(pool), filmIDs)
+		if palErr == nil {
+			for i := range items {
+				pal, ok := palettes[items[i].FilmID]
+				if ok {
+					items[i].PaletteDominant = pal.Dominant
+					items[i].PaletteAccent = pal.Accent
+					items[i].PaletteMuted = pal.Muted
+					continue
+				}
+				if items[i].PosterURL != nil {
+					filmpalette.EnsureAsync(pool, items[i].FilmID, *items[i].PosterURL)
+				}
+			}
+		}
 	}
 
 	if opts.IncludeFollowingPreview && viewerID != nil && len(items) > 0 {

@@ -31,9 +31,8 @@ Hand-written SQL for [sqlc](https://sqlc.dev). Regenerate Go: **`make backend-sq
 | `developer.sql` | Developer mode flag | complete |
 | `benchmark.sql` | Benchmark URL param context probes | complete |
 | `yearrecap.sql` | Year recap snapshots, eligibility, precompute | complete |
-| `monthlyrecap.sql` | Monthly/weekly period aggregates | complete |
-| `controversy.sql` | Weekly controversy state and circle card loads | complete |
-| `personaldigest.sql` | Digest batch recipients, activity SQL, delivery state | complete |
+| `monthlyrecap.sql` | Monthly period aggregates | complete |
+| `personaldigest.sql` | Monthly digest recipients + delivery state | complete |
 | `medianews.sql` | RSS poll, clustering, comments, hydrate | complete |
 
 **Skipped (by design):** `internal/profile/stats.go`, `internal/profile/heatmap.go` (stats/heatmap remain inline); `internal/cards/feed.go` personal feed merge/hydrate (heavy dynamic SQL); `internal/reactions/syncrustfs`; large worker-only SQL.

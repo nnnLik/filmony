@@ -205,6 +205,7 @@ func hydrateFeedCards(ctx context.Context, pool *pgxpool.Pool, viewer uuid.UUID,
 		}
 		out = append(out, item)
 	}
+	EnrichFeedCardPalettes(ctx, pool, queries, rows, out)
 	return out, nil
 }
 

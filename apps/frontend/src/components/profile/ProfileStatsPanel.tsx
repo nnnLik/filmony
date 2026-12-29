@@ -53,6 +53,7 @@ import { publicProfileCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { profileStatsFilteredRankingsQueryKey } from '../../lib/profileQueryKeys'
 import { useUserMovieCardStatsQuery } from '../../hooks/useUserMovieCardStatsQuery'
 import { AchievementsPanel } from './AchievementsPanel'
+import { StatsRadarChart } from './StatsRadarChart'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
 type StatsSubTab = 'overview' | 'taste' | 'community'
@@ -972,6 +973,12 @@ export function ProfileStatsPanel({
           <ProfileStatsSectionCard title="По жанрам">
             {genreDonutSegments.length > 0 ? (
               <div className="space-y-3">
+                <StatsRadarChart
+                  segments={genreDonutSegments.map((segment) => ({
+                    label: segment.label,
+                    count: segment.count,
+                  }))}
+                />
                 <StatsDonutChart
                   segments={genreDonutSegments}
                   legendCollapsedTopN={8}

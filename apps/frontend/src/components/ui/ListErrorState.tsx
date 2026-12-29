@@ -7,8 +7,8 @@ type ListErrorStateProps = {
 
 export function ListErrorState({ message, onRetry }: ListErrorStateProps) {
   return (
-    <div className="rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] p-4">
-      <p className="text-[14px] text-(--tgui--hint_color)">{message}</p>
+    <div className="filmony-state filmony-state--error">
+      <p className="text-[14px] text-(--filmony-muted)">{message}</p>
       {onRetry != null ? (
         <Button stretched className="mt-4" onClick={onRetry}>
           Повторить

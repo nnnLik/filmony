@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/catalog"
+	"github.com/filmony/filmony/backend-go/internal/filmpalette"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
 	"github.com/filmony/filmony/backend-go/internal/platform/safeint"
@@ -208,6 +209,87 @@ func rowToFeedCard(r loadedRow, catName string, tags []string, feedSource string
 	return item
 }
 
+func filmIDsFromRows(rows []loadedRow) []int {
+	seen := map[int]struct{}{}
+	out := make([]int, 0, len(rows))
+	for _, r := range rows {
+		if r.filmID == nil {
+			continue
+		}
+		if _, ok := seen[*r.filmID]; ok {
+			continue
+		}
+		seen[*r.filmID] = struct{}{}
+		out = append(out, *r.filmID)
+	}
+	return out
+}
+
+func loadPalettesBestEffort(ctx context.Context, queries *db.Queries, rows []loadedRow) map[int]filmpalette.Stored {
+	palettes, err := filmpalette.LoadByFilmIDs(ctx, queries, filmIDsFromRows(rows))
+	if err != nil {
+		return map[int]filmpalette.Stored{}
+	}
+	return palettes
+}
+
+func maybeEnsureFilmPalette(pool *pgxpool.Pool, filmID int, poster *string, stored *filmpalette.Stored) {
+	if stored != nil && stored.Dominant != nil {
+		return
+	}
+	if poster == nil {
+		return
+	}
+	p := strings.TrimSpace(*poster)
+	if p == "" {
+		return
+	}
+	filmpalette.EnsureAsync(pool, filmID, p)
+}
+
+func applyPalettesToDetails(pool *pgxpool.Pool, rows []loadedRow, details []Detail, palettes map[int]filmpalette.Stored) {
+	for i, r := range rows {
+		if r.filmID == nil {
+			continue
+		}
+		fid := *r.filmID
+		var stored *filmpalette.Stored
+		if pal, ok := palettes[fid]; ok {
+			stored = &pal
+			details[i].PaletteDominant = pal.Dominant
+			details[i].PaletteAccent = pal.Accent
+			details[i].PaletteMuted = pal.Muted
+		}
+		maybeEnsureFilmPalette(pool, fid, r.poster, stored)
+	}
+}
+
+// EnrichFeedCardPalettes attaches palette fields to feed items (same order as rows).
+func EnrichFeedCardPalettes(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries, rows []loadedRow, items []FeedPageItem) {
+	if len(rows) != len(items) {
+		return
+	}
+	palettes := loadPalettesBestEffort(ctx, queries, rows)
+	for i, r := range rows {
+		if r.filmID == nil {
+			continue
+		}
+		fid := *r.filmID
+		var stored *filmpalette.Stored
+		if pal, ok := palettes[fid]; ok {
+			stored = &pal
+			for k, v := range filmpalette.AttachMap(pal.Dominant, pal.Accent, pal.Muted) {
+				items[i][k] = v
+			}
+		} else {
+			for k, v := range filmpalette.AttachMap(nil, nil, nil) {
+				items[i][k] = v
+			}
+		}
+		maybeEnsureFilmPalette(pool, fid, r.poster, stored)
+	}
+}
+
 func communityForRow(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries, r loadedRow) (catalog.CommunityStats, error) {
 	if r.catItem != nil {
 		catItem32, err := safeint.Int32FromInt(*r.catItem)
@@ -299,6 +381,8 @@ func hydrateDetails(ctx context.Context, pool *pgxpool.Pool, queries *db.Queries
 		}
 		out = append(out, detail)
 	}
+	palettes := loadPalettesBestEffort(ctx, queries, rows)
+	applyPalettesToDetails(pool, rows, out, palettes)
 	return out, nil
 }
 

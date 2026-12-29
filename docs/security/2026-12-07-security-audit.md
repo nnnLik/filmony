@@ -962,7 +962,7 @@ npm update wrangler @cloudflare/vite-plugin
   - накрутка достижений/стриков/марафонов/taste quiz;
   - манипуляция рекомендаций глобальной ленты;
   - спам подписок/уведомлений/инвайтов, Telegram rate limits;
-  - monthly/weekly digest: не отдаёт ли чужие данные; TTL nudge state.
+  - monthly personal digest / recap: не отдаёт ли чужие данные; TTL nudge state (маршруты weekly digest удалены 2026-12-29).
 - [ ] **Файлы `manage_*.py`** (`manage_seed_*`, `manage_backfill_*`, `manage_rebuild_*`): запускаются с прод-кредами вручную; проверить destructive-операции, подтверждения, dry-run, отсутствие случайного запуска.
 - [ ] **`scripts/load-fixtures.sh`**: сейчас по умолчанию грузит в `homelab-postgres/filmony` по env; добавить защиту «не прод» (проверка хоста/ENV), иначе после очистки PII можно случайно залить фикстуры в прод.
 - [ ] **Логи/PII**: какие поля попадают в access/error логи, маскирование токенов/URL, retention, Sentry `before_send`, алерты.

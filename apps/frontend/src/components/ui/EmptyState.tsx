@@ -38,8 +38,8 @@ export function EmptyState({
 
   if (variant === 'plain') {
     return (
-      <div className="filmony-text-panel py-8 text-center">
-        <p className="text-sm text-(--tgui--hint_color)">{displayMessage}</p>
+      <div className="filmony-state rounded-2xl py-8 text-center">
+        <p className="text-sm leading-relaxed text-(--filmony-muted)">{displayMessage}</p>
         {action != null ? (
           <div className="mt-4">
             {action.href != null ? (
@@ -60,8 +60,8 @@ export function EmptyState({
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] px-4 py-10">
-      <p className="text-center text-[14px] leading-relaxed text-(--tgui--hint_color)">{displayMessage}</p>
+    <div className="filmony-state flex flex-col items-center gap-4 rounded-2xl px-5 py-10">
+      <p className="text-center text-[15px] leading-relaxed text-(--filmony-muted)">{displayMessage}</p>
       {action != null ? (
         action.href != null ? (
           <Link to={action.href} className="w-full no-underline">

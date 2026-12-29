@@ -168,7 +168,7 @@ export function AppShell() {
         </aside>
         <div
           className={[
-            'app-shell__main mx-auto w-full max-w-md flex-1 pb-[calc(5.75rem+env(safe-area-inset-bottom))]',
+            'app-shell__main mx-auto w-full max-w-md flex-1 pb-[calc(7.5rem+env(safe-area-inset-bottom))]',
             discoSides ? 'app-shell__main--disco' : '',
           ]
             .filter(Boolean)
@@ -233,6 +233,10 @@ export function AppShell() {
           </>
         ) : null}
       </div>
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-(--filmony-void) to-transparent"
+        aria-hidden
+      />
       <BottomNavScrollSync />
       <BottomNav />
     </div>

@@ -324,7 +324,10 @@ CREATE TABLE public.film (
     slogan text,
     rating_kinopoisk double precision,
     rating_imdb double precision,
-    rating_age_limits character varying(16)
+    rating_age_limits character varying(16),
+    palette_dominant character varying(7),
+    palette_accent character varying(7),
+    palette_muted character varying(7)
 );
 
 
@@ -823,7 +826,7 @@ CREATE TABLE public.personal_digest_delivery_state (
 -- Name: TABLE personal_digest_delivery_state; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.personal_digest_delivery_state IS 'Idempotent personal digest sends (week|month)';
+COMMENT ON TABLE public.personal_digest_delivery_state IS 'Idempotent personal digest sends (month)';
 
 
 --
@@ -1085,6 +1088,41 @@ ALTER SEQUENCE public.user_collection_progress_id_seq OWNED BY public.user_colle
 
 
 --
+-- Name: user_developer_mode; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_developer_mode (
+    user_id uuid NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone
+);
+
+
+--
+-- Name: user_feed_dismissal; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_feed_dismissal (
+    user_id uuid NOT NULL,
+    target_type character varying NOT NULL,
+    target_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT user_feed_dismissal_target_type_check CHECK (((target_type)::text = ('media_news'::character varying)::text))
+);
+
+
+--
+-- Name: user_hidden_feed_source; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_hidden_feed_source (
+    user_id uuid NOT NULL,
+    source_slug character varying NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: user_reaction; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1123,11 +1161,22 @@ ALTER SEQUENCE public.user_reaction_id_seq OWNED BY public.user_reaction.id;
 --
 
 CREATE TABLE public.user_subscription (
-    id uuid NOT NULL,
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
     follower_user_id uuid NOT NULL,
     following_user_id uuid NOT NULL,
     created_at timestamp without time zone DEFAULT now() NOT NULL,
     CONSTRAINT ck_no_self_subscription CHECK ((follower_user_id <> following_user_id))
+);
+
+
+--
+-- Name: user_trailer_reminder; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_trailer_reminder (
+    user_id uuid NOT NULL,
+    film_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -1273,48 +1322,6 @@ CREATE SEQUENCE public.watchlist_entry_id_seq
 --
 
 ALTER SEQUENCE public.watchlist_entry_id_seq OWNED BY public.watchlist_entry.id;
-
-
---
--- Name: weekly_controversy_state; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.weekly_controversy_state (
-    id integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    user_id uuid NOT NULL,
-    week_start date NOT NULL,
-    anchor_film_id integer,
-    anchor_catalog_item_id integer,
-    title character varying(255),
-    spread double precision,
-    rater_count integer,
-    min_rating double precision,
-    max_rating double precision,
-    sent_at timestamp with time zone,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    link_card_id integer
-);
-
-
---
--- Name: weekly_controversy_state_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.weekly_controversy_state_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: weekly_controversy_state_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.weekly_controversy_state_id_seq OWNED BY public.weekly_controversy_state.id;
 
 
 --
@@ -1541,20 +1548,6 @@ ALTER TABLE ONLY public.watch_party_watch_session_link ALTER COLUMN id SET DEFAU
 --
 
 ALTER TABLE ONLY public.watchlist_entry ALTER COLUMN id SET DEFAULT nextval('public.watchlist_entry_id_seq'::regclass);
-
-
---
--- Name: user_subscription id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_subscription ALTER COLUMN id SET DEFAULT gen_random_uuid();
-
-
---
--- Name: weekly_controversy_state id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state ALTER COLUMN id SET DEFAULT nextval('public.weekly_controversy_state_id_seq'::regclass);
 
 
 --
@@ -1990,14 +1983,6 @@ ALTER TABLE ONLY public.watch_party_watch_session_link
 
 
 --
--- Name: weekly_controversy_state uq_weekly_controversy_state_user_week; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT uq_weekly_controversy_state_user_week UNIQUE (user_id, week_start);
-
-
---
 -- Name: user_achievement_pin user_achievement_pin_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2030,6 +2015,30 @@ ALTER TABLE ONLY public.user_collection_progress
 
 
 --
+-- Name: user_developer_mode user_developer_mode_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_developer_mode
+    ADD CONSTRAINT user_developer_mode_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: user_feed_dismissal user_feed_dismissal_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_feed_dismissal
+    ADD CONSTRAINT user_feed_dismissal_pkey PRIMARY KEY (user_id, target_type, target_id);
+
+
+--
+-- Name: user_hidden_feed_source user_hidden_feed_source_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_hidden_feed_source
+    ADD CONSTRAINT user_hidden_feed_source_pkey PRIMARY KEY (user_id, source_slug);
+
+
+--
 -- Name: user user_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2051,6 +2060,14 @@ ALTER TABLE ONLY public.user_reaction
 
 ALTER TABLE ONLY public.user_subscription
     ADD CONSTRAINT user_subscription_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_pkey PRIMARY KEY (user_id, film_id);
 
 
 --
@@ -2091,14 +2108,6 @@ ALTER TABLE ONLY public.watch_session
 
 ALTER TABLE ONLY public.watchlist_entry
     ADD CONSTRAINT watchlist_entry_pkey PRIMARY KEY (id);
-
-
---
--- Name: weekly_controversy_state weekly_controversy_state_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT weekly_controversy_state_pkey PRIMARY KEY (id);
 
 
 --
@@ -2516,6 +2525,13 @@ CREATE INDEX ix_user_collection_progress_user_id ON public.user_collection_progr
 
 
 --
+-- Name: ix_user_feed_dismissal_user_target; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_user_feed_dismissal_user_target ON public.user_feed_dismissal USING btree (user_id, target_type, target_id);
+
+
+--
 -- Name: ix_user_profile_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2562,6 +2578,13 @@ CREATE INDEX ix_user_subscription_following_user_id ON public.user_subscription 
 --
 
 CREATE UNIQUE INDEX ix_user_telegram_user_id ON public."user" USING btree (telegram_user_id);
+
+
+--
+-- Name: ix_user_trailer_reminder_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_user_trailer_reminder_user_id ON public.user_trailer_reminder USING btree (user_id);
 
 
 --
@@ -2702,20 +2725,6 @@ CREATE INDEX ix_watchlist_entry_user_id ON public.watchlist_entry USING btree (u
 --
 
 CREATE INDEX ix_watchlist_entry_user_id_created_at_id ON public.watchlist_entry USING btree (user_id, created_at DESC, id DESC);
-
-
---
--- Name: ix_weekly_controversy_state_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_weekly_controversy_state_user_id ON public.weekly_controversy_state USING btree (user_id);
-
-
---
--- Name: ix_weekly_controversy_state_week_start; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_weekly_controversy_state_week_start ON public.weekly_controversy_state USING btree (week_start);
 
 
 --
@@ -2936,14 +2945,6 @@ ALTER TABLE ONLY public.watchlist_entry
 
 
 --
--- Name: weekly_controversy_state fk_weekly_controversy_state_link_card_id_user_card; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT fk_weekly_controversy_state_link_card_id_user_card FOREIGN KEY (link_card_id) REFERENCES public.user_card(id) ON DELETE SET NULL;
-
-
---
 -- Name: media_news_cluster_member media_news_cluster_member_cluster_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3112,6 +3113,22 @@ ALTER TABLE ONLY public.user_card_category
 
 
 --
+-- Name: user_feed_dismissal user_feed_dismissal_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_feed_dismissal
+    ADD CONSTRAINT user_feed_dismissal_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_hidden_feed_source user_hidden_feed_source_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_hidden_feed_source
+    ADD CONSTRAINT user_hidden_feed_source_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
 -- Name: user_reaction user_reaction_reaction_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3141,6 +3158,22 @@ ALTER TABLE ONLY public.user_subscription
 
 ALTER TABLE ONLY public.user_subscription
     ADD CONSTRAINT user_subscription_following_user_id_fkey FOREIGN KEY (following_user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_trailer_reminder user_trailer_reminder_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_trailer_reminder
+    ADD CONSTRAINT user_trailer_reminder_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
 
 
 --
@@ -3232,158 +3265,11 @@ ALTER TABLE ONLY public.watch_session
 
 
 --
--- Name: weekly_controversy_state weekly_controversy_state_anchor_catalog_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT weekly_controversy_state_anchor_catalog_item_id_fkey FOREIGN KEY (anchor_catalog_item_id) REFERENCES public.catalog_item(id) ON DELETE SET NULL;
-
-
---
--- Name: weekly_controversy_state weekly_controversy_state_anchor_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT weekly_controversy_state_anchor_film_id_fkey FOREIGN KEY (anchor_film_id) REFERENCES public.film(id) ON DELETE SET NULL;
-
-
---
--- Name: weekly_controversy_state weekly_controversy_state_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.weekly_controversy_state
-    ADD CONSTRAINT weekly_controversy_state_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
 -- Name: year_recap_snapshot year_recap_snapshot_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.year_recap_snapshot
     ADD CONSTRAINT year_recap_snapshot_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: user_developer_mode; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_developer_mode (
-    user_id uuid NOT NULL,
-    enabled boolean DEFAULT false NOT NULL,
-    updated_at timestamp with time zone
-);
-
---
--- Name: user_developer_mode user_developer_mode_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_developer_mode
-    ADD CONSTRAINT user_developer_mode_pkey PRIMARY KEY (user_id);
-
-
---
--- Name: user_hidden_feed_source; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_hidden_feed_source (
-    user_id uuid NOT NULL,
-    source_slug character varying NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
-);
-
-
---
--- Name: user_feed_dismissal; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_feed_dismissal (
-    user_id uuid NOT NULL,
-    target_type character varying NOT NULL,
-    target_id integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT user_feed_dismissal_target_type_check CHECK ((target_type = 'media_news'::character varying))
-);
-
-
---
--- Name: user_trailer_reminder; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_trailer_reminder (
-    user_id uuid NOT NULL,
-    film_id integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
-);
-
-
---
--- Name: user_hidden_feed_source user_hidden_feed_source_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_hidden_feed_source
-    ADD CONSTRAINT user_hidden_feed_source_pkey PRIMARY KEY (user_id, source_slug);
-
-
---
--- Name: user_feed_dismissal user_feed_dismissal_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_feed_dismissal
-    ADD CONSTRAINT user_feed_dismissal_pkey PRIMARY KEY (user_id, target_type, target_id);
-
-
---
--- Name: user_trailer_reminder user_trailer_reminder_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_trailer_reminder
-    ADD CONSTRAINT user_trailer_reminder_pkey PRIMARY KEY (user_id, film_id);
-
-
---
--- Name: user_hidden_feed_source user_hidden_feed_source_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_hidden_feed_source
-    ADD CONSTRAINT user_hidden_feed_source_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: user_feed_dismissal user_feed_dismissal_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_feed_dismissal
-    ADD CONSTRAINT user_feed_dismissal_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: user_trailer_reminder user_trailer_reminder_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_trailer_reminder
-    ADD CONSTRAINT user_trailer_reminder_user_id_fkey FOREIGN KEY (user_id) REFERENCES public."user"(id) ON DELETE CASCADE;
-
-
---
--- Name: user_trailer_reminder user_trailer_reminder_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_trailer_reminder
-    ADD CONSTRAINT user_trailer_reminder_film_id_fkey FOREIGN KEY (film_id) REFERENCES public.film(id) ON DELETE CASCADE;
-
-
---
--- Name: ix_user_feed_dismissal_user_target; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_user_feed_dismissal_user_target ON public.user_feed_dismissal USING btree (user_id, target_type, target_id);
-
-
---
--- Name: ix_user_trailer_reminder_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX ix_user_trailer_reminder_user_id ON public.user_trailer_reminder USING btree (user_id);
 
 
 --

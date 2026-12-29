@@ -27,6 +27,7 @@ import { ProfileWatchlistPanel } from '../components/profile/ProfileWatchlistPan
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import type { ProfileMoviesSegment } from '../lib/profileMoviesSegment'
+import { readFilmPalette } from '../lib/filmPalette'
 import {
   userCardsQueryKey,
   userPublicProfileQueryKey,
@@ -106,6 +107,10 @@ export function PublicProfilePage() {
     favoritesCount: profile?.favorites_count ?? 0,
     eagerWatchlist: true,
   })
+
+  const profileHeaderAccentColor = useMemo(() => {
+    return readFilmPalette(favoriteStripItems[0])?.accent ?? null
+  }, [favoriteStripItems])
 
   const handleFavoriteToggled = useCallback(
     (cardId: number, nextFavorite: boolean) => {
@@ -260,7 +265,13 @@ export function PublicProfilePage() {
       </header>
 
       <div className="mx-auto max-w-md px-4 pt-4">
-        <ProfileHeader profile={profile} subtitle="" streakByUserId={streakByUserId} className="mb-3" />
+        <ProfileHeader
+          profile={profile}
+          subtitle=""
+          streakByUserId={streakByUserId}
+          accentColor={profileHeaderAccentColor}
+          className="mb-3"
+        />
 
         <ProfileCompactMetrics
           className="mb-3"

@@ -96,7 +96,7 @@ export function FeedTopFab({ liveHeadVersion, ackHeadVersion, onRefetch }: FeedT
           : 'pointer-events-none translate-y-3 opacity-0'
       }`}
       style={{
-        bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px) + 10px)',
+        bottom: 'calc(7.25rem + env(safe-area-inset-bottom, 0px) + 10px)',
       }}
       aria-hidden={!showFab && !showAudioFab}
     >

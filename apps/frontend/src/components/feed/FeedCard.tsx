@@ -4,7 +4,9 @@ import {
   memo,
   useCallback,
   useMemo,
+  useRef,
   useState,
+  type CSSProperties,
   type MouseEventHandler,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -27,6 +29,7 @@ import { FilmGenreChips } from '../films/FilmGenreChips'
 import { DirectorChip } from '../films/DirectorChip'
 import { FranchiseChip } from '../films/FranchiseChip'
 import { CardCategoryChip } from '../cards/CardCategoryChip'
+import { ContextTagChip } from '../cards/ContextTagChip'
 import { PlannedCardBadge } from '../cards/PlannedCardBadge'
 import { ContrarianBadge } from '../gamification/ContrarianBadge'
 import { OscarReleaseYearLabel } from '../films/OscarReleaseYearLabel'
@@ -46,9 +49,11 @@ import { MovieCardAudioPlayer } from '../cards/MovieCardAudioPlayer'
 import { MovieCardRatingAudioVisualizer } from '../cards/MovieCardRatingAudioVisualizer'
 import { useFeedCardGlobalAudio } from '../../hooks/useFeedCardGlobalAudio'
 import { useFullscreenImageActivator } from '../../hooks/useFullscreenImageActivator'
+import { usePosterParallax } from '../../hooks/usePosterParallax'
 import { userPhotoSrc } from '../../lib/userPhotoSrc'
 import { prefetchFilmDetail, prefetchMovieCardDetail } from '../../lib/detailResourcePrefetch'
 import { fromFeedNavigationState } from '../../lib/feedScrollRestore'
+import { filmPaletteWash, readFilmPalette } from '../../lib/filmPalette'
 
 export type FeedCardProps = {
   card: FeedMovieCard
@@ -68,6 +73,9 @@ function FeedCardComponent({
   onCommentsState,
 }: FeedCardProps) {
   const navigate = useNavigate()
+  const primaryPoster = movieCardPrimaryPoster(card)
+  const posterParallaxRef = useRef<HTMLDivElement>(null)
+  usePosterParallax(posterParallaxRef, Boolean(primaryPoster))
   const [commentsPreviewOpen, setCommentsPreviewOpen] = useState(false)
   const [panelMentionComments, setPanelMentionComments] = useState<MovieCardComment[]>([])
   const [reactionSync, setReactionSync] = useState(() => ({
@@ -121,6 +129,25 @@ function FeedCardComponent({
   const feedAudio = useFeedCardGlobalAudio()
   const audioUrlTrimmed = (card.audio_url ?? '').trim()
   const ratingRingPalette = useMemo(() => ratingPalette(card.rating), [card.rating])
+  const filmPalette = useMemo(
+    () =>
+      readFilmPalette({
+        palette_dominant: card.palette_dominant,
+        palette_accent: card.palette_accent,
+        palette_muted: card.palette_muted,
+      }),
+    [card.palette_dominant, card.palette_accent, card.palette_muted],
+  )
+  const articleSurfaceStyle = useMemo((): CSSProperties | undefined => {
+    if (filmPalette == null) {
+      return undefined
+    }
+    const style: CSSProperties = { background: filmPaletteWash(filmPalette) }
+    if (!isOwnCard) {
+      style.borderColor = `color-mix(in srgb, ${filmPalette.accent} 42%, transparent)`
+    }
+    return style
+  }, [filmPalette, isOwnCard])
   const isThisCardActive = feedAudio.playingCardId === card.id
   const playerPaused = !isThisCardActive || feedAudio.paused
   const profileHref = `/u/${encodeURIComponent(card.user_id)}`
@@ -128,7 +155,6 @@ function FeedCardComponent({
   const cardAuthor = feedCardAuthor(card)
   const name = authorLabel(card)
   const primaryTitle = movieCardPrimaryTitle(card)
-  const primaryPoster = movieCardPrimaryPoster(card)
   const releaseSuffix = movieCardReleaseCompactSuffix(card)
   const oscarBadge = useMemo(
     () => primaryFilmAwardBadge(card.award_badges),
@@ -204,10 +230,17 @@ function FeedCardComponent({
       onClick={() => {
         void navigate(cardHref, { state: fromFeedNavigationState() })
       }}
+      style={articleSurfaceStyle}
       className={`hover:opacity-0.97 flex max-w-full cursor-pointer flex-col gap-2 overflow-hidden rounded-2xl p-2.5 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.45)] transition-opacity ${
         isOwnCard
-          ? 'border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)] bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
-          : 'border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
+          ? `border-2 border-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_42%,transparent)]${
+              filmPalette == null
+                ? ' bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
+                : ''
+            }`
+          : filmPalette == null
+            ? 'border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_96%,transparent)]'
+            : 'border'
       }`}
     >
       <div className="mb-0.5 flex flex-wrap items-center gap-2 px-0.5">
@@ -246,7 +279,10 @@ function FeedCardComponent({
           className="block w-full cursor-pointer rounded-xl no-underline outline-offset-4 outline-(--tgui--link_color) focus-visible:outline-2"
           aria-label={`Открыть карточку «${primaryTitle}»`}
         >
-          <div className="relative w-full overflow-hidden rounded-xl bg-(--tgui--divider_color)">
+          <div
+            ref={posterParallaxRef}
+            className="relative w-full overflow-hidden rounded-xl bg-(--tgui--divider_color)"
+          >
             {primaryPoster ? (
               <img
                 src={primaryPoster}
@@ -255,14 +291,14 @@ function FeedCardComponent({
                 fetchPriority={posterFetchPriority}
                 draggable={false}
                 decoding="async"
-                className="motion-safe:group-hover:scale-1.02 pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top"
+                className="filmony-poster-parallax motion-safe:group-hover:scale-1.02 pointer-events-none block h-auto w-full max-w-none bg-(--tgui--divider_color) transition-transform duration-300 motion-safe:origin-top"
               />
             ) : (
               <div className="flex min-h-40 w-full items-center justify-center px-4 py-8 text-center text-sm text-(--tgui--hint_color)">
                 Нет постера
               </div>
             )}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-3 bg-linear-to-t from-black/82 via-black/35 to-transparent pt-14 pr-19 pb-2.5 pl-3">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-3 bg-linear-to-t from-black/82 via-black/35 to-transparent pt-14 pr-22 pb-2.5 pl-3">
               <Title
                 level="3"
                 weight="2"
@@ -284,7 +320,7 @@ function FeedCardComponent({
             </div>
             {hasMeaningfulCardRating(card) ? (
               <div className="pointer-events-none absolute top-2.5 right-2.5 z-3">
-                <div className="relative flex size-12 items-center justify-center">
+                <div className="relative flex size-16 items-center justify-center">
                   {hasAttachedAudio && isThisCardActive ? (
                     <MovieCardRatingAudioVisualizer
                       audio={feedAudio.audioRef.current}
@@ -296,6 +332,7 @@ function FeedCardComponent({
                   <FeedRatingRing
                     rating={card.rating}
                     positionClassName="relative z-10"
+                    glowColor={filmPalette?.accent}
                   />
                 </div>
               </div>
@@ -362,17 +399,23 @@ function FeedCardComponent({
             ) : null}
           </div>
           <div className="flex min-w-0 shrink-0 flex-wrap justify-end gap-1">
-            <span className="rounded-full border border-transparent bg-[color-mix(in_srgb,var(--tgui--accent_text_color)_18%,transparent)] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-(--tgui--text_color) uppercase">
-              {COMPANY_SHORT[card.company]}
-            </span>
+            <ContextTagChip
+              kind="company"
+              label={COMPANY_SHORT[card.company]}
+              size="sm"
+            />
             {!isPlannedCard ? (
               <>
-                <span className="rounded-full bg-[color-mix(in_srgb,var(--filmony-mint,#5eead4)_14%,transparent)] px-2 py-0.5 text-[10px] font-medium text-(--tgui--text_color)">
-                  {MOOD_BEFORE_SHORT[card.mood_before]}
-                </span>
-                <span className="rounded-full bg-[color-mix(in_srgb,var(--filmony-amber,#e8b86d)_16%,transparent)] px-2 py-0.5 text-[10px] font-medium text-(--tgui--text_color)">
-                  {MOOD_AFTER_SHORT[card.mood_after]}
-                </span>
+                <ContextTagChip
+                  kind="mood_before"
+                  label={MOOD_BEFORE_SHORT[card.mood_before]}
+                  size="sm"
+                />
+                <ContextTagChip
+                  kind="mood_after"
+                  label={MOOD_AFTER_SHORT[card.mood_after]}
+                  size="sm"
+                />
               </>
             ) : null}
           </div>

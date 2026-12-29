@@ -13,7 +13,7 @@ function MetricCell({ item }: { item: MetricItem }) {
   const body = (
     <>
       <span className="text-base font-bold text-(--tgui--text_color) tabular-nums">{shownCount(item.value)}</span>
-      <span className="text-[10px] text-(--tgui--hint_color)">{item.label}</span>
+      <span className="text-[11px] font-medium text-(--filmony-muted,#a8bdd0)">{item.label}</span>
     </>
   )
 

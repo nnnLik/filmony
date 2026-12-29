@@ -17,10 +17,10 @@ type funFactItem struct {
 	score  float64
 }
 
-// DigestBuildContext inputs for fun-fact rules (weekly or monthly).
+// DigestBuildContext inputs for fun-fact rules (monthly recap).
 type DigestBuildContext struct {
 	UserID         uuid.UUID
-	Period         string // "week" or "month"
+	Period         string // "month"
 	PeriodKey      string
 	TotalRated     int
 	Ratings        []float64
@@ -37,15 +37,6 @@ type DigestBuildContext struct {
 	}
 	NewCountriesCount  int
 	StreakBestInPeriod int
-}
-
-var digestWeeklyMicrofun = []string{
-	"Неделя как неделя — только с оценками",
-	"Pepe одобряет этот ритм просмотров",
-	"Семь дней — семь поводов открыть Filmony",
-	"Маленький отрезок, большая статистика",
-	"Неделя прошла, popcorn statistics остались",
-	"Три фильма за неделю — уже социальная жизнь",
 }
 
 var digestMonthlyMicrofun = []string{
@@ -75,9 +66,7 @@ func parseHexUint64(s string) (uint64, error) {
 }
 
 func periodScope(period string) string {
-	if period == "week" {
-		return "недели"
-	}
+	_ = period
 	return "месяца"
 }
 
@@ -129,61 +118,9 @@ func buildDigestContextForMonth(
 	return ctx
 }
 
-// BuildDigestContextForWeek builds fun-fact context for a weekly digest.
-func BuildDigestContextForWeek(
-	userID uuid.UUID,
-	periodKey string,
-	totalRated int,
-	ratings []float64,
-	genre []DistributionItem,
-	decade []DecadeItem,
-	marathons []Marathon,
-	collections []CollectionDeltaItem,
-	newCountries, streakBest int,
-	collectionTotals map[string]int,
-) DigestBuildContext {
-	ctx := DigestBuildContext{
-		UserID:             userID,
-		Period:             "week",
-		PeriodKey:          periodKey,
-		TotalRated:         totalRated,
-		Ratings:            ratings,
-		NewCountriesCount:  newCountries,
-		StreakBestInPeriod: streakBest,
-	}
-	for _, g := range genre {
-		ctx.GenreBreakdown = append(ctx.GenreBreakdown, struct {
-			Label string
-			Count int
-		}{g.Label, g.Count})
-	}
-	for _, d := range decade {
-		ctx.DecadeBreakdown = append(ctx.DecadeBreakdown, struct{ DecadeStart, Count int }{d.DecadeStart, d.Count})
-	}
-	for _, m := range marathons {
-		ctx.MarathonLabels = append(ctx.MarathonLabels, m.Label)
-	}
-	for _, c := range collections {
-		var total *int
-		if t, ok := collectionTotals[c.CollectionSlug]; ok {
-			tc := t
-			total = &tc
-		}
-		ctx.CollectionDeltas = append(ctx.CollectionDeltas, struct {
-			Slug, Title string
-			FilmsRated  int
-			TotalFilms  *int
-		}{c.CollectionSlug, c.Title, c.FilmsRatedInPeriod, total})
-	}
-	return ctx
-}
-
 // BuildFunFacts runs insight rules plus microfun fallback (parity with Python).
 func BuildFunFacts(ctx DigestBuildContext) []string {
-	topK := 3
-	if ctx.Period == "month" {
-		topK = 5
-	}
+	topK := 5
 	items := collectRuleItems(ctx)
 	items = applyMicrofunFallback(ctx, items)
 	selected := selectTopKFunFacts(ctx, items, topK)
@@ -340,9 +277,6 @@ func applyMicrofunFallback(ctx DigestBuildContext, items []funFactItem) []funFac
 		return items
 	}
 	pool := digestMonthlyMicrofun
-	if ctx.Period == "week" {
-		pool = digestWeeklyMicrofun
-	}
 	if len(pool) == 0 {
 		return items
 	}

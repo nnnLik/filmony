@@ -1,6 +1,6 @@
 # Backend rewrite on Go — design
 
-**Status:** approved direction (2026-12-11)  
+**Status:** approved direction (2026-12-11)
 **Audience:** solo maintainer; low traffic — scheduled downtime on cutover is acceptable.
 
 This document supersedes informal chat plans. It covers: Go stack shape, frozen Postgres schema, **removal of in-app watch**, **legacy `⟦r⟧` reaction cleanup**, **cron without Celery**, and **frontend coupling**.
@@ -69,7 +69,7 @@ Python `backend/` is deleted after cutover; until then it may still run Alembic 
 
 ## Phase A — Legacy reaction tokens `⟦r⟧` (before or in parallel with Go)
 
-**Product:** canonical form is `:shortcode:` (see [`docs/features/colon-shortcode-markup.md`](../../features/colon-shortcode-markup.md)).  
+**Product:** canonical form is `:shortcode:` (see [`docs/features/colon-shortcode-markup.md`](../../features/colon-shortcode-markup.md)).
 **Decision:** remove read/write support for `⟦r{id}⟧` and `[[r{id}]]` **after** DB backfill.
 
 ### A.1 Data migration (Python `manage_*` or one-off SQL)
@@ -117,7 +117,7 @@ Deliverables:
 
 ## Phase B — Remove in-app watch & watch parties (before Go cutover recommended)
 
-**Product:** no «Смотреть» playback inside the app, no sync rooms, no watch URLs in TMA.  
+**Product:** no «Смотреть» playback inside the app, no sync rooms, no watch URLs in TMA.
 **Keep:** **watchlist** («хочу посмотреть»), social slices that only use watchlist (e.g. «Оба хотите посмотреть», evening-for-two **without** opening a player).
 
 ### B.1 Backend removal
@@ -199,7 +199,7 @@ Today: [`docs/engineering/prod-cron-filmony.md`](../../engineering/prod-cron-fil
 
 | Schedule (UTC) | New invocation (example) |
 |----------------|---------------------------|
-| `0 10 * * 1` | `docker exec -w /opt/filmony filmony-api filmony-cli personal-digest weekly` |
+| `0 10 * * 1` | ~~`filmony-cli personal-digest weekly`~~ — **removed 2026-12** (monthly-only digest) |
 | `0 10 1 * *` | `filmony-cli personal-digest monthly` |
 | `0 4 * * *` | `filmony-cli achievements recalculate-rarity` |
 | `*/15 * * * *` watch party expire | **Remove** |

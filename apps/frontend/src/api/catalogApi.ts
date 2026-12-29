@@ -69,6 +69,9 @@ export type CatalogFilmItem = {
   title: string
   year: number | null
   poster_url: string | null
+  palette_dominant?: string | null
+  palette_accent?: string | null
+  palette_muted?: string | null
   genres: string[]
   community_avg_rating: number | null
   ratings_count: number

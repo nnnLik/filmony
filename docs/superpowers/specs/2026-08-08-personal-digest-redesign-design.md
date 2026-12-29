@@ -1,7 +1,9 @@
 # Personal digest redesign (weekly + monthly) — Design Spec
 
-**Date:** 2026-08-08  
-**Status:** approved — implementation in progress  
+> **Superseded (2026-12):** Product is **monthly-only**. Weekly digest, weekly-controversy, and related cron/API/UI were removed. Current docs: `docs/features/personal-digest-redesign.md`, `docs/features/monthly-digest-only-phase2.md`.
+
+**Date:** 2026-08-08
+**Status:** approved — implementation in progress
 **Feature slug:** `personal-digest-redesign`
 
 ---

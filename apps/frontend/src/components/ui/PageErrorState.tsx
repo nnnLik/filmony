@@ -20,7 +20,7 @@ export function PageErrorState({
 }: PageErrorStateProps) {
   return (
     <div className={`flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-10 ${className ?? ''}`}>
-      <div className="w-full max-w-md rounded-2xl border border-(--tgui--divider_color) bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_92%,transparent)] px-4 py-6 text-center">
+      <div className="filmony-state filmony-state--error w-full max-w-md rounded-2xl px-4 py-6 text-center">
         {title != null ? (
           <p className="mb-2 text-[16px] font-semibold text-(--tgui--text_color)">{title}</p>
         ) : null}

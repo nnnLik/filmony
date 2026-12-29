@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/filmony/filmony/backend-go/internal/cards"
+	"github.com/filmony/filmony/backend-go/internal/filmpalette"
 	"github.com/filmony/filmony/backend-go/internal/franchises"
 	"github.com/filmony/filmony/backend-go/internal/platform/db"
 	"github.com/filmony/filmony/backend-go/internal/platform/pgconv"
@@ -43,6 +44,9 @@ type Detail struct {
 	Title                      string               `json:"title"`
 	Year                       *int                 `json:"year"`
 	PosterURL                  *string              `json:"poster_url"`
+	PaletteDominant            *string              `json:"palette_dominant"`
+	PaletteAccent              *string              `json:"palette_accent"`
+	PaletteMuted               *string              `json:"palette_muted"`
 	ShortDescription           *string              `json:"short_description"`
 	Description                *string              `json:"description"`
 	FilmLength                 *int                 `json:"film_length"`
@@ -90,6 +94,15 @@ func GetDetail(ctx context.Context, pool *pgxpool.Pool, filmID int, viewerID uui
 	d.Title = row.Title
 	d.Year = pgconv.Int4Ptr(row.Year)
 	d.PosterURL = pgconv.TextPtr(row.PosterUrl)
+	if palettes, palErr := filmpalette.LoadByFilmIDs(ctx, queries, []int{filmID}); palErr == nil {
+		if pal, ok := palettes[filmID]; ok {
+			d.PaletteDominant = pal.Dominant
+			d.PaletteAccent = pal.Accent
+			d.PaletteMuted = pal.Muted
+		} else if d.PosterURL != nil {
+			filmpalette.EnsureAsync(pool, filmID, *d.PosterURL)
+		}
+	}
 	d.ShortDescription = pgconv.TextPtr(row.ShortDescription)
 	d.Description = pgconv.TextPtr(row.Description)
 	d.FilmLength = pgconv.Int4Ptr(row.FilmLength)

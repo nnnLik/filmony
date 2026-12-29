@@ -34,12 +34,11 @@ func LoadUserByProfileSlug(ctx context.Context, pool *pgxpool.Pool, profileSlug 
 // LoadParamContext loads DB facts used to resolve path templates (Python parity).
 func LoadParamContext(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID) (ParamContext, error) {
 	vals := map[string]string{
-		"user_id":    userID.String(),
-		"year":       "2025",
-		"month":      "12",
-		"period_key": "2025-W50",
-		"media_key":  "benchmark-probe/unlikely",
-		"asset_key":  "reactions/benchmark-probe",
+		"user_id":   userID.String(),
+		"year":      "2025",
+		"month":     "12",
+		"media_key": "benchmark-probe/unlikely",
+		"asset_key": "reactions/benchmark-probe",
 	}
 	q := db.New(pool)
 	uid := pgconv.UUID(userID)
@@ -90,10 +89,6 @@ func LoadParamContext(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 		vals["actor_kinopoisk_id"] = fmt.Sprintf("%d", actorKp)
 	}
 
-	if pk, err := q.GetLatestPersonalDigestWeekPeriodKey(ctx, uid); err == nil {
-		vals["period_key"] = pk
-	}
-
 	if commentID, err := q.GetLatestUserCardCommentIDForUser(ctx, uid); err == nil {
 		vals["comment_id"] = fmt.Sprintf("%d", commentID)
 	}
@@ -108,7 +103,7 @@ func LoadParamContext(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID)
 	vals["invite_slug"] = "benchmark-probe"
 	vals["gate_request_id"] = vals["user_id"]
 	vals["entry_id"] = "1"
-	vals["period"] = "week"
+	vals["period"] = "month"
 	vals["owner_id"] = vals["user_id"]
 
 	return ParamContext{Values: vals}, nil

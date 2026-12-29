@@ -102,4 +102,8 @@ type Response struct {
 	DominantMoodAfter       *string               `json:"dominant_mood_after"`
 	DominantCompany         *string               `json:"dominant_company"`
 	FunFacts                []string              `json:"fun_facts"`
+	LongestFilmTitle        *string               `json:"longest_film_title"`
+	LongestFilmLength       *int                  `json:"longest_film_length"`
+	LongestFilmID           *int64                `json:"longest_film_id"`
+	LongestFilmPosterURL    *string               `json:"longest_film_poster_url"`
 }

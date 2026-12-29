@@ -8,7 +8,6 @@ export type MicroFunPoolKey =
   | 'feed_scroll_depth_secret'
   | 'extreme_rating_low'
   | 'extreme_rating_high'
-  | 'digest_weekly'
   | 'digest_monthly'
 
 export const MICRO_FUN_POOLS: Record<MicroFunPoolKey, readonly string[]> = {
@@ -86,14 +85,6 @@ export const MICRO_FUN_POOLS: Record<MicroFunPoolKey, readonly string[]> = {
     'Pepe: «Шедевр или ты просто добрый?»',
     '10 — Pepe уже ставит это в избранное.',
     'Идеал по твоей шкале. Pepe не спорит.',
-  ],
-  digest_weekly: [
-    'Неделя как неделя — только с оценками',
-    'Pepe одобряет этот ритм просмотров',
-    'Семь дней — семь поводов открыть Filmony',
-    'Маленький отрезок, большая статистика',
-    'Неделя прошла, popcorn statistics остались',
-    'Три фильма за неделю — уже социальная жизнь',
   ],
   digest_monthly: [
     'Месяц как месяц — только с оценками',

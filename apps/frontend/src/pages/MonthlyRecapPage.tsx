@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { getMyLatestMonthlyRecap, getMyMonthlyRecap } from '../api/profileApi'
@@ -13,6 +13,7 @@ import {
   GENRE_DONUT_COLORS,
   type DonutSegmentInput,
 } from '../lib/statsDonutChart'
+import { safeHapticImpact } from '../lib/safeHaptic'
 
 const MONTH_NAMES = [
   '',
@@ -79,6 +80,272 @@ function moodAfterLabel(value: CardMoodAfter): string {
 
 function marathonKindLabel(kind: string): string {
   return kind === 'director' ? 'Режиссёр' : 'Франшиза'
+}
+
+const MONTHLY_RECAP_SWIPE_THRESHOLD_PX = 48
+
+type MonthlyRecapSlideKind =
+  | 'cover'
+  | 'genre'
+  | 'average'
+  | 'top_film'
+  | 'longest'
+  | 'mood_company'
+
+function buildMonthlyRecapSlideKinds(recap: MonthlyRecap): MonthlyRecapSlideKind[] {
+  const kinds: MonthlyRecapSlideKind[] = ['cover']
+  if (recap.genre_of_month != null && recap.genre_of_month.trim() !== '') {
+    kinds.push('genre')
+  }
+  kinds.push('average')
+  if (recap.top_films.length > 0) {
+    kinds.push('top_film')
+  }
+  const longestTitle = recap.longest_film_title?.trim()
+  if (longestTitle != null && longestTitle !== '') {
+    kinds.push('longest')
+  }
+  if (recap.dominant_mood_after != null || recap.dominant_company != null) {
+    kinds.push('mood_company')
+  }
+  return kinds
+}
+
+function formatFilmLengthMinutes(minutes: number | null | undefined): string | null {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return null
+  const total = Math.round(minutes)
+  if (total < 60) return `${total} мин`
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
+  if (rest === 0) return `${hours} ч`
+  return `${hours} ч ${rest} мин`
+}
+
+function MonthlyRecapSlideDeck({ recap }: { recap: MonthlyRecap }) {
+  const slideKinds = useMemo(() => buildMonthlyRecapSlideKinds(recap), [recap])
+  const [index, setIndex] = useState(0)
+  const touchStartX = useRef<number | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+
+  const goTo = useCallback(
+    (next: number) => {
+      setIndex((current) => {
+        const clamped = Math.max(0, Math.min(slideKinds.length - 1, next))
+        if (clamped !== current) {
+          safeHapticImpact('light')
+        }
+        return clamped
+      })
+    },
+    [slideKinds.length],
+  )
+
+  const next = useCallback(() => goTo(index + 1), [goTo, index])
+  const prev = useCallback(() => goTo(index - 1), [goTo, index])
+
+  const handleTouchStart = (event: React.TouchEvent) => {
+    touchStartX.current = event.touches[0]?.clientX ?? null
+  }
+
+  const handleTouchEnd = (event: React.TouchEvent) => {
+    if (touchStartX.current == null) return
+    const endX = event.changedTouches[0]?.clientX ?? touchStartX.current
+    const delta = endX - touchStartX.current
+    touchStartX.current = null
+    if (Math.abs(delta) < MONTHLY_RECAP_SWIPE_THRESHOLD_PX) return
+    if (delta < 0) next()
+    else prev()
+  }
+
+  const handleTap = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (target instanceof Element && target.closest('button, a') != null) {
+      return
+    }
+    const rect = containerRef.current?.getBoundingClientRect()
+    if (rect == null) return
+    const x = event.clientX - rect.left
+    if (x < rect.width / 3) prev()
+    else next()
+  }
+
+  const kind = slideKinds[index]
+  const monthLabel = MONTH_NAMES[recap.month] ?? String(recap.month)
+  const topFilm = recap.top_films[0]
+  const isLast = index === slideKinds.length - 1
+
+  return (
+    <section
+      aria-label="Итоги месяца — слайды"
+      className="overflow-hidden rounded-2xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color)"
+    >
+      <div className="flex gap-1 px-3 pt-3" aria-hidden>
+        {slideKinds.map((slideKind, i) => (
+          <span
+            key={`${slideKind}-${i}`}
+            className="h-1 flex-1 rounded-full transition-colors"
+            style={{
+              backgroundColor:
+                i <= index
+                  ? 'var(--tgui--link_color)'
+                  : 'color-mix(in srgb, var(--tgui--link_color) 22%, transparent)',
+            }}
+          />
+        ))}
+      </div>
+
+      <div
+        ref={containerRef}
+        className="flex min-h-52 flex-col justify-center px-4 py-6"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onClick={handleTap}
+      >
+        {kind === 'cover' ? (
+          <div className="text-center">
+            <p className="text-[11px] tracking-wide text-(--tgui--hint_color) uppercase">Итоги месяца</p>
+            <p className="filmony-display mt-1 text-xl font-bold">{monthLabel}</p>
+            <p className="text-sm text-(--tgui--hint_color) tabular-nums">{recap.year}</p>
+            <p className="filmony-display mt-4 text-5xl font-extrabold tabular-nums">{recap.total_rated}</p>
+            <p className="mt-1 text-sm text-(--tgui--hint_color)">{filmsWord(recap.total_rated)}</p>
+          </div>
+        ) : null}
+
+        {kind === 'genre' ? (
+          <div className="text-center">
+            <p className="text-[11px] text-(--tgui--hint_color)">Жанр месяца</p>
+            <p className="filmony-display mt-2 text-2xl leading-tight font-bold">{recap.genre_of_month}</p>
+            {(recap.genre_of_month_count ?? 0) > 0 ? (
+              <p className="mt-2 text-sm text-(--tgui--hint_color)">
+                {recap.genre_of_month_count} {filmsWord(recap.genre_of_month_count ?? 0)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {kind === 'average' ? (
+          <div className="text-center">
+            <p className="text-[11px] text-(--tgui--hint_color)">Средняя оценка</p>
+            <p className="filmony-display mt-3 text-6xl font-extrabold tabular-nums">
+              {recap.average_rating.toFixed(1)}
+            </p>
+            {recap.vs_previous_average_rating != null ? (
+              <p className="mt-2 text-sm text-(--tgui--hint_color)">
+                К прошлому месяцу: {formatSignedDelta(recap.vs_previous_average_rating, 1)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {kind === 'top_film' && topFilm != null ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-[11px] text-(--tgui--hint_color)">Топ месяца</p>
+            {topFilm.poster_url != null ? (
+              <img
+                src={topFilm.poster_url}
+                alt=""
+                className="h-36 w-24 rounded-lg object-cover shadow-md"
+              />
+            ) : (
+              <div className="flex h-36 w-24 items-center justify-center rounded-lg bg-(--tgui--bg_color) text-(--tgui--hint_color)">
+                ?
+              </div>
+            )}
+            {topFilm.film_id != null ? (
+              <Link
+                to={`/films/${topFilm.film_id}`}
+                className="max-w-full truncate text-base font-semibold text-(--tgui--link_color) no-underline"
+              >
+                {topFilm.title}
+              </Link>
+            ) : (
+              <Link
+                to={`/cards/${topFilm.card_id}`}
+                className="max-w-full truncate text-base font-semibold text-(--tgui--link_color) no-underline"
+              >
+                {topFilm.title}
+              </Link>
+            )}
+            <p className="filmony-display text-4xl font-extrabold text-(--tgui--link_color) tabular-nums">
+              {topFilm.rating.toFixed(1)}
+            </p>
+          </div>
+        ) : null}
+
+        {kind === 'longest' ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-[11px] text-(--tgui--hint_color)">Самый длинный фильм</p>
+            {recap.longest_film_poster_url != null ? (
+              <img
+                src={recap.longest_film_poster_url}
+                alt=""
+                className="h-36 w-24 rounded-lg object-cover shadow-md"
+              />
+            ) : null}
+            {recap.longest_film_id != null ? (
+              <Link
+                to={`/films/${recap.longest_film_id}`}
+                className="max-w-full truncate text-base font-semibold text-(--tgui--link_color) no-underline"
+              >
+                {recap.longest_film_title}
+              </Link>
+            ) : (
+              <p className="max-w-full truncate text-base font-semibold">{recap.longest_film_title}</p>
+            )}
+            {formatFilmLengthMinutes(recap.longest_film_length) != null ? (
+              <p className="filmony-display text-3xl font-extrabold tabular-nums">
+                {formatFilmLengthMinutes(recap.longest_film_length)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {kind === 'mood_company' ? (
+          <div className="text-center">
+            <p className="text-[11px] text-(--tgui--hint_color)">Настроение и компания</p>
+            {recap.dominant_mood_after != null ? (
+              <p className="mt-3 text-sm font-medium">
+                После просмотра:{' '}
+                <span className="filmony-display text-lg font-bold">
+                  {moodAfterLabel(recap.dominant_mood_after)}
+                </span>
+              </p>
+            ) : null}
+            {recap.dominant_company != null ? (
+              <p className="mt-3 text-sm font-medium">
+                Компания:{' '}
+                <span className="filmony-display text-lg font-bold">
+                  {companyLabel(recap.dominant_company)}
+                </span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      <footer className="flex items-center justify-between border-t border-(--tgui--divider_color) px-3 py-2">
+        <button
+          type="button"
+          className="rounded-xl px-3 py-2 text-sm text-(--tgui--hint_color) disabled:opacity-30"
+          disabled={index === 0}
+          onClick={prev}
+        >
+          Назад
+        </button>
+        <span className="text-xs text-(--tgui--hint_color) tabular-nums">
+          {index + 1} / {slideKinds.length}
+        </span>
+        <button
+          type="button"
+          className="rounded-xl px-3 py-2 text-sm font-semibold text-(--tgui--link_color) disabled:opacity-40"
+          disabled={isLast}
+          onClick={next}
+        >
+          Далее
+        </button>
+      </footer>
+    </section>
+  )
 }
 
 function marathonLinkTo(marathon: { kind: string; key: string }): string | null {
@@ -196,6 +463,8 @@ export function MonthlyRecapPage() {
         ) : null}
         {recap != null ? (
           <>
+            <MonthlyRecapSlideDeck key={`${recap.year}-${recap.month}`} recap={recap} />
+
             <section className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-(--tgui--divider_color) bg-(--tgui--secondary_bg_color) p-3">
                 <p className="text-[11px] text-(--tgui--hint_color)">Оценок</p>

@@ -207,7 +207,7 @@ const listMonthlyRecapPeriodUserCards = `-- name: ListMonthlyRecapPeriodUserCard
 SELECT uc.id, uc.film_id, uc.catalog_item_id, uc.rating, uc.display_title, uc.display_cover_url,
        uc.company, uc.mood_after,
        COALESCE(uc.completed_at, uc.created_at) AS completed_at,
-       f.title, f.poster_url, f.genres, f.countries, f.year,
+       f.title, f.poster_url, f.genres, f.countries, f.year, f.film_length,
        f.primary_director_kinopoisk_id, f.primary_director_name, f.franchise_key
 FROM user_card uc
 LEFT JOIN film f ON f.id = uc.film_id
@@ -237,6 +237,7 @@ type ListMonthlyRecapPeriodUserCardsRow struct {
 	Genres                     []byte
 	Countries                  []byte
 	Year                       pgtype.Int4
+	FilmLength                 pgtype.Int4
 	PrimaryDirectorKinopoiskID pgtype.Int4
 	PrimaryDirectorName        pgtype.Text
 	FranchiseKey               pgtype.Text
@@ -266,6 +267,7 @@ func (q *Queries) ListMonthlyRecapPeriodUserCards(ctx context.Context, arg ListM
 			&i.Genres,
 			&i.Countries,
 			&i.Year,
+			&i.FilmLength,
 			&i.PrimaryDirectorKinopoiskID,
 			&i.PrimaryDirectorName,
 			&i.FranchiseKey,

@@ -1,5 +1,7 @@
 import { Section, Title } from '@telegram-apps/telegram-ui'
-import type { ReactNode, RefObject } from 'react'
+import { useCallback, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
+
+import { usePosterParallax } from '../../hooks/usePosterParallax'
 
 import { CatalogPageShell } from '../layout/CatalogPageShell'
 import { PageErrorState } from '../ui/PageErrorState'
@@ -32,6 +34,10 @@ export type TitleCommunityDetailLayoutProps = {
   posterRef?: RefObject<HTMLDivElement | null>
   /** Shown when scroll passes poster (film detail). */
   stickyBar?: ReactNode
+  /** Optional palette wash on film hero root (film detail). */
+  filmHeroRootStyle?: CSSProperties
+  /** Optional palette wash on poster container (film detail). */
+  posterContainerStyle?: CSSProperties
 }
 
 function posterSrc(url: string | null | undefined, resolveMedia: boolean): string | undefined {
@@ -104,6 +110,8 @@ function FilmHero({
   overlapBanner,
   watchlistActions,
   posterRef,
+  filmHeroRootStyle,
+  posterContainerStyle,
 }: Pick<
   TitleCommunityDetailLayoutProps,
   | 'title'
@@ -118,18 +126,37 @@ function FilmHero({
   | 'onToggleDescription'
   | 'overlapBanner'
   | 'watchlistActions'
+  | 'filmHeroRootStyle'
+  | 'posterContainerStyle'
 >) {
   const src = posterSrc(posterUrl, false)
+  const posterParallaxRef = useRef<HTMLDivElement>(null)
+  usePosterParallax(posterParallaxRef, src != null)
+
+  const setPosterContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      posterParallaxRef.current = node
+      if (posterRef != null) {
+        posterRef.current = node
+      }
+    },
+    [posterRef],
+  )
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="space-y-3 p-3" style={filmHeroRootStyle}>
       <div className="flex gap-3">
         <div
-          ref={posterRef}
+          ref={setPosterContainerRef}
           className="h-40 w-28 shrink-0 overflow-hidden rounded-xl bg-(--tgui--secondary_bg_color)"
+          style={posterContainerStyle}
         >
           {src != null ? (
-            <img src={src} alt={posterAlt ?? title} className="size-full object-cover" />
+            <img
+              src={src}
+              alt={posterAlt ?? title}
+              className="filmony-poster-parallax size-full object-cover"
+            />
           ) : null}
         </div>
         <div className="min-w-0 flex-1">
@@ -249,6 +276,8 @@ export function TitleCommunityDetailLayout({
   ready = true,
   posterRef,
   stickyBar,
+  filmHeroRootStyle,
+  posterContainerStyle,
 }: TitleCommunityDetailLayoutProps) {
   const showContent = !loading && error == null && ready
 
@@ -281,6 +310,8 @@ export function TitleCommunityDetailLayout({
                 onToggleDescription={onToggleDescription}
                 overlapBanner={overlapPlacement === 'below-description' ? overlapBanner : undefined}
                 watchlistActions={watchlistActions}
+                filmHeroRootStyle={filmHeroRootStyle}
+                posterContainerStyle={posterContainerStyle}
               />
             ) : (
               <CatalogHero
