@@ -1,5 +1,9 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
+
+function catalogRowEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 import { Link } from 'react-router'
 
 import type { CatalogFollowingRaterPreview } from '../../api/catalogApi'
@@ -37,6 +41,7 @@ export type CatalogRatedFilm = {
 type CatalogRatedFilmRowProps = {
   film: CatalogRatedFilm
   enableWatchlistLongPress?: boolean
+  motionEnterIndex?: number
 }
 
 function FollowingRatersAvatars({ items }: { items: CatalogFollowingRaterPreview[] }) {
@@ -59,7 +64,11 @@ function FollowingRatersAvatars({ items }: { items: CatalogFollowingRaterPreview
   )
 }
 
-export function CatalogRatedFilmRow({ film, enableWatchlistLongPress = false }: CatalogRatedFilmRowProps) {
+export function CatalogRatedFilmRow({
+  film,
+  enableWatchlistLongPress = false,
+  motionEnterIndex,
+}: CatalogRatedFilmRowProps) {
   const oscarBadge = primaryFilmAwardBadge(film.award_badges)
   const quickAdd = useWatchlistQuickAdd()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -115,8 +124,16 @@ export function CatalogRatedFilmRow({ film, enableWatchlistLongPress = false }: 
     return { background: filmPaletteWash(filmPalette) }
   }, [filmPalette])
 
+  const motionEnter =
+    motionEnterIndex != null
+      ? {
+          className: 'motion-enter',
+          style: catalogRowEnterStyle(motionEnterIndex),
+        }
+      : { className: undefined, style: undefined }
+
   return (
-    <li>
+    <li className={motionEnter.className} style={motionEnter.style}>
       <Link
         to={`/films/${film.film_id}`}
         className="relative flex overflow-hidden p-3 no-underline transition-[background-color] outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) focus-visible:ring-inset active:bg-[color-mix(in_srgb,var(--tgui--secondary_bg_color)_88%,transparent)]"

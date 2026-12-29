@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 
 import type { CollectionSummary } from '../../api/collectionsTypes'
@@ -25,9 +26,11 @@ const CARD_SURFACE =
 
 type CollectionListItemProps = {
   collection: CollectionSummary
+  className?: string
+  style?: CSSProperties
 }
 
-export function CollectionListItem({ collection }: CollectionListItemProps) {
+export function CollectionListItem({ collection, className, style }: CollectionListItemProps) {
   const snippet = descriptionSnippet(collection.description)
   const percent = collectionPercent(collection.viewer_progress)
   const { remainingLabel, etaLabel } = collectionProgressCopy(collection)
@@ -36,7 +39,7 @@ export function CollectionListItem({ collection }: CollectionListItemProps) {
   const collectionHref = `/collections/${encodeURIComponent(collection.slug)}`
 
   return (
-    <li className={CARD_SURFACE}>
+    <li className={`${CARD_SURFACE}${className != null ? ` ${className}` : ''}`} style={style}>
       <Link
         to={collectionHref}
         className="block no-underline outline-none focus-visible:ring-2 focus-visible:ring-(--tgui--link_color) active:opacity-95"

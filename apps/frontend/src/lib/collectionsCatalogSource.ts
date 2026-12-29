@@ -1,4 +1,5 @@
 import type { CollectionKind, CollectionSummary } from '../api/collectionsTypes'
+import { copy } from './copy/ru'
 
 export type CollectionsCatalogSource = 'letterboxd' | 'oscars' | 'directors'
 
@@ -34,12 +35,12 @@ export function collectionKindForCatalogSource(
 
 export function collectionsCatalogEmptyMessage(source: CollectionsCatalogSource): string {
   if (source === 'letterboxd') {
-    return 'Пока нет коллекций Letterboxd.'
+    return copy.collections.emptyLetterboxd
   }
   if (source === 'oscars') {
-    return 'Пока нет сезонных коллекций «Оскар».'
+    return copy.collections.emptyOscars
   }
-  return 'Пока нет коллекций режиссёров.'
+  return copy.collections.emptyDirectors
 }
 
 export function collectionsCatalogSubtitle(source: CollectionsCatalogSource): string {

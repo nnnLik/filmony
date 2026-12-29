@@ -45,7 +45,7 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 				w.Header().Set(headerAllowMethods, method)
 				reqHeaders := strings.TrimSpace(r.Header.Get(headerRequestHeaders))
 				if reqHeaders == "" {
-					reqHeaders = "Authorization,Content-Type,Accept,X-Request-ID"
+					reqHeaders = "Authorization,Content-Type,Accept,X-Request-ID,X-Timezone"
 				}
 				w.Header().Set(headerAllowHeaders, reqHeaders)
 				w.Header().Set(headerMaxAge, "600")

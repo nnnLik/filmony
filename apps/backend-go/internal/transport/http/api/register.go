@@ -44,6 +44,7 @@ func Mount(r chi.Router, d *Deps) {
 	r.With(require).Get("/me/movie-card-tags", d.handleMyMovieCardTags)
 	r.With(require).Get("/me/gate-access-requests", d.handleGateAccessRequests)
 	r.With(require).Get("/me/streak", d.handleMyStreak)
+	r.With(require).Get("/profile/streak", d.handleProfileStreak)
 	r.With(require).Get("/me/developer-mode", d.handleDeveloperMode)
 	r.With(require).Get("/me/taste-duel", d.handleTasteDuelSetting)
 	r.With(require).Get("/me/feature-flags", d.handleFeatureFlags)
@@ -120,6 +121,7 @@ func Mount(r chi.Router, d *Deps) {
 
 	r.With(require).Get("/franchises/*", d.handleFranchisePath)
 
+	r.With(require).Get("/recommendations/mood", d.handleMoodRecommendations)
 	r.With(require).Get("/catalog/films", d.handleCatalogFilms)
 	r.With(require).Get("/catalog/search", d.handleCatalogSearch)
 	r.With(require).Get("/catalog/candidates", d.handleCatalogCandidates)

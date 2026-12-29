@@ -10,6 +10,8 @@ export type FeedRatingRingProps = {
   compact?: boolean
   /** Акцент постера — подмешивается в свечение, цвет кольца остаётся от оценки */
   glowColor?: string
+  /** Воспроизвести однократный пульс шкалы (см. `motion-rate-pulse--play`) */
+  pulsePlay?: boolean
 }
 
 export function FeedRatingRing({
@@ -17,6 +19,7 @@ export function FeedRatingRing({
   positionClassName,
   compact = false,
   glowColor,
+  pulsePlay = false,
 }: FeedRatingRingProps) {
   const palette = useMemo(() => ratingPalette(rating), [rating])
   const insetGlow = useMemo(() => {
@@ -31,7 +34,7 @@ export function FeedRatingRing({
 
   return (
     <div
-      className={`pointer-events-none flex ${frame} shrink-0 items-center justify-center rounded-full backdrop-blur-md select-none ${positionClassName}`}
+      className={`motion-rate-pulse pointer-events-none flex ${frame} shrink-0 items-center justify-center rounded-full backdrop-blur-md select-none ${pulsePlay ? 'motion-rate-pulse--play' : ''} ${positionClassName}`}
       style={{
         backgroundColor: palette.track,
         boxShadow: `0 6px 20px rgba(0,0,0,0.35), inset 0 0 20px ${insetGlow}`,

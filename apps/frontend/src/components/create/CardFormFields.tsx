@@ -1,5 +1,5 @@
 import { Button, Section } from '@telegram-apps/telegram-ui'
-import { useCallback, useMemo, useRef, type KeyboardEventHandler, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, type KeyboardEventHandler, type ReactNode } from 'react'
 
 import type {
   CardCompany,
@@ -107,6 +107,22 @@ function CardRatingContent({
   viewerUserId,
 }: Pick<CardFormFieldsProps, 'variant' | 'rating' | 'onRatingChange' | 'viewerUserId'>) {
   const pepeJudge = usePepeExtremeRatingJudge(rating, viewerUserId ?? null)
+  const [ratingPulsePlay, setRatingPulsePlay] = useState(false)
+
+  const triggerRatingPulse = useCallback(() => {
+    setRatingPulsePlay(true)
+    window.setTimeout(() => setRatingPulsePlay(false), 250)
+  }, [])
+
+  const handleRatingChange = useCallback(
+    (value: number) => {
+      onRatingChange(value)
+      triggerRatingPulse()
+    },
+    [onRatingChange, triggerRatingPulse],
+  )
+
+  const ratingPulseClass = ratingPulsePlay ? 'motion-rate-pulse motion-rate-pulse--play' : 'motion-rate-pulse'
 
   const body = (
     <div className={variant === 'edit' ? 'p-3 text-center' : 'text-center'}>
@@ -119,13 +135,29 @@ function CardRatingContent({
         </>
       )}
       <div className={variant === 'edit' ? 'mt-1' : 'mt-2'}>
-        <RatingSwipeControl rating={rating} onRatingChange={onRatingChange} />
+        <RatingSwipeControl
+          rating={rating}
+          onRatingChange={handleRatingChange}
+          ratingPulsePlay={ratingPulsePlay}
+        />
       </div>
       <div className="mt-3 flex justify-center gap-2">
-        <Button mode="gray" size="s" type="button" onClick={() => onRatingChange(normalizeRating(rating - 0.5))}>
+        <Button
+          mode="gray"
+          size="s"
+          type="button"
+          className={ratingPulseClass}
+          onClick={() => handleRatingChange(normalizeRating(rating - 0.5))}
+        >
           {variant === 'edit' ? '-0.5' : '−0.5'}
         </Button>
-        <Button mode="gray" size="s" type="button" onClick={() => onRatingChange(normalizeRating(rating + 0.5))}>
+        <Button
+          mode="gray"
+          size="s"
+          type="button"
+          className={ratingPulseClass}
+          onClick={() => handleRatingChange(normalizeRating(rating + 0.5))}
+        >
           +0.5
         </Button>
       </div>

@@ -20,6 +20,7 @@ import type {
   CardMoodBefore,
   MovieCard,
   MyMovieCardTagStatItem,
+  MyProfile,
 } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { CatalogCandidatesList } from '../components/create/CatalogCandidatesList'
@@ -31,12 +32,23 @@ import {
   globalFeedQueryRootKey,
   myCardCategoriesQueryKey,
   myMovieCardTagStatsQueryKey,
-  userMovieCardTagStatsQueryKey,
 } from '../feed/feedQueryKeys'
 import { useCatalogCandidates } from '../hooks/useCatalogCandidates'
 import { useResolveCatalogUrl } from '../hooks/useResolveCatalogUrl'
-import { invalidateProfileAggregates } from '../lib/invalidateProfileAggregates'
+import { copy } from '../lib/copy/ru'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { myProfileQueryKey } from '../lib/profileQueryKeys'
+import {
+  applyOptimisticCreateMovieCard,
+  cancelQueriesForRoots,
+  invalidateAfterRatingMutation,
+  isLikelyNetworkError,
+  nextOptimisticTempId,
+  ratingMutationSnapshotRoots,
+  restoreQueries,
+  rollbackOptimisticCreateMovieCard,
+  snapshotQueries,
+} from '../lib/optimisticQueryCache'
 import { recordRecentCardView } from '../lib/recentCardViews'
 import {
   readCachedMyMovieCardTagStats,
@@ -66,7 +78,7 @@ import {
 } from '../lib/movieCardDisplay'
 import { catalogCommunityPath, filmCommunityPath } from '../lib/catalogCommunityPath'
 import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
-import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 
 type CreateScreen = 'search' | 'form'
@@ -465,13 +477,45 @@ export function CreateCardPage() {
     }
     setSubmitLoading(true)
     setSubmitError(null)
+    const watchNotePayload = watchNote.trim()
+    const ratingPayload = normalizeRating(rating)
+    const shelfOpt =
+      selectedShelfId != null && Number.isFinite(selectedShelfId) && selectedShelfId >= 1
+        ? { category_id: selectedShelfId }
+        : {}
+    const shelfCategory =
+      selectedShelfId != null && selectedShelfId >= 1
+        ? shelves.find((row) => row.id === selectedShelfId)
+        : undefined
+    const optimisticProfile =
+      queryClient.getQueryData<MyProfile>(myProfileQueryKey()) ??
+      readMyProfileBundleCache()?.profile ??
+      null
+    const tempCardId = nextOptimisticTempId()
+    let cacheSnapshot: ReturnType<typeof snapshotQueries> | null = null
+    let optimisticApplied = false
     try {
-      const watchNotePayload = watchNote.trim()
-      const ratingPayload = normalizeRating(rating)
-      const shelfOpt =
-        selectedShelfId != null && Number.isFinite(selectedShelfId) && selectedShelfId >= 1
-          ? { category_id: selectedShelfId }
-          : {}
+      if (optimisticProfile != null) {
+        await cancelQueriesForRoots(queryClient, ratingMutationSnapshotRoots)
+        cacheSnapshot = snapshotQueries(queryClient, ratingMutationSnapshotRoots)
+        applyOptimisticCreateMovieCard(queryClient, optimisticProfile, {
+          binding: creationBinding,
+          displayTitle: titleTrimmed,
+          displayCoverUrl: displayCoverUrl,
+          displaySummary: displaySummary,
+          rating: ratingPayload,
+          company,
+          moodBefore,
+          moodAfter,
+          customTags,
+          watchNote: watchNotePayload,
+          category:
+            shelfCategory != null
+              ? { id: shelfCategory.id, name: shelfCategory.name }
+              : null,
+        }, tempCardId)
+        optimisticApplied = true
+      }
       const coverOpt =
         displayCoverUrl != null && displayCoverUrl.trim() !== ''
           ? { display_cover_url: displayCoverUrl.trim() }
@@ -561,14 +605,9 @@ export function CreateCardPage() {
       }
 
       const bundleUid = readMyProfileBundleCache()?.profile.id
-      if (bundleUid != null && bundleUid !== '') {
-        void queryClient.invalidateQueries({ queryKey: userMovieCardTagStatsQueryKey(bundleUid) })
-      }
-      void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
       clearMyProfileBundleCache()
-      invalidateProfileAggregates(queryClient)
       safeHapticSuccess()
-      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
+      await invalidateAfterRatingMutation(queryClient, bundleUid)
       if (bundleUid != null && bundleUid !== '') {
         recordRecentCardView(bundleUid, {
           id: newCard.id,
@@ -612,7 +651,18 @@ export function CreateCardPage() {
         void navigate(`/cards/${newCard.id}`, { replace: true })
       }
     } catch (e) {
-      setSubmitError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось создать карточку')
+      if (optimisticApplied && optimisticProfile != null) {
+        if (cacheSnapshot != null) {
+          restoreQueries(queryClient, cacheSnapshot)
+        } else {
+          rollbackOptimisticCreateMovieCard(queryClient, optimisticProfile.id, tempCardId)
+        }
+      }
+      if (isLikelyNetworkError(e)) {
+        setSubmitError(copy.states.error.network)
+      } else {
+        setSubmitError(e instanceof ApiError ? formatApiDetail(e.detail) : 'Не удалось создать карточку')
+      }
     } finally {
       setSubmitLoading(false)
     }
@@ -629,6 +679,7 @@ export function CreateCardPage() {
     queryClient,
     rating,
     searchParams,
+    shelves,
     selectedShelfId,
     watchNote,
     pendingAudioFile,
@@ -643,7 +694,7 @@ export function CreateCardPage() {
     void navigate(sanitizeReturnTo(searchParams.get('returnTo')))
   }, [navigate, screen, searchParams])
 
-  useTelegramBackButton(goBack)
+  useNativeBackButton(goBack)
 
   const resolveErrorMessage =
     resolveQuery.isError && urlLike
@@ -665,7 +716,7 @@ export function CreateCardPage() {
             <button
               type="button"
               onClick={goBack}
-              className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+              className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
               aria-label="Назад"
             >
               ←
@@ -699,7 +750,7 @@ export function CreateCardPage() {
           <button
             type="button"
             onClick={goBack}
-            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←

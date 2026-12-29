@@ -22,7 +22,7 @@ export function StickyBackHeader({
     backHref != null ? (
       <Link
         to={backHref}
-        className="flex size-9 items-center justify-center rounded-full text-(--tgui--text_color) no-underline outline-none active:opacity-80"
+        className="filmony-in-app-back flex size-9 items-center justify-center rounded-full text-(--tgui--text_color) no-underline outline-none active:opacity-80"
         aria-label="Назад"
       >
         <ChevronLeft className="block size-5" strokeWidth={1.75} aria-hidden />
@@ -30,7 +30,7 @@ export function StickyBackHeader({
     ) : (
       <button
         type="button"
-        className="flex size-9 items-center justify-center rounded-full text-(--tgui--text_color) outline-none active:opacity-80"
+        className="filmony-in-app-back flex size-9 items-center justify-center rounded-full text-(--tgui--text_color) outline-none active:opacity-80"
         aria-label="Назад"
         onClick={() => {
           if (onBack != null) {

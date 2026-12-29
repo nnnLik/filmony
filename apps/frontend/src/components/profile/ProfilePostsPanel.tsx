@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import type { FeedPostInFeed } from '../../api/feedInFeedTypes'
 import { FeedPostCard } from '../feed/FeedPostCard'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
+import { copy } from '../../lib/copy/ru'
 import { TabEmptyState } from '../ui/TabEmptyState'
 
 type ProfilePostsPanelProps = {
@@ -41,7 +42,7 @@ export function ProfilePostsPanel({
       {!loading && posts != null && posts.items.length === 0 ? (
         <TabEmptyState
           poolKey="profile_posts_empty"
-          fallback="Пока нет постов в ленте"
+          fallback={copy.profile.postsEmpty}
           userId={emptyUserId ?? viewerUserId}
         />
       ) : null}

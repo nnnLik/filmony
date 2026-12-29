@@ -1,8 +1,7 @@
-import { Button } from '@telegram-apps/telegram-ui'
-import { Link } from 'react-router'
-
 import type { MicroFunPoolKey } from '../../lib/microFun'
 import { useMicroFunLine } from '../../lib/microFun'
+
+import { EmptyState as UnifiedEmptyState } from './states/EmptyState'
 
 type EmptyStateAction = {
   label: string
@@ -16,65 +15,45 @@ type EmptyStateProps = {
   variant?: 'panel' | 'plain'
   playfulKey?: MicroFunPoolKey
   playfulSeedUserId?: string | number | null
-  /** Prepended to playful line (e.g. greeting + comma). */
   playfulMessagePrefix?: string
 }
 
-export function EmptyState({
+function LegacyPlayfulEmptyState({
   message,
   action,
-  variant = 'panel',
   playfulKey,
   playfulSeedUserId,
   playfulMessagePrefix,
-}: EmptyStateProps) {
+  className,
+}: EmptyStateProps & { className?: string }) {
   const playfulLine = useMicroFunLine(
     playfulKey ?? 'feed_empty',
     message,
     playfulKey != null ? (playfulSeedUserId ?? null) : null,
   )
-  const displayMessage =
-    playfulKey != null ? `${playfulMessagePrefix ?? ''}${playfulLine}` : message
+  const displayMessage = `${playfulMessagePrefix ?? ''}${playfulLine}`
+  return <UnifiedEmptyState title={displayMessage} action={action} className={className} />
+}
 
-  if (variant === 'plain') {
+/** @deprecated Prefer `components/ui/states` EmptyState with title + description. */
+export function EmptyState({
+  message,
+  action,
+  variant: _variant = 'panel',
+  playfulKey,
+  playfulSeedUserId,
+  playfulMessagePrefix,
+}: EmptyStateProps) {
+  if (playfulKey != null) {
     return (
-      <div className="filmony-state rounded-2xl py-8 text-center">
-        <p className="text-sm leading-relaxed text-(--filmony-muted)">{displayMessage}</p>
-        {action != null ? (
-          <div className="mt-4">
-            {action.href != null ? (
-              <Link to={action.href} className="no-underline">
-                <Button stretched onClick={action.onClick}>
-                  {action.label}
-                </Button>
-              </Link>
-            ) : (
-              <Button stretched onClick={action.onClick}>
-                {action.label}
-              </Button>
-            )}
-          </div>
-        ) : null}
-      </div>
+      <LegacyPlayfulEmptyState
+        message={message}
+        action={action}
+        playfulKey={playfulKey}
+        playfulSeedUserId={playfulSeedUserId}
+        playfulMessagePrefix={playfulMessagePrefix}
+      />
     )
   }
-
-  return (
-    <div className="filmony-state flex flex-col items-center gap-4 rounded-2xl px-5 py-10">
-      <p className="text-center text-[15px] leading-relaxed text-(--filmony-muted)">{displayMessage}</p>
-      {action != null ? (
-        action.href != null ? (
-          <Link to={action.href} className="w-full no-underline">
-            <Button stretched onClick={action.onClick}>
-              {action.label}
-            </Button>
-          </Link>
-        ) : (
-          <Button stretched onClick={action.onClick}>
-            {action.label}
-          </Button>
-        )
-      ) : null}
-    </div>
-  )
+  return <UnifiedEmptyState title={message} action={action} />
 }

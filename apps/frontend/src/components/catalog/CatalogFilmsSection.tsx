@@ -27,6 +27,8 @@ type CatalogFilmsSectionProps = {
   isFetchingNextPage: boolean
   onLoadMore: () => void
   enableWatchlistLongPress?: boolean
+  /** Staggered `motion-enter` on each film row (Search catalog). */
+  motionEnterList?: boolean
 }
 
 export function CatalogFilmsSection({
@@ -38,6 +40,7 @@ export function CatalogFilmsSection({
   isFetchingNextPage,
   onLoadMore,
   enableWatchlistLongPress = false,
+  motionEnterList = false,
 }: CatalogFilmsSectionProps) {
   return (
     <Section header={sectionHeader}>
@@ -47,11 +50,12 @@ export function CatalogFilmsSection({
         <p className="px-3 py-4 text-sm text-(--tgui--hint_color)">{emptyMessage}</p>
       ) : (
         <ul className="divide-y divide-(--tgui--divider_color)">
-          {films.map((film) => (
+          {films.map((film, index) => (
             <CatalogRatedFilmRow
               key={film.film_id}
               film={film}
               enableWatchlistLongPress={enableWatchlistLongPress}
+              motionEnterIndex={motionEnterList ? index : undefined}
             />
           ))}
         </ul>

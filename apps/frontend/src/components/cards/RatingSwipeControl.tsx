@@ -11,6 +11,7 @@ export type RatingSwipeControlProps = {
   rating: number
   onRatingChange: (value: number) => void
   disabled?: boolean
+  ratingPulsePlay?: boolean
 }
 
 function subscribeReducedMotion(onStoreChange: () => void): () => void {
@@ -29,7 +30,12 @@ function getReducedMotionServerSnapshot(): boolean {
   return false
 }
 
-export function RatingSwipeControl({ rating, onRatingChange, disabled = false }: RatingSwipeControlProps) {
+export function RatingSwipeControl({
+  rating,
+  onRatingChange,
+  disabled = false,
+  ratingPulsePlay = false,
+}: RatingSwipeControlProps) {
   const reduceMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -120,9 +126,9 @@ export function RatingSwipeControl({ rating, onRatingChange, disabled = false }:
         aria-label="Оценка"
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : 0}
-        className={`relative flex size-36 shrink-0 touch-none items-center justify-center rounded-full select-none ${
-          disabled ? 'opacity-50' : 'cursor-grab active:cursor-grabbing'
-        }`}
+        className={`motion-rate-pulse relative flex size-36 shrink-0 touch-none items-center justify-center rounded-full select-none ${
+          ratingPulsePlay ? 'motion-rate-pulse--play' : ''
+        } ${disabled ? 'opacity-50' : 'cursor-grab active:cursor-grabbing'}`}
         style={{
           touchAction: 'none',
           backgroundColor: palette.track,

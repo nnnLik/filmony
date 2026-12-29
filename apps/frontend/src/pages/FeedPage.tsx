@@ -10,7 +10,12 @@ import {
   useState,
   useTransition,
   type ComponentProps,
+  type CSSProperties,
 } from 'react'
+
+function feedListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 
 import { NavigationType, useLocation, useNavigate, useNavigationType, type Location } from 'react-router'
 
@@ -20,6 +25,7 @@ import { getMyMovieCardTagStats } from '../api/profileApi'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import type { GlobalFeedKind } from '../api/profileTypes'
 import { FeedCard } from '../components/feed/FeedCard'
+import { StreakBadge } from '../components/feed/StreakBadge'
 import { FeedPostCard } from '../components/feed/FeedPostCard'
 import { MediaNewsFeedCard } from '../components/feed/MediaNewsFeedCard'
 import { FeedVirtualizedList } from '../components/feed/FeedVirtualizedList'
@@ -27,9 +33,10 @@ import { CreateActionSheet } from '../components/feed/CreateActionSheet'
 import { FeedTopFab } from '../components/feed/FeedTopFab'
 import { RecentCardsStrip } from '../components/feed/RecentCardsStrip'
 import { PageHeader } from '../components/layout/PageHeader'
-import { EmptyState } from '../components/ui/EmptyState'
 import { MicroFunToast } from '../components/ui/MicroFunToast'
-import { ListErrorState } from '../components/ui/ListErrorState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
+import { copy } from '../lib/copy/ru'
+import { useMicroFunLine } from '../lib/microFun'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import {
   MY_PROFILE_BUNDLE_CHANGED_EVENT,
@@ -50,6 +57,7 @@ import {
 } from '../lib/globalFeedViewedIds'
 import { useScrollChromeVisible } from '../lib/bottomNavAutoHide'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import { useFeedScrollDepthSecret } from '../hooks/useFeedScrollDepthSecret'
 import { useGlobalFeed } from '../hooks/useGlobalFeed'
 import { buildRouteKey, registerScrollContainer } from '../features/scrollRestore'
@@ -108,7 +116,43 @@ const FEED_KIND_TABS: Array<{ value: GlobalFeedKind; segmentLabel: string }> = [
 type RecentCardsStripItems = ComponentProps<typeof RecentCardsStrip>['items']
 const getEmptyRecentStrip = (): RecentCardsStripItems => []
 
+function FeedListEmpty({
+  isNewsFeed,
+  isNotSeenFeed,
+  emptyFeedGreeting,
+  viewerUserIdString,
+  canCreate,
+  onCreate,
+}: {
+  isNewsFeed: boolean
+  isNotSeenFeed: boolean
+  emptyFeedGreeting: string | null
+  viewerUserIdString: string | null
+  canCreate: boolean
+  onCreate: () => void
+}) {
+  const fallback = isNewsFeed
+    ? copy.states.empty.feedNews
+    : isNotSeenFeed
+      ? copy.states.empty.feedNotSeen
+      : emptyFeedGreeting != null
+        ? copy.states.empty.feedPlayfulFallback
+        : copy.states.empty.feed
+  const playfulLine = useMicroFunLine('feed_empty', fallback, viewerUserIdString)
+  const prefix =
+    !isNewsFeed && !isNotSeenFeed && emptyFeedGreeting != null ? `${emptyFeedGreeting}, ` : ''
+  const title = `${prefix}${playfulLine}`
+
+  return (
+    <EmptyState
+      title={title}
+      action={canCreate ? { label: copy.common.create, onClick: onCreate } : undefined}
+    />
+  )
+}
+
 export function FeedPage() {
+  useNativeBackButton(undefined, false)
   const [, startFeedKindTransition] = useTransition()
   const auth = useAuthStatus()
   const queryClient = useQueryClient()
@@ -327,10 +371,12 @@ export function FeedPage() {
 
   const renderFeedEntry = useCallback(
     (entry: FeedMovieCardPage['items'][number], index: number) => {
+      const enterClassName = 'motion-enter'
+      const enterStyle = feedListItemEnterStyle(index)
       if (entry.kind === 'media_news') {
         const dimN = isGlobalFeedMediaNewsDetailOpened(entry.id)
         return (
-          <div className={dimN ? 'opacity-0.88' : undefined}>
+          <div className={`${enterClassName} ${dimN ? 'opacity-0.88' : ''}`} style={enterStyle}>
             <MediaNewsFeedCard
               item={entry}
               viewerUserId={viewerUserIdString}
@@ -343,7 +389,7 @@ export function FeedPage() {
       if (entry.kind === 'feed_post') {
         const dim = isGlobalFeedPostDetailOpened(entry.id)
         return (
-          <div className={dim ? 'opacity-0.88' : undefined}>
+          <div className={`${enterClassName} ${dim ? 'opacity-0.88' : ''}`} style={enterStyle}>
             <FeedPostCard
               post={entry}
               viewerUserId={viewerUserIdString}
@@ -355,7 +401,7 @@ export function FeedPage() {
       }
       const dimC = isGlobalFeedCardDetailOpened(entry.id)
       return (
-        <div className={dimC ? 'opacity-0.88' : undefined}>
+        <div className={`${enterClassName} ${dimC ? 'opacity-0.88' : ''}`} style={enterStyle}>
           <FeedCard
             card={entry}
             viewerUserId={viewerUserIdString}
@@ -403,6 +449,7 @@ export function FeedPage() {
           actions={
             auth.kind === 'ready' ? (
               <div className="flex items-center gap-1">
+                <StreakBadge />
                 {!isNewsFeed ? (
                   <IconButton
                     type="button"
@@ -446,8 +493,12 @@ export function FeedPage() {
       >
         <div className="flex flex-col gap-5">
           {auth.kind === 'ready' ? <YearRecapFeedNotice /> : null}
+          {!authPending && showSkeleton && items.length === 0 && errorMessage == null ? (
+            <LoadingState rows={2} layout="feed" aria-label={copy.common.loading} />
+          ) : null}
+
           {!authPending && errorMessage != null && items.length === 0 && (
-            <ListErrorState
+            <ErrorState
               message={errorMessage}
               onRetry={() => {
                 void feedQuery.refetch()
@@ -456,26 +507,13 @@ export function FeedPage() {
           )}
 
           {!authPending && errorMessage == null && items.length === 0 && !showSkeleton && (
-            <EmptyState
-              message={
-                isNewsFeed
-                  ? 'Пока нет новостей.'
-                  : isNotSeenFeed
-                    ? 'Ты уже оценил всё, что друзья выложили — или пока никто не добавил новое.'
-                    : emptyFeedGreeting != null
-                      ? 'здесь пока пусто'
-                      : 'Здесь появятся посты и оценки друзей.'
-              }
-              playfulKey="feed_empty"
-              playfulSeedUserId={viewerUserIdString}
-              playfulMessagePrefix={
-                emptyFeedGreeting != null ? `${emptyFeedGreeting}, ` : undefined
-              }
-              action={
-                auth.kind === 'ready'
-                  ? { label: 'Создать', onClick: () => setCreateSheetOpen(true) }
-                  : undefined
-              }
+            <FeedListEmpty
+              isNewsFeed={isNewsFeed}
+              isNotSeenFeed={isNotSeenFeed}
+              emptyFeedGreeting={emptyFeedGreeting}
+              viewerUserIdString={viewerUserIdString}
+              canCreate={auth.kind === 'ready'}
+              onCreate={() => setCreateSheetOpen(true)}
             />
           )}
 

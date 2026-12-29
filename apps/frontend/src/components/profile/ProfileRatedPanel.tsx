@@ -10,6 +10,7 @@ import { ProfileRatedCardsFilters } from './ProfileRatedCardsFilters'
 import { PROFILE_FAVORITE_STRIP_ID } from '../../lib/profileStatLinks'
 import { ProfileTabSkeleton } from './ProfileTabSkeleton'
 import { ListErrorState } from '../ui/ListErrorState'
+import { copy } from '../../lib/copy/ru'
 import { TabEmptyState } from '../ui/TabEmptyState'
 
 type ProfileRatedPanelProps = {
@@ -57,8 +58,8 @@ export function ProfileRatedPanel({
   isFetchingNextPage,
   loadMoreRef,
   emptyUserId,
-  emptyFallback = 'Ещё нет оценённых карточек',
-  filteredEmptyFallback = 'Нет карточек с такими фильтрами',
+  emptyFallback = copy.profile.ratedEmpty,
+  filteredEmptyFallback = copy.profile.ratedFilteredEmpty,
   showRateFilmCta = false,
   onRetry,
   showFavoriteToggle = false,
@@ -118,7 +119,7 @@ export function ProfileRatedPanel({
             className={emptyClassName}
             action={
               showRateFilmCta
-                ? { label: 'Оценить фильм', href: '/cards/new' }
+                ? { label: copy.profile.rateFilm, href: '/cards/new' }
                 : undefined
             }
           />

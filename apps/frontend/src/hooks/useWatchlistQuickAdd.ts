@@ -4,14 +4,22 @@ import { useCallback, useState } from 'react'
 import { ApiError, formatApiDetail } from '../api/client'
 import { postCreateWatchlistEntry } from '../api/profileApi'
 import type { WatchlistEntryItem } from '../api/profileTypes'
+import { copy } from '../lib/copy/ru'
 import { clearMyProfileBundleCache } from '../lib/myProfileBundleCache'
-import { safeHapticSuccess } from '../lib/safeHaptic'
 import {
-  bumpMyProfileWatchlistCount,
-  invalidateUserWatchlistQueries,
-  myProfileUserId,
-  prependWatchlistEntryToCache,
-} from '../lib/watchlistQueryCache'
+  applyOptimisticWatchlistAdd,
+  buildOptimisticWatchlistEntry,
+  cancelQueriesForRoots,
+  invalidateAfterWatchlistMutation,
+  isLikelyNetworkError,
+  nextOptimisticWatchlistEntryId,
+  reconcileWatchlistEntryAfterCreate,
+  restoreQueries,
+  snapshotQueries,
+  watchlistMutationSnapshotRoots,
+} from '../lib/optimisticQueryCache'
+import { safeHapticSuccess } from '../lib/safeHaptic'
+import { myProfileUserId } from '../lib/watchlistQueryCache'
 import { buildWatchlistCreatePayload, type WatchlistBinding } from '../lib/watchlistBinding'
 
 export type WatchlistQuickAddResult =
@@ -32,18 +40,29 @@ export function useWatchlistQuickAdd() {
       if (payload == null) {
         return { ok: false, error: 'Не удалось подготовить запись' }
       }
+      const userId = myProfileUserId(queryClient)
       setBusy(true)
+      const tempEntryId = nextOptimisticWatchlistEntryId()
+      let cacheSnapshot: ReturnType<typeof snapshotQueries> | null = null
+      if (userId !== '') {
+        const optimisticEntry = buildOptimisticWatchlistEntry(payload, binding, tempEntryId)
+        await cancelQueriesForRoots(queryClient, watchlistMutationSnapshotRoots)
+        cacheSnapshot = snapshotQueries(queryClient, watchlistMutationSnapshotRoots)
+        applyOptimisticWatchlistAdd(queryClient, userId, optimisticEntry)
+      }
       try {
         const entry = await postCreateWatchlistEntry(payload)
-        const userId = myProfileUserId(queryClient)
-        prependWatchlistEntryToCache(queryClient, userId, entry)
-        bumpMyProfileWatchlistCount(queryClient, 1)
-        clearMyProfileBundleCache()
-        await invalidateUserWatchlistQueries(queryClient)
-        void queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
+        if (userId !== '') {
+          reconcileWatchlistEntryAfterCreate(queryClient, userId, tempEntryId, entry)
+          clearMyProfileBundleCache()
+          await invalidateAfterWatchlistMutation(queryClient)
+        }
         safeHapticSuccess()
         return { ok: true, entry }
       } catch (e) {
+        if (cacheSnapshot != null) {
+          restoreQueries(queryClient, cacheSnapshot)
+        }
         if (e instanceof ApiError) {
           if (e.status === 409) {
             const detail = formatApiDetail(e.detail).toLowerCase()
@@ -53,6 +72,9 @@ export function useWatchlistQuickAdd() {
             return { ok: false, error: 'Эта тема уже в списке «Позже».' }
           }
           return { ok: false, error: formatApiDetail(e.detail) }
+        }
+        if (isLikelyNetworkError(e)) {
+          return { ok: false, error: copy.states.error.network }
         }
         return { ok: false, error: 'Не удалось добавить в список' }
       } finally {

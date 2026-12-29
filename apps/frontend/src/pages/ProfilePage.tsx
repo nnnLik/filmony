@@ -22,6 +22,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { useCollapsedHeader } from '../hooks/useCollapsedHeader'
+import { copy } from '../lib/copy/ru'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
 import { useMyProfileQuery } from '../hooks/useMyProfileQuery'
 import { useMyLatestMonthlyRecapQuery } from '../hooks/useMyLatestMonthlyRecapQuery'
@@ -53,9 +54,11 @@ import { myProfileQueryKey, userCardsQueryKey } from '../lib/profileQueryKeys'
 import { scheduleDeferredPepeDancingPrewarm } from '../lib/pepeGif'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 import './ProfilePage.css'
 
 export function ProfilePage() {
+  useNativeBackButton(undefined, false)
   const auth = useAuthStatus()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -308,7 +311,7 @@ export function ProfilePage() {
   }
 
   if (profile == null && profileQuery.isPending) {
-    return <PageLoadingState message="Загрузка профиля…" />
+    return <PageLoadingState message={copy.loading.profile} />
   }
 
   if (profile == null) {

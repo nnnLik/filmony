@@ -1,0 +1,114 @@
+/* Filmony motion language — phase A4 */
+
+/* 1. Rating ring pulse: 1 → 1.08 → 1 over --dur-base */
+@keyframes motion-rate-pulse-keyframes {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.motion-rate-pulse {
+  transform-origin: center;
+}
+
+.motion-rate-pulse.motion-rate-pulse--play {
+  animation: motion-rate-pulse-keyframes var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-rate-pulse,
+  .motion-rate-pulse.motion-rate-pulse--play {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 2. Success copy: reveal character-by-character over --dur-slow (CSS steps) */
+@keyframes motion-confirm-type-keyframes {
+  from {
+    max-width: 0;
+  }
+
+  to {
+    max-width: calc(var(--motion-chars, 1) * 1ch);
+  }
+}
+
+.motion-confirm-type {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  max-width: 0;
+  animation: motion-confirm-type-keyframes var(--dur-slow) steps(var(--motion-chars, 1), end) var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-confirm-type {
+    animation: none;
+    transition: none;
+    max-width: none;
+  }
+}
+
+/* 3. Delete dissolve: fade, slight scale down, height collapse */
+@keyframes motion-dissolve-keyframes {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    max-height: 1200px;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+    max-height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+.motion-dissolve {
+  overflow: hidden;
+  animation: motion-dissolve-keyframes var(--dur-base) var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-dissolve {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 4. List enter: fade + 12px rise, stagger via --motion-enter-delay */
+@keyframes motion-enter-keyframes {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-enter {
+  animation: motion-enter-keyframes var(--dur-base) var(--ease-out) both;
+  animation-delay: var(--motion-enter-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter {
+    animation: none;
+    transition: none;
+  }
+}

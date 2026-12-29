@@ -34,7 +34,7 @@ import {
 } from '../lib/profileQueryKeys'
 import { useProfileYearRecapScroll } from '../hooks/useProfileYearRecapScroll'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
-import { useTelegramBackButton } from '../hooks/useTelegramBackButton'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 export function PublicProfilePage() {
   const { userId } = useParams<{ userId?: string }>()
   const resolvedUserId = useMemo(() => decodeURIComponent(userId ?? ''), [userId])
@@ -216,7 +216,7 @@ export function PublicProfilePage() {
     void navigate(-1)
   }, [location.key, navigate])
 
-  useTelegramBackButton(handleNavigateBack)
+  useNativeBackButton(handleNavigateBack)
 
   const handlePullRefresh = useCallback(async () => {
     await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
@@ -276,7 +276,7 @@ export function PublicProfilePage() {
         <button
           type="button"
           onClick={handleNavigateBack}
-          className="flex min-h-10 min-w-10 items-center justify-center rounded-lg text-lg text-(--tgui--link_color)"
+          className="filmony-in-app-back flex min-h-10 min-w-10 items-center justify-center rounded-lg text-lg text-(--tgui--link_color)"
           aria-label="Назад"
         >
           ←

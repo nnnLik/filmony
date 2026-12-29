@@ -1,14 +1,16 @@
-import { useCallback } from 'react'
+import { useCallback, type CSSProperties } from 'react'
+
+function collectionsListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 import { useSearchParams } from 'react-router'
 
 import { CollectionListItem } from '../components/collections/CollectionListItem'
 import { CollectionsSourceTabs } from '../components/collections/CollectionsSourceTabs'
 import { DirectorCollectionListItem } from '../components/collections/DirectorCollectionListItem'
 import { PageHeader } from '../components/layout/PageHeader'
-import { InlineLoadingState } from '../components/ui/InlineLoadingState'
-import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { TabEmptyState } from '../components/ui/TabEmptyState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
 import { useAuthReadyGate } from '../hooks/useAuthReadyGate'
 import { useCollectionsList } from '../hooks/useCollectionsList'
 import {
@@ -19,10 +21,13 @@ import {
   collectionsCatalogSubtitle,
   type CollectionsCatalogSource,
 } from '../lib/collectionsCatalogSource'
+import { copy } from '../lib/copy/ru'
 import { formatQueryError } from '../lib/formatQueryError'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function CollectionsIndexPage() {
+  useNativeBackButton(undefined, false)
   const { isAuthPending } = useAuthReadyGate()
   const [searchParams, setSearchParams] = useSearchParams()
   const source = collectionsCatalogSourceFromSearchParams(searchParams)
@@ -72,11 +77,11 @@ export function CollectionsIndexPage() {
           </p>
         ) : null}
         {collectionsQuery.isPending ? (
-          <InlineLoadingState message="Загружаем коллекции…" />
+          <LoadingState rows={4} layout="rows" aria-label={copy.loading.collections} />
         ) : null}
 
         {listErr != null ? (
-          <ListErrorState
+          <ErrorState
             message={listErr}
             onRetry={() => {
               void collectionsQuery.refetch()
@@ -85,18 +90,26 @@ export function CollectionsIndexPage() {
         ) : null}
 
         {!collectionsQuery.isPending && listErr == null && items.length === 0 ? (
-          <TabEmptyState fallback={collectionsCatalogEmptyMessage(source)} className="py-8" />
+          <EmptyState title={collectionsCatalogEmptyMessage(source)} className="py-8" />
         ) : null}
 
         {items.length > 0 ? (
           <ul className="space-y-3">
-            {items.map((collection) =>
-              source === 'directors' ? (
-                <DirectorCollectionListItem key={collection.slug} collection={collection} />
+            {items.map((collection, index) => {
+              const motionProps = {
+                className: 'motion-enter',
+                style: collectionsListItemEnterStyle(index),
+              }
+              return source === 'directors' ? (
+                <DirectorCollectionListItem
+                  key={collection.slug}
+                  collection={collection}
+                  {...motionProps}
+                />
               ) : (
-                <CollectionListItem key={collection.slug} collection={collection} />
-              ),
-            )}
+                <CollectionListItem key={collection.slug} collection={collection} {...motionProps} />
+              )
+            })}
           </ul>
         ) : null}
       </main>

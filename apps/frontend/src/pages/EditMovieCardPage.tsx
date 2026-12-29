@@ -18,16 +18,25 @@ import { CardVibeAudioSection } from '../components/cards/CardVibeAudioSection'
 import { CardFormFields } from '../components/create/CardFormFields'
 import { PageErrorState } from '../components/ui/PageErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
-import { invalidateProfileAggregates } from '../lib/invalidateProfileAggregates'
+import { copy } from '../lib/copy/ru'
 import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import {
+  applyOptimisticMovieCardPatch,
+  cancelQueriesForRoots,
+  invalidateAfterRatingMutation,
+  isLikelyNetworkError,
+  ratingMutationSnapshotRoots,
+  restoreQueries,
+  snapshotQueries,
+} from '../lib/optimisticQueryCache'
 import {
   globalFeedQueryRootKey,
   myCardCategoriesQueryKey,
   myMovieCardTagStatsQueryKey,
-  userMovieCardTagStatsQueryKey,
 } from '../feed/feedQueryKeys'
 import { readCachedMyMovieCardTagStats } from '../lib/movieCardTagStatsStorage'
 import { MAX_CUSTOM_TAG_LEN, normalizeRating } from '../lib/createCardBinding'
+import { isNativeMainButtonAvailable, useNativeBackButton, useNativeMainButton } from '../lib/telegram/nativeControls'
 
 export function EditMovieCardPage() {
   const queryClient = useQueryClient()
@@ -103,8 +112,28 @@ export function EditMovieCardPage() {
     return Number.isInteger(value) && value > 0 ? value : null
   }, [cardId])
 
+  const handleNavigateBack = useCallback(() => {
+    if (parsedCardId == null) {
+      void navigate('/profile')
+      return
+    }
+    void navigate(-1)
+  }, [navigate, parsedCardId])
+
+  useNativeBackButton(handleNavigateBack)
+
   const isOwner =
     card != null && card.user_id != null && viewerId != null && card.user_id === viewerId
+  const nativeMainVisible = isNativeMainButtonAvailable()
+
+  useNativeMainButton({
+    text: copy.rating.update,
+    onClick: () => {
+      void handleSave()
+    },
+    enabled: isOwner && !loading && !saving,
+    loading: saving,
+  })
 
   useEffect(() => {
     if (viewerId != null) return
@@ -247,31 +276,45 @@ export function EditMovieCardPage() {
     if (parsedCardId == null || saving) return
     setSaving(true)
     setError(null)
-    try {
-      const shelfPatch =
+    const patch = {
+      rating: normalizeRating(rating),
+      company,
+      mood_before: moodBefore,
+      mood_after: moodAfter,
+      custom_tags: customTags,
+      watch_note: watchNote.trim(),
+      category:
         shelvesQuery.isSuccess && draftCategoryId != null && draftCategoryId >= 1
-          ? { category_id: draftCategoryId }
-          : {}
+          ? {
+              id: draftCategoryId,
+              name:
+                shelfRows.find((row) => row.id === draftCategoryId)?.name ??
+                card?.category?.name ??
+                '',
+            }
+          : card?.category ?? null,
+    }
+    await cancelQueriesForRoots(queryClient, ratingMutationSnapshotRoots)
+    const cacheSnapshot = snapshotQueries(queryClient, ratingMutationSnapshotRoots)
+    applyOptimisticMovieCardPatch(queryClient, parsedCardId, patch)
+    const shelfPatch =
+      shelvesQuery.isSuccess && draftCategoryId != null && draftCategoryId >= 1
+        ? { category_id: draftCategoryId }
+        : {}
+    try {
       await updateMovieCard(parsedCardId, {
-        rating: normalizeRating(rating),
-        company,
-        mood_before: moodBefore,
-        mood_after: moodAfter,
-        custom_tags: customTags,
-        watch_note: watchNote.trim(),
+        ...patch,
         ...shelfPatch,
       })
       const bundleUid = readMyProfileBundleCache()?.profile.id
-      if (bundleUid != null && bundleUid !== '') {
-        void queryClient.invalidateQueries({ queryKey: userMovieCardTagStatsQueryKey(bundleUid) })
-      }
-      void queryClient.invalidateQueries({ queryKey: myMovieCardTagStatsQueryKey() })
       clearMyProfileBundleCache()
-      invalidateProfileAggregates(queryClient)
-      await queryClient.invalidateQueries({ queryKey: globalFeedQueryRootKey, refetchType: 'active' })
+      await invalidateAfterRatingMutation(queryClient, bundleUid)
       void navigate(-1)
     } catch (e) {
-      if (e instanceof ApiError) {
+      restoreQueries(queryClient, cacheSnapshot)
+      if (isLikelyNetworkError(e)) {
+        setError(copy.states.error.network)
+      } else if (e instanceof ApiError) {
         setError(formatApiDetail(e.detail))
       } else {
         setError('Не удалось сохранить карточку')
@@ -351,14 +394,8 @@ export function EditMovieCardPage() {
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <button
             type="button"
-            onClick={() => {
-              if (parsedCardId == null) {
-                void navigate('/profile')
-                return
-              }
-              void navigate(-1)
-            }}
-            className="flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
+            onClick={handleNavigateBack}
+            className="filmony-in-app-back flex size-10 items-center justify-center rounded-xl text-lg text-(--tgui--link_color) active:opacity-70"
             aria-label="Назад"
           >
             ←
@@ -428,9 +465,11 @@ export function EditMovieCardPage() {
               </div>
             </section>
 
-            <Button stretched disabled={saving} onClick={() => void handleSave()}>
-              {saving ? 'Сохраняем...' : 'Сохранить'}
-            </Button>
+            {nativeMainVisible ? null : (
+              <Button stretched disabled={saving} onClick={() => void handleSave()}>
+                {saving ? 'Сохраняем...' : copy.rating.update}
+              </Button>
+            )}
           </div>
         ) : null}
 

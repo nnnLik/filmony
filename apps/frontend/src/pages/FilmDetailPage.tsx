@@ -1,5 +1,5 @@
 import { Button } from '@telegram-apps/telegram-ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
@@ -23,7 +23,9 @@ import { WatchlistOverlapAnchorBanner } from '../components/watchlist/WatchlistO
 import { MicroFunToast } from '../components/ui/MicroFunToast'
 import { useWatchlistQuickAdd } from '../hooks/useWatchlistQuickAdd'
 import { useRatingStreaksOfUsers } from '../hooks/useRatingStreaksOfUsers'
-import { clearMyProfileBundleCache, readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
+import { removeWatchlistEntryOptimistic } from '../lib/optimisticQueryCache'
+import { myProfileUserId } from '../lib/watchlistQueryCache'
 import { filmRateCardPath } from '../lib/filmRateCardPath'
 import { sanitizeReturnTo } from '../lib/sanitizeReturnTo'
 import { watchlistBindingFromFilmId } from '../lib/watchlistBinding'
@@ -40,9 +42,11 @@ import { copyTextToClipboard } from '../lib/copyTextToClipboard'
 import { buildMiniAppFilmDeepLink } from '../lib/miniAppCardDeepLink'
 import { safeHapticSuccess } from '../lib/safeHaptic'
 import { filmPosterViewTransitionNameIfKnown } from '../lib/viewTransitionNavigate'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
 
 export function FilmDetailPage() {
   const auth = useAuthStatus()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { filmId: filmIdRaw } = useParams<{ filmId: string }>()
@@ -53,6 +57,14 @@ export function FilmDetailPage() {
   const collectionReturnTo = sanitizedReturnTo.startsWith('/collections/')
     ? sanitizedReturnTo
     : null
+  const handleNavigateBack = useCallback(() => {
+    if (collectionReturnTo != null) {
+      void navigate(collectionReturnTo)
+      return
+    }
+    void navigate(-1)
+  }, [collectionReturnTo, navigate])
+  useNativeBackButton(handleNavigateBack)
   const parsedId = Number(filmIdRaw)
   const filmId = Number.isInteger(parsedId) && parsedId >= 1 ? parsedId : 0
 
@@ -265,38 +277,44 @@ export function FilmDetailPage() {
           setWatchlistToast(null)
           setWatchlistToastActions(undefined)
           void (async () => {
-            try {
-              await deleteMyWatchlistFilm(film.id)
-              setInWatchlist(false)
-              setPlannedUserCardId(null)
-              clearMyProfileBundleCache()
-            } catch {
-              setWatchlistActionErr('Не удалось убрать из списка')
+            const userId = viewerId ?? myProfileUserId(queryClient)
+            const removed = await removeWatchlistEntryOptimistic(
+              queryClient,
+              userId,
+              (item) => item.film_id === film.id,
+              () => deleteMyWatchlistFilm(film.id),
+            )
+            if (!removed.ok) {
+              setWatchlistActionErr(removed.error)
+              return
             }
+            setInWatchlist(false)
+            setPlannedUserCardId(null)
           })()
         },
       },
     ])
-  }, [film, filmId, navigate, quickAdd])
+  }, [film, filmId, navigate, quickAdd, queryClient, viewerId])
 
   const onRemoveFromWatchlist = useCallback(async () => {
     if (filmId < 1) return
     setRemoveBusy(true)
     setWatchlistActionErr(null)
-    try {
-      await deleteMyWatchlistFilm(filmId)
+    const userId = viewerId ?? myProfileUserId(queryClient)
+    const removed = await removeWatchlistEntryOptimistic(
+      queryClient,
+      userId,
+      (item) => item.film_id === filmId,
+      () => deleteMyWatchlistFilm(filmId),
+    )
+    if (!removed.ok) {
+      setWatchlistActionErr(removed.error)
+    } else {
       setInWatchlist(false)
-      clearMyProfileBundleCache()
-    } catch (e) {
-      if (e instanceof ApiError) {
-        setWatchlistActionErr(formatApiDetail(e.detail))
-      } else {
-        setWatchlistActionErr('Не удалось убрать из списка')
-      }
-    } finally {
-      setRemoveBusy(false)
+      setPlannedUserCardId(null)
     }
-  }, [filmId])
+    setRemoveBusy(false)
+  }, [filmId, queryClient, viewerId])
 
   useEffect(() => {
     if (viewerId != null) return

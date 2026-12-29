@@ -1,7 +1,11 @@
 import { Avatar } from '@telegram-apps/telegram-ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+
+function searchListItemEnterStyle(index: number): CSSProperties {
+  return { '--motion-enter-delay': `${Math.min(index, 7) * 40}ms` } as CSSProperties
+}
 import { Link, useLocation, useSearchParams } from 'react-router'
 
 import {
@@ -14,10 +18,11 @@ import { listCommunityMembers, type SearchUserItem } from '../api/searchApi'
 import { ApiError, formatApiDetail } from '../api/client'
 import { CatalogFilmsSection } from '../components/catalog/CatalogFilmsSection'
 import type { CatalogRatedFilm } from '../components/catalog/CatalogRatedFilmRow'
-import { ListErrorState } from '../components/ui/ListErrorState'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { FilterChipRow } from '../components/ui/FilterChipRow'
-import { TabEmptyState } from '../components/ui/TabEmptyState'
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/states'
+import { copy } from '../lib/copy/ru'
+import { useMicroFunLine } from '../lib/microFun'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import { useCursorInfiniteList } from '../hooks/useCursorInfiniteList'
 import { readMyProfileBundleCache } from '../lib/myProfileBundleCache'
@@ -32,6 +37,10 @@ import {
 } from '../lib/catalogSearchFilters'
 import { scheduleDeferredPepeDancingPrewarm, useHeaderPepeGifSrc } from '../lib/pepeGif'
 import { usePullToRefresh } from '../hooks/usePullToRefresh'
+import { useNativeBackButton } from '../lib/telegram/nativeControls'
+import { MoodPicker } from '../components/mood/MoodPicker'
+import type { MoodKey } from '../lib/mood/moodGenres'
+import '../components/mood/MoodPicker.css'
 
 import './SearchPage.css'
 import { userPhotoSrc } from '../lib/userPhotoSrc'
@@ -172,6 +181,24 @@ function SearchField({
   )
 }
 
+function SearchCardsEmpty({
+  viewerId,
+  className,
+}: {
+  viewerId: string | null
+  className?: string
+}) {
+  const line = useMicroFunLine('search_cards_empty', copy.states.empty.search, viewerId)
+  return (
+    <EmptyState
+      title={copy.states.empty.search}
+      description={line}
+      action={{ label: copy.search.createCard, href: '/cards/new' }}
+      className={className}
+    />
+  )
+}
+
 function SearchCardsPanel({
   filters,
   debouncedQ,
@@ -215,6 +242,13 @@ function SearchCardsPanel({
   const filmsErr = formatQueryError(filmsQuery.error, 'Не удалось загрузить каталог фильмов')
   const showFilteredEmpty =
     catalogQ != null && filmsQuery.isSuccess && films.length === 0 && !filmsQuery.isFetching
+  const showListLoading = filmsErr == null && filmsQuery.isPending && films.length === 0
+  const showCatalogEmpty =
+    filmsErr == null &&
+    !filmsQuery.isPending &&
+    filmsQuery.isSuccess &&
+    films.length === 0 &&
+    !showFilteredEmpty
 
   return (
     <div className="flex flex-col gap-4">
@@ -223,7 +257,7 @@ function SearchCardsPanel({
       ) : null}
 
       {filmsErr != null ? (
-        <ListErrorState
+        <ErrorState
           message={filmsErr}
           onRetry={() => {
             void filmsQuery.refetch()
@@ -231,25 +265,29 @@ function SearchCardsPanel({
         />
       ) : null}
 
+      {showListLoading ? (
+        <LoadingState rows={4} layout="list" aria-label={copy.common.loading} />
+      ) : null}
+
       {showFilteredEmpty ? (
-        <TabEmptyState
-          poolKey="search_cards_empty"
-          fallback="Фильмов по этому запросу не нашли — попробуйте другое название."
-          userId={viewerId}
-          action={{ label: 'Создать карточку', href: '/cards/new' }}
+        <SearchCardsEmpty
+          viewerId={viewerId}
           className="rounded-xl bg-[color-mix(in_srgb,var(--tgui--hint_color)_08%,transparent)] px-3 py-4"
         />
       ) : null}
 
-      {filmsErr == null && !showFilteredEmpty ? (
+      {showCatalogEmpty ? <EmptyState title={copy.states.empty.searchCatalog} /> : null}
+
+      {filmsErr == null && !showFilteredEmpty && !showListLoading && !showCatalogEmpty ? (
         <CatalogFilmsSection
           films={films}
-          isPending={filmsQuery.isPending}
-          emptyMessage="Пока нет оценённых фильмов в каталоге"
+          isPending={false}
+          emptyMessage={copy.states.empty.searchCatalog}
           sectionHeader={emptyBrowse ? 'Популярно у друзей' : 'Результаты поиска'}
           hasNextPage={filmsQuery.hasNextPage}
           isFetchingNextPage={filmsQuery.isFetchingNextPage}
           enableWatchlistLongPress
+          motionEnterList
           onLoadMore={() => {
             void filmsQuery.fetchNextPage()
           }}
@@ -300,7 +338,7 @@ function SearchPeoplePanel({
 
   if (err != null) {
     return (
-      <ListErrorState
+      <ErrorState
         message={err}
         onRetry={() => {
           void membersQuery.refetch()
@@ -327,13 +365,18 @@ function SearchPeoplePanel({
       {filteredUsers.length === 0 ? (
         <p className="text-sm text-(--tgui--hint_color)">Никого не нашли по этому запросу.</p>
       ) : (
-        filteredUsers.map((user) => <CommunityMemberRow key={user.id} user={user} />)
+        filteredUsers.map((user, index) => (
+          <div key={user.id} className="motion-enter" style={searchListItemEnterStyle(index)}>
+            <CommunityMemberRow user={user} />
+          </div>
+        ))
       )}
     </div>
   )
 }
 
 export function SearchPage() {
+  useNativeBackButton(undefined, false)
   const auth = useAuthStatus()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -341,6 +384,7 @@ export function SearchPage() {
   const tab = filters.tab
   const communityHub = searchParams.get('hub') === 'community'
   const queryClient = useQueryClient()
+  const [mood, setMood] = useState<MoodKey | null>(null)
 
   const initialCardsQuery =
     typeof location.state === 'object' &&
@@ -519,6 +563,7 @@ export function SearchPage() {
         <div className="flex flex-col gap-5">
           {tab === 'cards' ? (
             <>
+              {cardsQuery.trim() === '' ? <MoodPicker mood={mood} onMoodChange={setMood} /> : null}
               <SearchField
                 id="search-cards-input"
                 placeholder="Название фильма…"

@@ -27,13 +27,21 @@ import { WatchTogetherConfirmSheet } from '../watchlist/WatchTogetherConfirmShee
 import { myCardCategoriesQueryKey } from '../../feed/feedQueryKeys'
 import { useCatalogCandidates } from '../../hooks/useCatalogCandidates'
 import { createManualBinding, bindingFromResolveByUrl, mapResolveError } from '../../lib/createCardBinding'
+import { copy } from '../../lib/copy/ru'
 import { clearMyProfileBundleCache } from '../../lib/myProfileBundleCache'
 import {
-  bumpMyProfileWatchlistCount,
-  invalidateUserWatchlistQueries,
-  myProfileUserId,
-  prependWatchlistEntryToCache,
-} from '../../lib/watchlistQueryCache'
+  applyOptimisticWatchlistAdd,
+  buildOptimisticWatchlistEntry,
+  cancelQueriesForRoots,
+  invalidateAfterWatchlistMutation,
+  isLikelyNetworkError,
+  nextOptimisticWatchlistEntryId,
+  reconcileWatchlistEntryAfterCreate,
+  restoreQueries,
+  snapshotQueries,
+  watchlistMutationSnapshotRoots,
+} from '../../lib/optimisticQueryCache'
+import { invalidateUserWatchlistQueries, myProfileUserId } from '../../lib/watchlistQueryCache'
 import { loadCommunityMembers } from '../../lib/communityMembers'
 import { toggleSpoilerAtSelection } from '../../lib/spoilerTokens'
 import { safeHapticSuccess } from '../../lib/safeHaptic'
@@ -311,17 +319,27 @@ export function WatchlistForm({
     if (payload == null) return
     setWatchlistBusy(true)
     setWatchlistError(null)
+    const userId = myProfileUserId(queryClient)
+    if (userId === '') {
+      setWatchlistError('Не удалось добавить в список')
+      setWatchlistBusy(false)
+      setConfirmSheetOpen(false)
+      return
+    }
+    const tempEntryId = nextOptimisticWatchlistEntryId()
+    const optimisticEntry = buildOptimisticWatchlistEntry(payload, binding, tempEntryId)
+    await cancelQueriesForRoots(queryClient, watchlistMutationSnapshotRoots)
+    const cacheSnapshot = snapshotQueries(queryClient, watchlistMutationSnapshotRoots)
+    applyOptimisticWatchlistAdd(queryClient, userId, optimisticEntry)
     try {
       const entry = await postCreateWatchlistEntry(payload)
-      const userId = myProfileUserId(queryClient)
-      prependWatchlistEntryToCache(queryClient, userId, entry)
-      bumpMyProfileWatchlistCount(queryClient, 1)
+      reconcileWatchlistEntryAfterCreate(queryClient, userId, tempEntryId, entry)
       clearMyProfileBundleCache()
-      await invalidateUserWatchlistQueries(queryClient)
-      void queryClient.invalidateQueries({ queryKey: ['watchlistOverlaps'] })
+      await invalidateAfterWatchlistMutation(queryClient)
       safeHapticSuccess()
       void navigate('/profile?movies=watchlist', { replace: true })
     } catch (e) {
+      restoreQueries(queryClient, cacheSnapshot)
       if (e instanceof ApiError) {
         if (e.status === 409) {
           setWatchlistError('Эта тема уже в списке «Позже».')
@@ -333,6 +351,8 @@ export function WatchlistForm({
           return
         }
         setWatchlistError(formatApiDetail(e.detail))
+      } else if (isLikelyNetworkError(e)) {
+        setWatchlistError(copy.states.error.network)
       } else {
         setWatchlistError('Не удалось добавить в список')
       }
