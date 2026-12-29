@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router'
 
 import type { MonthlyRecap } from '../../api/profileTypes'
 import { useCountUp } from '../../hooks/useCountUp'
-import { navigateWithViewTransition } from '../../lib/viewTransitionNavigate'
 
 export type ProfileRecapTileProps = {
   recap: MonthlyRecap | null | undefined
@@ -50,7 +49,7 @@ export function ProfileRecapTile({ recap, className = '' }: ProfileRecapTileProp
       className={`mx-auto flex w-full max-w-sm overflow-hidden rounded-2xl border border-(--tgui--divider_color) text-left ${className}`.trim()}
       aria-label={`Открыть ${title}`}
       onClick={() => {
-        navigateWithViewTransition(navigate, href)
+        void navigate(href)
       }}
     >
       <div className="relative h-24 w-16 shrink-0 bg-[linear-gradient(145deg,color-mix(in_srgb,var(--filmony-teal,#3d9b8f)_28%,#0c1218)_0%,#070a0f_46%,color-mix(in_srgb,var(--filmony-amber,#e8b86d)_22%,#0a0e14)_100%)]">

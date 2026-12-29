@@ -1,8 +1,13 @@
 import { flushSync } from 'react-dom'
 import type { NavigateFunction, To } from 'react-router'
 
+type ViewTransitionResult = {
+  ready: Promise<void>
+  finished: Promise<void>
+}
+
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (updateCallback: () => void) => unknown
+  startViewTransition?: (updateCallback: () => void) => ViewTransitionResult
 }
 
 export function filmPosterViewTransitionName(filmId: number): string {
@@ -41,9 +46,26 @@ export function navigateWithViewTransition(navigate: NavigateFunction, to: To): 
     return
   }
 
-  doc.startViewTransition(() => {
-    flushSync(() => {
-      void navigate(to)
+  let updateRan = false
+  try {
+    const transition = doc.startViewTransition(() => {
+      updateRan = true
+      flushSync(() => {
+        void navigate(to)
+      })
     })
-  })
+
+    const recoverFromFailedTransition = () => {
+      if (!updateRan) {
+        runNavigate()
+      }
+    }
+
+    void transition.ready.catch(recoverFromFailedTransition)
+    void transition.finished.catch(() => {
+      // Swallow InvalidStateError when snapshot capture fails — navigation already ran or recovered.
+    })
+  } catch {
+    runNavigate()
+  }
 }
