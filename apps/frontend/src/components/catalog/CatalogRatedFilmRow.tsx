@@ -157,12 +157,11 @@ export function CatalogRatedFilmRow({
         onPointerCancel={onPointerUp}
       >
         {film.poster_url ? (
-          <PosterImage
+          <img
             src={film.poster_url}
             alt=""
-            palette={posterPalette}
-            aspect="auto"
-            className="pointer-events-none absolute inset-0 size-full scale-110 opacity-40 blur-2xl"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-40 blur-2xl"
           />
         ) : null}
         {paletteOverlayStyle != null ? (
