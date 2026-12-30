@@ -4,6 +4,7 @@ import { isSentryEnabled } from '../instrument'
 import { readAccessToken } from '../lib/filmonySession'
 
 import { readHttpErrorDetail } from './readHttpErrorDetail'
+import { shouldReportApiHttpErrorToSentry } from './shouldReportApiHttpErrorToSentry'
 
 export function resolveApiUrl(path: string): string {
   const base = import.meta.env.VITE_API_ORIGIN?.trim().replace(/\/$/, '') ?? ''
@@ -74,7 +75,7 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await readErrorDetail(res)
     const method = init?.method ?? 'GET'
     const err = new ApiError(res.status, detail)
-    if (isSentryEnabled() && res.status >= 500) {
+    if (isSentryEnabled() && shouldReportApiHttpErrorToSentry(res.status)) {
       const detailText = formatApiDetail(detail)
       const reportable = new Error(`${method} ${path} → HTTP ${res.status}: ${detailText}`)
       reportable.name = 'ApiHTTPError'

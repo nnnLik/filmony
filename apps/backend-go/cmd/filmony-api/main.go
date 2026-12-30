@@ -33,13 +33,18 @@ func main() {
 
 	ctx := context.Background()
 	var dbPool *postgres.Pool
-	if cfg.DatabaseURL != "" {
+	if cfg.DatabaseURL == "" {
+		if cfg.IsProduction() {
+			logger.Error("DATABASE_URL is required in production")
+			os.Exit(1)
+		}
+	} else {
 		dbPool, err = postgres.NewPool(ctx, cfg.DatabaseURL)
 		if err != nil {
 			logger.Error("postgres unavailable", "err", err)
-		} else {
-			defer dbPool.Close()
+			os.Exit(1)
 		}
+		defer dbPool.Close()
 	}
 
 	redisClient, err := platformredis.NewOptional(ctx, cfg.RedisURL)
