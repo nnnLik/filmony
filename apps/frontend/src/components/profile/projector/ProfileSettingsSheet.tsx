@@ -41,6 +41,9 @@ export function ProfileSettingsSheet({
         </Button>
         {exportSuccessSlot}
         {exportErrorSlot}
+        <Button stretched mode="gray" onClick={onClose}>
+          {copy.profile.projector.settingsClose}
+        </Button>
       </div>
     </FilmonyBottomSheet>
   )

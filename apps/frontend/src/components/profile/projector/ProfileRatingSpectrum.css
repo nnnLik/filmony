@@ -3,12 +3,11 @@
   top: 0;
   z-index: 15;
   width: 100%;
-  max-width: 430px;
-  margin-inline: auto;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   pointer-events: none;
+  background: linear-gradient(180deg, #07080d 70%, rgb(7 8 13 / 0));
 }
 
 .profile-rating-spectrum__inner {
@@ -19,15 +18,36 @@
   pointer-events: auto;
 }
 
+.profile-rating-spectrum__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 8px;
+}
+
+.profile-rating-spectrum__title,
+.profile-rating-spectrum__meta {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-rating-spectrum__title {
+  color: #f2f0ea;
+}
+
+.profile-rating-spectrum__meta {
+  color: rgb(242 240 234 / 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
 .profile-rating-spectrum__bars {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 4px;
   align-items: flex-end;
-  padding: 8px 4px 4px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--tgui--secondary_bg_color) 92%, transparent);
-  border: 1px solid var(--tgui--divider_color);
+  padding: 4px 0 8px;
 }
 
 .profile-rating-spectrum__bar {
@@ -43,7 +63,7 @@
 }
 
 .profile-rating-spectrum__bar:focus-visible {
-  outline: 2px solid var(--filmony-mint, #5eead4);
+  outline: 2px solid #ffc56b;
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -52,12 +72,12 @@
   width: 100%;
   max-width: 22px;
   border-radius: 4px 4px 2px 2px;
-  background: color-mix(in srgb, var(--filmony-mint, #5eead4) 55%, var(--tgui--link_color));
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  background: rgb(242 240 234 / 0.28);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
 
 .profile-rating-spectrum__bar--selected .profile-rating-spectrum__fill {
-  background: var(--filmony-mint, #5eead4);
+  background: #ffc56b;
   transform: scaleY(1.06);
 }
 
@@ -65,11 +85,11 @@
   font-size: 9px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--tgui--hint_color);
+  color: rgb(242 240 234 / 0.45);
 }
 
 .profile-rating-spectrum__bar--selected .profile-rating-spectrum__bucket {
-  color: var(--tgui--text_color);
+  color: #ffc56b;
 }
 
 @media (prefers-reduced-motion: reduce) {

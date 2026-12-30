@@ -4,18 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ProfileDiarySheet } from '../ProfileDiarySheet'
 
-vi.mock('../../ProfileActivityHeatmap', () => ({
-  ProfileActivityHeatmap: ({
-    onDaySelect,
-  }: {
-    onDaySelect?: (isoDate: string) => void
-  }) => (
-    <button type="button" onClick={() => onDaySelect?.('2025-06-15')}>
-      pick-day
-    </button>
-  ),
-}))
-
 describe('ProfileDiarySheet', () => {
   afterEach(() => {
     cleanup()
@@ -37,22 +25,22 @@ describe('ProfileDiarySheet', () => {
     ).not.toThrow()
   })
 
-  it('forwards day selection from heatmap', () => {
+  it('forwards day selection from calendar', () => {
     const onDaySelect = vi.fn()
     render(
       <AppRoot appearance="dark">
         <ProfileDiarySheet
           open
           onClose={() => undefined}
-          activity={[]}
-          activityStart="2025-01-01"
-          activityEnd="2025-12-31"
+          activity={[{ date: '2025-06-15', count: 2 }]}
+          activityStart="2025-06-01"
+          activityEnd="2025-06-30"
           onDaySelect={onDaySelect}
         />
       </AppRoot>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'pick-day' }))
+    fireEvent.click(screen.getByRole('button', { name: '2025-06-15' }))
     expect(onDaySelect).toHaveBeenCalledWith('2025-06-15')
   })
 })

@@ -1,0 +1,107 @@
+.profile-card-closeup {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+}
+
+.profile-card-closeup__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(7 8 13 / 0.92);
+  cursor: pointer;
+}
+
+.profile-card-closeup__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(100%, 320px);
+  flex-direction: column;
+  align-items: center;
+  animation: profile-card-closeup-in 0.28s ease-out both;
+}
+
+.profile-card-closeup__toolbar {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+}
+
+.profile-card-closeup__poster-wrap {
+  width: 220px;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 28px 48px rgb(0 0 0 / 0.55);
+}
+
+.profile-card-closeup__poster,
+.profile-card-closeup__placeholder {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+.profile-card-closeup__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  color: #f2f0ea;
+  font-family: var(--filmony-font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.profile-card-closeup__title {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #f2f0ea;
+}
+
+.profile-card-closeup__rating {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: rgb(242 240 234 / 0.72);
+}
+
+.profile-card-closeup__open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  min-width: 196px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  background: #ffc56b;
+  color: #1a1208;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@keyframes profile-card-closeup-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card-closeup__stage {
+    animation: none;
+  }
+}

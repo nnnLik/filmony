@@ -1,29 +1,16 @@
 .profile-projector-header {
-  position: relative;
-  width: 100%;
-  max-width: 430px;
-  margin-inline: auto;
-  padding: 8px 4px 20px;
-}
-
-.profile-projector-header__toolbar {
   display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-.profile-projector-header__identity {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 0 12px;
 }
 
-.profile-projector-header__ring-wrap {
+.profile-projector-header__reel {
   position: relative;
-  width: calc(88px + 20px);
-  height: calc(88px + 20px);
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
 }
@@ -32,50 +19,51 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--projector-ring-color, var(--filmony-mint, #5eead4)) 85%, transparent),
-    color-mix(in srgb, var(--filmony-amber, #e8b86d) 55%, transparent),
-    color-mix(in srgb, var(--projector-ring-color, var(--filmony-mint, #5eead4)) 85%, transparent)
-  );
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  opacity: 0.9;
+  border: 1.5px dashed color-mix(in srgb, var(--projector-ring-color, #ffc56b) 70%, #f2f0ea);
   animation: profile-projector-ring-spin 18s linear infinite;
 }
 
 .profile-projector-header__avatar {
   position: relative;
   z-index: 1;
-  box-sizing: content-box;
   overflow: hidden;
-  border: 2px solid rgb(255 255 255 / 0.14);
   border-radius: 9999px;
 }
 
+.profile-projector-header__identity {
+  min-width: 0;
+  flex: 1;
+}
+
 .profile-projector-header__name {
-  margin: 12px 0 0;
-  max-width: 100%;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--tgui--text_color);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #f2f0ea;
 }
 
 .profile-projector-header__count {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 13px;
   font-weight: 500;
-  color: var(--tgui--hint_color, #94a3b8);
+  color: rgb(242 240 234 / 0.62);
   font-variant-numeric: tabular-nums;
 }
 
-.profile-projector-header__badge {
-  margin-top: 8px;
+.profile-projector-header__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
 }
 
-.profile-projector-header__metrics {
-  margin-top: 14px;
-  width: 100%;
+.profile-projector-header__actions .IconButton,
+.profile-projector-header__actions button {
+  width: 44px;
+  height: 44px;
 }
 
 @keyframes profile-projector-ring-spin {
@@ -87,6 +75,5 @@
 @media (prefers-reduced-motion: reduce) {
   .profile-projector-header__ring {
     animation: none;
-    opacity: 0.65;
   }
 }

@@ -10,10 +10,11 @@ export type ProfileRatingSpectrumProps = {
   counts: readonly number[]
   selectedBucket: RatingSpectrumBucket | ''
   onBucketChange: (bucket: RatingSpectrumBucket | '') => void
+  totalCount: number
   className?: string
 }
 
-const SLOT_HEIGHT_PX = 76
+const SLOT_HEIGHT_PX = 108
 const SHRINK_DISTANCE_PX = 56
 
 function maxCount(counts: readonly number[]): number {
@@ -28,6 +29,7 @@ export function ProfileRatingSpectrum({
   counts,
   selectedBucket,
   onBucketChange,
+  totalCount,
   className = '',
 }: ProfileRatingSpectrumProps) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -36,11 +38,16 @@ export function ProfileRatingSpectrum({
     if (counts.length === 10) {
       return counts
     }
-    const next = Array.from({ length: 10 }, (_, index) => counts[index] ?? 0)
-    return next
+    return Array.from({ length: 10 }, (_, index) => counts[index] ?? 0)
   }, [counts])
   const barMax = maxCount(normalizedCounts)
   const scale = 1 - shrinkT * 0.14
+  const selectedCount =
+    selectedBucket === '' ? totalCount : (normalizedCounts[selectedBucket - 1] ?? 0)
+  const sideLabel =
+    selectedBucket === ''
+      ? copy.profile.projector.spectrumAll(totalCount)
+      : copy.profile.projector.spectrumFiltered(selectedCount, selectedBucket)
 
   useEffect(() => {
     const onScroll = () => {
@@ -66,10 +73,11 @@ export function ProfileRatingSpectrum({
       style={{ height: SLOT_HEIGHT_PX }}
       aria-label={copy.profile.projector.spectrumAria}
     >
-      <div
-        className="profile-rating-spectrum__inner"
-        style={{ transform: `scale(${scale})` }}
-      >
+      <div className="profile-rating-spectrum__inner" style={{ transform: `scale(${scale})` }}>
+        <div className="profile-rating-spectrum__head">
+          <p className="profile-rating-spectrum__title">{copy.profile.projector.spectrumTitle}</p>
+          <p className="profile-rating-spectrum__meta">{sideLabel}</p>
+        </div>
         <div className="profile-rating-spectrum__bars" role="group">
           {RATING_SPECTRUM_BUCKET_VALUES.map((bucket, index) => {
             const count = normalizedCounts[index] ?? 0
@@ -84,10 +92,7 @@ export function ProfileRatingSpectrum({
                 aria-label={copy.profile.projector.spectrumBucketAria(bucket, count)}
                 onClick={() => toggleBucket(bucket)}
               >
-                <span
-                  className="profile-rating-spectrum__fill"
-                  style={{ height: `${height}px` }}
-                />
+                <span className="profile-rating-spectrum__fill" style={{ height: `${height}px` }} />
                 <span className="profile-rating-spectrum__bucket">{bucket}</span>
               </button>
             )

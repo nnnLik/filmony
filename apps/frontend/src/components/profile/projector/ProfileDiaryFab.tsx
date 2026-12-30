@@ -18,6 +18,7 @@ export function ProfileDiaryFab({ onOpen, className = '' }: ProfileDiaryFabProps
       onClick={onOpen}
     >
       <CalendarDays className="profile-diary-fab__icon" aria-hidden />
+      <span>{copy.profile.projector.diaryOpen}</span>
     </button>
   )
 }
