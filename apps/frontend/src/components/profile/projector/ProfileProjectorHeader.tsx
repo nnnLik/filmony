@@ -52,10 +52,10 @@ export function ProfileProjectorHeader({
       </div>
       <div className="profile-projector-header__actions">
         <IconButton size="s" mode="gray" aria-label={copy.profile.projector.share} onClick={onShare}>
-          <Share2 className="block size-[18px]" aria-hidden />
+          <Share2 className="relative z-1 block size-[18px] shrink-0" aria-hidden />
         </IconButton>
         <IconButton size="s" mode="gray" aria-label={copy.profile.projector.settings} onClick={onSettings}>
-          <Settings className="block size-[18px]" aria-hidden />
+          <Settings className="relative z-1 block size-[18px] shrink-0" aria-hidden />
         </IconButton>
       </div>
     </header>

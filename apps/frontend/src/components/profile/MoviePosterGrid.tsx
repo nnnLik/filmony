@@ -78,7 +78,6 @@ function YearRecapLibraryPosterCell({
       href={yearRecapLibraryCardHref(card, { profileUserId, viewerUserId })}
       deckProgressUserKey={isOwn ? 'me' : profileUserId}
       highlight={false}
-      pinned={card.year_recap_pinned === true}
       domId={card.year_recap_pinned === true ? PROFILE_YEAR_RECAP_CARD_ID : undefined}
     />
   )

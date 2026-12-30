@@ -12,6 +12,7 @@
 - Timestamp · feature slug · action type · summary · files · verification
 
 ## Latest Entries
+- `2026-12-30T151800Z-profile-projector-fix-milestone.md`
 - `2026-12-29T222623Z-profile-projector-fix-milestone.md`
 - `2026-12-29T110000Z-profile-projector-closeout.md`
 - `2026-12-29T085500Z-monthly-recap-upgrade-closeout.md`
@@ -36,7 +37,3 @@
 - `2026-08-15T010600Z-profile-rating-contrast-stats-closeout.md`
 - `2026-08-15T010500Z-film-catalog-metadata-ui-closeout.md`
 - `2026-08-15-watch-ux-social-provider-slices-closeout.md`
-- `2026-08-14T221500Z-tma-watch-open-browser-closeout.md`
-- `2026-08-11T023500Z-backend-healthcheck-closeout.md`
-- `2026-08-11T020000Z-film-watch-party-v2-closeout.md`
-- `2026-08-11T014500Z-film-watch-party-closeout.md`

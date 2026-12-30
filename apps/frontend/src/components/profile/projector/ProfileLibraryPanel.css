@@ -17,6 +17,18 @@
   animation: profile-library-deal-in 0.32s ease-out both;
 }
 
+.profile-library-panel__recap {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  animation: profile-library-deal-in 0.32s ease-out both;
+}
+
+.profile-library-panel__recap .yr-profile-recap-card {
+  width: 100%;
+  border-radius: 12px;
+}
+
 .profile-library-panel__poster,
 .profile-library-panel__placeholder {
   display: block;
@@ -69,7 +81,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-library-panel__cell {
+  .profile-library-panel__cell,
+  .profile-library-panel__recap {
     animation: none;
   }
 }

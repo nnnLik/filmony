@@ -7,7 +7,6 @@ import { postExportMyCardsCsv } from '../api/profileApi'
 import type { MovieCard } from '../api/profileTypes'
 import { useAuthStatus } from '../auth/useAuthStatus'
 import type { ProfileMainTab } from '../components/profile/ProfileMainTabs'
-import { ProfileStatsTab } from '../components/profile/ProfileStatsTab'
 import { ProfileCardCloseup } from '../components/profile/projector/ProfileCardCloseup'
 import { ProfileDiaryFab } from '../components/profile/projector/ProfileDiaryFab'
 import { ProfileDiarySheet } from '../components/profile/projector/ProfileDiarySheet'
@@ -17,10 +16,7 @@ import { ProfileMonthlyRecapTicket } from '../components/profile/projector/Profi
 import { ProfileProjectorHeader } from '../components/profile/projector/ProfileProjectorHeader'
 import { ProfileRatingSpectrum } from '../components/profile/projector/ProfileRatingSpectrum'
 import { ProfileSettingsSheet } from '../components/profile/projector/ProfileSettingsSheet'
-import { ProfileStatsCreditsEntry } from '../components/profile/projector/ProfileStatsCreditsEntry'
-import { ProfileYearRecapPlaque } from '../components/profile/projector/ProfileYearRecapPlaque'
 import { PageErrorState } from '../components/ui/PageErrorState'
-import { FilmonyBottomSheet } from '../components/ui/FilmonyBottomSheet'
 import { PageLoadingState } from '../components/ui/PageLoadingState'
 import { copy } from '../lib/copy/ru'
 import { copyTextToClipboard } from '../lib/copyTextToClipboard'
@@ -96,7 +92,6 @@ export function ProfilePage() {
   const initialBundle = useMemo(() => readMyProfileBundleCache(), [])
 
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [statsOpen, setStatsOpen] = useState(false)
   const [diaryOpen, setDiaryOpen] = useState(false)
   const [closeupCard, setCloseupCard] = useState<MovieCard | null>(null)
   const [favoriteActiveIndex, setFavoriteActiveIndex] = useState(0)
@@ -124,7 +119,7 @@ export function ProfilePage() {
       })
     })
   }, [])
-  useProfileYearRecapScroll({
+  const { highlightCard: yearRecapHighlight } = useProfileYearRecapScroll({
     onBeforeScroll: scrollLibraryIntoView,
   })
   const loadError =
@@ -187,7 +182,7 @@ export function ProfilePage() {
     [favoriteActiveIndex, favoriteStripItems],
   )
 
-  const sheetOpen = settingsOpen || statsOpen || diaryOpen || closeupCard != null
+  const sheetOpen = settingsOpen || diaryOpen || closeupCard != null
   const handleNativeBack = useCallback(() => {
     if (closeupCard != null) {
       setCloseupCard(null)
@@ -197,14 +192,10 @@ export function ProfilePage() {
       setDiaryOpen(false)
       return
     }
-    if (statsOpen) {
-      setStatsOpen(false)
-      return
-    }
     if (settingsOpen) {
       setSettingsOpen(false)
     }
-  }, [closeupCard, diaryOpen, settingsOpen, statsOpen])
+  }, [closeupCard, diaryOpen, settingsOpen])
   useNativeBackButton(sheetOpen ? handleNativeBack : undefined, sheetOpen)
 
   useEffect(() => {
@@ -260,11 +251,6 @@ export function ProfilePage() {
     },
     [scrollLibraryIntoView, setRatedQuery],
   )
-
-  const handleStatsDrillToRated = useCallback(() => {
-    setStatsOpen(false)
-    scrollLibraryIntoView()
-  }, [scrollLibraryIntoView])
 
   const handlePullRefresh = useCallback(async () => {
     await Promise.all([profileQuery.refetch(), cardsQuery.refetch()])
@@ -374,10 +360,6 @@ export function ProfilePage() {
           />
         </div>
 
-        <ProfileStatsCreditsEntry onOpen={() => setStatsOpen(true)} className="mb-4" />
-
-        <ProfileYearRecapPlaque profileUserId={profile.id} className="mb-4" />
-
         {monthlyRecap != null ? (
           <ProfileMonthlyRecapTicket recap={monthlyRecap} className="mb-4" />
         ) : recapQuery.isPending ? (
@@ -394,6 +376,8 @@ export function ProfilePage() {
 
         <div className="mt-2" id="profile-rated-cards-panel">
           <ProfileLibraryPanel
+            profileUserId={profile.id}
+            viewerUserId={profile.id}
             cards={cards}
             loading={ratedCardsLoading}
             error={cardsError}
@@ -406,6 +390,7 @@ export function ProfilePage() {
             onCardOpen={setCloseupCard}
             dealKey={ratedQueryKey}
             filtered={libraryFiltered}
+            yearRecapHighlight={yearRecapHighlight}
           />
         </div>
       </main>
@@ -424,32 +409,6 @@ export function ProfilePage() {
         exportSuccessSlot={exportSuccessSlot}
         exportErrorSlot={exportErrorSlot}
       />
-
-      <FilmonyBottomSheet
-        open={statsOpen}
-        onClose={() => setStatsOpen(false)}
-        title={copy.profile.projector.statsAndCredits}
-        titleId="profile-stats-sheet-title"
-        panelClassName="profile-stats-sheet max-h-[min(82dvh,36rem)] overflow-y-auto"
-      >
-        <ProfileStatsTab
-          userId={profile.id}
-          cardsQuery={ratedQuery}
-          onCardsQueryChange={setRatedQuery}
-          tasteOnly
-          onDrillToRatedCards={handleStatsDrillToRated}
-        />
-        <button
-          type="button"
-          className="profile-stats-sheet__credits"
-          onClick={() => {
-            setStatsOpen(false)
-            void navigate('/profile/credits')
-          }}
-        >
-          {copy.profile.projector.creditsTitle}
-        </button>
-      </FilmonyBottomSheet>
 
       <ProfileDiarySheet
         open={diaryOpen}

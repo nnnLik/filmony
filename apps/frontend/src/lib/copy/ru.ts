@@ -174,7 +174,7 @@ export const copy = {
       favoritesEmpty: 'Пока нет любимых — отметьте сердечком в карточке фильма.',
       favoritesSwipeHint: 'Свайп влево или вправо — перелистнуть колоду.',
       favoritesTapHint: 'Нажмите на постер, чтобы открыть карточку.',
-      favoritesHint: 'Крути плёнку. Нажми на кадр: крупный план',
+      favoritesHint: 'Крути плёнку!',
       statsTitle: 'Статистика',
       statsAndCredits: 'Статистика и титры',
       creditsTitle: 'Титры',
